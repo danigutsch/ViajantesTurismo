@@ -1,6 +1,5 @@
 using System.Net;
 using SharedKernel.Testing;
-using ViajantesTurismo.Branding.Contracts.Http;
 using ViajantesTurismo.Management.Web.Helpers;
 using BrandingPage = ViajantesTurismo.Management.Web.Components.Pages.Branding.Branding;
 

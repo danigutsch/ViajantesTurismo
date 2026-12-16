@@ -9,7 +9,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, ViajantesTurismo.Admin.Testing.AdminTestTraitValues.PaymentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class PaymentHistoryStoragePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class PaymentHistoryStoragePostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Theory]
     [InlineData("""UPDATE "PaymentAudits" SET "ActorId" = 'changed';""", "Payment records and audit evidence are append-only.")]

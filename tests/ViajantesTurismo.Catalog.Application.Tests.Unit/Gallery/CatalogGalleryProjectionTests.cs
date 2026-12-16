@@ -1,3 +1,4 @@
+using SharedKernel.ContentRights;
 using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.Media;
@@ -147,11 +148,11 @@ public sealed class CatalogGalleryProjectionTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var image = PublicMediaImageTestFactory.CreateImage(tourId);
-        var own = PhotoCredit.Record(image.Id, PhotoCreditTestData.Fields()).Value;
+        var own = ContentCredit.Record(image.Id, PhotoCreditTestData.Fields()).Value;
         own.Approve().IsSuccess.ShouldBeTrue();
         own.Publish().IsSuccess.ShouldBeTrue();
         var foreign = PhotoCreditTestData.Published(PhotoCreditTestData.Fields());
-        var unpublished = PhotoCredit.Record(image.Id, PhotoCreditTestData.Fields()).Value;
+        var unpublished = ContentCredit.Record(image.Id, PhotoCreditTestData.Fields()).Value;
 
         // Act
         var credited = CatalogGalleryProjection.MapPhoto(image, PublicContentCultures.EnglishUnitedStates, 0, isCover: true, own);

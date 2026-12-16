@@ -1,5 +1,4 @@
 using SharedKernel.Mediator;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Customers;
 using SharedKernel.Results;
 using SharedKernel.InputNormalization;
@@ -26,7 +25,7 @@ public sealed class CreateCustomerCommandHandler(
 
         if (await customerStore.GetById(command.CustomerId, ct) is not null)
         {
-            return CreationErrors.AlreadyCreated().ConvertError<Guid>();
+            return CreationResults.AlreadyCreated().ConvertError<Guid>();
         }
 
         if (!StringSanitizer.TrySanitize(command.ContactInfo.Email, out var sanitizedEmail) || sanitizedEmail is null)

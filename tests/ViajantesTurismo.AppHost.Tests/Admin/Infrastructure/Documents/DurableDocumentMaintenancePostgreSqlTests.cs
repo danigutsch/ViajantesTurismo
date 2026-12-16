@@ -11,8 +11,8 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServerFixture fixture)
-    : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class DurableDocumentMaintenancePostgreSqlTests(AppHostPostgreSqlFixture fixture)
+    : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task Scheduler_startup_requires_the_migrated_scheduler_tables()

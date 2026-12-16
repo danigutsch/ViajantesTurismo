@@ -1,4 +1,5 @@
 using SharedKernel.Results;
+using SharedKernel.Results.AspNet;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Outcomes;
@@ -91,7 +92,7 @@ public sealed class DocumentDownloadOutcomeTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        body.Contains("Document audit persistence is unavailable.", StringComparison.Ordinal).ShouldBeTrue();
+        body.Contains(ResultHttpExtensions.ServiceUnavailableDetail, StringComparison.Ordinal).ShouldBeTrue();
         body.Contains("The document revision is invalid.", StringComparison.Ordinal).ShouldBeFalse();
         auditStore.Records.ShouldBeEmpty();
     }

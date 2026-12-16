@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace ViajantesTurismo.AppHost.Tests.Architecture.Repository;
 
-/// <summary>Reads the checked-in roadmap config, schemas, items and reconciliation manifest for schema tests.</summary>
+/// <summary>Reads the checked-in roadmap config, schemas and reconciliation manifest for schema tests.</summary>
 internal static class RoadmapConfigSchemaTestFiles
 {
     /// <summary>Reads <c>roadmap/config.json</c> as text.</summary>
@@ -16,12 +16,6 @@ internal static class RoadmapConfigSchemaTestFiles
     /// <summary>Reads the roadmap item JSON schema as text.</summary>
     public static string ReadCheckedInItemSchema() =>
         File.ReadAllText(Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "roadmap", "schema", "roadmap-item.schema.json"));
-
-    /// <summary>Reads every roadmap item JSON file, ordered by file name.</summary>
-    public static string[] ReadCheckedInItems() =>
-        [.. Directory.EnumerateFiles(Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "roadmap", "items"), "*.json", SearchOption.TopDirectoryOnly)
-            .Order(StringComparer.Ordinal)
-            .Select(File.ReadAllText)];
 
     /// <summary>Reads the single open-issues reconciliation manifest, failing when there is not exactly one.</summary>
     public static string ReadCheckedInReconciliation()

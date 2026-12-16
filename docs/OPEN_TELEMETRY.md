@@ -239,10 +239,9 @@ surface-owned tag contract.
     - `sharedkernel.mediator.outcome`
     - `error.type` on failures only
     - `sharedkernel.mediator.result.status` when the request returns a result, such as `ok` or `not_found`
-- Admin command request spans also carry `mediator.result` (`ok` or `failed`), set by `ResultTagBehavior` for
-  `IResultLike` responses. Prometheus counts returned failures such as a booking 404 under
-  `sharedkernel.mediator.outcome="success"`. Use the Traces dashboard's Failed mediator results panel to
-  identify those commands. The Mediator Dispatch dashboard's Request exception ratio shows
+- Prometheus counts returned failures such as a booking 404 under `sharedkernel.mediator.outcome="success"`.
+  Use the Traces dashboard's Failed mediator results panel, which filters on
+  `sharedkernel.mediator.result.status`, to identify those commands. The Mediator Dispatch dashboard's Request exception ratio shows
   thrown exceptions as a share of active dispatches. It shows 0% when commands are active
   and none throws in the query window.
   `sharedkernel.mediator.request.name` is the command type literal compiled into the generated mediator.
@@ -356,9 +355,9 @@ least two production surfaces need the same lifecycle API and tag contract.
     - Find database initializer span:
         - `DatabaseInitialization`
     - Find Catalog spans:
-        - `catalog.integration_event.handle`
+        - `sharedkernel.integration_events.handle`
         - `catalog.tour.stream_update`
-        - `catalog.projection.process`
+        - `sharedkernel.event_sourcing.projection.process`
     - Find PostgreSQL event-sourcing spans:
         - `event_sourcing.append`
         - `event_sourcing.load`

@@ -15,6 +15,7 @@ public class IndexPageTests : BunitContext
 
         _fakeCustomersApi = new FakeCustomersApiClient();
         Services.AddSingleton<ICustomersApiClient>(_fakeCustomersApi);
+        Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new Infrastructure.RecordingUiFailureReporter());
     }
 
     [Fact]

@@ -26,13 +26,14 @@ internal static class CatalogTourInfrastructure
         builder.Services.TryAddScoped<ICatalogGalleryReadStore, EfCatalogGalleryReadStore>();
         builder.Services.TryAddScoped<ICatalogGalleryPhotoOptionsQuery, EfCatalogGalleryPhotoOptionsQuery>();
         builder.Services.TryAddScoped<ICatalogTourRetirementStore, EfCatalogTourRetirementStore>();
-        builder.Services.AddSingleton<IEventSerializer, CatalogEventSerializer>();
+        builder.Services.AddSingleton<IEventSerializer>(_ => CatalogEventSerializer.Create());
         builder.Services.AddSingleton<PostgreSqlEventStore>();
         builder.Services.AddSingleton<IEventStore, CatalogEventStore>();
         builder.Services.AddSingleton<IProjectionCheckpointStore, PostgreSqlProjectionCheckpointStore>();
         builder.Services.AddScoped<CatalogTourReadModelProjection>();
         builder.Services.AddScoped<IProjection>(services => services.GetRequiredService<CatalogTourReadModelProjection>());
-        builder.Services.AddScoped<CatalogProjectionRunner>();
+        builder.Services.TryAddSingleton(CatalogProjectionRunnerOptions.Instance);
+        builder.Services.TryAddScoped<ProjectionRunner>();
 
         return builder;
     }

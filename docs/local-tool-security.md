@@ -62,10 +62,8 @@ that choice.
 | `.devcontainer/post-start.sh` | Developer environment. The lifecycle hook reloads the pinned SDK environment before attempting to trust the development certificate. | The container configuration provides the pinned SDK environment and equivalent trust setup on every start. |
 | `observability/tests/VerifyPostgreSqlServerMetrics.sh` | Observability. The fixture exercises the pinned external Collector and synthetic PostgreSQL independently of the application build. | A maintained .NET Collector fixture reproduces the healthy, disabled, denied and unavailable cases and the metadata privacy assertions. |
 
-Both C# tools under `scripts/` stay repository-owned. `ViajantesTurismo.Architecture.Tool`
-produces application architecture metadata for the shared documentation generator.
-`ViajantesTurismo.AsyncApi.Tool` owns the application event inventory and checks the
-[generated AsyncAPI contract](ASYNC_CONTRACTS.md).
+The C# tool under `scripts/` stays repository-owned. `ViajantesTurismo.AsyncApi.Tool` owns the application
+event inventory and checks the [generated AsyncAPI contract](ASYNC_CONTRACTS.md).
 
 ### Validation commands
 

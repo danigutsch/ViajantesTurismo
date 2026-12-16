@@ -167,7 +167,7 @@ public sealed class DatabaseInitializationWorkerTelemetryTests
 
         // Assert
         await harness.ShouldContainDevelopmentData(TestContext.Current.CancellationToken);
-        var revisions = await harness.CountBrandingRevisions(TestContext.Current.CancellationToken);
+        var revisions = await harness.CurrentBrandingRevision(TestContext.Current.CancellationToken);
         revisions.ShouldBe(1);
         durations.ShouldRecordInitializationDuration("success");
     }
@@ -240,7 +240,7 @@ public sealed class DatabaseInitializationWorkerTelemetryTests
         await DatabaseInitializationWorkerTestHelpers.ExecuteWorker(worker, CancellationToken.None);
 
         // Assert
-        var revisions = await harness.CountBrandingRevisions(TestContext.Current.CancellationToken);
+        var revisions = await harness.CurrentBrandingRevision(TestContext.Current.CancellationToken);
         revisions.ShouldBe(1);
         await harness.ShouldNotContainDevelopmentData(TestContext.Current.CancellationToken);
     }

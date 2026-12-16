@@ -2,11 +2,11 @@ extern alias AdminWorker;
 
 using System.Text;
 using System.Text.Json;
+using SharedKernel.Branding.IntegrationEvents;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Branding;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Application.Branding;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Testing.Hosting;
 
@@ -85,11 +85,12 @@ public sealed class AdminIntegrationEventWorkerTests
         await scenario.Apply(second, ct);
 
         // Assert
-        var (current, inboxCount) = await scenario.ReadProjection(ct);
+        var current = await scenario.ReadProjection(ct);
         current.ShouldNotBeNull().SourceRevision.ShouldBe(2);
         current.BrandName.ShouldBe("Second");
         current.LogoUri.ShouldBe(new Uri("/logo.svg", UriKind.Relative));
-        inboxCount.ShouldBe(2);
+        var processed = await scenario.CountProcessed([first.EventId, second.EventId], ct);
+        processed.ShouldBe(2);
     }
 
     [Theory]
@@ -106,10 +107,11 @@ public sealed class AdminIntegrationEventWorkerTests
         await scenario.Deliver(incoming, ct);
 
         // Assert
-        var (current, inboxCount) = await scenario.ReadProjection(ct);
+        var current = await scenario.ReadProjection(ct);
         current.ShouldNotBeNull().SourceRevision.ShouldBe(4);
         current.BrandName.ShouldBe("Delivered");
-        inboxCount.ShouldBe(1);
+        var processed = await scenario.CountProcessed([incoming.EventId], ct);
+        processed.ShouldBe(1);
     }
 
     [Fact]
@@ -125,9 +127,10 @@ public sealed class AdminIntegrationEventWorkerTests
 
         // Assert
         await deliver.ShouldThrow<InvalidOperationException>();
-        var (current, inboxCount) = await scenario.ReadProjection(ct);
+        var current = await scenario.ReadProjection(ct);
         current.ShouldBeNull();
-        inboxCount.ShouldBe(0);
+        var processed = await scenario.CountProcessed([incoming.EventId], ct);
+        processed.ShouldBe(0);
     }
 
     [Fact]
@@ -137,7 +140,7 @@ public sealed class AdminIntegrationEventWorkerTests
         var ct = TestContext.Current.CancellationToken;
         using var scenario = AdminIntegrationEventWorkerScenario.InMemoryProjection();
         var incoming = BrandingProjectionTestData.CreateEvent(revision: 1);
-        var json = JsonSerializer.Serialize(incoming, BrandingIntegrationEventJsonContext.Default.BrandingSettingsChangedIntegrationEvent);
+        var json = JsonSerializer.Serialize(incoming, BrandingEventJson.TypeInfo);
         var prefix = string.Concat(json.AsSpan(0, json.Length - 1), ",\"padding\":\"");
         const string suffix = "\"}";
         var remaining = (64 * 1024) - Encoding.UTF8.GetByteCount(prefix) - suffix.Length;
@@ -151,9 +154,10 @@ public sealed class AdminIntegrationEventWorkerTests
 
         // Assert
         await deliver.ShouldThrow<InvalidOperationException>();
-        var (current, inboxCount) = await scenario.ReadProjection(ct);
+        var current = await scenario.ReadProjection(ct);
         current.ShouldNotBeNull().SourceRevision.ShouldBe(1);
-        inboxCount.ShouldBe(1);
+        var processed = await scenario.CountProcessed([incoming.EventId], ct);
+        processed.ShouldBe(1);
     }
 
     [Fact]
@@ -167,19 +171,24 @@ public sealed class AdminIntegrationEventWorkerTests
         byte[] changed = [4, 5, 6];
 
         // Act
+        var withOriginal = BrandingProjectionTestData.CreateEventWithLogo(3, original);
+        var withChanged = BrandingProjectionTestData.CreateEventWithLogo(5, changed);
+        var gapBehind = BrandingProjectionTestData.CreateEventWithLogo(4, original);
         await scenario.Deliver(historic, ct);
-        var (historicState, _) = await scenario.ReadProjection(ct);
-        await scenario.Deliver(BrandingProjectionTestData.CreateEventWithLogo(3, original), ct);
-        var (originalState, _) = await scenario.ReadProjection(ct);
-        await scenario.Deliver(BrandingProjectionTestData.CreateEventWithLogo(5, changed), ct);
-        await scenario.Deliver(BrandingProjectionTestData.CreateEventWithLogo(4, original), ct);
-        var (changedState, _) = await scenario.ReadProjection(ct);
+        var historicState = await scenario.ReadProjection(ct);
+        await scenario.Deliver(withOriginal, ct);
+        var originalState = await scenario.ReadProjection(ct);
+        await scenario.Deliver(withChanged, ct);
+        await scenario.Deliver(gapBehind, ct);
+        var changedState = await scenario.ReadProjection(ct);
         var cleared = BrandingProjectionTestData.CreateEvent(revision: 7, brandName: "Cleared") with
         {
             LogoUri = null
         };
         await scenario.Deliver(cleared, ct);
-        var (clearedState, inboxCount) = await scenario.ReadProjection(ct);
+        var clearedState = await scenario.ReadProjection(ct);
+        var processed = await scenario.CountProcessed(
+            [historic.EventId, withOriginal.EventId, withChanged.EventId, gapBehind.EventId, cleared.EventId], ct);
 
         // Assert
         historicState.ShouldNotBeNull().Logo.ShouldBeNull();
@@ -190,6 +199,6 @@ public sealed class AdminIntegrationEventWorkerTests
         clearedState.ShouldNotBeNull().SourceRevision.ShouldBe(7);
         clearedState.Logo.ShouldBeNull();
         clearedState.LogoUri.ShouldBeNull();
-        inboxCount.ShouldBe(5);
+        processed.ShouldBe(5);
     }
 }

@@ -12,7 +12,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, ViajantesTurismo.Admin.Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IAsyncLifetime, IClassFixture<PostgreSqlTestServerFixture>
+public sealed class DocumentHoldPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IAsyncLifetime, IClassFixture<AppHostPostgreSqlFixture>
 {
     private PostgreSqlDocumentStoreScenario? scenario;
     private DocumentHoldPostgreSqlHarness? harness;
@@ -528,9 +528,9 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         await Harness.Release(second.Revisions.ShouldHaveSingleItem().Id, secondHold, ct);
 
         // Act
-        var active = await Harness.Overview(new ListDocumentHoldOverviewQuery(DocumentHoldState.Active, null, null, 1, 10), ct);
-        var released = await Harness.Overview(new ListDocumentHoldOverviewQuery(DocumentHoldState.Released, HoldBasis.LegalClaim, TimeProvider.System.GetUtcNow().AddMinutes(-5), 1, 10), ct);
-        var overdue = await Harness.Overview(new ListDocumentHoldOverviewQuery(DocumentHoldState.OverdueReview, null, null, 1, 10), ct);
+        var active = await Harness.Overview(new ListDocumentHoldOverviewQuery(HoldReviewState.Active, null, null, 1, 10), ct);
+        var released = await Harness.Overview(new ListDocumentHoldOverviewQuery(HoldReviewState.Released, HoldBasis.LegalClaim, TimeProvider.System.GetUtcNow().AddMinutes(-5), 1, 10), ct);
+        var overdue = await Harness.Overview(new ListDocumentHoldOverviewQuery(HoldReviewState.OverdueReview, null, null, 1, 10), ct);
         var firstPage = await Harness.Overview(new ListDocumentHoldOverviewQuery(null, null, null, 1, 1), ct);
         var secondPage = await Harness.Overview(new ListDocumentHoldOverviewQuery(null, null, null, 2, 1), ct);
 
@@ -559,7 +559,7 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         await Harness.Release(revisionId, historical, ct);
         var restraining = await Harness.Place(lineage.Revisions[1].Id, ct);
         _ = await Harness.Place(other.Revisions.ShouldHaveSingleItem().Id, ct);
-        var query = new ListDocumentHoldOverviewQuery(DocumentHoldState.Released, null, null, 1, 1) { DocumentId = revisionId };
+        var query = new ListDocumentHoldOverviewQuery(HoldReviewState.Released, null, null, 1, 1) { DocumentId = revisionId };
 
         // Act
         var whileRestrained = await Harness.Overview(query, ct);

@@ -1,13 +1,13 @@
+using SharedKernel.Branding.Projection;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Branding;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class BrandingProjectionPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class BrandingProjectionPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task A_second_worker_with_a_stale_projection_conflicts_and_writes_nothing()

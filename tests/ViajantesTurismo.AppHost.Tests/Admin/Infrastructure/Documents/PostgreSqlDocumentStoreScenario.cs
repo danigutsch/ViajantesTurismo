@@ -1,3 +1,6 @@
+using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Branding;
+using SharedKernel.Scheduling.Npgsql;
+using SharedKernel.Branding.Projection;
 using PostgreSqlTestDatabase = SharedKernel.Npgsql.Testing.PostgreSqlTestDatabaseLease;
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
@@ -26,7 +29,6 @@ using SharedKernel.Results;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Logging;
 using ViajantesTurismo.Admin.Application;
-using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Maintenance;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
@@ -62,7 +64,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
 
     /// <summary>Creates a scenario over a new fixture-issued database.</summary>
     public static async ValueTask<PostgreSqlDocumentStoreScenario> Create(
-        PostgreSqlTestServerFixture fixture,
+        AppHostPostgreSqlFixture fixture,
         CancellationToken ct)
     {
         var database = await fixture.CreateDatabase(ct);
@@ -73,7 +75,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     /// Creates a scenario over a new fixture-issued database that holds a file-level copy of this database as of now, the
     /// state a restore of a consistent backup taken now would recover.
     /// </summary>
-    public async ValueTask<PostgreSqlDocumentStoreScenario> CaptureBackup(PostgreSqlTestServerFixture fixture, CancellationToken ct)
+    public async ValueTask<PostgreSqlDocumentStoreScenario> CaptureBackup(AppHostPostgreSqlFixture fixture, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(fixture);
 
@@ -387,7 +389,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     public async Task SeedDocumentBranding(CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
-        var store = new EfBrandingProjectionStore(dbContext);
+        var store = BrandingProjectionStores.Create(dbContext);
         store.Replace(new BrandingProjectionState(
             Guid.CreateVersion7(), 1, "Viajantes", "#102030", "#405060", "#fdfdfd", "#111111", "Montserrat", "Inter", null));
         await store.Save(ct);
@@ -991,7 +993,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             services.AddMediator();
         }, addRuntimeBackgroundServices: true);
         await using var scope = host.Services.CreateAsyncScope();
-        var drain = scope.ServiceProvider.GetRequiredService<DocumentMaintenanceDrain>();
+        var drain = scope.ServiceProvider.GetServices<ILeasedJobBatch>().OfType<DocumentMaintenanceDrain>().Single();
         foreach (var job in DocumentMaintenanceSchedule.Jobs)
         {
             _ = await drain.RunBatch(job, ct);
@@ -1009,7 +1011,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             configure?.Invoke(services);
         }, addRuntimeBackgroundServices: true);
         await using var scope = host.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<DocumentMaintenanceDrain>().RunBatch(job, ct);
+        return await scope.ServiceProvider.GetServices<ILeasedJobBatch>().OfType<DocumentMaintenanceDrain>().Single().RunBatch(job, ct);
     }
 
     /// <summary>Starts the registered workers, then reads their committed history from an independent host.</summary>
@@ -1629,6 +1631,9 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     /// <summary>Gets the connection string of the scenario database.</summary>
     internal string ConnectionString => connectionString;
 
+    /// <summary>Gets the data source of the scenario database.</summary>
+    internal NpgsqlDataSource DataSource => database.DataSource;
+
     private AdminWriteDbContext CreateDbContext(IInterceptor? interceptor = null)
     {
         var services = new ServiceCollection();
@@ -1639,6 +1644,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
         services.AddDocumentPersistence();
+        services.AddBrandingProjectionPersistence();
         using var provider = services.BuildServiceProvider();
         var configurations = provider.GetServices<IDbContextConfiguration<AdminWriteDbContext>>().ToArray();
         var options = new DbContextOptionsBuilder<AdminWriteDbContext>().UseNpgsql(connectionString);
@@ -1653,7 +1659,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     private AdminReadDbContext CreateReadDbContext(IInterceptor? interceptor = null)
     {
         var services = new ServiceCollection();
-        services.AddDocumentWorkflowReader<AdminReadDbContext>();
+        services.AddDocumentWorkflowReader<AdminReadDbContext>(DocumentArtifactBodyStorage.Configure);
         using var provider = services.BuildServiceProvider();
         var options = new DbContextOptionsBuilder<AdminReadDbContext>().UseNpgsql(connectionString);
         if (interceptor is not null)

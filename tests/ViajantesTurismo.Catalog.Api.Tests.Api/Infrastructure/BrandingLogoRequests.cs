@@ -5,6 +5,9 @@ namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
 /// <summary>Sends Branding logo upload and read requests in tests.</summary>
 internal static class BrandingLogoRequests
 {
+    /// <summary>The largest upload the Branding logo endpoint accepts.</summary>
+    internal const int MaxUploadBytes = 1024 * 1024;
+
     /// <summary>The versioned management upload and delete route.</summary>
     internal const string ManagementLogoPath = $"/api/v1/{BrandingRoutes.ManagementSettingsPath}/logo";
     private const string PublicLogoPathPrefix = $"/api/v1/{BrandingRoutes.PublicSettingsPath}/logo/";

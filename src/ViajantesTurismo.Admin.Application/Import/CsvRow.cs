@@ -22,6 +22,9 @@ public sealed class CsvRow : ValueObject, IImportRow
     public int Count => Row.Count;
 
     /// <inheritdoc />
+    public int LineNumber => Row.LineNumber;
+
+    /// <inheritdoc />
     public string this[int index] => Row[index];
 
     /// <inheritdoc />

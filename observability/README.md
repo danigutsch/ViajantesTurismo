@@ -42,6 +42,13 @@ operators.
 
 ## Dashboards and alerts
 
+`SharedKernel.Aspire.Hosting.Grafana` ships the dashboards of the SharedKernel packages (event store, mediator, polling
+liveness, Npgsql pools, PostgreSQL observability, HTTP platform, runtime, logs, traces and the Collector gateway) together
+with working Loki, Tempo, Prometheus and datasource defaults. This folder holds only what the application owns: its own
+dashboards, alert rules, the Collector policy, the PostgreSQL server metrics and the PostgreSQL server health dashboard.
+A dashboard here with the UID of a shipped dashboard replaces it; none does today. Add `loki/loki.yaml`, `tempo/tempo.yaml`,
+`prometheus/prometheus.yml` or `grafana/provisioning/datasources/datasources.yaml` only to change a shipped default.
+
 Every dashboard under `grafana/dashboards/` opens with a text panel stating its purpose, audience, and
 the decision it supports, and every panel carries a description naming the metric, unit, and
 operational question. Signal inventory and keep-or-remove verdicts live in
@@ -56,10 +63,12 @@ be empty on a healthy system.
 
 ## Verifying dashboards
 
-Static contract (CI, `ObservabilityAssetsTests` in the architecture tests):
+Static contract (CI, `ObservabilityAssetsTests` in the architecture tests, and the shared contract of the
+SharedKernel CLI):
 
 ```bash
 dotnet test --project tests/ViajantesTurismo.AppHost.Tests.Architecture -- --filter-class "*ObservabilityAssetsTests"
+dotnet docs grafana check --dashboards observability/grafana/dashboards
 ```
 
 Live check against a running stack:
@@ -67,23 +76,18 @@ Live check against a running stack:
 ```bash
 ASPIRE_ENABLE_OBSERVABILITY_STACK=1 dotnet tool run aspire run   # separate terminal
 dotnet run observability/tests/SmokeTraffic.cs                   # give panels data
-dotnet run observability/tests/VerifyQueries.cs -- http://127.0.0.1:<grafana-port>
+dotnet docs grafana verify --url http://127.0.0.1:<grafana-port> --dashboards observability/grafana/dashboards
 dotnet run observability/tests/VerifyDashboards.cs -- http://127.0.0.1:<grafana-port> <screenshot-dir>
 ```
 
-`VerifyQueries.cs` checks that Grafana provisioned each dashboard from a file and that its live query
-targets match the checkout. It runs each query through the target's configured datasource and checks
-for data where required. A missing or stale provisioned dashboard fails verification.
+`dotnet docs grafana verify` checks that Grafana provisioned each dashboard from a file, that the live query
+targets match the checked-in files, and runs each query through the target's configured datasource, checking for data
+where required. It covers the shipped dashboards and the dashboards of this folder. Pass `--dashboard <uid>` to verify one
+dashboard after editing it.
 
-Pass `--dashboard <uid>` to verify one dashboard after editing it.
-
-```bash
-dotnet run observability/tests/VerifyQueries.cs -- http://127.0.0.1:<grafana-port> --dashboard media-accessibility
-```
-
-`VerifyDashboards.cs` renders each dashboard in headless Chromium with Playwright, fails on "No data"
-for `data` panels or a panel error, and writes screenshots for review. Install browsers once with the
-Playwright tool if needed.
+`VerifyDashboards.cs` lists every dashboard through Grafana's search API, renders each in headless Chromium with
+Playwright, fails on "No data" for `data` panels or a panel error, and writes screenshots for review. Install browsers
+once with the Playwright tool if needed.
 
 ## Local security boundary
 
@@ -103,14 +107,13 @@ observability/
   grafana/
     dashboards/
     provisioning/
-  loki/
   tests/
   otel-collector/
     privacy.yaml
     aspire.yaml
     config.yaml
   prometheus/
-  tempo/
+    tests/
 ```
 
 Keep this folder backend configuration focused. Component-specific telemetry contracts and samples

@@ -10,7 +10,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, ViajantesTurismo.Admin.Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class DocumentAuditStorePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IAsyncLifetime, IClassFixture<PostgreSqlTestServerFixture>
+public sealed class DocumentAuditStorePostgreSqlTests(AppHostPostgreSqlFixture fixture) : IAsyncLifetime, IClassFixture<AppHostPostgreSqlFixture>
 {
     private PostgreSqlDocumentStoreScenario? scenario;
 

@@ -1,3 +1,4 @@
+using SharedKernel.InputNormalization;
 using SharedKernel.Domain;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Staff;
@@ -712,8 +713,7 @@ public sealed class SubjectRequestCase : IAggregateRoot<Guid>
         ValidActor(actorId) && Utc(at) ? Result.Ok() : SubjectRequestErrors.Invalid("actor");
 
     private static bool ValidActor(string? actorId) =>
-        !string.IsNullOrWhiteSpace(actorId) && actorId.Length <= SubjectRequestLimits.MaxActorIdLength
-        && string.Equals(actorId, actorId.Trim(), StringComparison.Ordinal) && !actorId.Any(char.IsControl);
+        BoundedIdentifier.IsValid(actorId, SubjectRequestLimits.MaxActorIdLength);
 
     private static bool Utc(DateTimeOffset value) => value != default && value.Offset == TimeSpan.Zero;
 }

@@ -63,9 +63,9 @@ public sealed class AppHostOrchestrationTests
         combinedDocsText.ShouldContain("WithManifestPublishingCallback", StringComparison.Ordinal);
         combinedDocsText.ShouldContain("OpenTelemetry `service.version`", StringComparison.Ordinal);
         combinedDocsText.ShouldContain("Infrastructure image tags and SHA-256 digests remain", StringComparison.Ordinal);
-        releasePublisherText.ShouldContain("PublishAsDockerFile", StringComparison.Ordinal);
-        releasePublisherText.ShouldContain("WithImageTag(", StringComparison.Ordinal);
-        releasePublisherText.ShouldContain("WithImageRegistry(", StringComparison.Ordinal);
+        releasePublisherText.ShouldContain("WithReleasePublishing(", StringComparison.Ordinal);
+        releasePublisherText.ShouldContain("VT_ASPIRE_CONTAINER_IMAGE_TAG", StringComparison.Ordinal);
+        releasePublisherText.ShouldContain("VT_ASPIRE_CONTAINER_REGISTRY", StringComparison.Ordinal);
         releasePublisherText.ShouldContain("builder.ExecutionContext.IsRunMode", StringComparison.Ordinal);
         releasePublisherText.ShouldContain("VT_DEPLOYMENT_VERSION", StringComparison.Ordinal);
         releasePublisherText.ShouldContain("VT_SOURCE_REVISION", StringComparison.Ordinal);

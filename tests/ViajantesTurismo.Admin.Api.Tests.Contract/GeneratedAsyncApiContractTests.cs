@@ -5,8 +5,7 @@ using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents;
 using ViajantesTurismo.Admin.Api.Tests.Contract.Infrastructure;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents.Branding;
+using SharedKernel.Branding.IntegrationEvents;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents;
 using ViajantesTurismo.RepositoryDocumentation.AsyncApi;
 using ViajantesTurismo.Resources;
@@ -63,7 +62,6 @@ public sealed class GeneratedAsyncApiContractTests
         var contexts = new[]
         {
             typeof(AdminIntegrationEventJsonContext),
-            typeof(BrandingIntegrationEventJsonContext),
             typeof(CatalogIntegrationEventJsonContext),
         };
         var expected = contexts.SelectMany(context => context.GetProperties())
@@ -71,6 +69,7 @@ public sealed class GeneratedAsyncApiContractTests
             .Where(type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(JsonTypeInfo<>))
             .Select(type => type.GenericTypeArguments[0])
             .Where(type => typeof(IIntegrationEvent).IsAssignableFrom(type))
+            .Append(BrandingEventJson.TypeInfo.Type)
             .Select(type => type.FullName)
             .Order(StringComparer.Ordinal)
             .ToArray();
@@ -97,7 +96,7 @@ public sealed class GeneratedAsyncApiContractTests
         [
             ("AdminTourCreatedIntegrationEventV1", AdminIntegrationEventJsonContext.Default.AdminTourCreatedIntegrationEvent),
             ("AdminTourRetiredIntegrationEventV1", AdminIntegrationEventJsonContext.Default.AdminTourRetiredIntegrationEvent),
-            ("BrandingSettingsChangedIntegrationEventV1", BrandingIntegrationEventJsonContext.Default.BrandingSettingsChangedIntegrationEvent),
+            ("BrandingSettingsChangedIntegrationEventV1", BrandingEventJson.TypeInfo),
             ("MediaImageOriginalStoredIntegrationEventV1", CatalogIntegrationEventJsonContext.Default.MediaImageOriginalStoredIntegrationEvent),
             ("CatalogTourRetirementAppliedIntegrationEventV1", CatalogIntegrationEventJsonContext.Default.CatalogTourRetirementAppliedIntegrationEvent),
         ];
@@ -151,7 +150,7 @@ public sealed class GeneratedAsyncApiContractTests
             .GetProperty("BrandingSettingsChangedIntegrationEventV1");
 
         // Act
-        var payload = JsonSerializer.SerializeToElement(branding, BrandingIntegrationEventJsonContext.Default.BrandingSettingsChangedIntegrationEvent);
+        var payload = JsonSerializer.SerializeToElement(branding, BrandingEventJson.TypeInfo);
 
         // Assert
         var required = schema.GetProperty("required").EnumerateArray().Select(property => property.GetString()).ToArray();

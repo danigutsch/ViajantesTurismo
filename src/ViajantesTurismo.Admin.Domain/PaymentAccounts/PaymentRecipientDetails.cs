@@ -134,7 +134,7 @@ public sealed class PaymentRecipientDetails : ValueObject
     }
 
     private static bool IsCleanName(string? name) =>
-        !string.IsNullOrWhiteSpace(name) && name.Length <= AdminDomainLimits.MaxNameLength && !name.Any(char.IsControl) && name == name.Trim();
+        HumanText.IsClean(name, AdminDomainLimits.MaxNameLength);
 
     private static bool IsIban(PaymentRecipientState state) =>
         Iban.Create(state.Iban).IsSuccess && Bic.Create(state.Bic).IsSuccess

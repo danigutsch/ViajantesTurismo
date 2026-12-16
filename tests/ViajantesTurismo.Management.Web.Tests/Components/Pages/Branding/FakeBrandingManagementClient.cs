@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using SharedKernel.HttpClients;
-using ViajantesTurismo.Branding.Contracts.Http;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Branding;
 

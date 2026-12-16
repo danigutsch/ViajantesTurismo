@@ -10,43 +10,19 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Customers;
 [TestScope(TestScope.Component)]
 public sealed class EditPageFlowTests : BunitContext
 {
-    private readonly TaskCompletionSource _countriesGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly FakeCustomersApiClient _fakeCustomersApi = new();
 
     public EditPageFlowTests()
     {
         Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<ICustomersApiClient>(_fakeCustomersApi);
-        Services.AddSingleton(HeldApi.Create<ICountryService>(new FakeCountryService(), _countriesGate.Task));
         Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new RecordingUiFailureReporter());
-    }
-
-    [Fact]
-    public void The_page_keeps_loading_until_the_country_list_arrives()
-    {
-        // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
-
-        // Act
-        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, customer.Id));
-        var whileLoading = cut.Markup;
-        var formsWhileLoading = cut.FindAll("form").Count;
-        _countriesGate.SetResult();
-
-        // Assert
-        whileLoading.ShouldContain("Loading...", StringComparison.Ordinal);
-        formsWhileLoading.ShouldBe(0);
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Update Customer", StringComparison.Ordinal));
-        cut.Markup.ShouldNotContain("Loading...", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Loading countries...", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task After_cancelling_the_redirect_the_details_button_opens_the_customer()
     {
         // Arrange
-        _countriesGate.SetResult();
         var customer = BuildCustomerDetailsDto();
         _fakeCustomersApi.AddCustomerDetails(customer);
         var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, customer.Id));

@@ -1,5 +1,5 @@
-using SharedKernel.Results;
-using ViajantesTurismo.Admin.Domain.Documents;
+using System.Security.Cryptography;
+using SharedKernel.Integrity;
 
 namespace ViajantesTurismo.Admin.Api.Operations;
 
@@ -37,7 +37,7 @@ internal sealed class DispositionHistorySigningOptions
     /// </summary>
     /// <param name="keyRing">The key ring, or null when nothing is configured or the configuration is malformed.</param>
     /// <returns><see langword="false" /> when the configuration is malformed.</returns>
-    public bool TryBuildKeyRing(out DocumentDispositionHistoryKeyRing? keyRing)
+    public bool TryBuildKeyRing(out HmacKeyRing? keyRing)
     {
         keyRing = null;
         if (string.IsNullOrWhiteSpace(KeyId) && string.IsNullOrWhiteSpace(Key) && VerificationKeys.Count == 0)
@@ -45,35 +45,43 @@ internal sealed class DispositionHistorySigningOptions
             return true;
         }
 
-        var current = CreateKey(KeyId, Key);
-        if (current.IsFailure)
+        if (!TryCreateKey(KeyId, Key, out var current) || current is null)
         {
             return false;
         }
 
-        var verificationOnly = new List<DocumentDispositionHistorySigningKey>(VerificationKeys.Count);
+        var verificationOnly = new List<HmacSigningKey>(VerificationKeys.Count);
         foreach (var configured in VerificationKeys)
         {
-            var key = CreateKey(configured?.KeyId, configured?.Key);
-            if (key.IsFailure)
+            if (!TryCreateKey(configured?.KeyId, configured?.Key, out var key) || key is null)
             {
                 return false;
             }
 
-            verificationOnly.Add(key.Value);
+            verificationOnly.Add(key);
         }
 
-        var ring = DocumentDispositionHistoryKeyRing.Create(current.Value, verificationOnly);
-        keyRing = ring.IsSuccess ? ring.Value : null;
-        return ring.IsSuccess;
+        return HmacKeyRing.TryCreate(current, verificationOnly, out keyRing);
     }
 
-    private static Result<DocumentDispositionHistorySigningKey> CreateKey(string? keyId, string? key)
+    private static bool TryCreateKey(string? keyId, string? key, out HmacSigningKey? signingKey)
     {
+        signingKey = null;
+        if (key is null)
+        {
+            return false;
+        }
+
         // Base64 of n characters decodes to at most three quarters of n bytes.
-        var material = new byte[((key?.Length ?? 0) * 3 / 4) + 3];
-        return key is not null && Convert.TryFromBase64String(key, material, out var written)
-            ? DocumentDispositionHistorySigningKey.Create(keyId, material.AsSpan(0, written))
-            : DocumentDispositionHistoryErrors.InvalidSigningKey().ConvertError<DocumentDispositionHistorySigningKey>();
+        var material = new byte[(key.Length * 3 / 4) + 3];
+        try
+        {
+            return Convert.TryFromBase64String(key, material, out var written)
+                && HmacSigningKey.TryCreate(keyId, material.AsSpan(0, written), out signingKey);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(material);
+        }
     }
 }

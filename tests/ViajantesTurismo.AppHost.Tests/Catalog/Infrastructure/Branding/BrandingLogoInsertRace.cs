@@ -27,7 +27,7 @@ internal sealed class BrandingLogoInsertRace(Func<CancellationToken, Task> inser
 
     private async Task InsertCompetitor(DbCommand command, CancellationToken ct)
     {
-        if (command.CommandText.Contains("INSERT INTO branding.\"BrandingLogos\"", StringComparison.Ordinal)
+        if (command.CommandText.Contains("INSERT INTO \"branding\".\"BrandingLogos\"", StringComparison.Ordinal)
             && Interlocked.Exchange(ref injected, 1) == 0)
         {
             await insertCompetingLogo(ct);

@@ -6,8 +6,8 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, ViajantesTurismo.Admin.Testing.AdminTestTraitValues.PaymentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class BookingFinancialHistoryMissingBookingPostgreSqlTests(PostgreSqlTestServerFixture fixture)
-    : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class BookingFinancialHistoryMissingBookingPostgreSqlTests(AppHostPostgreSqlFixture fixture)
+    : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task Financial_reads_for_an_unknown_booking_return_nothing_and_record_no_sensitive_access()

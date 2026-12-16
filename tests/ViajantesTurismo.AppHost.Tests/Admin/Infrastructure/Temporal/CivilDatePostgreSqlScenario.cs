@@ -18,7 +18,7 @@ internal sealed class CivilDatePostgreSqlScenario : IAsyncDisposable
     }
 
     /// <summary>Creates a scenario over a database issued by <paramref name="fixture" />.</summary>
-    public static async Task<CivilDatePostgreSqlScenario> Create(PostgreSqlTestServerFixture fixture, CancellationToken ct)
+    public static async Task<CivilDatePostgreSqlScenario> Create(AppHostPostgreSqlFixture fixture, CancellationToken ct)
     {
         var database = await fixture.CreateDatabase(ct);
         return new CivilDatePostgreSqlScenario(database);

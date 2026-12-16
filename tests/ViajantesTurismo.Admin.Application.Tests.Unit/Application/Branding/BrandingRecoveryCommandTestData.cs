@@ -1,3 +1,4 @@
+using SharedKernel.Branding.Projection;
 using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Testing.Fakes;

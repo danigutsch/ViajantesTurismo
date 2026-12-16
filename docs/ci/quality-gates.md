@@ -38,11 +38,11 @@ A new signature or a value beyond its allowance fails. When a change reduces an 
 once it meets the target. Architecture maintainers review increases individually with evidence and the owning team. Keep API compatibility,
 validation order and persistence contracts intact when choosing a simplification. Duplication remains a code-review concern.
 
-To reproduce, stage the pinned application candidate, restore the solution in locked mode, and build the metrics tool from the
-exact SharedKernel revision in `ci.yml`. From the application root, pass the path to the Release DLL:
+To reproduce, stage the pinned application candidate, run `dotnet tool restore` and restore the solution in locked mode. From
+the application root, run the script, which scans with the pinned `code-metrics` local tool:
 
 ```bash
-bash scripts/check-code-metrics.sh /path/to/SharedKernel.CodeMetrics.Tool.dll
+bash scripts/check-code-metrics.sh
 ```
 
 ## Formatting
@@ -111,8 +111,8 @@ source, test, collector, or configuration changes.
 ## Branch protection
 
 The required workflow check is `Quality Gate`, with `Build and Test`, `Lint`, `Dependency Review`, and
-`Secret Scan`, plus `PR Metadata`. `Dependency Review` and `PR Metadata` are reported as
-`Dependency Review / Review` and `PR Metadata / Validate squash header`. Strict up-to-date checks, GitHub
+`Secret Scan`, plus `PR Metadata`. `Dependency Review`, `Secret Scan`, and `PR Metadata` are reported as
+`Dependency Review / Review`, `Secret Scan / Secret scan`, and `PR Metadata / Validate squash header`. Strict up-to-date checks, GitHub
 Actions check attribution (app `15368`), signed commits, additional review requirements, and the no-bypass
 policy apply through branch protection and ruleset `14460324`.
 

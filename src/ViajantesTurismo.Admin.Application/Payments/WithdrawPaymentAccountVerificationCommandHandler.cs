@@ -1,4 +1,4 @@
-using ViajantesTurismo.Admin.Application.Idempotency;
+using SharedKernel.Integrity;
 using System.Text.Json;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
@@ -14,7 +14,7 @@ public sealed class WithdrawPaymentAccountVerificationCommandHandler(PaymentAcco
     {
         ArgumentNullException.ThrowIfNull(command);
         var input = command.Input;
-        var fingerprint = ApplicationRequestFingerprint.Create(command.AccountId.ToString("N"), command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.WithdrawPaymentAccountVerificationDto));
+        var fingerprint = FramedHash.Sha256Hex(command.AccountId.ToString("N"), command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.WithdrawPaymentAccountVerificationDto));
         return await executor.Change(command.AccountId, command.OperationScope, command.IdempotencyKey, fingerprint, account => Task.FromResult(account.WithdrawVerification(input.ExpectedVersion, command.ActorId, clock.GetUtcNow(), input.Confirmed)), ct);
     }
 }

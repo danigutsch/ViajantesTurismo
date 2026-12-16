@@ -1,3 +1,4 @@
+using SharedKernel.ContentRights;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.InputNormalization;
@@ -178,11 +179,11 @@ internal sealed class EfCatalogGalleryReadStore(CatalogDbContext dbContext) : IC
                 && (text.RequiresHumanReview || (!text.IsDecorative && string.IsNullOrWhiteSpace(text.AltText)))));
     }
 
-    private async ValueTask<Dictionary<Guid, PhotoCredit>> LoadPublishedCredits(IReadOnlyList<Guid> ids, CancellationToken ct)
+    private async ValueTask<Dictionary<Guid, ContentCredit>> LoadPublishedCredits(IReadOnlyList<Guid> ids, CancellationToken ct)
     {
         return await dbContext.PhotoCredits.AsNoTracking()
-            .Where(credit => ids.Contains(credit.ImageId) && credit.Status == PhotoCreditStatus.Published)
-            .ToDictionaryAsync(credit => credit.ImageId, ct).ConfigureAwait(false);
+            .Where(credit => ids.Contains(credit.SubjectId) && credit.Status == ContentCreditStatus.Published)
+            .ToDictionaryAsync(credit => credit.SubjectId, ct).ConfigureAwait(false);
     }
 
     private async ValueTask<Dictionary<Guid, PublicMediaImage>> LoadPhotos(

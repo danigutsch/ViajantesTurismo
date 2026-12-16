@@ -1,5 +1,6 @@
 using SharedKernel.HttpCaching.AspNetCore;
 using ViajantesTurismo.Catalog.Contracts.Http;
+using ViajantesTurismo.Catalog.Domain.PublicContent;
 
 namespace ViajantesTurismo.Catalog.Api.PublicContent;
 
@@ -16,6 +17,8 @@ internal static class PublicContentHttpCache
     public static readonly TimeSpan Freshness = TimeSpan.FromSeconds(60);
 
     private const string InvalidCultureCacheKey = "invalid";
+
+    private static readonly HttpCacheCultures Cultures = new(PublicContentCultures.Supported.Cultures.Select(static culture => culture.Value));
 
     private static readonly string PathPrefix =
         $"/api/{CatalogOpenApiDocuments.CurrentApiVersion.RouteSegment}/public/catalog/content";
@@ -36,35 +39,12 @@ internal static class PublicContentHttpCache
 
         return app.Use(static async (httpContext, next) =>
         {
-            if (httpContext.Request.Path.StartsWithSegments(PathPrefix, StringComparison.OrdinalIgnoreCase)
-                && httpContext.Request.Query.TryGetValue(PublicContentCultureQuery.Culture, out var requested))
+            if (httpContext.Request.Path.StartsWithSegments(PathPrefix, StringComparison.OrdinalIgnoreCase))
             {
-                NormalizeCulture(httpContext.Request, requested.ToString());
+                Cultures.NormalizeQueryAliases(httpContext, PublicContentCultureQuery.Culture, invalidCultureValue: InvalidCultureCacheKey);
             }
 
             await next(httpContext);
         });
-    }
-
-    private static void NormalizeCulture(HttpRequest request, string requested)
-    {
-        var query = new List<KeyValuePair<string, string?>>();
-        foreach (var (key, values) in request.Query)
-        {
-            if (key.Equals(PublicContentCultureQuery.Culture, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            query.AddRange(values.Select(value => new KeyValuePair<string, string?>(key, value)));
-        }
-
-        if (!string.IsNullOrWhiteSpace(requested))
-        {
-            query.Add(new KeyValuePair<string, string?>(
-                PublicContentCultureQuery.Culture, HttpCacheCultures.Normalize(requested) ?? InvalidCultureCacheKey));
-        }
-
-        request.QueryString = QueryString.Create(query);
     }
 }

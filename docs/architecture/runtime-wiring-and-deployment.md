@@ -112,7 +112,7 @@ Current AppHost rules:
   | --- | --- | --- |
   | `AdminTourCreatedIntegrationHandler` (transport consumer `catalog`) | Catalog | `Catalog.IntegrationEventWorker` |
   | `MediaImageOriginalStoredIntegrationHandler` | Catalog | `Catalog.IntegrationEventWorker` |
-  | `CatalogProjectionHostedService` | Catalog | `Catalog.IntegrationEventWorker` |
+  | `ProjectionHostedService` (`AddProjectionRunner`) | Catalog | `Catalog.IntegrationEventWorker` |
   | `MediaObjectReconciliationHostedService` | Catalog | `Catalog.IntegrationEventWorker` |
   | `AdminTourRetiredIntegrationHandler` (transport consumer `catalog`) | Catalog | `Catalog.IntegrationEventWorker` |
   | `CatalogGalleryPlacementQueuedHandler` | Catalog | `Catalog.IntegrationEventWorker` |

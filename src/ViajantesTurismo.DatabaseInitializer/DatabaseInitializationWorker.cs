@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using SharedKernel.Branding.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Branding.Infrastructure;
 
@@ -36,7 +37,7 @@ internal sealed class DatabaseInitializationWorker
             environment,
             loggerFactory.CreateLogger<DatabaseInitializationWorker>(),
             meterFactory,
-            static (services, ct) => services.BootstrapBrandingRevisions(ct),
+            static (services, ct) => services.BootstrapBrandingRevisions<BrandingDbContext>(ct),
             RunDevelopmentDataInitialization,
             DefaultActivitySource)
     {

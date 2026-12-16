@@ -12,7 +12,6 @@ using ViajantesTurismo.Catalog.Contracts.Http;
 using ViajantesTurismo.Management.Web;
 using ViajantesTurismo.Management.Web.Components;
 using ViajantesTurismo.Management.Web.Components.Pages.Customers.Create;
-using ViajantesTurismo.Management.Web.Services;
 
 namespace ViajantesTurismo.AppHost.Tests.Management.Browser;
 
@@ -54,7 +53,6 @@ internal sealed class ManagementWebBrowserHost : IAsyncDisposable
         ICustomersApiClient? customers = null,
         IToursApiClient? tours = null,
         ICatalogToursApiClient? catalog = null,
-        ICountryService? countries = null,
         TimeProvider? clock = null)
     {
         var registrations = new ServiceCollection();
@@ -76,11 +74,6 @@ internal sealed class ManagementWebBrowserHost : IAsyncDisposable
         if (catalog is not null)
         {
             registrations.AddSingleton(catalog);
-        }
-
-        if (countries is not null)
-        {
-            registrations.AddSingleton(countries);
         }
 
         if (clock is not null)
@@ -112,7 +105,6 @@ internal sealed class ManagementWebBrowserHost : IAsyncDisposable
         builder.Services.AddUiFailureReporting();
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();
         builder.Services.AddScoped<CustomerCreationState>();
-        builder.Services.AddScoped<ICountryService, CountryService>();
         foreach (var registration in registrations)
         {
             builder.Services.Add(registration);

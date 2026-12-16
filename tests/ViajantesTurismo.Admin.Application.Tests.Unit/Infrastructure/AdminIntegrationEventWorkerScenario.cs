@@ -1,4 +1,5 @@
 extern alias AdminWorker;
+using SharedKernel.Branding.Projection;
 
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -7,12 +8,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.EntityFrameworkCore;
-using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Infrastructure;
 using SharedKernel.Messaging;
 using ViajantesTurismo.Admin.Infrastructure.Branding;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents.Branding;
+using SharedKernel.Branding.IntegrationEvents;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
@@ -56,8 +55,8 @@ internal sealed class AdminIntegrationEventWorkerScenario : IDisposable
             .UseInMemoryDatabase(databaseName, root)
             .EnableServiceProviderCaching(false)
             .UseRecordVersions());
-        services.AddScoped<IBrandingProjectionStore, EfBrandingProjectionStore>();
-        services.AddAdminBrandingProjection();
+        services.AddBrandingProjectionPersistence();
+        services.AddBrandingProjection();
         AdminWorker::ViajantesTurismo.Admin.IntegrationEventWorker.AdminWorkerIntegrationEvents.AddAdminWorkerIntegrationEventDelivery(services);
         if (registerDeliveryTwice)
         {
@@ -96,7 +95,7 @@ internal sealed class AdminIntegrationEventWorkerScenario : IDisposable
     public async Task Deliver(BrandingSettingsChangedIntegrationEvent integrationEvent, CancellationToken ct) =>
         await Deliver(integrationEvent, JsonSerializer.Serialize(
             integrationEvent,
-            BrandingIntegrationEventJsonContext.Default.BrandingSettingsChangedIntegrationEvent), ct);
+            BrandingEventJson.TypeInfo), ct);
 
     /// <summary>Delivers an exact wire payload for the event through the worker.</summary>
     public async Task Deliver(BrandingSettingsChangedIntegrationEvent integrationEvent, string payload, CancellationToken ct)
@@ -118,14 +117,30 @@ internal sealed class AdminIntegrationEventWorkerScenario : IDisposable
         await provider.GetRequiredService<IEventEnvelopePublisher>().Publish(envelope, ct);
     }
 
-    /// <summary>Reads the current branding projection state and the number of inbox records.</summary>
-    public async Task<(BrandingProjectionState? Current, int InboxCount)> ReadProjection(CancellationToken ct)
+    /// <summary>Reads the current branding projection state.</summary>
+    public async Task<BrandingProjectionState?> ReadProjection(CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IBrandingProjectionStore>().GetCurrent(ct);
+    }
+
+    /// <summary>Counts how many of the events the inbox has recorded as processed.</summary>
+    public async Task<int> CountProcessed(IEnumerable<Guid> eventIds, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(eventIds);
+
+        await using var scope = provider.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<IBrandingProjectionStore>();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
-        var inboxCount = await dbContext.Set<BrandingInboxRecord>().CountAsync(ct);
-        return (await store.GetCurrent(ct), inboxCount);
+        var processed = 0;
+        foreach (var eventId in eventIds)
+        {
+            if (await store.WasProcessed(eventId, ct))
+            {
+                processed++;
+            }
+        }
+
+        return processed;
     }
 
     /// <summary>Disposes the service provider.</summary>

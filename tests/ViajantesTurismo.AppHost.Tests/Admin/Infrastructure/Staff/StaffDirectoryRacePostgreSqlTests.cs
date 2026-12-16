@@ -1,7 +1,7 @@
+using SharedKernel.Results;
 using SharedKernel.Mediator;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Staff;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Concurrency;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Staff;
@@ -9,7 +9,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Staff;
 /// <summary>Proves that of two concurrent changes of the staff directory only one commits, so the active count each of them used is true.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class StaffDirectoryRacePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class StaffDirectoryRacePostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     private const string Directory = "staff.members";
 
@@ -26,7 +26,7 @@ public sealed class StaffDirectoryRacePostgreSqlTests(PostgreSqlTestServerFixtur
 
         // Act
         var raced = await scenario.Race(
-            Directory, new DeactivateStaffMemberCommand(bruno.MemberId, "ana"), new DeactivateStaffMemberCommand(ana.Id, "bruno"), ct);
+            [Directory], new DeactivateStaffMemberCommand(bruno.MemberId, "ana"), new DeactivateStaffMemberCommand(ana.Id, "bruno"), ct);
         var members = await scenario.Session.ReadStaff(ct);
 
         // Assert
@@ -44,7 +44,7 @@ public sealed class StaffDirectoryRacePostgreSqlTests(PostgreSqlTestServerFixtur
 
         // Act
         var raced = await scenario.Race(
-            Directory, new EnsureInitialStaffMemberCommand("ana", "Ana"), new EnsureInitialStaffMemberCommand("bruno", "Bruno"), ct);
+            [Directory], new EnsureInitialStaffMemberCommand("ana", "Ana"), new EnsureInitialStaffMemberCommand("bruno", "Bruno"), ct);
         var repeated = await scenario.Send(new EnsureInitialStaffMemberCommand(raced[0] is null ? "bruno" : "ana", "Repeated"), ct);
         var members = await scenario.Session.ReadStaff(ct);
 
@@ -65,7 +65,7 @@ public sealed class StaffDirectoryRacePostgreSqlTests(PostgreSqlTestServerFixtur
 
         // Act
         var raced = await scenario.Race(
-            Directory,
+            [Directory],
             new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", "ana"),
             new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", "ana"),
             ct);
@@ -86,12 +86,12 @@ public sealed class StaffDirectoryRacePostgreSqlTests(PostgreSqlTestServerFixtur
         var registration = new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", "ana");
 
         // Act
-        var raced = await scenario.Race(Directory, registration, registration, ct);
+        var raced = await scenario.Race([Directory], registration, registration, ct);
         var repeated = await scenario.Send(registration, ct);
 
         // Assert
         raced.Where(error => error is null).ShouldHaveSingleItem();
         raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
-        repeated.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        repeated.ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
     }
 }

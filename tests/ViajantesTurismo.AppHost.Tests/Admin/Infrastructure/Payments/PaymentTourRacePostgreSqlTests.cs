@@ -8,7 +8,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class PaymentTourRacePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class PaymentTourRacePostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task A_first_payment_schedule_is_not_stored_for_a_booking_that_was_deleted_meanwhile()

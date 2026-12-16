@@ -13,7 +13,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Privacy;
 /// watermark, erases it again.
 /// </summary>
 [TestScope(TestScope.Integration)]
-public sealed class SubjectErasureReplayPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class SubjectErasureReplayPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task An_erasure_after_the_backup_is_applied_again_by_the_replay_once_the_watermark_covers_it()

@@ -7,7 +7,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Initialization;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DatabaseInitializationCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class DevelopmentDataResumptionPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IAsyncLifetime, IClassFixture<PostgreSqlTestServerFixture>
+public sealed class DevelopmentDataResumptionPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IAsyncLifetime, IClassFixture<AppHostPostgreSqlFixture>
 {
     private DevelopmentDataInitializationPostgreSqlScenario? scenario;
 

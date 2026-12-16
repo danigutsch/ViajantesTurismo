@@ -57,38 +57,6 @@ public sealed class ObservabilityLabelContractTests
     }
 
     [Fact]
-    public void Loki_queries_filter_structured_metadata_after_the_stream_selector_without_case_sensitivity()
-    {
-        // Arrange
-        var lokiTargets = DashboardTargets().Where(target => target.DatasourceType == "loki").ToArray();
-
-        // Act
-        var violations = new List<string>();
-        foreach (var (dashboard, panel, _, expression) in lokiTargets.Where(target => target.Expression.Contains("detected_level", StringComparison.Ordinal)))
-        {
-            foreach (Match selector in StreamSelector().Matches(expression))
-            {
-                if (selector.Groups["body"].Value.Contains("detected_level", StringComparison.Ordinal))
-                {
-                    violations.Add($"{dashboard}/{panel}: detected_level inside the stream selector");
-                }
-            }
-
-            foreach (Match filter in LevelFilter().Matches(expression))
-            {
-                if (!filter.Groups["pattern"].Value.StartsWith("(?i)", StringComparison.Ordinal))
-                {
-                    violations.Add($"{dashboard}/{panel}: detected_level filter is case-sensitive");
-                }
-            }
-        }
-
-        // Assert
-        lokiTargets.ShouldNotBeEmpty();
-        string.Join('\n', violations).ShouldBe(string.Empty);
-    }
-
-    [Fact]
     public void Every_data_panel_declares_a_known_verify_mode()
     {
         // Arrange

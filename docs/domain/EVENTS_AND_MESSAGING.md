@@ -410,7 +410,7 @@ Runtime shape:
 - `AddIntegrationEvents<TContext>().WithInbox()` is the integration-event adapter's app-facing startup call for
   consumers that need inbox idempotency. `SharedKernel.Idempotency.EntityFrameworkCore` owns the store,
   entity, and model configuration used by that call.
-- Catalog consumes Admin tour-created events through `IdempotentIntegrationHandler<TIntegrationEvent>`
+- Catalog consumes Admin tour-created events through the SharedKernel `IdempotentIntegrationHandler<TIntegrationEvent>`
   when the handler is resolved from DI.
 - The idempotency row moves from `Started` to `Completed` after the inner handler succeeds. A
   delivery that fails before completion leaves the row `Started`, and the next delivery runs the handler again.

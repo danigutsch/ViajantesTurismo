@@ -46,7 +46,7 @@ public sealed class DocumentRestoreReplayVoidTests
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
         var stored = await scenario.AddDraftRevision(ct);
         var draft = stored.Latest();
-        var digest = DocumentArtifactBody.ComputeSha256(DocumentFinalizationReproduction.Render(stored, draft.Id, ct).ShouldNotBeNull().Content);
+        var digest = DocumentArtifactDigest.ComputeSha256(DocumentFinalizationReproduction.Render(stored, draft.Id, ct).ShouldNotBeNull().Content);
         var finalization = new DocumentFinalizationRecord(draft.Id, stored.Id, digest, FinalizedAt);
         var recorded = new DocumentVoidRecord(draft.Id, stored.Id, DocumentVoidReason.ApprovalWithdrawn, VoidedAt);
 
@@ -74,7 +74,7 @@ public sealed class DocumentRestoreReplayVoidTests
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
         var stored = await scenario.AddDraftRevision(ct);
         var draft = stored.Latest();
-        var otherDigest = DocumentArtifactBody.ComputeSha256("content the source sealed"u8);
+        var otherDigest = DocumentArtifactDigest.ComputeSha256("content the source sealed"u8);
         var finalization = new DocumentFinalizationRecord(draft.Id, stored.Id, otherDigest, FinalizedAt);
         var recorded = new DocumentVoidRecord(draft.Id, stored.Id, DocumentVoidReason.AdministrativeVoid, VoidedAt);
 

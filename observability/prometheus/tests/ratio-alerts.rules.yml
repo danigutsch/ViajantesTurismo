@@ -8,7 +8,7 @@ groups:
         expr: test:http_5xx_ratio > 0.05
         for: 10m
       - record: test:catalog_event_errors
-        expr: "(sum((catalog_integration_event_total{catalog_outcome=\"error\"} unless catalog_integration_event_total{catalog_outcome=\"error\"} offset 5m) or increase(catalog_integration_event_total{catalog_outcome=\"error\"}[5m])) or vector(0)) / clamp_min(sum((catalog_integration_event_total unless catalog_integration_event_total offset 5m) or increase(catalog_integration_event_total[5m])), 1)"
+        expr: "(sum((sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome=\"error\"} unless sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome=\"error\"} offset 5m) or increase(sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome=\"error\"}[5m])) or vector(0)) / clamp_min(sum((sharedkernel_integration_events_handled_total unless sharedkernel_integration_events_handled_total offset 5m) or increase(sharedkernel_integration_events_handled_total[5m])), 1)"
       - alert: CatalogEventErrors
         expr: test:catalog_event_errors > 0.1
         for: 10m

@@ -235,7 +235,7 @@ internal static class PaymentInstructionEndpoints
                 ResultStatus.NotFound => result.ToNotFound(),
                 ResultStatus.Conflict => result.ToConflict(),
                 ResultStatus.Invalid => result.ToValidationProblem(),
-                ResultStatus.Unavailable => TypedResults.Problem(result.ErrorDetails?.Detail, statusCode: StatusCodes.Status503ServiceUnavailable),
+                ResultStatus.Unavailable => result.ToProblem(),
                 _ => throw new InvalidOperationException("Unexpected payment instruction result.")
             };
         }

@@ -115,4 +115,10 @@ internal static class AdminAuthorization
                 OperationsScheduleControl
             ]
         };
+
+    /// <summary>Gets every permission any role grants; each one is also the name of its authorization policy.</summary>
+    public static IReadOnlyCollection<string> AllPermissions
+    {
+        get;
+    } = [.. PermissionsByRole.Values.SelectMany(static permissions => permissions).Distinct(StringComparer.Ordinal)];
 }

@@ -10,22 +10,20 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Layout;
 public sealed class MainLayoutSkipLinkTests : BunitContext
 {
     [Fact]
-    public async Task The_skip_link_moves_focus_to_the_main_content()
+    public void The_skip_link_names_the_main_content_of_the_current_page()
     {
         // Arrange
         Services.AddSingleton<IUiFailureReporter>(new RecordingUiFailureReporter());
         Services.AddSingleton(TimeProvider.System);
         AddAuthorization();
         SetRendererInfo(new RendererInfo("Server", true));
-        var cut = Render<MainLayout>(parameters => parameters.Add(layout => layout.Body, "Healthy page"));
-        var invocationsBefore = JSInterop.Invocations.Count;
 
         // Act
-        await cut.Find("a.skip-link").ClickAsync();
+        var cut = Render<MainLayout>(parameters => parameters.Add(layout => layout.Body, "Healthy page"));
 
         // Assert
-        var focus = JSInterop.VerifyFocusAsyncInvoke();
-        JSInterop.Invocations.Count.ShouldBe(invocationsBefore + 1);
-        string.IsNullOrWhiteSpace(focus.Arguments[0].ShouldBeOfType<ElementReference>().Id).ShouldBeFalse();
+        cut.Find("a.skip-link").GetAttribute("href").ShouldNotBeNull().EndsWith("#main-content", StringComparison.Ordinal).ShouldBeTrue();
+        cut.Find("a.skip-link").GetAttribute("target").ShouldBe("_top");
+        cut.FindAll("main#main-content[tabindex='-1']").ShouldHaveSingleItem();
     }
 }

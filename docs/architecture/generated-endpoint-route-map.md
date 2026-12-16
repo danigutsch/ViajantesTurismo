@@ -58,8 +58,6 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `PUT` | `/api/v1/bookings/{id:guid}/details` | UpdateBookingDetails | management API | required | `ViajantesTurismo.Admin.Api/Bookings/UpdateBookingDetails/BookingsUpdateBookingDetailsEndpoint.cs` |
 | `PUT` | `/api/v1/bookings/{id:guid}/discount` | UpdateBookingDiscount | management API | required | `ViajantesTurismo.Admin.Api/Bookings/UpdateBookingDiscount/BookingsUpdateBookingDiscountEndpoint.cs` |
 | `PATCH` | `/api/v1/bookings/{id:guid}/notes` | UpdateBookingNotes | management API | required | `ViajantesTurismo.Admin.Api/Bookings/UpdateBookingNotes/BookingsUpdateBookingNotesEndpoint.cs` |
-| `GET` | `/api/v1/branding/settings` | GetManagementBrandingSettings | management API | required | `ViajantesTurismo.Branding.AspNetCore/BrandingEndpoints.cs` |
-| `PUT` | `/api/v1/branding/settings` | SaveBrandingSettings | management API | required | `ViajantesTurismo.Branding.AspNetCore/BrandingEndpoints.cs` |
 | `GET` | `/api/v1/catalog/media/images/{id:guid}` | GetMediaImage | management API | required | `ViajantesTurismo.Catalog.Api/Media/CatalogMediaEndpoints.cs` |
 | `POST` | `/api/v1/catalog/media/images/{id:guid}/accessibility-draft` | GenerateMediaImageAccessibilityDraft | management API | required | `ViajantesTurismo.Catalog.Api/Media/CatalogMediaEndpoints.cs` |
 | `PUT` | `/api/v1/catalog/media/images/{id:guid}/accessibility-review` | ReviewMediaImageAccessibility | management API | required | `ViajantesTurismo.Catalog.Api/Media/CatalogMediaEndpoints.cs` |
@@ -160,7 +158,6 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `POST` | `/api/v1/privacy/subject-requests/{id:guid}/erasure/approval` | ApproveSubjectErasure | management API | not declared | `ViajantesTurismo.Admin.Api/Privacy/SubjectRequestEndpoints.cs` |
 | `POST` | `/api/v1/privacy/subject-requests/{id:guid}/identity-verification` | VerifySubjectIdentity | management API | not declared | `ViajantesTurismo.Admin.Api/Privacy/SubjectRequestEndpoints.cs` |
 | `POST` | `/api/v1/privacy/subject-requests/{id:guid}/rejection` | RejectSubjectRequest | management API | not declared | `ViajantesTurismo.Admin.Api/Privacy/SubjectRequestEndpoints.cs` |
-| `GET` | `/api/v1/public/branding` | GetPublicBrandingSettings | public API | not declared | `ViajantesTurismo.Branding.AspNetCore/BrandingEndpoints.cs` |
 | `GET` | `/api/v1/public/catalog/content/{**key}` | GetPublicContent | public API | anonymous | `ViajantesTurismo.Catalog.Api/PublicContent/CatalogPublicContentEndpoints.cs` |
 | `GET` | `/api/v1/public/catalog/gallery` | ListPublishedAlbums | public API | anonymous | `ViajantesTurismo.Catalog.Api/Gallery/CatalogGalleryEndpoints.cs` |
 | `GET` | `/api/v1/public/catalog/gallery/{slug}` | GetPublishedAlbum | public API | anonymous | `ViajantesTurismo.Catalog.Api/Gallery/CatalogGalleryEndpoints.cs` |

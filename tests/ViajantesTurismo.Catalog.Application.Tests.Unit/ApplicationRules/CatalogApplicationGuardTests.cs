@@ -1,3 +1,4 @@
+using SharedKernel.Testing.MalwareScanning;
 using SharedKernel.EventSourcing;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
@@ -15,7 +16,7 @@ public sealed class CatalogApplicationGuardTests
     public async Task Empty_upload_with_a_declared_length_reports_both_length_problems()
     {
         // Arrange
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var objectStore = MediaObjectStoreTestFactory.Create();
         var intake = IntakeTestSetup.CreateIntake(
             objectStore, new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1)), scanner);
@@ -32,7 +33,7 @@ public sealed class CatalogApplicationGuardTests
         var lengthErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["Length"];
         lengthErrors.Count.ShouldBe(2);
         lengthErrors[1].ShouldBe("Upload length must match the received content length.");
-        scanner.ScanCount.ShouldBe(0);
+        scanner.CallCount.ShouldBe(0);
     }
 
     [Fact]

@@ -1,7 +1,6 @@
 using JetBrains.Annotations;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
-using static ViajantesTurismo.Admin.Domain.Customers.CustomerErrors;
-using SharedKernel.InputNormalization;
 
 namespace ViajantesTurismo.Admin.Domain.Customers;
 
@@ -49,22 +48,9 @@ public sealed class MedicalInfo
     /// <returns>A <see cref="Result{MedicalInfo}"/> containing the medical info or validation errors.</returns>
     public static Result<MedicalInfo> Create(string? allergies, string? additionalInfo)
     {
-        var sanitizedAllergies = StringSanitizer.Sanitize(allergies);
-        sanitizedAllergies = string.IsNullOrWhiteSpace(sanitizedAllergies) ? null : sanitizedAllergies;
-        var sanitizedAdditionalInfo = StringSanitizer.Sanitize(additionalInfo);
-        sanitizedAdditionalInfo = string.IsNullOrWhiteSpace(sanitizedAdditionalInfo) ? null : sanitizedAdditionalInfo;
-
         var errors = new ValidationErrors();
-
-        if (sanitizedAllergies?.Length > AdminDomainLimits.MaxMedicalInfoLength)
-        {
-            errors.Add(AllergiesTooLong());
-        }
-
-        if (sanitizedAdditionalInfo?.Length > AdminDomainLimits.MaxMedicalInfoLength)
-        {
-            errors.Add(AdditionalInfoTooLong());
-        }
+        var sanitizedAllergies = SanitizedText.Optional(errors, allergies, "Allergies", "Allergies", AdminDomainLimits.MaxMedicalInfoLength);
+        var sanitizedAdditionalInfo = SanitizedText.Optional(errors, additionalInfo, "AdditionalInfo", "Additional information", AdminDomainLimits.MaxMedicalInfoLength);
 
         if (errors.HasErrors)
         {

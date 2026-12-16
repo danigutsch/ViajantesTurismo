@@ -1,4 +1,4 @@
-using ViajantesTurismo.Admin.Application.Idempotency;
+using SharedKernel.Integrity;
 using System.Text.Json;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
@@ -25,7 +25,7 @@ public sealed class CreatePaymentAccountCommandHandler(IPaymentAccountStore stor
         {
             return recipient.ConvertError<PaymentRecipientDetails, Guid>();
         }
-        var fingerprint = ApplicationRequestFingerprint.Create(command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.CreatePaymentAccountDto));
+        var fingerprint = FramedHash.Sha256Hex(command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.CreatePaymentAccountDto));
         return await executor.Execute(CreatePaymentAccountCommand.OperationScope, command.IdempotencyKey, fingerprint, () =>
         {
             var account = PaymentAccount.Create(Guid.CreateVersion7(), input.Label, recipient.Value, command.ActorId, clock.GetUtcNow());

@@ -26,7 +26,7 @@ builder.Services.AddUnhandledExceptionHandler();
 builder.Services.AddAuthenticationEventTelemetry();
 builder.Services.AddRateLimitEventTelemetry();
 builder.Services.AddCatalogOpenApiDocuments();
-builder.Services.AddMultipartUploadTimeout();
+builder.Services.AddMultipartUploadTimeout(TimeSpan.FromMinutes(2));
 builder.Services.AddOutputCache();
 builder.Services.AddSingleton<PublicContentCache>();
 builder.Services.AddScoped<MediaImageEdits>();

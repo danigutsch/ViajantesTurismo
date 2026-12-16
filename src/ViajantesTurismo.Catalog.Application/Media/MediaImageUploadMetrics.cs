@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
 namespace ViajantesTurismo.Catalog.Application.Media;
@@ -67,8 +66,8 @@ internal static class MediaImageUploadMetrics
     }));
 
     /// <summary>Records elapsed seconds for an attempted scan or object-store write.</summary>
-    public static void RecordStage(Stage stage, long started) =>
-        StageDuration.Record(Stopwatch.GetElapsedTime(started).TotalSeconds, new KeyValuePair<string, object?>("upload.stage", stage switch
+    public static void RecordStage(Stage stage, TimeSpan elapsed) =>
+        StageDuration.Record(elapsed.TotalSeconds, new KeyValuePair<string, object?>("upload.stage", stage switch
         {
             Stage.Scan => "scan",
             Stage.Store => "store",

@@ -6,7 +6,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Branding;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class BrandingStateTransferPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class BrandingStateTransferPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task Branding_write_reaches_the_admin_projection_and_the_next_document_snapshot()

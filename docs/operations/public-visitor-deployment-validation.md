@@ -121,7 +121,7 @@ opens its own Redis connection with `AbortOnConnectFail = false`, `BacklogPolicy
 check, so a Redis outage does not take every replica out of readiness. A decision waits at most 250 ms for
 Redis, including the store's first connection. Each fallback decision is counted in
 `sharedkernel.aspnetcore.rate_limit.shared_store.fallbacks`, tagged with `sharedkernel.aspnetcore.rate_limit.policy`
-([HTTP, Auth and UI Failures](../../observability/grafana/dashboards/http-platform.json)). The outage is
+(the `http-platform` dashboard of SharedKernel, HTTP, Auth and UI Failures). The outage is
 logged once when it starts (`SharedKernel.AspNetCore.RateLimiting/4402`, with the policy and the error's full
 type name) and once when Redis answers again (`SharedKernel.AspNetCore.RateLimiting/4403`). The
 [cache runbook](production-readiness.md#cache-unavailable) covers the operator steps.

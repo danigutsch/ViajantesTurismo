@@ -2,7 +2,6 @@ using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Staff;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents.Holds;
@@ -92,7 +91,7 @@ public sealed class ReleaseDocumentHoldCommandHandler(
     {
         if (await releaseStore.Exists(requestId, ct))
         {
-            return CreationErrors.AlreadyCreated();
+            return CreationResults.AlreadyCreated();
         }
 
         if (hold.IsReleased)

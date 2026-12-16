@@ -1,6 +1,5 @@
 using Aspire.Hosting.Dotnet;
 using SharedKernel.AspNetCore;
-using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.AppHost;
 
@@ -30,28 +29,13 @@ internal static class DevelopmentProjectResourceExtensions
         string name,
         string projectPath)
     {
-        var project = builder.AddDotnetProject(name, projectPath, static options => options.ExcludeLaunchProfile = true)
-            .WithReleasePublishing(builder)
+        return builder.AddDotnetProject(name, projectPath, static options => options.ExcludeLaunchProfile = true)
+            .WithReleasePublishing(ConfigureReleasePublishing)
             .WithHttpEndpoint()
             .WithHttpsEndpoint()
-            .WithHttpHealthCheckInAppHostEnvironment();
-
-        if (RunsInHttpMaintenance(builder))
-        {
-            project.WithEnvironment(HttpMaintenanceConfiguration.EnabledEnvironmentVariable, "true");
-        }
-
-        return project;
+            .WithHttpHealthCheckInAppHostEnvironment()
+            .WithHttpMaintenanceWhenConfigured();
     }
-
-    /// <summary>Waits for a local API process during maintenance so that the dependent web page can report its own status.</summary>
-    public static IResourceBuilder<DotnetProjectResource> WaitForHttpDependency(
-        this IResourceBuilder<DotnetProjectResource> project, IResourceBuilder<DotnetProjectResource> dependency) =>
-        RunsInHttpMaintenance(project.ApplicationBuilder) ? project.WaitForStart(dependency) : project.WaitFor(dependency);
-
-    private static bool RunsInHttpMaintenance(IDistributedApplicationBuilder builder) =>
-        builder.ExecutionContext.IsRunMode &&
-        HttpMaintenanceConfiguration.IsEnabled(builder.Configuration[HttpMaintenanceConfiguration.EnabledKey]);
 
     /// <summary>
     /// Adds a .NET project without launch profile endpoints.
@@ -71,46 +55,16 @@ internal static class DevelopmentProjectResourceExtensions
             project.WithEnvironment(HostEnvironmentVariableNames.DotNetEnvironment, DevelopmentEnvironment);
         }
 
-        return project.WithReleasePublishing(builder);
+        return project.WithReleasePublishing(ConfigureReleasePublishing);
     }
 
-    private static IResourceBuilder<DotnetProjectResource> WithReleasePublishing(
-        this IResourceBuilder<DotnetProjectResource> project,
-        IDistributedApplicationBuilder builder)
+    private static void ConfigureReleasePublishing(ReleasePublishingOptions options)
     {
-        if (builder.ExecutionContext.IsRunMode)
-        {
-            return project;
-        }
-
-        var imageTag = builder.Configuration[ContainerImageTagConfigurationKey];
-        if (string.IsNullOrWhiteSpace(imageTag))
-        {
-            return project;
-        }
-
-        var registry = builder.Configuration[ContainerRegistryConfigurationKey];
-        var deploymentVersion = builder.Configuration[DeploymentVersionConfigurationKey];
-        var sourceRevision = builder.Configuration[SourceRevisionConfigurationKey];
-
-        if (!string.IsNullOrWhiteSpace(deploymentVersion))
-        {
-            project.WithEnvironment(DeploymentVersionEnvironmentVariable, deploymentVersion);
-        }
-
-        if (!string.IsNullOrWhiteSpace(sourceRevision))
-        {
-            project.WithEnvironment(SourceRevisionEnvironmentVariable, sourceRevision);
-        }
-
-        return project.PublishAsDockerFile(container =>
-        {
-            container.WithImageTag(imageTag);
-
-            if (!string.IsNullOrWhiteSpace(registry))
-            {
-                container.WithImageRegistry(registry);
-            }
-        });
+        options.ImageTagKey = ContainerImageTagConfigurationKey;
+        options.RegistryKey = ContainerRegistryConfigurationKey;
+        options.DeploymentVersionKey = DeploymentVersionConfigurationKey;
+        options.SourceRevisionKey = SourceRevisionConfigurationKey;
+        options.DeploymentVersionVariable = DeploymentVersionEnvironmentVariable;
+        options.SourceRevisionVariable = SourceRevisionEnvironmentVariable;
     }
 }

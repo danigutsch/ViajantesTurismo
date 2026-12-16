@@ -8,7 +8,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Tours;
 /// <summary>Proves that the company-wide choices for new tours are stored once and that a lost race is reported.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class TourSettingsPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class TourSettingsPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task The_default_currency_is_euro_until_another_is_stored()
@@ -44,7 +44,7 @@ public sealed class TourSettingsPostgreSqlTests(PostgreSqlTestServerFixture fixt
         }
 
         // Act
-        var raced = await scenario.Race("\"TourSettings\"", new UpdateTourSettingsCommand("BRL"), new UpdateTourSettingsCommand("USD"), ct);
+        var raced = await scenario.Race(["TourSettings"], new UpdateTourSettingsCommand("BRL"), new UpdateTourSettingsCommand("USD"), ct);
         var stored = await scenario.Session.ReadDefaultTourCurrency(ct);
 
         // Assert

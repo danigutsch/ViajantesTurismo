@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.OutputCaching;
-using SharedKernel.BuildingBlocks;
+using SharedKernel.HttpCaching.AspNetCore;
 
 namespace ViajantesTurismo.Catalog.Api.PublicContent;
 
@@ -11,14 +11,14 @@ internal sealed class PublicContentCache(IOutputCacheStore outputCacheStore, ILo
     /// <summary>Clears the cache after content was stored. A failure is logged and not thrown, because the content is already saved.</summary>
     public async Task Invalidate()
     {
-        try
+        var eviction = await outputCacheStore.TryEvictByTag(PublicContentHttpCache.Tag);
+        if (eviction.Succeeded)
         {
-            await outputCacheStore.EvictByTagAsync(PublicContentHttpCache.Tag, CancellationToken.None);
             logger.PublicCacheAreaInvalidated(PublicContentHttpCache.Area);
         }
-        catch (Exception exception) when (exception.ShouldHandleAsFailure(CancellationToken.None))
+        else
         {
-            logger.PublicCacheAreaInvalidationFailed(PublicContentHttpCache.Area, exception.GetType().Name);
+            logger.PublicCacheAreaInvalidationFailed(PublicContentHttpCache.Area, eviction.Failure!.GetType().Name);
         }
     }
 }

@@ -3,9 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using SharedKernel.Branding;
+using SharedKernel.Branding.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.IntegrationTesting;
-using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using ViajantesTurismo.Branding.Infrastructure;
 
@@ -48,6 +49,7 @@ public sealed class BrandingPostgreSqlMigrationScenario(HostedTestFixture shared
     {
         var dataSource = _dataSource ?? throw new InvalidOperationException("The Branding PostgreSQL migration scenario has not started.");
         var services = new ServiceCollection();
+        services.AddBrandingStore<BrandingDbContext>(BrandingDefaults.CreateStoreOptions());
         services.AddIntegrationEvents<BrandingDbContext>()
             .WithStorage(static options =>
             {
@@ -76,13 +78,12 @@ public sealed class BrandingPostgreSqlMigrationScenario(HostedTestFixture shared
         var services = new ServiceCollection();
         services.AddSingleton(TimeProvider.System);
         services.AddScoped(_ => CreateDbContext(interceptor));
-        services.AddKeyedSingleton<IIntegrationEventSerializer, BrandingIntegrationEventSerializer>(typeof(BrandingDbContext));
+        services.AddBrandingStore<BrandingDbContext>(BrandingDefaults.CreateStoreOptions());
         services.AddIntegrationEvents<BrandingDbContext>().WithOutbox();
-        services.AddScoped<EfBrandingSettingsStore>();
         var provider = services.BuildServiceProvider();
         var scope = provider.CreateAsyncScope();
 
-        return new BrandingStoreLease(provider, scope, scope.ServiceProvider.GetRequiredService<EfBrandingSettingsStore>());
+        return new BrandingStoreLease(provider, scope);
     }
 
     /// <summary>Inserts a logo on a separate PostgreSQL connection with the specified storage timestamp.</summary>
@@ -104,14 +105,7 @@ public sealed class BrandingPostgreSqlMigrationScenario(HostedTestFixture shared
     internal async Task<int> LogoCount(CancellationToken ct)
     {
         await using var context = CreateDbContext();
-        return await context.BrandingLogos.CountAsync(ct);
-    }
-
-    /// <summary>Runs a reclamation batch on its own connection and transaction.</summary>
-    internal async Task<int> ReclaimLogos(DateTimeOffset cutoff, int batchSize, CancellationToken ct)
-    {
-        await using var context = CreateDbContext();
-        return await PostgreSqlBrandingLogos.Reclaim(context, cutoff, batchSize, ct);
+        return await context.Database.SqlQueryRaw<int>("SELECT COUNT(*)::int AS \"Value\" FROM branding.\"BrandingLogos\"").SingleAsync(ct);
     }
 
     /// <summary>Replaces the test outbox payload directly, exercising the storage boundary.</summary>

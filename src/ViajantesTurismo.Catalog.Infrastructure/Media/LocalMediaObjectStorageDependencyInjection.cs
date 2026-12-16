@@ -26,7 +26,8 @@ internal static class LocalMediaObjectStorageDependencyInjection
             ServiceDescriptor.Singleton<
                 IValidateOptions<LocalMediaObjectStorageOptions>,
                 LocalMediaObjectStorageOptionsValidator>());
-        services.TryAddScoped<IObjectStore, LocalMediaObjectStore>();
+        services.TryAddScoped<IObjectStore>(provider => LocalMediaObjectStorage.CreateStore(
+            provider.GetRequiredService<IOptions<LocalMediaObjectStorageOptions>>().Value));
         return services;
     }
 }

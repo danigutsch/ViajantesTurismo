@@ -49,7 +49,7 @@ else if (_trace is { } trace)
                 <dt>Pending timeout</dt>
                 <dd>@WorkflowTraceDisplay.FormatTime(trace.NextWakeAttemptAt)</dd>
                 <dt>Updated age</dt>
-                <dd><OperationsAge Timestamp="@(placement.TerminalAt ?? placement.AcceptedAt)" ObservedAt="@trace.ObservedAt" /></dd>
+                <dd><ElapsedAge Timestamp="@(placement.TerminalAt ?? placement.AcceptedAt)" ObservedAt="@trace.ObservedAt" /></dd>
             </dl>
         }
         else

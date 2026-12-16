@@ -29,1194 +29,1034 @@ flowchart LR
     mediator_5 --> mediator_7
     mediator_9["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CancelBooking.CancelBookingCommand, SharedKernel.Results.Result#62;"]
     mediator_7 --> mediator_9
-    mediator_11["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CancelBooking.CancelBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_11["ViajantesTurismo.Admin.Application.Bookings.CancelBooking.CancelBookingCommandHandler"]
     mediator_9 --> mediator_11
-    mediator_13["ViajantesTurismo.Admin.Application.Bookings.CancelBooking.CancelBookingCommandHandler"]
-    mediator_11 --> mediator_13
-    mediator_15["command-with-response ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand"]
-    mediator_16["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand, SharedKernel.Results.Result#62;"]
-    mediator_15 --> mediator_16
-    mediator_18["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_13["command-with-response ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand"]
+    mediator_14["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_13 --> mediator_14
+    mediator_16["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_14 --> mediator_16
+    mediator_18["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand, SharedKernel.Results.Result#62;"]
     mediator_16 --> mediator_18
-    mediator_20["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_20["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand, SharedKernel.Results.Result#62;"]
     mediator_18 --> mediator_20
-    mediator_22["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_22["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand, SharedKernel.Results.Result#62;"]
     mediator_20 --> mediator_22
-    mediator_24["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_24["ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommandHandler"]
     mediator_22 --> mediator_24
-    mediator_26["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommand, SharedKernel.Results.Result#62;"]
-    mediator_24 --> mediator_26
-    mediator_28["ViajantesTurismo.Admin.Application.Bookings.CompleteBooking.CompleteBookingCommandHandler"]
-    mediator_26 --> mediator_28
-    mediator_30["command-with-response ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand"]
-    mediator_31["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand, SharedKernel.Results.Result#62;"]
-    mediator_30 --> mediator_31
-    mediator_33["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_26["command-with-response ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand"]
+    mediator_27["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_26 --> mediator_27
+    mediator_29["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_27 --> mediator_29
+    mediator_31["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_29 --> mediator_31
+    mediator_33["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand, SharedKernel.Results.Result#62;"]
     mediator_31 --> mediator_33
-    mediator_35["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_35["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand, SharedKernel.Results.Result#62;"]
     mediator_33 --> mediator_35
-    mediator_37["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_37["ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommandHandler"]
     mediator_35 --> mediator_37
-    mediator_39["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand, SharedKernel.Results.Result#62;"]
-    mediator_37 --> mediator_39
-    mediator_41["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommand, SharedKernel.Results.Result#62;"]
-    mediator_39 --> mediator_41
-    mediator_43["ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking.ConfirmBookingCommandHandler"]
-    mediator_41 --> mediator_43
-    mediator_45["command-with-response ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand"]
-    mediator_46["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_45 --> mediator_46
-    mediator_48["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_39["command-with-response ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand"]
+    mediator_40["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_39 --> mediator_40
+    mediator_42["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_40 --> mediator_42
+    mediator_44["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_42 --> mediator_44
+    mediator_46["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_44 --> mediator_46
+    mediator_48["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_46 --> mediator_48
-    mediator_50["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_50["ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommandHandler"]
     mediator_48 --> mediator_50
-    mediator_52["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_50 --> mediator_52
-    mediator_54["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_52 --> mediator_54
-    mediator_56["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_54 --> mediator_56
-    mediator_58["ViajantesTurismo.Admin.Application.Bookings.CreateBooking.CreateBookingCommandHandler"]
-    mediator_56 --> mediator_58
-    mediator_60["command-with-response ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand"]
-    mediator_61["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand, SharedKernel.Results.Result#62;"]
-    mediator_60 --> mediator_61
-    mediator_63["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_52["command-with-response ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand"]
+    mediator_53["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_52 --> mediator_53
+    mediator_55["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_53 --> mediator_55
+    mediator_57["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_55 --> mediator_57
+    mediator_59["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_57 --> mediator_59
+    mediator_61["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand, SharedKernel.Results.Result#62;"]
+    mediator_59 --> mediator_61
+    mediator_63["ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommandHandler"]
     mediator_61 --> mediator_63
-    mediator_65["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand, SharedKernel.Results.Result#62;"]
-    mediator_63 --> mediator_65
-    mediator_67["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand, SharedKernel.Results.Result#62;"]
-    mediator_65 --> mediator_67
-    mediator_69["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand, SharedKernel.Results.Result#62;"]
-    mediator_67 --> mediator_69
-    mediator_71["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommand, SharedKernel.Results.Result#62;"]
-    mediator_69 --> mediator_71
-    mediator_73["ViajantesTurismo.Admin.Application.Bookings.DeleteBooking.DeleteBookingCommandHandler"]
-    mediator_71 --> mediator_73
-    mediator_75["command-with-response ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand"]
-    mediator_76["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand, SharedKernel.Results.Result#62;"]
-    mediator_75 --> mediator_76
-    mediator_78["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand, SharedKernel.Results.Result#62;"]
-    mediator_76 --> mediator_78
-    mediator_80["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand, SharedKernel.Results.Result#62;"]
-    mediator_78 --> mediator_80
-    mediator_82["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand, SharedKernel.Results.Result#62;"]
-    mediator_80 --> mediator_82
-    mediator_84["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand, SharedKernel.Results.Result#62;"]
-    mediator_82 --> mediator_84
-    mediator_86["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand, SharedKernel.Results.Result#62;"]
-    mediator_84 --> mediator_86
-    mediator_88["ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommandHandler"]
-    mediator_86 --> mediator_88
-    mediator_90["command-with-response ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand"]
-    mediator_91["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand, SharedKernel.Results.Result#62;"]
-    mediator_90 --> mediator_91
-    mediator_93["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand, SharedKernel.Results.Result#62;"]
-    mediator_91 --> mediator_93
-    mediator_95["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand, SharedKernel.Results.Result#62;"]
-    mediator_93 --> mediator_95
-    mediator_97["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand, SharedKernel.Results.Result#62;"]
-    mediator_95 --> mediator_97
-    mediator_99["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand, SharedKernel.Results.Result#62;"]
-    mediator_97 --> mediator_99
-    mediator_101["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand, SharedKernel.Results.Result#62;"]
-    mediator_99 --> mediator_101
-    mediator_103["ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommandHandler"]
-    mediator_101 --> mediator_103
-    mediator_105["command-with-response ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand"]
-    mediator_106["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand, SharedKernel.Results.Result#62;"]
-    mediator_105 --> mediator_106
-    mediator_108["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand, SharedKernel.Results.Result#62;"]
-    mediator_106 --> mediator_108
-    mediator_110["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand, SharedKernel.Results.Result#62;"]
-    mediator_108 --> mediator_110
-    mediator_112["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand, SharedKernel.Results.Result#62;"]
-    mediator_110 --> mediator_112
-    mediator_114["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand, SharedKernel.Results.Result#62;"]
-    mediator_112 --> mediator_114
-    mediator_116["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand, SharedKernel.Results.Result#62;"]
-    mediator_114 --> mediator_116
-    mediator_118["ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommandHandler"]
-    mediator_116 --> mediator_118
-    mediator_120["command-with-response ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand"]
-    mediator_121["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand, SharedKernel.Results.Result#62;"]
-    mediator_120 --> mediator_121
-    mediator_123["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand, SharedKernel.Results.Result#62;"]
-    mediator_121 --> mediator_123
-    mediator_125["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand, SharedKernel.Results.Result#62;"]
-    mediator_123 --> mediator_125
-    mediator_127["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand, SharedKernel.Results.Result#62;"]
-    mediator_125 --> mediator_127
-    mediator_129["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand, SharedKernel.Results.Result#62;"]
-    mediator_127 --> mediator_129
-    mediator_131["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand, SharedKernel.Results.Result#62;"]
-    mediator_129 --> mediator_131
-    mediator_133["ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommandHandler"]
+    mediator_65["command-with-response ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand"]
+    mediator_66["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand, SharedKernel.Results.Result#62;"]
+    mediator_65 --> mediator_66
+    mediator_68["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand, SharedKernel.Results.Result#62;"]
+    mediator_66 --> mediator_68
+    mediator_70["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand, SharedKernel.Results.Result#62;"]
+    mediator_68 --> mediator_70
+    mediator_72["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand, SharedKernel.Results.Result#62;"]
+    mediator_70 --> mediator_72
+    mediator_74["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommand, SharedKernel.Results.Result#62;"]
+    mediator_72 --> mediator_74
+    mediator_76["ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails.UpdateBookingDetailsCommandHandler"]
+    mediator_74 --> mediator_76
+    mediator_78["command-with-response ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand"]
+    mediator_79["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand, SharedKernel.Results.Result#62;"]
+    mediator_78 --> mediator_79
+    mediator_81["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand, SharedKernel.Results.Result#62;"]
+    mediator_79 --> mediator_81
+    mediator_83["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand, SharedKernel.Results.Result#62;"]
+    mediator_81 --> mediator_83
+    mediator_85["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand, SharedKernel.Results.Result#62;"]
+    mediator_83 --> mediator_85
+    mediator_87["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommand, SharedKernel.Results.Result#62;"]
+    mediator_85 --> mediator_87
+    mediator_89["ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDiscount.UpdateBookingDiscountCommandHandler"]
+    mediator_87 --> mediator_89
+    mediator_91["command-with-response ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand"]
+    mediator_92["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand, SharedKernel.Results.Result#62;"]
+    mediator_91 --> mediator_92
+    mediator_94["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand, SharedKernel.Results.Result#62;"]
+    mediator_92 --> mediator_94
+    mediator_96["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand, SharedKernel.Results.Result#62;"]
+    mediator_94 --> mediator_96
+    mediator_98["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand, SharedKernel.Results.Result#62;"]
+    mediator_96 --> mediator_98
+    mediator_100["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommand, SharedKernel.Results.Result#62;"]
+    mediator_98 --> mediator_100
+    mediator_102["ViajantesTurismo.Admin.Application.Bookings.UpdateBookingNotes.UpdateBookingNotesCommandHandler"]
+    mediator_100 --> mediator_102
+    mediator_104["command-with-response ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand"]
+    mediator_105["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand, SharedKernel.Results.Result#62;"]
+    mediator_104 --> mediator_105
+    mediator_107["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand, SharedKernel.Results.Result#62;"]
+    mediator_105 --> mediator_107
+    mediator_109["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand, SharedKernel.Results.Result#62;"]
+    mediator_107 --> mediator_109
+    mediator_111["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand, SharedKernel.Results.Result#62;"]
+    mediator_109 --> mediator_111
+    mediator_113["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommand, SharedKernel.Results.Result#62;"]
+    mediator_111 --> mediator_113
+    mediator_115["ViajantesTurismo.Admin.Application.Branding.AuthorizeBrandingReseedCommandHandler"]
+    mediator_113 --> mediator_115
+    mediator_117["command-with-response ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand"]
+    mediator_118["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand, SharedKernel.Results.Result#62;"]
+    mediator_117 --> mediator_118
+    mediator_120["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand, SharedKernel.Results.Result#62;"]
+    mediator_118 --> mediator_120
+    mediator_122["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand, SharedKernel.Results.Result#62;"]
+    mediator_120 --> mediator_122
+    mediator_124["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand, SharedKernel.Results.Result#62;"]
+    mediator_122 --> mediator_124
+    mediator_126["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand, SharedKernel.Results.Result#62;"]
+    mediator_124 --> mediator_126
+    mediator_128["ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommandHandler"]
+    mediator_126 --> mediator_128
+    mediator_130["command-with-response ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand"]
+    mediator_131["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_130 --> mediator_131
+    mediator_133["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_131 --> mediator_133
-    mediator_135["command-with-response ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand"]
-    mediator_136["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand, SharedKernel.Results.Result#62;"]
-    mediator_135 --> mediator_136
-    mediator_138["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand, SharedKernel.Results.Result#62;"]
-    mediator_136 --> mediator_138
-    mediator_140["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand, SharedKernel.Results.Result#62;"]
-    mediator_138 --> mediator_140
-    mediator_142["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand, SharedKernel.Results.Result#62;"]
-    mediator_140 --> mediator_142
-    mediator_144["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand, SharedKernel.Results.Result#62;"]
-    mediator_142 --> mediator_144
-    mediator_146["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommand, SharedKernel.Results.Result#62;"]
+    mediator_135["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_133 --> mediator_135
+    mediator_137["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_135 --> mediator_137
+    mediator_139["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_137 --> mediator_139
+    mediator_141["ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommandHandler"]
+    mediator_139 --> mediator_141
+    mediator_143["command-with-response ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand"]
+    mediator_144["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Import.ImportResult#62;#62;"]
+    mediator_143 --> mediator_144
+    mediator_146["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Import.ImportResult#62;#62;"]
     mediator_144 --> mediator_146
-    mediator_148["ViajantesTurismo.Admin.Application.Branding.BeginBrandingProjectionRecoveryCommandHandler"]
+    mediator_148["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Import.ImportResult#62;#62;"]
     mediator_146 --> mediator_148
-    mediator_150["command-with-response ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand"]
-    mediator_151["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_150 --> mediator_151
-    mediator_153["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_151 --> mediator_153
-    mediator_155["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_153 --> mediator_155
-    mediator_157["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_155 --> mediator_157
-    mediator_159["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_150["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Import.ImportResult#62;#62;"]
+    mediator_148 --> mediator_150
+    mediator_152["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Import.ImportResult#62;#62;"]
+    mediator_150 --> mediator_152
+    mediator_154["ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommandHandler"]
+    mediator_152 --> mediator_154
+    mediator_156["command-with-response ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand"]
+    mediator_157["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand, SharedKernel.Results.Result#62;"]
+    mediator_156 --> mediator_157
+    mediator_159["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand, SharedKernel.Results.Result#62;"]
     mediator_157 --> mediator_159
-    mediator_161["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_161["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand, SharedKernel.Results.Result#62;"]
     mediator_159 --> mediator_161
-    mediator_163["ViajantesTurismo.Admin.Application.Customers.CreateCustomer.CreateCustomerCommandHandler"]
+    mediator_163["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand, SharedKernel.Results.Result#62;"]
     mediator_161 --> mediator_163
-    mediator_165["command-with-response ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand"]
-    mediator_166["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Import.ImportResult#62;#62;"]
-    mediator_165 --> mediator_166
-    mediator_168["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Import.ImportResult#62;#62;"]
-    mediator_166 --> mediator_168
-    mediator_170["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Import.ImportResult#62;#62;"]
-    mediator_168 --> mediator_170
-    mediator_172["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Import.ImportResult#62;#62;"]
+    mediator_165["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand, SharedKernel.Results.Result#62;"]
+    mediator_163 --> mediator_165
+    mediator_167["ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommandHandler"]
+    mediator_165 --> mediator_167
+    mediator_169["command-with-response ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand"]
+    mediator_170["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_169 --> mediator_170
+    mediator_172["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand, SharedKernel.Results.Result#62;"]
     mediator_170 --> mediator_172
-    mediator_174["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Import.ImportResult#62;#62;"]
+    mediator_174["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand, SharedKernel.Results.Result#62;"]
     mediator_172 --> mediator_174
-    mediator_176["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Import.ImportResult#62;#62;"]
+    mediator_176["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand, SharedKernel.Results.Result#62;"]
     mediator_174 --> mediator_176
-    mediator_178["ViajantesTurismo.Admin.Application.Customers.Import.CustomerImportCommandHandler"]
+    mediator_178["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand, SharedKernel.Results.Result#62;"]
     mediator_176 --> mediator_178
-    mediator_180["command-with-response ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand"]
-    mediator_181["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand, SharedKernel.Results.Result#62;"]
-    mediator_180 --> mediator_181
-    mediator_183["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand, SharedKernel.Results.Result#62;"]
-    mediator_181 --> mediator_183
-    mediator_185["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand, SharedKernel.Results.Result#62;"]
+    mediator_180["ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommandHandler"]
+    mediator_178 --> mediator_180
+    mediator_182["command-with-response ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand"]
+    mediator_183["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_182 --> mediator_183
+    mediator_185["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand, SharedKernel.Results.Result#62;"]
     mediator_183 --> mediator_185
-    mediator_187["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand, SharedKernel.Results.Result#62;"]
+    mediator_187["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand, SharedKernel.Results.Result#62;"]
     mediator_185 --> mediator_187
-    mediator_189["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand, SharedKernel.Results.Result#62;"]
+    mediator_189["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand, SharedKernel.Results.Result#62;"]
     mediator_187 --> mediator_189
-    mediator_191["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommand, SharedKernel.Results.Result#62;"]
+    mediator_191["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand, SharedKernel.Results.Result#62;"]
     mediator_189 --> mediator_191
-    mediator_193["ViajantesTurismo.Admin.Application.Customers.UpdateCustomer.UpdateCustomerCommandHandler"]
+    mediator_193["ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommandHandler"]
     mediator_191 --> mediator_193
-    mediator_195["command-with-response ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand"]
-    mediator_196["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_195["command-with-response ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand"]
+    mediator_196["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand, SharedKernel.Results.Result#62;"]
     mediator_195 --> mediator_196
-    mediator_198["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_198["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand, SharedKernel.Results.Result#62;"]
     mediator_196 --> mediator_198
-    mediator_200["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_200["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand, SharedKernel.Results.Result#62;"]
     mediator_198 --> mediator_200
-    mediator_202["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_202["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand, SharedKernel.Results.Result#62;"]
     mediator_200 --> mediator_202
-    mediator_204["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_204["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand, SharedKernel.Results.Result#62;"]
     mediator_202 --> mediator_204
-    mediator_206["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_206["ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommandHandler"]
     mediator_204 --> mediator_206
-    mediator_208["ViajantesTurismo.Admin.Application.Documents.AcknowledgeDocumentChangesCommandHandler"]
-    mediator_206 --> mediator_208
-    mediator_210["command-with-response ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand"]
-    mediator_211["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand, SharedKernel.Results.Result#62;"]
-    mediator_210 --> mediator_211
-    mediator_213["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_208["command-with-response ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand"]
+    mediator_209["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.DocumentDispositionHistoryExportDto#62;#62;"]
+    mediator_208 --> mediator_209
+    mediator_211["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.DocumentDispositionHistoryExportDto#62;#62;"]
+    mediator_209 --> mediator_211
+    mediator_213["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.DocumentDispositionHistoryExportDto#62;#62;"]
     mediator_211 --> mediator_213
-    mediator_215["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_215["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.DocumentDispositionHistoryExportDto#62;#62;"]
     mediator_213 --> mediator_215
-    mediator_217["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_217["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.DocumentDispositionHistoryExportDto#62;#62;"]
     mediator_215 --> mediator_217
-    mediator_219["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_219["ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommandHandler"]
     mediator_217 --> mediator_219
-    mediator_221["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommand, SharedKernel.Results.Result#62;"]
-    mediator_219 --> mediator_221
-    mediator_223["ViajantesTurismo.Admin.Application.Documents.ApproveDocumentCommandHandler"]
-    mediator_221 --> mediator_223
-    mediator_225["command-with-response ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand"]
-    mediator_226["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand, SharedKernel.Results.Result#62;"]
-    mediator_225 --> mediator_226
-    mediator_228["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand, SharedKernel.Results.Result#62;"]
+    mediator_221["command-with-response ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand"]
+    mediator_222["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_221 --> mediator_222
+    mediator_224["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_222 --> mediator_224
+    mediator_226["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_224 --> mediator_226
+    mediator_228["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand, SharedKernel.Results.Result#62;"]
     mediator_226 --> mediator_228
-    mediator_230["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand, SharedKernel.Results.Result#62;"]
+    mediator_230["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand, SharedKernel.Results.Result#62;"]
     mediator_228 --> mediator_230
-    mediator_232["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand, SharedKernel.Results.Result#62;"]
+    mediator_232["ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommandHandler"]
     mediator_230 --> mediator_232
-    mediator_234["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand, SharedKernel.Results.Result#62;"]
-    mediator_232 --> mediator_234
-    mediator_236["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommand, SharedKernel.Results.Result#62;"]
-    mediator_234 --> mediator_236
-    mediator_238["ViajantesTurismo.Admin.Application.Documents.BeginDocumentReviewCommandHandler"]
-    mediator_236 --> mediator_238
-    mediator_240["command-with-response ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand"]
-    mediator_241["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.DocumentDispositionHistoryExportDto#62;#62;"]
-    mediator_240 --> mediator_241
-    mediator_243["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.DocumentDispositionHistoryExportDto#62;#62;"]
+    mediator_234["command-with-response ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand"]
+    mediator_235["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_234 --> mediator_235
+    mediator_237["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_235 --> mediator_237
+    mediator_239["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_237 --> mediator_239
+    mediator_241["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_239 --> mediator_241
+    mediator_243["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_241 --> mediator_243
-    mediator_245["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.DocumentDispositionHistoryExportDto#62;#62;"]
+    mediator_245["ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommandHandler"]
     mediator_243 --> mediator_245
-    mediator_247["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.DocumentDispositionHistoryExportDto#62;#62;"]
-    mediator_245 --> mediator_247
-    mediator_249["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.DocumentDispositionHistoryExportDto#62;#62;"]
-    mediator_247 --> mediator_249
-    mediator_251["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.DocumentDispositionHistoryExportDto#62;#62;"]
-    mediator_249 --> mediator_251
-    mediator_253["ViajantesTurismo.Admin.Application.Documents.ExportDocumentDispositionHistoryCommandHandler"]
-    mediator_251 --> mediator_253
-    mediator_255["command-with-response ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand"]
-    mediator_256["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand, SharedKernel.Results.Result#62;"]
-    mediator_255 --> mediator_256
-    mediator_258["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_247["command-with-response ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand"]
+    mediator_248["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_247 --> mediator_248
+    mediator_250["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_248 --> mediator_250
+    mediator_252["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_250 --> mediator_252
+    mediator_254["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_252 --> mediator_254
+    mediator_256["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_254 --> mediator_256
+    mediator_258["ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommandHandler"]
     mediator_256 --> mediator_258
-    mediator_260["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand, SharedKernel.Results.Result#62;"]
-    mediator_258 --> mediator_260
-    mediator_262["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand, SharedKernel.Results.Result#62;"]
-    mediator_260 --> mediator_262
-    mediator_264["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand, SharedKernel.Results.Result#62;"]
-    mediator_262 --> mediator_264
-    mediator_266["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommand, SharedKernel.Results.Result#62;"]
-    mediator_264 --> mediator_266
-    mediator_268["ViajantesTurismo.Admin.Application.Documents.FinalizeDocumentCommandHandler"]
-    mediator_266 --> mediator_268
-    mediator_270["command-with-response ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand"]
-    mediator_271["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_270 --> mediator_271
-    mediator_273["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_271 --> mediator_273
-    mediator_275["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_273 --> mediator_275
-    mediator_277["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_275 --> mediator_277
-    mediator_279["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_277 --> mediator_279
-    mediator_281["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_279 --> mediator_281
-    mediator_283["ViajantesTurismo.Admin.Application.Documents.GenerateContractDraftCommandHandler"]
-    mediator_281 --> mediator_283
-    mediator_285["command-with-response ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand"]
-    mediator_286["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_285 --> mediator_286
-    mediator_288["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_286 --> mediator_288
-    mediator_290["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_288 --> mediator_290
-    mediator_292["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_290 --> mediator_292
-    mediator_294["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_292 --> mediator_294
-    mediator_296["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_294 --> mediator_296
-    mediator_298["ViajantesTurismo.Admin.Application.Documents.GeneratePartnerBriefingCommandHandler"]
-    mediator_296 --> mediator_298
-    mediator_300["command-with-response ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand"]
-    mediator_301["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_300 --> mediator_301
-    mediator_303["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_301 --> mediator_303
-    mediator_305["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_303 --> mediator_305
-    mediator_307["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_305 --> mediator_307
-    mediator_309["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_307 --> mediator_309
-    mediator_311["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_309 --> mediator_311
-    mediator_313["ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommandHandler"]
-    mediator_311 --> mediator_313
-    mediator_315["command-with-response ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand"]
-    mediator_316["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_315 --> mediator_316
-    mediator_318["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_316 --> mediator_318
-    mediator_320["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_318 --> mediator_320
-    mediator_322["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_320 --> mediator_322
-    mediator_324["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_322 --> mediator_324
-    mediator_326["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_324 --> mediator_326
-    mediator_328["ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommandHandler"]
+    mediator_260["command-with-response ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand"]
+    mediator_261["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_260 --> mediator_261
+    mediator_263["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_261 --> mediator_263
+    mediator_265["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_263 --> mediator_265
+    mediator_267["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_265 --> mediator_267
+    mediator_269["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_267 --> mediator_269
+    mediator_271["ViajantesTurismo.Admin.Application.Documents.GenerateTourPresentationCommandHandler"]
+    mediator_269 --> mediator_271
+    mediator_273["command-with-response ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand"]
+    mediator_274["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_273 --> mediator_274
+    mediator_276["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_274 --> mediator_276
+    mediator_278["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_276 --> mediator_278
+    mediator_280["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_278 --> mediator_280
+    mediator_282["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_280 --> mediator_282
+    mediator_284["ViajantesTurismo.Admin.Application.Documents.Holds.ApproveDocumentHoldReleaseCommandHandler"]
+    mediator_282 --> mediator_284
+    mediator_286["command-with-response ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand"]
+    mediator_287["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_286 --> mediator_287
+    mediator_289["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_287 --> mediator_289
+    mediator_291["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_289 --> mediator_291
+    mediator_293["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_291 --> mediator_293
+    mediator_295["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_293 --> mediator_295
+    mediator_297["ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommandHandler"]
+    mediator_295 --> mediator_297
+    mediator_299["command-with-response ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand"]
+    mediator_300["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_299 --> mediator_300
+    mediator_302["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_300 --> mediator_302
+    mediator_304["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_302 --> mediator_304
+    mediator_306["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_304 --> mediator_306
+    mediator_308["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_306 --> mediator_308
+    mediator_310["ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommandHandler"]
+    mediator_308 --> mediator_310
+    mediator_312["command-with-response ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand"]
+    mediator_313["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_312 --> mediator_313
+    mediator_315["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_313 --> mediator_315
+    mediator_317["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_315 --> mediator_317
+    mediator_319["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_317 --> mediator_319
+    mediator_321["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_319 --> mediator_321
+    mediator_323["ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommandHandler"]
+    mediator_321 --> mediator_323
+    mediator_325["command-with-response ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand"]
+    mediator_326["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand, SharedKernel.Results.Result#62;"]
+    mediator_325 --> mediator_326
+    mediator_328["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand, SharedKernel.Results.Result#62;"]
     mediator_326 --> mediator_328
-    mediator_330["command-with-response ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand"]
-    mediator_331["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_330 --> mediator_331
-    mediator_333["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_331 --> mediator_333
-    mediator_335["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_333 --> mediator_335
-    mediator_337["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_335 --> mediator_337
-    mediator_339["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_337 --> mediator_339
-    mediator_341["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_330["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand, SharedKernel.Results.Result#62;"]
+    mediator_328 --> mediator_330
+    mediator_332["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand, SharedKernel.Results.Result#62;"]
+    mediator_330 --> mediator_332
+    mediator_334["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand, SharedKernel.Results.Result#62;"]
+    mediator_332 --> mediator_334
+    mediator_336["ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommandHandler"]
+    mediator_334 --> mediator_336
+    mediator_338["command-with-response ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand"]
+    mediator_339["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_338 --> mediator_339
+    mediator_341["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
     mediator_339 --> mediator_341
-    mediator_343["ViajantesTurismo.Admin.Application.Documents.Holds.PlaceDocumentHoldCommandHandler"]
+    mediator_343["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
     mediator_341 --> mediator_343
-    mediator_345["command-with-response ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand"]
-    mediator_346["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_345 --> mediator_346
-    mediator_348["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_346 --> mediator_348
-    mediator_350["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_348 --> mediator_350
-    mediator_352["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_350 --> mediator_352
-    mediator_354["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_345["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_343 --> mediator_345
+    mediator_347["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_345 --> mediator_347
+    mediator_349["ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommandHandler"]
+    mediator_347 --> mediator_349
+    mediator_351["command-with-response ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand"]
+    mediator_352["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_351 --> mediator_352
+    mediator_354["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
     mediator_352 --> mediator_354
-    mediator_356["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_356["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
     mediator_354 --> mediator_356
-    mediator_358["ViajantesTurismo.Admin.Application.Documents.Holds.ReleaseDocumentHoldCommandHandler"]
+    mediator_358["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
     mediator_356 --> mediator_358
-    mediator_360["command-with-response ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand"]
-    mediator_361["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_360 --> mediator_361
-    mediator_363["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_361 --> mediator_363
-    mediator_365["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
-    mediator_363 --> mediator_365
-    mediator_367["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_360["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_358 --> mediator_360
+    mediator_362["ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommandHandler"]
+    mediator_360 --> mediator_362
+    mediator_364["command-with-response ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand"]
+    mediator_365["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_364 --> mediator_365
+    mediator_367["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
     mediator_365 --> mediator_367
-    mediator_369["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_369["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
     mediator_367 --> mediator_369
-    mediator_371["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommand, SharedKernel.Results.Result#60;SharedKernel.DispositionHold.Hold#62;#62;"]
+    mediator_371["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
     mediator_369 --> mediator_371
-    mediator_373["ViajantesTurismo.Admin.Application.Documents.Holds.WithdrawDocumentHoldReleaseCommandHandler"]
+    mediator_373["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
     mediator_371 --> mediator_373
-    mediator_375["command-with-response ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand"]
-    mediator_376["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand, SharedKernel.Results.Result#62;"]
-    mediator_375 --> mediator_376
-    mediator_378["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand, SharedKernel.Results.Result#62;"]
-    mediator_376 --> mediator_378
-    mediator_380["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand, SharedKernel.Results.Result#62;"]
+    mediator_375["ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommandHandler"]
+    mediator_373 --> mediator_375
+    mediator_377["command-with-response ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand"]
+    mediator_378["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentDispositionWatermark#62;#62;"]
+    mediator_377 --> mediator_378
+    mediator_380["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentDispositionWatermark#62;#62;"]
     mediator_378 --> mediator_380
-    mediator_382["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand, SharedKernel.Results.Result#62;"]
+    mediator_382["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentDispositionWatermark#62;#62;"]
     mediator_380 --> mediator_382
-    mediator_384["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand, SharedKernel.Results.Result#62;"]
+    mediator_384["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentDispositionWatermark#62;#62;"]
     mediator_382 --> mediator_384
-    mediator_386["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommand, SharedKernel.Results.Result#62;"]
+    mediator_386["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentDispositionWatermark#62;#62;"]
     mediator_384 --> mediator_386
-    mediator_388["ViajantesTurismo.Admin.Application.Documents.Maintenance.ControlDocumentMaintenanceCommandHandler"]
+    mediator_388["ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommandHandler"]
     mediator_386 --> mediator_388
-    mediator_390["command-with-response ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand"]
-    mediator_391["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_390["command-with-response ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand"]
+    mediator_391["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand, SharedKernel.Results.Result#62;"]
     mediator_390 --> mediator_391
-    mediator_393["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_393["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand, SharedKernel.Results.Result#62;"]
     mediator_391 --> mediator_393
-    mediator_395["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_395["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand, SharedKernel.Results.Result#62;"]
     mediator_393 --> mediator_395
-    mediator_397["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_397["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand, SharedKernel.Results.Result#62;"]
     mediator_395 --> mediator_397
-    mediator_399["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_399["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand, SharedKernel.Results.Result#62;"]
     mediator_397 --> mediator_399
-    mediator_401["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_401["ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommandHandler"]
     mediator_399 --> mediator_401
-    mediator_403["ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentAuditsCommandHandler"]
-    mediator_401 --> mediator_403
-    mediator_405["command-with-response ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand"]
-    mediator_406["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
-    mediator_405 --> mediator_406
-    mediator_408["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_403["command-with-response ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand"]
+    mediator_404["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand, SharedKernel.Results.Result#62;"]
+    mediator_403 --> mediator_404
+    mediator_406["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand, SharedKernel.Results.Result#62;"]
+    mediator_404 --> mediator_406
+    mediator_408["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand, SharedKernel.Results.Result#62;"]
     mediator_406 --> mediator_408
-    mediator_410["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_410["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand, SharedKernel.Results.Result#62;"]
     mediator_408 --> mediator_410
-    mediator_412["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_412["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand, SharedKernel.Results.Result#62;"]
     mediator_410 --> mediator_412
-    mediator_414["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_414["ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommandHandler"]
     mediator_412 --> mediator_414
-    mediator_416["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
-    mediator_414 --> mediator_416
-    mediator_418["ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDocumentIdempotencyEntriesCommandHandler"]
-    mediator_416 --> mediator_418
-    mediator_420["command-with-response ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand"]
-    mediator_421["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
-    mediator_420 --> mediator_421
-    mediator_423["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_416["command-with-response ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand"]
+    mediator_417["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_416 --> mediator_417
+    mediator_419["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_417 --> mediator_419
+    mediator_421["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_419 --> mediator_421
+    mediator_423["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_421 --> mediator_423
-    mediator_425["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_425["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_423 --> mediator_425
-    mediator_427["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
+    mediator_427["ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommandHandler"]
     mediator_425 --> mediator_427
-    mediator_429["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
-    mediator_427 --> mediator_429
-    mediator_431["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentPurgeCounts#62;#62;"]
-    mediator_429 --> mediator_431
-    mediator_433["ViajantesTurismo.Admin.Application.Documents.PurgeExpiredDraftsCommandHandler"]
-    mediator_431 --> mediator_433
-    mediator_435["command-with-response ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand"]
-    mediator_436["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentDispositionWatermark#62;#62;"]
-    mediator_435 --> mediator_436
-    mediator_438["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentDispositionWatermark#62;#62;"]
+    mediator_429["command-with-response ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand"]
+    mediator_430["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.DocumentRestoreReplayReport#62;#62;"]
+    mediator_429 --> mediator_430
+    mediator_432["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.DocumentRestoreReplayReport#62;#62;"]
+    mediator_430 --> mediator_432
+    mediator_434["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.DocumentRestoreReplayReport#62;#62;"]
+    mediator_432 --> mediator_434
+    mediator_436["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.DocumentRestoreReplayReport#62;#62;"]
+    mediator_434 --> mediator_436
+    mediator_438["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.DocumentRestoreReplayReport#62;#62;"]
     mediator_436 --> mediator_438
-    mediator_440["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentDispositionWatermark#62;#62;"]
+    mediator_440["ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommandHandler"]
     mediator_438 --> mediator_440
-    mediator_442["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentDispositionWatermark#62;#62;"]
-    mediator_440 --> mediator_442
-    mediator_444["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentDispositionWatermark#62;#62;"]
-    mediator_442 --> mediator_444
-    mediator_446["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Domain.Documents.DocumentDispositionWatermark#62;#62;"]
-    mediator_444 --> mediator_446
-    mediator_448["ViajantesTurismo.Admin.Application.Documents.RecordDocumentDispositionWatermarkCommandHandler"]
-    mediator_446 --> mediator_448
-    mediator_450["command-with-response ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand"]
-    mediator_451["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand, SharedKernel.Results.Result#62;"]
-    mediator_450 --> mediator_451
-    mediator_453["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand, SharedKernel.Results.Result#62;"]
+    mediator_442["command-with-response ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand"]
+    mediator_443["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetDocumentDispositionReplayDto#62;#62;"]
+    mediator_442 --> mediator_443
+    mediator_445["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetDocumentDispositionReplayDto#62;#62;"]
+    mediator_443 --> mediator_445
+    mediator_447["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetDocumentDispositionReplayDto#62;#62;"]
+    mediator_445 --> mediator_447
+    mediator_449["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetDocumentDispositionReplayDto#62;#62;"]
+    mediator_447 --> mediator_449
+    mediator_451["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetDocumentDispositionReplayDto#62;#62;"]
+    mediator_449 --> mediator_451
+    mediator_453["ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommandHandler"]
     mediator_451 --> mediator_453
-    mediator_455["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand, SharedKernel.Results.Result#62;"]
-    mediator_453 --> mediator_455
-    mediator_457["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand, SharedKernel.Results.Result#62;"]
-    mediator_455 --> mediator_457
-    mediator_459["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand, SharedKernel.Results.Result#62;"]
-    mediator_457 --> mediator_459
-    mediator_461["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommand, SharedKernel.Results.Result#62;"]
-    mediator_459 --> mediator_461
-    mediator_463["ViajantesTurismo.Admin.Application.Documents.RecordFailedDocumentAuditPurgeCommandHandler"]
-    mediator_461 --> mediator_463
-    mediator_465["command-with-response ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand"]
-    mediator_466["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand, SharedKernel.Results.Result#62;"]
-    mediator_465 --> mediator_466
-    mediator_468["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand, SharedKernel.Results.Result#62;"]
-    mediator_466 --> mediator_468
-    mediator_470["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand, SharedKernel.Results.Result#62;"]
-    mediator_468 --> mediator_470
-    mediator_472["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand, SharedKernel.Results.Result#62;"]
-    mediator_470 --> mediator_472
-    mediator_474["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand, SharedKernel.Results.Result#62;"]
-    mediator_472 --> mediator_474
-    mediator_476["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommand, SharedKernel.Results.Result#62;"]
-    mediator_474 --> mediator_476
-    mediator_478["ViajantesTurismo.Admin.Application.Documents.RecordRefusedDocumentPurgeCommandHandler"]
-    mediator_476 --> mediator_478
-    mediator_480["command-with-response ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand"]
-    mediator_481["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_480 --> mediator_481
-    mediator_483["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_481 --> mediator_483
-    mediator_485["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_483 --> mediator_485
-    mediator_487["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_485 --> mediator_487
-    mediator_489["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_487 --> mediator_489
-    mediator_491["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_489 --> mediator_491
-    mediator_493["ViajantesTurismo.Admin.Application.Documents.RegenerateDocumentDraftCommandHandler"]
-    mediator_491 --> mediator_493
-    mediator_495["command-with-response ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand"]
-    mediator_496["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.DocumentRestoreReplayReport#62;#62;"]
-    mediator_495 --> mediator_496
-    mediator_498["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.DocumentRestoreReplayReport#62;#62;"]
-    mediator_496 --> mediator_498
-    mediator_500["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.DocumentRestoreReplayReport#62;#62;"]
-    mediator_498 --> mediator_500
-    mediator_502["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.DocumentRestoreReplayReport#62;#62;"]
-    mediator_500 --> mediator_502
-    mediator_504["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.DocumentRestoreReplayReport#62;#62;"]
-    mediator_502 --> mediator_504
-    mediator_506["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.DocumentRestoreReplayReport#62;#62;"]
-    mediator_504 --> mediator_506
-    mediator_508["ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryCommandHandler"]
-    mediator_506 --> mediator_508
-    mediator_510["command-with-response ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand"]
-    mediator_511["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetDocumentDispositionReplayDto#62;#62;"]
-    mediator_510 --> mediator_511
-    mediator_513["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetDocumentDispositionReplayDto#62;#62;"]
-    mediator_511 --> mediator_513
-    mediator_515["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetDocumentDispositionReplayDto#62;#62;"]
-    mediator_513 --> mediator_515
-    mediator_517["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetDocumentDispositionReplayDto#62;#62;"]
-    mediator_515 --> mediator_517
-    mediator_519["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetDocumentDispositionReplayDto#62;#62;"]
-    mediator_517 --> mediator_519
-    mediator_521["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetDocumentDispositionReplayDto#62;#62;"]
-    mediator_519 --> mediator_521
-    mediator_523["ViajantesTurismo.Admin.Application.Documents.ReplayDocumentDispositionHistoryExportCommandHandler"]
+    mediator_455["command-with-response ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand"]
+    mediator_456["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_455 --> mediator_456
+    mediator_458["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_456 --> mediator_458
+    mediator_460["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_458 --> mediator_460
+    mediator_462["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_460 --> mediator_462
+    mediator_464["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_462 --> mediator_464
+    mediator_466["ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommandHandler"]
+    mediator_464 --> mediator_466
+    mediator_468["command-with-response ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand"]
+    mediator_469["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand, SharedKernel.Results.Result#62;"]
+    mediator_468 --> mediator_469
+    mediator_471["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand, SharedKernel.Results.Result#62;"]
+    mediator_469 --> mediator_471
+    mediator_473["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand, SharedKernel.Results.Result#62;"]
+    mediator_471 --> mediator_473
+    mediator_475["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand, SharedKernel.Results.Result#62;"]
+    mediator_473 --> mediator_475
+    mediator_477["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand, SharedKernel.Results.Result#62;"]
+    mediator_475 --> mediator_477
+    mediator_479["ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommandHandler"]
+    mediator_477 --> mediator_479
+    mediator_481["command-with-response ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand"]
+    mediator_482["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_481 --> mediator_482
+    mediator_484["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_482 --> mediator_484
+    mediator_486["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_484 --> mediator_486
+    mediator_488["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_486 --> mediator_488
+    mediator_490["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_488 --> mediator_490
+    mediator_492["ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommandHandler"]
+    mediator_490 --> mediator_492
+    mediator_494["command-with-response ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand"]
+    mediator_495["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Operations.MessagingControlResult#62;#62;"]
+    mediator_494 --> mediator_495
+    mediator_497["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Operations.MessagingControlResult#62;#62;"]
+    mediator_495 --> mediator_497
+    mediator_499["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Operations.MessagingControlResult#62;#62;"]
+    mediator_497 --> mediator_499
+    mediator_501["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Operations.MessagingControlResult#62;#62;"]
+    mediator_499 --> mediator_501
+    mediator_503["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Operations.MessagingControlResult#62;#62;"]
+    mediator_501 --> mediator_503
+    mediator_505["ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommandHandler"]
+    mediator_503 --> mediator_505
+    mediator_507["command-with-response ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand"]
+    mediator_508["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_507 --> mediator_508
+    mediator_510["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_508 --> mediator_510
+    mediator_512["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_510 --> mediator_512
+    mediator_514["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_512 --> mediator_514
+    mediator_516["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_514 --> mediator_516
+    mediator_518["ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommandHandler"]
+    mediator_516 --> mediator_518
+    mediator_520["command-with-response ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand"]
+    mediator_521["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_520 --> mediator_521
+    mediator_523["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_521 --> mediator_523
-    mediator_525["command-with-response ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand"]
-    mediator_526["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand, SharedKernel.Results.Result#62;"]
-    mediator_525 --> mediator_526
-    mediator_528["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand, SharedKernel.Results.Result#62;"]
-    mediator_526 --> mediator_528
-    mediator_530["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand, SharedKernel.Results.Result#62;"]
-    mediator_528 --> mediator_530
-    mediator_532["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand, SharedKernel.Results.Result#62;"]
-    mediator_530 --> mediator_532
-    mediator_534["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand, SharedKernel.Results.Result#62;"]
-    mediator_532 --> mediator_534
-    mediator_536["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommand, SharedKernel.Results.Result#62;"]
+    mediator_525["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_523 --> mediator_525
+    mediator_527["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_525 --> mediator_527
+    mediator_529["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_527 --> mediator_529
+    mediator_531["ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommandHandler"]
+    mediator_529 --> mediator_531
+    mediator_533["command-with-response ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand"]
+    mediator_534["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_533 --> mediator_534
+    mediator_536["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_534 --> mediator_536
-    mediator_538["ViajantesTurismo.Admin.Application.Documents.RequestDocumentChangesCommandHandler"]
+    mediator_538["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_536 --> mediator_538
-    mediator_540["command-with-response ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand"]
-    mediator_541["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand, SharedKernel.Results.Result#62;"]
-    mediator_540 --> mediator_541
-    mediator_543["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand, SharedKernel.Results.Result#62;"]
-    mediator_541 --> mediator_543
-    mediator_545["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand, SharedKernel.Results.Result#62;"]
-    mediator_543 --> mediator_545
-    mediator_547["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand, SharedKernel.Results.Result#62;"]
-    mediator_545 --> mediator_547
-    mediator_549["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand, SharedKernel.Results.Result#62;"]
+    mediator_540["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_538 --> mediator_540
+    mediator_542["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_540 --> mediator_542
+    mediator_544["ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommandHandler"]
+    mediator_542 --> mediator_544
+    mediator_546["command-with-response ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand"]
+    mediator_547["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_546 --> mediator_547
+    mediator_549["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_547 --> mediator_549
-    mediator_551["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommand, SharedKernel.Results.Result#62;"]
+    mediator_551["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_549 --> mediator_551
-    mediator_553["ViajantesTurismo.Admin.Application.Documents.UpdateDocumentFieldCommandHandler"]
+    mediator_553["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_551 --> mediator_553
-    mediator_555["command-with-response ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand"]
-    mediator_556["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand, SharedKernel.Results.Result#62;"]
-    mediator_555 --> mediator_556
-    mediator_558["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand, SharedKernel.Results.Result#62;"]
-    mediator_556 --> mediator_558
-    mediator_560["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand, SharedKernel.Results.Result#62;"]
-    mediator_558 --> mediator_560
-    mediator_562["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_555["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_553 --> mediator_555
+    mediator_557["ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommandHandler"]
+    mediator_555 --> mediator_557
+    mediator_559["command-with-response ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand"]
+    mediator_560["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_559 --> mediator_560
+    mediator_562["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_560 --> mediator_562
-    mediator_564["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_564["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_562 --> mediator_564
-    mediator_566["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommand, SharedKernel.Results.Result#62;"]
+    mediator_566["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_564 --> mediator_566
-    mediator_568["ViajantesTurismo.Admin.Application.Documents.VoidDocumentCommandHandler"]
+    mediator_568["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_566 --> mediator_568
-    mediator_570["command-with-response ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand"]
-    mediator_571["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Operations.MessagingControlResult#62;#62;"]
-    mediator_570 --> mediator_571
-    mediator_573["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Operations.MessagingControlResult#62;#62;"]
-    mediator_571 --> mediator_573
-    mediator_575["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Operations.MessagingControlResult#62;#62;"]
+    mediator_570["ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommandHandler"]
+    mediator_568 --> mediator_570
+    mediator_572["command-with-response ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand"]
+    mediator_573["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_572 --> mediator_573
+    mediator_575["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_573 --> mediator_575
-    mediator_577["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Operations.MessagingControlResult#62;#62;"]
+    mediator_577["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_575 --> mediator_577
-    mediator_579["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Operations.MessagingControlResult#62;#62;"]
+    mediator_579["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_577 --> mediator_579
-    mediator_581["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Operations.MessagingControlResult#62;#62;"]
+    mediator_581["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_579 --> mediator_581
-    mediator_583["ViajantesTurismo.Admin.Application.Operations.ApplyMessagingControlCommandHandler"]
+    mediator_583["ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommandHandler"]
     mediator_581 --> mediator_583
-    mediator_585["command-with-response ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand"]
-    mediator_586["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_585["command-with-response ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand"]
+    mediator_586["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_585 --> mediator_586
-    mediator_588["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_588["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_586 --> mediator_588
-    mediator_590["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_590["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_588 --> mediator_590
-    mediator_592["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_592["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_590 --> mediator_592
-    mediator_594["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_594["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_592 --> mediator_594
-    mediator_596["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_596["ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommandHandler"]
     mediator_594 --> mediator_596
-    mediator_598["ViajantesTurismo.Admin.Application.Payments.AllocateBookingPaymentCommandHandler"]
-    mediator_596 --> mediator_598
-    mediator_600["command-with-response ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand"]
-    mediator_601["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_600 --> mediator_601
-    mediator_603["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_598["command-with-response ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand"]
+    mediator_599["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_598 --> mediator_599
+    mediator_601["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_599 --> mediator_601
+    mediator_603["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_601 --> mediator_603
-    mediator_605["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_605["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_603 --> mediator_605
-    mediator_607["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_607["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_605 --> mediator_607
-    mediator_609["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_609["ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommandHandler"]
     mediator_607 --> mediator_609
-    mediator_611["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_609 --> mediator_611
-    mediator_613["ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentQuoteCommandHandler"]
-    mediator_611 --> mediator_613
-    mediator_615["command-with-response ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand"]
-    mediator_616["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_615 --> mediator_616
-    mediator_618["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_611["command-with-response ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand"]
+    mediator_612["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.FinalizedDocumentArtifact#62;#62;"]
+    mediator_611 --> mediator_612
+    mediator_614["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.FinalizedDocumentArtifact#62;#62;"]
+    mediator_612 --> mediator_614
+    mediator_616["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.FinalizedDocumentArtifact#62;#62;"]
+    mediator_614 --> mediator_616
+    mediator_618["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.FinalizedDocumentArtifact#62;#62;"]
     mediator_616 --> mediator_618
-    mediator_620["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_620["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.FinalizedDocumentArtifact#62;#62;"]
     mediator_618 --> mediator_620
-    mediator_622["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_622["ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommandHandler"]
     mediator_620 --> mediator_622
-    mediator_624["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_622 --> mediator_624
-    mediator_626["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_624 --> mediator_626
-    mediator_628["ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentRefundCommandHandler"]
-    mediator_626 --> mediator_628
-    mediator_630["command-with-response ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand"]
-    mediator_631["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_630 --> mediator_631
-    mediator_633["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_624["command-with-response ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand"]
+    mediator_625["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_624 --> mediator_625
+    mediator_627["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_625 --> mediator_627
+    mediator_629["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_627 --> mediator_629
+    mediator_631["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_629 --> mediator_631
+    mediator_633["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_631 --> mediator_633
-    mediator_635["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_635["ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommandHandler"]
     mediator_633 --> mediator_635
-    mediator_637["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_635 --> mediator_637
-    mediator_639["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_637 --> mediator_639
-    mediator_641["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_639 --> mediator_641
-    mediator_643["ViajantesTurismo.Admin.Application.Payments.ApproveBookingPaymentScheduleCommandHandler"]
-    mediator_641 --> mediator_643
-    mediator_645["command-with-response ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand"]
-    mediator_646["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_645 --> mediator_646
-    mediator_648["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_637["command-with-response ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand"]
+    mediator_638["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_637 --> mediator_638
+    mediator_640["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_638 --> mediator_640
+    mediator_642["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_640 --> mediator_642
+    mediator_644["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_642 --> mediator_644
+    mediator_646["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_644 --> mediator_646
+    mediator_648["ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommandHandler"]
     mediator_646 --> mediator_648
-    mediator_650["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_648 --> mediator_650
-    mediator_652["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_650 --> mediator_652
-    mediator_654["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_652 --> mediator_654
-    mediator_656["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_654 --> mediator_656
-    mediator_658["ViajantesTurismo.Admin.Application.Payments.ApproveBookingReceiptReconciliationCommandHandler"]
-    mediator_656 --> mediator_658
-    mediator_660["command-with-response ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand"]
-    mediator_661["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_660 --> mediator_661
-    mediator_663["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_661 --> mediator_663
-    mediator_665["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_663 --> mediator_665
-    mediator_667["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_665 --> mediator_667
-    mediator_669["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_667 --> mediator_669
-    mediator_671["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_669 --> mediator_671
-    mediator_673["ViajantesTurismo.Admin.Application.Payments.ApprovePaymentInstructionsCommandHandler"]
-    mediator_671 --> mediator_673
-    mediator_675["command-with-response ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand"]
-    mediator_676["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_675 --> mediator_676
-    mediator_678["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_676 --> mediator_678
-    mediator_680["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_678 --> mediator_680
-    mediator_682["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_680 --> mediator_682
-    mediator_684["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_682 --> mediator_684
-    mediator_686["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_684 --> mediator_686
-    mediator_688["ViajantesTurismo.Admin.Application.Payments.CorrectBookingPaymentRefundCommandHandler"]
-    mediator_686 --> mediator_688
-    mediator_690["command-with-response ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand"]
-    mediator_691["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_690 --> mediator_691
-    mediator_693["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_691 --> mediator_693
-    mediator_695["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_693 --> mediator_695
-    mediator_697["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_695 --> mediator_697
-    mediator_699["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_697 --> mediator_699
-    mediator_701["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_699 --> mediator_701
-    mediator_703["ViajantesTurismo.Admin.Application.Payments.CreatePaymentAccountCommandHandler"]
-    mediator_701 --> mediator_703
-    mediator_705["command-with-response ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand"]
-    mediator_706["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.FinalizedDocumentArtifact#62;#62;"]
-    mediator_705 --> mediator_706
-    mediator_708["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.FinalizedDocumentArtifact#62;#62;"]
-    mediator_706 --> mediator_708
-    mediator_710["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.FinalizedDocumentArtifact#62;#62;"]
-    mediator_708 --> mediator_710
-    mediator_712["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.FinalizedDocumentArtifact#62;#62;"]
-    mediator_710 --> mediator_712
-    mediator_714["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.FinalizedDocumentArtifact#62;#62;"]
-    mediator_712 --> mediator_714
-    mediator_716["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Application.Documents.FinalizedDocumentArtifact#62;#62;"]
-    mediator_714 --> mediator_716
-    mediator_718["ViajantesTurismo.Admin.Application.Payments.DownloadPaymentInstructionsCommandHandler"]
+    mediator_650["command-with-response ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand"]
+    mediator_651["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_650 --> mediator_651
+    mediator_653["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_651 --> mediator_653
+    mediator_655["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_653 --> mediator_655
+    mediator_657["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_655 --> mediator_657
+    mediator_659["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_657 --> mediator_659
+    mediator_661["ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommandHandler"]
+    mediator_659 --> mediator_661
+    mediator_663["command-with-response ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand"]
+    mediator_664["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_663 --> mediator_664
+    mediator_666["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_664 --> mediator_666
+    mediator_668["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_666 --> mediator_668
+    mediator_670["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_668 --> mediator_670
+    mediator_672["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_670 --> mediator_672
+    mediator_674["ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommandHandler"]
+    mediator_672 --> mediator_674
+    mediator_676["command-with-response ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand"]
+    mediator_677["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_676 --> mediator_677
+    mediator_679["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_677 --> mediator_679
+    mediator_681["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_679 --> mediator_681
+    mediator_683["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_681 --> mediator_683
+    mediator_685["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_683 --> mediator_685
+    mediator_687["ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommandHandler"]
+    mediator_685 --> mediator_687
+    mediator_689["command-with-response ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand"]
+    mediator_690["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_689 --> mediator_690
+    mediator_692["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_690 --> mediator_692
+    mediator_694["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_692 --> mediator_694
+    mediator_696["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_694 --> mediator_696
+    mediator_698["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_696 --> mediator_698
+    mediator_700["ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommandHandler"]
+    mediator_698 --> mediator_700
+    mediator_702["command-with-response ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand"]
+    mediator_703["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_702 --> mediator_703
+    mediator_705["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_703 --> mediator_705
+    mediator_707["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_705 --> mediator_707
+    mediator_709["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_707 --> mediator_709
+    mediator_711["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_709 --> mediator_711
+    mediator_713["ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommandHandler"]
+    mediator_711 --> mediator_713
+    mediator_715["command-with-response ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand"]
+    mediator_716["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_715 --> mediator_716
+    mediator_718["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_716 --> mediator_718
-    mediator_720["command-with-response ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand"]
-    mediator_721["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_720 --> mediator_721
-    mediator_723["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_721 --> mediator_723
-    mediator_725["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_723 --> mediator_725
-    mediator_727["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_725 --> mediator_727
-    mediator_729["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_727 --> mediator_729
-    mediator_731["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_720["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_718 --> mediator_720
+    mediator_722["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_720 --> mediator_722
+    mediator_724["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_722 --> mediator_724
+    mediator_726["ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommandHandler"]
+    mediator_724 --> mediator_726
+    mediator_728["command-with-response ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand"]
+    mediator_729["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_728 --> mediator_729
+    mediator_731["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_729 --> mediator_731
-    mediator_733["ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentQuoteCommandHandler"]
+    mediator_733["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_731 --> mediator_733
-    mediator_735["command-with-response ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand"]
-    mediator_736["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_735 --> mediator_736
-    mediator_738["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_736 --> mediator_738
-    mediator_740["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_738 --> mediator_740
-    mediator_742["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_740 --> mediator_742
-    mediator_744["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_735["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_733 --> mediator_735
+    mediator_737["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_735 --> mediator_737
+    mediator_739["ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommandHandler"]
+    mediator_737 --> mediator_739
+    mediator_741["command-with-response ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand"]
+    mediator_742["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_741 --> mediator_742
+    mediator_744["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_742 --> mediator_744
-    mediator_746["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_746["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_744 --> mediator_746
-    mediator_748["ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentRefundCommandHandler"]
+    mediator_748["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_746 --> mediator_748
-    mediator_750["command-with-response ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand"]
-    mediator_751["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_750 --> mediator_751
-    mediator_753["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_751 --> mediator_753
-    mediator_755["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_753 --> mediator_755
-    mediator_757["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_750["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_748 --> mediator_750
+    mediator_752["ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommandHandler"]
+    mediator_750 --> mediator_752
+    mediator_754["command-with-response ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand"]
+    mediator_755["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_754 --> mediator_755
+    mediator_757["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_755 --> mediator_757
-    mediator_759["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_759["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_757 --> mediator_759
-    mediator_761["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_761["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_759 --> mediator_761
-    mediator_763["ViajantesTurismo.Admin.Application.Payments.DraftBookingPaymentScheduleCommandHandler"]
+    mediator_763["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_761 --> mediator_763
-    mediator_765["command-with-response ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand"]
-    mediator_766["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_765 --> mediator_766
-    mediator_768["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_766 --> mediator_768
-    mediator_770["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_765["ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommandHandler"]
+    mediator_763 --> mediator_765
+    mediator_767["command-with-response ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand"]
+    mediator_768["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_767 --> mediator_768
+    mediator_770["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_768 --> mediator_770
-    mediator_772["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_772["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_770 --> mediator_772
-    mediator_774["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_774["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_772 --> mediator_774
-    mediator_776["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_776["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_774 --> mediator_776
-    mediator_778["ViajantesTurismo.Admin.Application.Payments.DraftBookingReceiptReconciliationCommandHandler"]
+    mediator_778["ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommandHandler"]
     mediator_776 --> mediator_778
-    mediator_780["command-with-response ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand"]
-    mediator_781["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_780["command-with-response ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand"]
+    mediator_781["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_780 --> mediator_781
-    mediator_783["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_783["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_781 --> mediator_783
-    mediator_785["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_785["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_783 --> mediator_785
-    mediator_787["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_787["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_785 --> mediator_787
-    mediator_789["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_789["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_787 --> mediator_789
-    mediator_791["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_791["ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommandHandler"]
     mediator_789 --> mediator_791
-    mediator_793["ViajantesTurismo.Admin.Application.Payments.FinalizePaymentInstructionsCommandHandler"]
-    mediator_791 --> mediator_793
-    mediator_795["command-with-response ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand"]
-    mediator_796["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_795 --> mediator_796
-    mediator_798["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_793["command-with-response ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand"]
+    mediator_794["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_793 --> mediator_794
+    mediator_796["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_794 --> mediator_796
+    mediator_798["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_796 --> mediator_798
-    mediator_800["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_800["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_798 --> mediator_800
-    mediator_802["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_802["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_800 --> mediator_802
-    mediator_804["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_804["ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommandHandler"]
     mediator_802 --> mediator_804
-    mediator_806["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_804 --> mediator_806
-    mediator_808["ViajantesTurismo.Admin.Application.Payments.GeneratePaymentInstructionsCommandHandler"]
-    mediator_806 --> mediator_808
-    mediator_810["command-with-response ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand"]
-    mediator_811["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_810 --> mediator_811
-    mediator_813["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_806["command-with-response ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand"]
+    mediator_807["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_806 --> mediator_807
+    mediator_809["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_807 --> mediator_809
+    mediator_811["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_809 --> mediator_811
+    mediator_813["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_811 --> mediator_813
-    mediator_815["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_815["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_813 --> mediator_815
-    mediator_817["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_817["ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommandHandler"]
     mediator_815 --> mediator_817
-    mediator_819["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_817 --> mediator_819
-    mediator_821["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_819 --> mediator_821
-    mediator_823["ViajantesTurismo.Admin.Application.Payments.RecordBookingReceiptCommandHandler"]
-    mediator_821 --> mediator_823
-    mediator_825["command-with-response ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand"]
-    mediator_826["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_825 --> mediator_826
-    mediator_828["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_819["command-with-response ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand"]
+    mediator_820["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_819 --> mediator_820
+    mediator_822["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_820 --> mediator_822
+    mediator_824["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_822 --> mediator_824
+    mediator_826["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_824 --> mediator_826
+    mediator_828["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_826 --> mediator_828
-    mediator_830["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_830["ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommandHandler"]
     mediator_828 --> mediator_830
-    mediator_832["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_830 --> mediator_832
-    mediator_834["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_832 --> mediator_834
-    mediator_836["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_834 --> mediator_836
-    mediator_838["ViajantesTurismo.Admin.Application.Payments.ReleaseBookingPaymentAllocationsCommandHandler"]
-    mediator_836 --> mediator_838
-    mediator_840["command-with-response ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand"]
-    mediator_841["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_840 --> mediator_841
-    mediator_843["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_832["command-with-response ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand"]
+    mediator_833["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_832 --> mediator_833
+    mediator_835["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_833 --> mediator_835
+    mediator_837["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_835 --> mediator_837
+    mediator_839["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_837 --> mediator_839
+    mediator_841["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_839 --> mediator_841
+    mediator_843["ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommandHandler"]
     mediator_841 --> mediator_843
-    mediator_845["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_843 --> mediator_845
-    mediator_847["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_845 --> mediator_847
-    mediator_849["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_847 --> mediator_849
-    mediator_851["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_849 --> mediator_851
-    mediator_853["ViajantesTurismo.Admin.Application.Payments.RetirePaymentAccountCommandHandler"]
-    mediator_851 --> mediator_853
-    mediator_855["command-with-response ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand"]
-    mediator_856["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_855 --> mediator_856
-    mediator_858["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_856 --> mediator_858
-    mediator_860["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_858 --> mediator_860
-    mediator_862["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_860 --> mediator_862
-    mediator_864["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_862 --> mediator_864
-    mediator_866["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_864 --> mediator_866
-    mediator_868["ViajantesTurismo.Admin.Application.Payments.ReverseBookingReceiptCommandHandler"]
-    mediator_866 --> mediator_868
-    mediator_870["command-with-response ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand"]
-    mediator_871["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_870 --> mediator_871
-    mediator_873["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_871 --> mediator_873
-    mediator_875["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_873 --> mediator_875
-    mediator_877["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_875 --> mediator_877
-    mediator_879["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_877 --> mediator_879
-    mediator_881["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_879 --> mediator_881
-    mediator_883["ViajantesTurismo.Admin.Application.Payments.ReviewBookingFinancialRecordCommandHandler"]
-    mediator_881 --> mediator_883
-    mediator_885["command-with-response ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand"]
-    mediator_886["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_885 --> mediator_886
-    mediator_888["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_886 --> mediator_888
-    mediator_890["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_888 --> mediator_890
-    mediator_892["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_890 --> mediator_892
-    mediator_894["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_892 --> mediator_894
-    mediator_896["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_894 --> mediator_896
-    mediator_898["ViajantesTurismo.Admin.Application.Payments.ReviewPaymentAccountCommandHandler"]
-    mediator_896 --> mediator_898
-    mediator_900["command-with-response ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand"]
-    mediator_901["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_900 --> mediator_901
-    mediator_903["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_901 --> mediator_903
-    mediator_905["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_903 --> mediator_905
-    mediator_907["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_905 --> mediator_907
-    mediator_909["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_907 --> mediator_909
-    mediator_911["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_909 --> mediator_911
-    mediator_913["ViajantesTurismo.Admin.Application.Payments.ReviewPaymentInstructionsCommandHandler"]
+    mediator_845["command-with-response ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand"]
+    mediator_846["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_845 --> mediator_846
+    mediator_848["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_846 --> mediator_848
+    mediator_850["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_848 --> mediator_850
+    mediator_852["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_850 --> mediator_852
+    mediator_854["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_852 --> mediator_854
+    mediator_856["ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommandHandler"]
+    mediator_854 --> mediator_856
+    mediator_858["command-with-response ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand"]
+    mediator_859["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_858 --> mediator_859
+    mediator_861["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_859 --> mediator_861
+    mediator_863["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_861 --> mediator_863
+    mediator_865["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_863 --> mediator_865
+    mediator_867["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_865 --> mediator_867
+    mediator_869["ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommandHandler"]
+    mediator_867 --> mediator_869
+    mediator_871["command-with-response ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand"]
+    mediator_872["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand, SharedKernel.Results.Result#62;"]
+    mediator_871 --> mediator_872
+    mediator_874["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand, SharedKernel.Results.Result#62;"]
+    mediator_872 --> mediator_874
+    mediator_876["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand, SharedKernel.Results.Result#62;"]
+    mediator_874 --> mediator_876
+    mediator_878["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand, SharedKernel.Results.Result#62;"]
+    mediator_876 --> mediator_878
+    mediator_880["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand, SharedKernel.Results.Result#62;"]
+    mediator_878 --> mediator_880
+    mediator_882["ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommandHandler"]
+    mediator_880 --> mediator_882
+    mediator_884["command-with-response ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand"]
+    mediator_885["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetSubjectAccessExportDto#62;#62;"]
+    mediator_884 --> mediator_885
+    mediator_887["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetSubjectAccessExportDto#62;#62;"]
+    mediator_885 --> mediator_887
+    mediator_889["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetSubjectAccessExportDto#62;#62;"]
+    mediator_887 --> mediator_889
+    mediator_891["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetSubjectAccessExportDto#62;#62;"]
+    mediator_889 --> mediator_891
+    mediator_893["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetSubjectAccessExportDto#62;#62;"]
+    mediator_891 --> mediator_893
+    mediator_895["ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommandHandler"]
+    mediator_893 --> mediator_895
+    mediator_897["command-with-response ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand"]
+    mediator_898["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand, SharedKernel.Results.Result#62;"]
+    mediator_897 --> mediator_898
+    mediator_900["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand, SharedKernel.Results.Result#62;"]
+    mediator_898 --> mediator_900
+    mediator_902["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand, SharedKernel.Results.Result#62;"]
+    mediator_900 --> mediator_902
+    mediator_904["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand, SharedKernel.Results.Result#62;"]
+    mediator_902 --> mediator_904
+    mediator_906["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand, SharedKernel.Results.Result#62;"]
+    mediator_904 --> mediator_906
+    mediator_908["ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommandHandler"]
+    mediator_906 --> mediator_908
+    mediator_910["command-with-response ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand"]
+    mediator_911["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand, SharedKernel.Results.Result#62;"]
+    mediator_910 --> mediator_911
+    mediator_913["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand, SharedKernel.Results.Result#62;"]
     mediator_911 --> mediator_913
-    mediator_915["command-with-response ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand"]
-    mediator_916["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_915 --> mediator_916
-    mediator_918["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_916 --> mediator_918
-    mediator_920["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_918 --> mediator_920
-    mediator_922["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_920 --> mediator_922
-    mediator_924["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_922 --> mediator_924
-    mediator_926["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_915["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand, SharedKernel.Results.Result#62;"]
+    mediator_913 --> mediator_915
+    mediator_917["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand, SharedKernel.Results.Result#62;"]
+    mediator_915 --> mediator_917
+    mediator_919["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand, SharedKernel.Results.Result#62;"]
+    mediator_917 --> mediator_919
+    mediator_921["ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommandHandler"]
+    mediator_919 --> mediator_921
+    mediator_923["command-with-response ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand"]
+    mediator_924["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand, SharedKernel.Results.Result#62;"]
+    mediator_923 --> mediator_924
+    mediator_926["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand, SharedKernel.Results.Result#62;"]
     mediator_924 --> mediator_926
-    mediator_928["ViajantesTurismo.Admin.Application.Payments.UpdatePaymentAccountCommandHandler"]
+    mediator_928["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand, SharedKernel.Results.Result#62;"]
     mediator_926 --> mediator_928
-    mediator_930["command-with-response ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand"]
-    mediator_931["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_930 --> mediator_931
-    mediator_933["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_931 --> mediator_933
-    mediator_935["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_933 --> mediator_935
-    mediator_937["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_935 --> mediator_937
-    mediator_939["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_930["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand, SharedKernel.Results.Result#62;"]
+    mediator_928 --> mediator_930
+    mediator_932["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand, SharedKernel.Results.Result#62;"]
+    mediator_930 --> mediator_932
+    mediator_934["ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommandHandler"]
+    mediator_932 --> mediator_934
+    mediator_936["command-with-response ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand"]
+    mediator_937["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand, SharedKernel.Results.Result#62;"]
+    mediator_936 --> mediator_937
+    mediator_939["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand, SharedKernel.Results.Result#62;"]
     mediator_937 --> mediator_939
-    mediator_941["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_941["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand, SharedKernel.Results.Result#62;"]
     mediator_939 --> mediator_941
-    mediator_943["ViajantesTurismo.Admin.Application.Payments.VerifyPaymentAccountCommandHandler"]
+    mediator_943["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand, SharedKernel.Results.Result#62;"]
     mediator_941 --> mediator_943
-    mediator_945["command-with-response ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand"]
-    mediator_946["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_945 --> mediator_946
-    mediator_948["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_946 --> mediator_948
-    mediator_950["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_948 --> mediator_950
-    mediator_952["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_945["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand, SharedKernel.Results.Result#62;"]
+    mediator_943 --> mediator_945
+    mediator_947["ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommandHandler"]
+    mediator_945 --> mediator_947
+    mediator_949["command-with-response ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand"]
+    mediator_950["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand, SharedKernel.Results.Result#62;"]
+    mediator_949 --> mediator_950
+    mediator_952["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand, SharedKernel.Results.Result#62;"]
     mediator_950 --> mediator_952
-    mediator_954["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_954["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand, SharedKernel.Results.Result#62;"]
     mediator_952 --> mediator_954
-    mediator_956["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_956["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand, SharedKernel.Results.Result#62;"]
     mediator_954 --> mediator_956
-    mediator_958["ViajantesTurismo.Admin.Application.Payments.VoidPaymentInstructionsCommandHandler"]
+    mediator_958["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand, SharedKernel.Results.Result#62;"]
     mediator_956 --> mediator_958
-    mediator_960["command-with-response ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand"]
-    mediator_961["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_960 --> mediator_961
-    mediator_963["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_961 --> mediator_963
-    mediator_965["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_960["ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommandHandler"]
+    mediator_958 --> mediator_960
+    mediator_962["command-with-response ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand"]
+    mediator_963["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand, SharedKernel.Results.Result#62;"]
+    mediator_962 --> mediator_963
+    mediator_965["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand, SharedKernel.Results.Result#62;"]
     mediator_963 --> mediator_965
-    mediator_967["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_967["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand, SharedKernel.Results.Result#62;"]
     mediator_965 --> mediator_967
-    mediator_969["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_969["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand, SharedKernel.Results.Result#62;"]
     mediator_967 --> mediator_969
-    mediator_971["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_971["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand, SharedKernel.Results.Result#62;"]
     mediator_969 --> mediator_971
-    mediator_973["ViajantesTurismo.Admin.Application.Payments.WithdrawBookingFinancialApprovalCommandHandler"]
+    mediator_973["ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommandHandler"]
     mediator_971 --> mediator_973
-    mediator_975["command-with-response ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand"]
-    mediator_976["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_975["command-with-response ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand"]
+    mediator_976["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_975 --> mediator_976
-    mediator_978["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_978["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_976 --> mediator_978
-    mediator_980["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_980["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_978 --> mediator_980
-    mediator_982["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_982["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_980 --> mediator_982
-    mediator_984["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_984["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_982 --> mediator_984
-    mediator_986["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_986["ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommandHandler"]
     mediator_984 --> mediator_986
-    mediator_988["ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentAccountVerificationCommandHandler"]
-    mediator_986 --> mediator_988
-    mediator_990["command-with-response ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand"]
-    mediator_991["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_990 --> mediator_991
-    mediator_993["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_988["command-with-response ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand"]
+    mediator_989["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_988 --> mediator_989
+    mediator_991["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_989 --> mediator_991
+    mediator_993["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_991 --> mediator_993
-    mediator_995["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_995["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_993 --> mediator_995
-    mediator_997["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_997["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
     mediator_995 --> mediator_997
-    mediator_999["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
+    mediator_999["ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommandHandler"]
     mediator_997 --> mediator_999
-    mediator_1001["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_999 --> mediator_1001
-    mediator_1003["ViajantesTurismo.Admin.Application.Payments.WithdrawPaymentInstructionApprovalCommandHandler"]
-    mediator_1001 --> mediator_1003
-    mediator_1005["command-with-response ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand"]
-    mediator_1006["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand, SharedKernel.Results.Result#62;"]
-    mediator_1005 --> mediator_1006
-    mediator_1008["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand, SharedKernel.Results.Result#62;"]
+    mediator_1001["command-with-response ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand"]
+    mediator_1002["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand, SharedKernel.Results.Result#62;"]
+    mediator_1001 --> mediator_1002
+    mediator_1004["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand, SharedKernel.Results.Result#62;"]
+    mediator_1002 --> mediator_1004
+    mediator_1006["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand, SharedKernel.Results.Result#62;"]
+    mediator_1004 --> mediator_1006
+    mediator_1008["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand, SharedKernel.Results.Result#62;"]
     mediator_1006 --> mediator_1008
-    mediator_1010["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand, SharedKernel.Results.Result#62;"]
+    mediator_1010["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand, SharedKernel.Results.Result#62;"]
     mediator_1008 --> mediator_1010
-    mediator_1012["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand, SharedKernel.Results.Result#62;"]
+    mediator_1012["ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommandHandler"]
     mediator_1010 --> mediator_1012
-    mediator_1014["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand, SharedKernel.Results.Result#62;"]
-    mediator_1012 --> mediator_1014
-    mediator_1016["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommand, SharedKernel.Results.Result#62;"]
-    mediator_1014 --> mediator_1016
-    mediator_1018["ViajantesTurismo.Admin.Application.Privacy.ApproveSubjectErasureCommandHandler"]
-    mediator_1016 --> mediator_1018
-    mediator_1020["command-with-response ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand"]
-    mediator_1021["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetSubjectAccessExportDto#62;#62;"]
-    mediator_1020 --> mediator_1021
-    mediator_1023["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetSubjectAccessExportDto#62;#62;"]
+    mediator_1014["command-with-response ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand"]
+    mediator_1015["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand, SharedKernel.Results.Result#62;"]
+    mediator_1014 --> mediator_1015
+    mediator_1017["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand, SharedKernel.Results.Result#62;"]
+    mediator_1015 --> mediator_1017
+    mediator_1019["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand, SharedKernel.Results.Result#62;"]
+    mediator_1017 --> mediator_1019
+    mediator_1021["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand, SharedKernel.Results.Result#62;"]
+    mediator_1019 --> mediator_1021
+    mediator_1023["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand, SharedKernel.Results.Result#62;"]
     mediator_1021 --> mediator_1023
-    mediator_1025["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetSubjectAccessExportDto#62;#62;"]
+    mediator_1025["ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommandHandler"]
     mediator_1023 --> mediator_1025
-    mediator_1027["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetSubjectAccessExportDto#62;#62;"]
-    mediator_1025 --> mediator_1027
-    mediator_1029["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetSubjectAccessExportDto#62;#62;"]
-    mediator_1027 --> mediator_1029
-    mediator_1031["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommand, SharedKernel.Results.Result#60;ViajantesTurismo.Admin.Contracts.Application.GetSubjectAccessExportDto#62;#62;"]
-    mediator_1029 --> mediator_1031
-    mediator_1033["ViajantesTurismo.Admin.Application.Privacy.DeliverSubjectAccessExportCommandHandler"]
-    mediator_1031 --> mediator_1033
-    mediator_1035["command-with-response ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand"]
-    mediator_1036["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand, SharedKernel.Results.Result#62;"]
-    mediator_1035 --> mediator_1036
-    mediator_1038["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand, SharedKernel.Results.Result#62;"]
+    mediator_1027["command-with-response ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand"]
+    mediator_1028["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand, SharedKernel.Results.Result#62;"]
+    mediator_1027 --> mediator_1028
+    mediator_1030["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand, SharedKernel.Results.Result#62;"]
+    mediator_1028 --> mediator_1030
+    mediator_1032["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand, SharedKernel.Results.Result#62;"]
+    mediator_1030 --> mediator_1032
+    mediator_1034["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand, SharedKernel.Results.Result#62;"]
+    mediator_1032 --> mediator_1034
+    mediator_1036["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand, SharedKernel.Results.Result#62;"]
+    mediator_1034 --> mediator_1036
+    mediator_1038["ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommandHandler"]
     mediator_1036 --> mediator_1038
-    mediator_1040["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand, SharedKernel.Results.Result#62;"]
-    mediator_1038 --> mediator_1040
-    mediator_1042["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand, SharedKernel.Results.Result#62;"]
-    mediator_1040 --> mediator_1042
-    mediator_1044["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand, SharedKernel.Results.Result#62;"]
-    mediator_1042 --> mediator_1044
-    mediator_1046["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommand, SharedKernel.Results.Result#62;"]
-    mediator_1044 --> mediator_1046
-    mediator_1048["ViajantesTurismo.Admin.Application.Privacy.OpenSubjectRequestCommandHandler"]
-    mediator_1046 --> mediator_1048
-    mediator_1050["command-with-response ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand"]
-    mediator_1051["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand, SharedKernel.Results.Result#62;"]
-    mediator_1050 --> mediator_1051
-    mediator_1053["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand, SharedKernel.Results.Result#62;"]
-    mediator_1051 --> mediator_1053
-    mediator_1055["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand, SharedKernel.Results.Result#62;"]
-    mediator_1053 --> mediator_1055
-    mediator_1057["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand, SharedKernel.Results.Result#62;"]
-    mediator_1055 --> mediator_1057
-    mediator_1059["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand, SharedKernel.Results.Result#62;"]
-    mediator_1057 --> mediator_1059
-    mediator_1061["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommand, SharedKernel.Results.Result#62;"]
-    mediator_1059 --> mediator_1061
-    mediator_1063["ViajantesTurismo.Admin.Application.Privacy.RejectSubjectRequestCommandHandler"]
-    mediator_1061 --> mediator_1063
-    mediator_1065["command-with-response ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand"]
-    mediator_1066["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand, SharedKernel.Results.Result#62;"]
-    mediator_1065 --> mediator_1066
-    mediator_1068["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand, SharedKernel.Results.Result#62;"]
-    mediator_1066 --> mediator_1068
-    mediator_1070["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand, SharedKernel.Results.Result#62;"]
-    mediator_1068 --> mediator_1070
-    mediator_1072["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand, SharedKernel.Results.Result#62;"]
-    mediator_1070 --> mediator_1072
-    mediator_1074["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand, SharedKernel.Results.Result#62;"]
-    mediator_1072 --> mediator_1074
-    mediator_1076["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommand, SharedKernel.Results.Result#62;"]
-    mediator_1074 --> mediator_1076
-    mediator_1078["ViajantesTurismo.Admin.Application.Privacy.RequestSubjectErasureCommandHandler"]
-    mediator_1076 --> mediator_1078
-    mediator_1080["command-with-response ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand"]
-    mediator_1081["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand, SharedKernel.Results.Result#62;"]
-    mediator_1080 --> mediator_1081
-    mediator_1083["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand, SharedKernel.Results.Result#62;"]
-    mediator_1081 --> mediator_1083
-    mediator_1085["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand, SharedKernel.Results.Result#62;"]
-    mediator_1083 --> mediator_1085
-    mediator_1087["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand, SharedKernel.Results.Result#62;"]
-    mediator_1085 --> mediator_1087
-    mediator_1089["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand, SharedKernel.Results.Result#62;"]
-    mediator_1087 --> mediator_1089
-    mediator_1091["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommand, SharedKernel.Results.Result#62;"]
-    mediator_1089 --> mediator_1091
-    mediator_1093["ViajantesTurismo.Admin.Application.Privacy.VerifySubjectIdentityCommandHandler"]
-    mediator_1091 --> mediator_1093
-    mediator_1095["command-with-response ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand"]
-    mediator_1096["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand, SharedKernel.Results.Result#62;"]
-    mediator_1095 --> mediator_1096
-    mediator_1098["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand, SharedKernel.Results.Result#62;"]
-    mediator_1096 --> mediator_1098
-    mediator_1100["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand, SharedKernel.Results.Result#62;"]
-    mediator_1098 --> mediator_1100
-    mediator_1102["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand, SharedKernel.Results.Result#62;"]
-    mediator_1100 --> mediator_1102
-    mediator_1104["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand, SharedKernel.Results.Result#62;"]
-    mediator_1102 --> mediator_1104
-    mediator_1106["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommand, SharedKernel.Results.Result#62;"]
-    mediator_1104 --> mediator_1106
-    mediator_1108["ViajantesTurismo.Admin.Application.Staff.DeactivateStaffMemberCommandHandler"]
-    mediator_1106 --> mediator_1108
-    mediator_1110["command-with-response ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand"]
-    mediator_1111["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand, SharedKernel.Results.Result#62;"]
-    mediator_1110 --> mediator_1111
-    mediator_1113["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand, SharedKernel.Results.Result#62;"]
-    mediator_1111 --> mediator_1113
-    mediator_1115["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand, SharedKernel.Results.Result#62;"]
-    mediator_1113 --> mediator_1115
-    mediator_1117["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand, SharedKernel.Results.Result#62;"]
-    mediator_1115 --> mediator_1117
-    mediator_1119["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand, SharedKernel.Results.Result#62;"]
-    mediator_1117 --> mediator_1119
-    mediator_1121["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommand, SharedKernel.Results.Result#62;"]
-    mediator_1119 --> mediator_1121
-    mediator_1123["ViajantesTurismo.Admin.Application.Staff.EnsureInitialStaffMemberCommandHandler"]
-    mediator_1121 --> mediator_1123
-    mediator_1125["command-with-response ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand"]
-    mediator_1126["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_1125 --> mediator_1126
-    mediator_1128["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_1126 --> mediator_1128
-    mediator_1130["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_1128 --> mediator_1130
-    mediator_1132["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_1130 --> mediator_1132
-    mediator_1134["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_1132 --> mediator_1134
-    mediator_1136["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_1134 --> mediator_1136
-    mediator_1138["ViajantesTurismo.Admin.Application.Staff.RegisterStaffMemberCommandHandler"]
-    mediator_1136 --> mediator_1138
-    mediator_1140["command-with-response ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand"]
-    mediator_1141["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_1140 --> mediator_1141
-    mediator_1143["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_1141 --> mediator_1143
-    mediator_1145["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_1143 --> mediator_1145
-    mediator_1147["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_1145 --> mediator_1147
-    mediator_1149["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_1147 --> mediator_1149
-    mediator_1151["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommand, SharedKernel.Results.Result#60;System.Guid#62;#62;"]
-    mediator_1149 --> mediator_1151
-    mediator_1153["ViajantesTurismo.Admin.Application.Tours.CreateTour.CreateTourCommandHandler"]
-    mediator_1151 --> mediator_1153
-    mediator_1155["command-with-response ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand"]
-    mediator_1156["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand, SharedKernel.Results.Result#62;"]
-    mediator_1155 --> mediator_1156
-    mediator_1158["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand, SharedKernel.Results.Result#62;"]
-    mediator_1156 --> mediator_1158
-    mediator_1160["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand, SharedKernel.Results.Result#62;"]
-    mediator_1158 --> mediator_1160
-    mediator_1162["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand, SharedKernel.Results.Result#62;"]
-    mediator_1160 --> mediator_1162
-    mediator_1164["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand, SharedKernel.Results.Result#62;"]
-    mediator_1162 --> mediator_1164
-    mediator_1166["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommand, SharedKernel.Results.Result#62;"]
-    mediator_1164 --> mediator_1166
-    mediator_1168["ViajantesTurismo.Admin.Application.Tours.DeleteTour.DeleteTourCommandHandler"]
-    mediator_1166 --> mediator_1168
-    mediator_1170["command-with-response ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand"]
-    mediator_1171["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand, SharedKernel.Results.Result#62;"]
-    mediator_1170 --> mediator_1171
-    mediator_1173["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand, SharedKernel.Results.Result#62;"]
-    mediator_1171 --> mediator_1173
-    mediator_1175["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand, SharedKernel.Results.Result#62;"]
-    mediator_1173 --> mediator_1175
-    mediator_1177["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand, SharedKernel.Results.Result#62;"]
-    mediator_1175 --> mediator_1177
-    mediator_1179["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand, SharedKernel.Results.Result#62;"]
-    mediator_1177 --> mediator_1179
-    mediator_1181["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommand, SharedKernel.Results.Result#62;"]
-    mediator_1179 --> mediator_1181
-    mediator_1183["ViajantesTurismo.Admin.Application.Tours.Settings.UpdateTourSettingsCommandHandler"]
-    mediator_1181 --> mediator_1183
-    mediator_1185["command-with-response ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand"]
-    mediator_1186["ViajantesTurismo.Admin.Application.Pipeline.CancellationGuardBehavior#60;ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand, SharedKernel.Results.Result#62;"]
-    mediator_1185 --> mediator_1186
-    mediator_1188["ViajantesTurismo.Admin.Infrastructure.AdminConcurrencyConflictBehavior#60;ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand, SharedKernel.Results.Result#62;"]
-    mediator_1186 --> mediator_1188
-    mediator_1190["ViajantesTurismo.Admin.Infrastructure.AdminUniqueViolationBehavior#60;ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand, SharedKernel.Results.Result#62;"]
-    mediator_1188 --> mediator_1190
-    mediator_1192["ViajantesTurismo.Admin.Infrastructure.AdminTransactionBehavior#60;ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand, SharedKernel.Results.Result#62;"]
-    mediator_1190 --> mediator_1192
-    mediator_1194["ViajantesTurismo.Admin.Application.Pipeline.RequestActivityBehavior#60;ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand, SharedKernel.Results.Result#62;"]
-    mediator_1192 --> mediator_1194
-    mediator_1196["ViajantesTurismo.Admin.Application.Pipeline.ResultTagBehavior#60;ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommand, SharedKernel.Results.Result#62;"]
-    mediator_1194 --> mediator_1196
-    mediator_1198["ViajantesTurismo.Admin.Application.Tours.UpdateTour.UpdateTourCommandHandler"]
-    mediator_1196 --> mediator_1198
 ```
 <!-- generated:admin-mediator-topology:end -->

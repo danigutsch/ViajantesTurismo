@@ -44,7 +44,7 @@ public sealed partial class Tour
 
         if (IsRetired)
         {
-            return RetirementId == retirementId ? CreationErrors.AlreadyCreated() : TourErrors.TourIsRetired();
+            return RetirementId == retirementId ? CreationResults.AlreadyCreated() : TourErrors.TourIsRetired();
         }
 
         if (_bookings.Any(booking => booking.IsPending || booking.IsConfirmed))

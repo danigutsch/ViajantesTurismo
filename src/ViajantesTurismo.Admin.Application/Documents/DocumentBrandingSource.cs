@@ -1,5 +1,5 @@
+using SharedKernel.Branding.Projection;
 using SharedKernel.Results;
-using ViajantesTurismo.Admin.Application.Branding;
 
 namespace ViajantesTurismo.Admin.Application.Documents;
 

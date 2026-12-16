@@ -15,7 +15,7 @@ internal static class DocumentFinalizationTestData
 
     /// <summary>Returns the finalization of <paramref name="revisionId" /> recorded with the digest of <paramref name="content" />.</summary>
     public static DocumentFinalizationRecord Recorded(TravelDocument document, Guid revisionId, byte[] content) =>
-        new(revisionId, document.Id, DocumentArtifactBody.ComputeSha256(content), FinalizedAt);
+        new(revisionId, document.Id, DocumentArtifactDigest.ComputeSha256(content), FinalizedAt);
 
     /// <summary>Moves a revision through review and approval and finalizes it with <paramref name="content" /> before the recorded instant.</summary>
     public static void Finalize(TravelDocument document, Guid revisionId, byte[] content) =>

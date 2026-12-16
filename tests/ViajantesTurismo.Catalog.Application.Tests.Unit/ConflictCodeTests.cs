@@ -1,6 +1,5 @@
+using SharedKernel.ContentRights;
 using SharedKernel.Results;
-using ViajantesTurismo.Catalog.Domain;
-using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Domain.Tours;
 using ViajantesTurismo.Resources;
@@ -12,13 +11,13 @@ public sealed class ConflictCodeTests
 {
     public static TheoryData<ResultError?, string> CodedConflicts => new()
     {
-        { CreationErrors.AlreadyCreated().ErrorDetails, ApiProblemCodes.AlreadyCreated },
+        { CreationResults.AlreadyCreated().ErrorDetails, ApiProblemCodes.AlreadyCreated },
         { PublicContentErrors.KeyAlreadyUsed().ErrorDetails, ApiProblemCodes.ContentKeyInUse },
         { PublicContentErrors.KeyCannotChange().ErrorDetails, ApiProblemCodes.ContentKeyCannotChange },
         { PublicContentErrors.VersionRequired().ErrorDetails, "precondition_required" },
-        { PhotoCreditErrors.VersionRequired().ErrorDetails, "precondition_required" },
-        { PhotoCreditErrors.ChangedSinceRead().ErrorDetails, ApiProblemCodes.ConcurrencyConflict },
-        { PhotoCreditErrors.RecordedMeanwhile().ErrorDetails, ApiProblemCodes.ConcurrencyConflict },
+        { ContentCreditErrors.VersionRequired().ErrorDetails, "precondition_required" },
+        { ContentCreditErrors.ChangedSinceRead().ErrorDetails, ApiProblemCodes.ConcurrencyConflict },
+        { ContentCreditErrors.RecordedMeanwhile().ErrorDetails, ApiProblemCodes.ConcurrencyConflict },
         { CatalogTourErrors.SlugInUse().ErrorDetails, ApiProblemCodes.TourSlugInUse }
     };
 

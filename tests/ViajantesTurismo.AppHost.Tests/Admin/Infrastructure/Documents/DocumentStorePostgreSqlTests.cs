@@ -21,7 +21,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IAsyncLifetime, IClassFixture<PostgreSqlTestServerFixture>
+public sealed class DocumentStorePostgreSqlTests(AppHostPostgreSqlFixture fixture) : IAsyncLifetime, IClassFixture<AppHostPostgreSqlFixture>
 {
     private PostgreSqlDocumentStoreScenario? scenario;
 
@@ -508,7 +508,36 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     }
 
     [Fact]
-    public async Task The_artifact_store_rejects_bytes_beyond_the_finalized_artifact_limit()
+    public async Task The_artifact_store_rejects_an_empty_body()
+    {
+        // Arrange
+        var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
+        var document = DocumentInfrastructureTestData.CreateApprovedDocument(now);
+        var documentId = document.Latest().Id;
+        document.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
+        document.Lineage.ClearPendingAuditEntries();
+        await Scenario.Seed(document);
+        var ct = TestContext.Current.CancellationToken;
+        await using var connection = new NpgsqlConnection(Scenario.ConnectionString);
+        await connection.OpenAsync(ct);
+        await using var emptyWrite = new NpgsqlCommand(
+            """UPDATE "DocumentArtifactBodies" SET "Content" = @bytes WHERE "RevisionId" = @id""", connection);
+        emptyWrite.Parameters.AddWithValue("bytes", Array.Empty<byte>());
+        emptyWrite.Parameters.AddWithValue("id", documentId);
+
+        // Act
+        Func<Task> update = () => emptyWrite.ExecuteNonQueryAsync(ct);
+        var failure = await update.ShouldThrow<PostgresException>();
+        var retained = await Scenario.ReadFinalizedArtifactContent(documentId, ct);
+
+        // Assert
+        failure.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        failure.ConstraintName.ShouldBe("CK_DocumentArtifactBodies_ContentLength");
+        retained.ShouldNotBeNull().ToArray().ShouldBe("sealed artifact"u8.ToArray());
+    }
+
+    [Fact]
+    public async Task The_artifact_store_rejects_a_body_above_the_finalized_artifact_limit()
     {
         // Arrange
         var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
@@ -521,7 +550,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         await using var connection = new NpgsqlConnection(Scenario.ConnectionString);
         await connection.OpenAsync(ct);
         await using var oversizedWrite = new NpgsqlCommand(
-            """UPDATE "DocumentArtifactBodies" SET "Content" = @bytes WHERE "DocumentId" = @id""", connection);
+            """UPDATE "DocumentArtifactBodies" SET "Content" = @bytes WHERE "RevisionId" = @id""", connection);
         oversizedWrite.Parameters.AddWithValue("bytes", new byte[DocumentLimits.MaxFinalizedArtifactBytes + 1]);
         oversizedWrite.Parameters.AddWithValue("id", documentId);
 
@@ -532,7 +561,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
 
         // Assert
         failure.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
-        failure.ConstraintName.ShouldBe("CK_DocumentArtifactBodies_ContentLength");
+        failure.ConstraintName.ShouldBe("CK_DocumentArtifactBodies_MaxContentLength");
         retained.ShouldNotBeNull().ToArray().ShouldBe("sealed artifact"u8.ToArray());
     }
 
@@ -554,8 +583,8 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         await using var connection = new NpgsqlConnection(Scenario.ConnectionString);
         await connection.OpenAsync(ct);
         var statement = replacement is null
-            ? """DELETE FROM "DocumentArtifactBodies" WHERE "DocumentId" = @id"""
-            : """UPDATE "DocumentArtifactBodies" SET "Content" = @bytes WHERE "DocumentId" = @id""";
+            ? """DELETE FROM "DocumentArtifactBodies" WHERE "RevisionId" = @id"""
+            : """UPDATE "DocumentArtifactBodies" SET "Content" = @bytes WHERE "RevisionId" = @id""";
         await using var change = new NpgsqlCommand(statement, connection);
         if (replacement is not null)
         {
@@ -600,8 +629,8 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         await connection.OpenAsync(ct);
         await using var change = new NpgsqlCommand(
             """
-            UPDATE "DocumentArtifactBodies" SET "Content" = convert_to('tampered', 'UTF8') WHERE "DocumentId" = @voided;
-            DELETE FROM "DocumentArtifactBodies" WHERE "DocumentId" = @missing;
+            UPDATE "DocumentArtifactBodies" SET "Content" = convert_to('tampered', 'UTF8') WHERE "RevisionId" = @voided;
+            DELETE FROM "DocumentArtifactBodies" WHERE "RevisionId" = @missing;
             """, connection);
         change.Parameters.AddWithValue("voided", voidedId);
         change.Parameters.AddWithValue("missing", missingId);

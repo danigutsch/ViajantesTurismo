@@ -1,0 +1,56 @@
+@using System.Linq.Expressions
+@using SharedKernel.BuildingBlocks
+@using ViajantesTurismo.Management.Web.Services
+
+<CountrySelector Id="@Id" Value="@Code" ValueChanged="@CodeChanged" ValueExpression="@ValueExpression"
+                 Flag="@Flag" class="form-select text-start d-flex align-items-center" @attributes="AdditionalAttributes" />
+
+@code {
+    private static readonly RenderFragment<CountryCode> Flag = country =>
+        @<span class="@($"fi fi-{country.Value.ToLowerInvariant()}")"></span>;
+
+    /// <summary>Gets or sets the id of the button that opens the list.</summary>
+    [Parameter]
+    public string? Id { get; set; }
+
+    /// <summary>Gets or sets the value: the English country name, or the ISO 3166-1 alpha-2 code (for example BR) when <see cref="BindCode"/> is set.</summary>
+    [Parameter]
+    public string? Value { get; set; }
+
+    /// <summary>Gets or sets the callback that receives the chosen value.</summary>
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>Gets or sets the expression that names the bound field.</summary>
+    [Parameter]
+    public Expression<Func<string>>? ValueExpression { get; set; }
+
+    /// <summary>When <see langword="true"/>, the value is the ISO 3166-1 alpha-2 code instead of the English country name.</summary>
+    [Parameter]
+    public bool BindCode { get; set; }
+
+    /// <summary>Gets or sets the attributes of the field, such as the ids of its messages, that the list button uses.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string Code => Find(Value)?.Value ?? string.Empty;
+
+    private CountryCode? Find(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return null;
+        }
+
+        return BindCode
+            ? CountryCode.AllByEnglishName.FirstOrDefault(country => string.Equals(country.Value, value, StringComparison.OrdinalIgnoreCase))
+            : CountryCode.AllByEnglishName.FirstOrDefault(country => country.EnglishName == NationalityDemonyms.Normalize(value));
+    }
+
+    private async Task CodeChanged(string code)
+    {
+        var chosen = CountryCode.AllByEnglishName.FirstOrDefault(country => country.Value == code);
+        var value = chosen is null ? string.Empty : BindCode ? chosen.Value : chosen.EnglishName;
+        await ValueChanged.InvokeAsync(value);
+    }
+}

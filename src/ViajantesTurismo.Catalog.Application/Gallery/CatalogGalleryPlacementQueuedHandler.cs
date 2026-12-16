@@ -5,7 +5,7 @@ using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Tours;
 namespace ViajantesTurismo.Catalog.Application.Gallery;
 
 /// <summary>Processes local gallery placement wake-ups independently of image processing.</summary>
-internal sealed class CatalogGalleryPlacementQueuedHandler(
+public sealed class CatalogGalleryPlacementQueuedHandler(
     CatalogTourPresentationService authoring) : IIntegrationEventHandler<CatalogGalleryPlacementQueuedIntegrationEvent>
 {
     /// <inheritdoc />

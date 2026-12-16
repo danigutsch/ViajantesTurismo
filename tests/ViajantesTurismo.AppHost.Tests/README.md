@@ -236,7 +236,7 @@ explicit-start resources. Each container then starts once, when a test first ask
 
 Use `HostedTestFixture.Databases.Create(ct)` for a test-owned database and dispose the lease with
 `await using`. Catalog gallery placement and Management security persistence use those leases.
-The Admin document stores use `PostgreSqlTestServerFixture`, which also leases through the shared
+The Admin document stores use `AppHostPostgreSqlFixture`, which also leases through the shared
 pool and borrows the same assembly-owned server. The full Admin API and browser cases use their
 existing application stacks and the same assembly owner.
 
@@ -295,7 +295,7 @@ flowchart LR
         hosted["HostedTestFixture<br/>assembly fixture"]
         stacks["Aspire application stacks<br/>api, system, system-isolated"]
         systemFixture["AspireSystemTestFixture"]
-        serverFixture["PostgreSqlTestServerFixture"]
+        serverFixture["AppHostPostgreSqlFixture"]
         leases["HostedTestFixture.Databases<br/>test-owned database leases"]
         browserHost["ManagementWebBrowserTestBase<br/>ManagementWebBrowserHost on loopback Kestrel"]
     end

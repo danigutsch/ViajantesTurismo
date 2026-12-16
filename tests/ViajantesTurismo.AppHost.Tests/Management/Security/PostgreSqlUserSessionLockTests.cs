@@ -1,7 +1,8 @@
 using Npgsql;
 using PostgreSqlTestDatabaseLease = SharedKernel.Npgsql.Testing.PostgreSqlTestDatabaseLease;
+using SharedKernel.AspNetCore.Authentication.Bff.Npgsql;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
-using ViajantesTurismo.Management.Web;
 
 namespace ViajantesTurismo.AppHost.Tests.Management.Security;
 
@@ -13,8 +14,9 @@ namespace ViajantesTurismo.AppHost.Tests.Management.Security;
 [TestHost(TestHost.Aspire)]
 [Trait(TestTraitNames.AreaName, TestAreas.ManagementWeb)]
 [TestScope(TestScope.Integration)]
-public sealed class PostgreSqlUserSessionLockTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>, IAsyncLifetime
+public sealed class PostgreSqlUserSessionLockTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>, IAsyncLifetime
 {
+    private const string LockKeyPurpose = "ViajantesTurismo.Management.Web.UserSession:";
     private static readonly TimeSpan WaitBudget = TimeSpan.FromSeconds(10);
 
     private PostgreSqlTestDatabaseLease? database;
@@ -55,11 +57,11 @@ public sealed class PostgreSqlUserSessionLockTests(PostgreSqlTestServerFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var first = new PostgreSqlUserSessionLock(FirstInstance);
-        var second = new PostgreSqlUserSessionLock(SecondInstance);
+        var first = new PostgreSqlUserSessionLock(FirstInstance, LockKeyPurpose);
+        var second = new PostgreSqlUserSessionLock(SecondInstance, LockKeyPurpose);
         var held = await first.Acquire("session-a", ct);
         var waiting = second.Acquire("session-a", ct).AsTask();
-        await PostgreSqlAdvisoryLockProbe.WaitForBlockedLock(FirstInstance, WaitBudget, ct);
+        await PostgreSqlBlockedSessions.WaitForCount(FirstInstance, 1, ct, WaitBudget);
         var completedWhileHeld = waiting.IsCompleted;
 
         // Act
@@ -76,8 +78,8 @@ public sealed class PostgreSqlUserSessionLockTests(PostgreSqlTestServerFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var first = new PostgreSqlUserSessionLock(FirstInstance);
-        var second = new PostgreSqlUserSessionLock(SecondInstance);
+        var first = new PostgreSqlUserSessionLock(FirstInstance, LockKeyPurpose);
+        var second = new PostgreSqlUserSessionLock(SecondInstance, LockKeyPurpose);
         await using var held = await first.Acquire("session-a", ct);
 
         // Act
@@ -92,12 +94,12 @@ public sealed class PostgreSqlUserSessionLockTests(PostgreSqlTestServerFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var first = new PostgreSqlUserSessionLock(FirstInstance);
-        var second = new PostgreSqlUserSessionLock(SecondInstance);
+        var first = new PostgreSqlUserSessionLock(FirstInstance, LockKeyPurpose);
+        var second = new PostgreSqlUserSessionLock(SecondInstance, LockKeyPurpose);
         var held = await first.Acquire("session-a", ct);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var waiting = second.Acquire("session-a", cancellation.Token).AsTask();
-        await PostgreSqlAdvisoryLockProbe.WaitForBlockedLock(FirstInstance, WaitBudget, ct);
+        await PostgreSqlBlockedSessions.WaitForCount(FirstInstance, 1, ct, WaitBudget);
 
         // Act
         await cancellation.CancelAsync();
@@ -115,13 +117,13 @@ public sealed class PostgreSqlUserSessionLockTests(PostgreSqlTestServerFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var sessionLock = new PostgreSqlUserSessionLock(FirstInstance);
+        var sessionLock = new PostgreSqlUserSessionLock(FirstInstance, LockKeyPurpose);
         var held = await sessionLock.Acquire("session-a", ct);
 
         // Act
         await held.DisposeAsync();
         await held.DisposeAsync();
-        await using var next = await new PostgreSqlUserSessionLock(SecondInstance).Acquire("session-a", ct).AsTask().WaitAsync(WaitBudget, ct);
+        await using var next = await new PostgreSqlUserSessionLock(SecondInstance, LockKeyPurpose).Acquire("session-a", ct).AsTask().WaitAsync(WaitBudget, ct);
 
         // Assert
         next.ShouldNotBeNull();

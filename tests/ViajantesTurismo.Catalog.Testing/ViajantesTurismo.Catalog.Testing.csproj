@@ -13,10 +13,13 @@
     <ItemGroup>
         <PackageReference Include="PandaBear.SharedKernel.InputNormalization" />
         <PackageReference Include="PandaBear.SharedKernel.AI" />
+        <PackageReference Include="PandaBear.SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore" />
         <ProjectReference Include="..\..\src\ViajantesTurismo.Catalog.Api\ViajantesTurismo.Catalog.Api.csproj" />
         <ProjectReference Include="..\..\src\ViajantesTurismo.Catalog.Application\ViajantesTurismo.Catalog.Application.csproj" />
         <ProjectReference Include="..\..\src\ViajantesTurismo.Catalog.Domain\ViajantesTurismo.Catalog.Domain.csproj" />
         <PackageReference Include="PandaBear.SharedKernel.Testing" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.Idempotency" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.Messaging" />
         <PackageReference Include="PandaBear.SharedKernel.Testing.AspNetCore" />
         <PackageReference Include="PandaBear.SharedKernel.Testing.ObjectStorage" />
     </ItemGroup>

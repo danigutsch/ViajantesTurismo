@@ -11,8 +11,8 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, ViajantesTurismo.Admin.Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class DocumentStaffMutationTransactionPostgreSqlTests(PostgreSqlTestServerFixture fixture)
-    : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class DocumentStaffMutationTransactionPostgreSqlTests(AppHostPostgreSqlFixture fixture)
+    : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task An_unknown_field_records_rejection_metadata_without_the_field_or_its_value()

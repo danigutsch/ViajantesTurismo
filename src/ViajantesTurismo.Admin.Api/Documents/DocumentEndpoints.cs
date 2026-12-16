@@ -1,4 +1,5 @@
 using SharedKernel.AspNetCore.Authentication;
+using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Idempotency.AspNetCore;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
@@ -529,9 +530,7 @@ internal static class DocumentEndpoints
             return ToError(recorded);
         }
 
-        httpContext.Response.Headers.CacheControl = "no-store";
-        httpContext.Response.Headers.Pragma = "no-cache";
-        httpContext.Response.Headers.Expires = "0";
+        HttpCacheHeaders.SetNoStore(httpContext);
         httpContext.Response.Headers["X-Content-Type-Options"] = "nosniff";
         httpContext.Response.Headers.ContentSecurityPolicy = DocumentArtifactDelivery.ContentSecurityPolicy;
         return TypedResults.Bytes(artifact.Content, DocumentArtifactResponse.ContentType, artifact.FileName, enableRangeProcessing: false);
@@ -704,7 +703,6 @@ internal static class DocumentEndpoints
         ResultStatus.NotFound => result.ToNotFound(),
         ResultStatus.Conflict => result.ToConflict(),
         ResultStatus.Invalid => result.ToValidationProblem(),
-        ResultStatus.Unavailable => TypedResults.Problem(result.ErrorDetails?.Detail, statusCode: StatusCodes.Status503ServiceUnavailable),
-        _ => TypedResults.Problem("The document operation could not be completed.", statusCode: StatusCodes.Status500InternalServerError)
+        _ => result.ToProblem()
     };
 }

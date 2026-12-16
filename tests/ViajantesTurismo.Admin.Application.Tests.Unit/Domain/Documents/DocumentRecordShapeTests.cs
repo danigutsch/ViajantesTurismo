@@ -70,24 +70,6 @@ public sealed class DocumentRecordShapeTests
         result.ShouldBe(DocumentAuditErrors.InvalidOccurredAtUtc().ConvertError<DocumentAuditPurgeRecord>());
     }
 
-    [Fact]
-    public void A_sealed_artifact_names_its_revision_and_hands_out_independent_copies()
-    {
-        // Arrange
-        var documentId = Guid.CreateVersion7();
-        byte[] content = [1, 2, 3];
-
-        // Act
-        var body = new DocumentArtifactBody(documentId, content);
-        content[0] = 9;
-        var copy = body.CopyContent().ToArray();
-        copy[1] = 9;
-
-        // Assert
-        body.DocumentId.ShouldBe(documentId);
-        body.CopyContent().ToArray().ShouldBe([1, 2, 3]);
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

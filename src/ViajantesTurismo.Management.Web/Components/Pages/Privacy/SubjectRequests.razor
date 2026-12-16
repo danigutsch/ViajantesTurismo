@@ -26,7 +26,7 @@
     <p role="alert">@_actionError</p>
 }
 
-<RepeatedCreateNotice Status="_create.Status" RecordName="request" RecordHref="@($"/privacy/subject-requests#subject-request-{_requestId}")" OpensNewTab="false" />
+<RepeatedCreateNotice class="alert alert-danger" Status="_create.Status" RecordName="request" RecordHref="@($"/privacy/subject-requests#subject-request-{_requestId}")" OpensNewTab="false" />
 
 @if (!_denied)
 {
@@ -339,7 +339,14 @@
             }
 
             var message = $"Erase the data of {subject}? {consequence} An erasure cannot be undone.";
-            if (!await _confirmation.Show(message, action, action, confirmButtonClass: "btn-danger"))
+            if (!await _confirmation.Ask(new ConfirmDialogRequest
+            {
+                Message = message,
+                Title = action,
+                ConfirmText = action,
+                CancelText = "Cancel",
+                Destructive = true
+            }))
             {
                 return;
             }

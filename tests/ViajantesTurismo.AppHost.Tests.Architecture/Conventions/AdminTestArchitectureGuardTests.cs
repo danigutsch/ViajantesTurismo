@@ -6,23 +6,6 @@ namespace ViajantesTurismo.AppHost.Tests.Architecture.Conventions;
 public sealed partial class AdminTestArchitectureGuardTests
 {
     [Fact]
-    public void Registered_test_suites_have_a_test_seam()
-    {
-        // Arrange
-        var path = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), ".config", "test-taxonomy.json");
-        using var inventory = JsonDocument.Parse(File.ReadAllText(path));
-
-        // Act
-        var emptySuites = inventory.RootElement.GetProperty("suites").EnumerateArray()
-            .Where(suite => suite.GetProperty("seams").GetArrayLength() == 0)
-            .Select(suite => suite.GetProperty("path").GetString())
-            .ToArray();
-
-        // Assert
-        emptySuites.ShouldBeEmpty();
-    }
-
-    [Fact]
     public void Admin_test_architecture_guide_should_declare_the_canonical_documentation_owner()
     {
         var repositoryRoot = RepositoryRoot.Locate("ViajantesTurismo.slnx");

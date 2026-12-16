@@ -14,7 +14,7 @@ internal static class DocumentHoldOverviewQueryParser
     public static Result<ListDocumentHoldOverviewQuery> Parse(
         string? state, string? basis, string? releasedSince, string? page, string? pageSize, string? documentId = null)
     {
-        if (!TryParseEnum<DocumentHoldState>(state, out var parsedState))
+        if (!TryParseEnum<HoldReviewState>(state, out var parsedState))
         {
             return Reject("state");
         }

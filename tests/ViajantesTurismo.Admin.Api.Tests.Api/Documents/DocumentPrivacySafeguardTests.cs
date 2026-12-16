@@ -240,7 +240,7 @@ public sealed class DocumentPrivacySafeguardTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         DocumentNoStoreHeaders.ArePresent(response).ShouldBeTrue();
-        metrics.Counters("admin.document.operation").ShouldBeEmpty();
+        metrics.MeasurementsOf("admin.document.operation").ShouldBeEmpty();
         traces.DocumentOperations().ShouldBeEmpty();
     }
 
@@ -276,9 +276,9 @@ public sealed class DocumentPrivacySafeguardTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
         DocumentNoStoreHeaders.ArePresent(response).ShouldBeTrue();
-        var (count, tags) = metrics.Counters("admin.document.operation").ShouldHaveSingleItem();
+        var (_, count, tags) = metrics.MeasurementsOf("admin.document.operation").ShouldHaveSingleItem();
         count.ShouldBe(1L);
-        tags.ShouldBe(
+        tags.ToArray().ShouldBe(
         [
             new KeyValuePair<string, object?>("document.operation", "download"),
             new KeyValuePair<string, object?>("document.outcome", "failed"),
@@ -414,9 +414,9 @@ public sealed class DocumentPrivacySafeguardTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        var (count, tags) = metrics.Counters("admin.document.operation").ShouldHaveSingleItem();
+        var (_, count, tags) = metrics.MeasurementsOf("admin.document.operation").ShouldHaveSingleItem();
         count.ShouldBe(1L);
-        tags.ShouldBe(
+        tags.ToArray().ShouldBe(
         [
             new KeyValuePair<string, object?>("document.operation", "update_field"),
             new KeyValuePair<string, object?>("document.outcome", "rejected"),

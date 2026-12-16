@@ -9,7 +9,7 @@ namespace ViajantesTurismo.AppHost.Tests.Infrastructure.Messaging;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
 [TestFocus(TestFocus.Security)]
-public sealed class OutboxPublishErrorPrivacyPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class OutboxPublishErrorPrivacyPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     private const string PersonalData = "Delivery failed for traveller@example.test";
 

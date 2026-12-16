@@ -35,7 +35,7 @@ else
         </div>
     }
 
-    <ChangedRecordNotice Show="_edit?.ChangedByOthers == true" RecordName="tour" RecordHref="@($"/tours/{Id}")" />
+    <ChangedRecordNotice class="alert alert-danger" Show="_edit?.ChangedByOthers == true" RecordName="tour" RecordHref="@($"/tours/{Id}")" />
 
     @if (!string.IsNullOrEmpty(_errorMessage))
     {
@@ -200,7 +200,7 @@ Bike rental" @attributes="context"/>
     private bool _hasBookings;
     private bool _isSubmitting;
     private bool _success;
-    private readonly PendingRedirect _redirect = new();
+    private readonly PendingRedirect _redirect = SaveRedirects.Create();
     private string? _loadError;
     private string? _errorMessage;
 

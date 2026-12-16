@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using SharedKernel.EventSourcing;
+using SharedKernel.Testing.Idempotency;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.Tours;
 
@@ -89,5 +90,21 @@ public static class CatalogTelemetryTestsHelpers
             nameof(CatalogTourDraftCreated),
             draftCreated,
             recordedAt);
+    }
+
+    /// <summary>Creates a store whose first start finds the operation already started elsewhere.</summary>
+    public static InMemoryIdempotencyStore ConflictingStore()
+    {
+        var store = new InMemoryIdempotencyStore();
+        store.ConflictNext();
+        return store;
+    }
+
+    /// <summary>Creates a store that cancels every start although the caller's token is not cancelled.</summary>
+    public static InMemoryIdempotencyStore UnexpectedlyCancelledStore()
+    {
+        var store = new InMemoryIdempotencyStore();
+        store.CancelAlways(IdempotencyStoreOperation.TryStart);
+        return store;
     }
 }

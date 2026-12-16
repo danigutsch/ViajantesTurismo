@@ -1,10 +1,10 @@
+using SharedKernel.EventSourcing;
 using System.Reflection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using SharedKernel.MalwareScanning.ClamAv;
 using SharedKernel.Testing;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Catalog.Infrastructure.Media;
-using ViajantesTurismo.Catalog.Infrastructure.Tours;
 using ViajantesTurismo.Testing.Hosting;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
@@ -38,7 +38,7 @@ public sealed class CatalogIntegrationEventWorkerProgramTests
 
         // Assert
         var hostedServiceTypes = host.HostedServiceTypes;
-        hostedServiceTypes.ShouldContain(typeof(CatalogProjectionHostedService));
+        hostedServiceTypes.ShouldContain(typeof(ProjectionHostedService));
         hostedServiceTypes.ShouldContain(typeof(MediaObjectReconciliationHostedService));
         host.Registers<HealthCheckService>().ShouldBeTrue();
     }

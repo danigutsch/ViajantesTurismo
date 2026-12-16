@@ -1,5 +1,5 @@
 using SharedKernel.Messaging;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents.Branding;
+using SharedKernel.Branding.IntegrationEvents;
 
 namespace ViajantesTurismo.Admin.IntegrationEventWorker;
 

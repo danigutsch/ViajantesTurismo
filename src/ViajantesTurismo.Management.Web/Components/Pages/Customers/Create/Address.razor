@@ -1,8 +1,6 @@
 @page "/customers/create/address"
-@using ViajantesTurismo.Management.Web.Services
 
 @inject CustomerCreationState State
-@inject ICountryService CountryService
 @inject NavigationManager Navigation
 
 <PageTitle>Create Customer - Address</PageTitle>
@@ -63,17 +61,7 @@
 
                     <div class="col-md-4 mb-3">
                         <FormField Label="Country" InputId="country" For="() => _model.Country" Required>
-                            @if (_countries is null)
-                            {
-                                <div class="form-control" role="status" aria-live="polite" aria-busy="true">
-                                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                                    Loading countries...
-                                </div>
-                            }
-                            else
-                            {
-                                <CountrySelector id="country" @bind-Value="_model.Country" Countries="_countries" BindCode="true" @attributes="context"/>
-                            }
+                            <CountryPicker id="country" @bind-Value="_model.Country" BindCode="true" @attributes="context"/>
                         </FormField>
                     </div>
                 </div>
@@ -93,10 +81,9 @@
 
 @code {
     private AddressFormModel _model = new();
-    private IReadOnlyList<CountryInfo>? _countries;
 
     /// <inheritdoc />
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         if (State.Address is not null)
         {
@@ -104,8 +91,6 @@
         }
 
         State.NavigateToStep(4);
-
-        _countries = await CountryService.GetCountries(CancellationToken.None);
     }
 
     private void HandleValidSubmit()

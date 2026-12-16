@@ -11,28 +11,15 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
   sync-labels:
     name: Sync Labels
-    runs-on: ${{ vars.CI_UBUNTU_RUNNER }}
-    timeout-minutes: 10
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Build pinned SharedKernel repository tool
-        uses: ./.github/actions/build-sharedkernel-tool
-        with:
-          tool: SharedKernel.RepoConfig.Tool
-
-      - name: Create or update repository labels
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.RepoConfig.Tool" -c Release --no-build -- \
-            github sync-labels --repository "$GITHUB_REPOSITORY" --force --root .
+    permissions:
+      contents: read
+      issues: write
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/sync-labels-reusable.yml@daffc7d453e7ebc5de89eaf450716df07fb41949
+    with:
+      runner: ${{ vars.CI_UBUNTU_RUNNER }}
+      source-repository: danigutsch/PandaBear.SharedKernel
+      source-ref: daffc7d453e7ebc5de89eaf450716df07fb41949

@@ -45,7 +45,7 @@ public sealed class ServiceDefaultsTelemetryTests
 
     [Theory]
     [InlineData("ViajantesTurismo.Catalog", "catalog.integration_event")]
-    [InlineData("ViajantesTurismo.Branding", "branding.revision")]
+    [InlineData("ViajantesTurismo.Admin.CustomerImport", "admin.customer_import.attempts")]
     [InlineData("Npgsql", "db.client.connection.count")]
     [InlineData("SharedKernel.AspNetCore.Authentication.Bff", "sharedkernel.bff.session_ticket.failures")]
     [InlineData("SharedKernel.AspNetCore.Authentication", "sharedkernel.aspnetcore.authentication.events")]

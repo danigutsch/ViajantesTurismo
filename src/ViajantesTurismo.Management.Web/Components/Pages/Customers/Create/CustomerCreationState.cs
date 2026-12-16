@@ -1,5 +1,5 @@
+using SharedKernel.HttpClients;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Management.Web.StoredRecords;
 
 namespace ViajantesTurismo.Management.Web.Components.Pages.Customers.Create;
 

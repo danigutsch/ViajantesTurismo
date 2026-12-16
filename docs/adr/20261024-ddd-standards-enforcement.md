@@ -32,8 +32,8 @@ Split enforcement by what each mechanism sees best:
   skill and the catalog's [audit checks](../DDD_ANALYZER_RULE_CATALOG.md#audit-checks) own this check.
 - **No enum analyzer.** Domain enums stay public for display, mapping, and filtering; decisions move behind domain
   predicates when the audit finds them.
-- **Suppressions stay exceptional.** A suppression needs a code-owner-reviewed justification and an
-  update to `AnalyzerSuppressionPolicyTests`; project-wide `NoWarn` and severity downgrades are not allowed.
+- **No suppressions.** The code changes instead; project-wide `NoWarn` and severity downgrades are not allowed, and
+  `dotnet repo verify-analyzer-policy` enforces this for the protected rules.
 
 The [rich domain model guide](../domain/RICH_DOMAIN_MODEL.md) is the canonical modeling guidance, and the
 [DDD analyzer rule catalog](../DDD_ANALYZER_RULE_CATALOG.md) holds each rule's examples, exclusions, and status.

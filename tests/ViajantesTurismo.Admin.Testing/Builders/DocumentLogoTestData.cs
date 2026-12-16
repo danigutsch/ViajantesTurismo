@@ -1,5 +1,5 @@
+using SharedKernel.Branding.Projection;
 using System.Security.Cryptography;
-using ViajantesTurismo.Admin.Application.Branding;
 
 namespace ViajantesTurismo.Admin.Testing.Builders;
 

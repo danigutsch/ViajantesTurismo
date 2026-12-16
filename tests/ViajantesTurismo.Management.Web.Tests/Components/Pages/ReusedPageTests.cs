@@ -40,7 +40,6 @@ public sealed class ReusedPageTests : BunitContext
         Services.AddSingleton<IBookingsApiClient>(_bookings);
         Services.AddSingleton<ICatalogToursApiClient>(_catalog);
         Services.AddSingleton<ICatalogPhotoCreditsApiClient>(new FakePhotoCreditsApiClient());
-        Services.AddSingleton<ICountryService>(new FakeCountryService());
         Services.AddSingleton<ICustomersApiClient>(_customers);
         Services.AddSingleton<IDocumentsApiClient>(new FakeDocumentsApiClient());
         Services.AddSingleton<IToursApiClient>(_tours);

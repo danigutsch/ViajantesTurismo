@@ -4,7 +4,6 @@
     "project": "ViajantesTurismo.Catalog.Application.csproj",
     "mutate": [
       "**/IntegrationEvents/IdempotentIntegrationEventConsumer.cs",
-      "**/Projections/CatalogProjectionRunner.cs",
       "**/Tours/CatalogTourReadModelProjection.cs",
       "**/Tours/CatalogTourStreamIds.cs"
     ],

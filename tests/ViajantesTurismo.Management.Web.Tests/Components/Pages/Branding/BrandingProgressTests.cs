@@ -1,5 +1,4 @@
 using SharedKernel.Testing;
-using ViajantesTurismo.Branding.Contracts.Http;
 using BrandingPage = ViajantesTurismo.Management.Web.Components.Pages.Branding.Branding;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Branding;

@@ -6,7 +6,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Messaging;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class CatalogDeliveryPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class CatalogDeliveryPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task Two_bounded_pages_return_only_catalog_rows_from_the_migrated_transport()

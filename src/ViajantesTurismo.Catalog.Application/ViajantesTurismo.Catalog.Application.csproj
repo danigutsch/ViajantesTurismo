@@ -26,8 +26,10 @@
         <PackageReference Include="PandaBear.SharedKernel.AI" />
         <PackageReference Include="PandaBear.SharedKernel.EventSourcing" />
         <PackageReference Include="PandaBear.SharedKernel.Idempotency.Abstractions" />
+        <PackageReference Include="PandaBear.SharedKernel.ImageIntake" />
         <PackageReference Include="PandaBear.SharedKernel.ImageProcessing" />
         <PackageReference Include="PandaBear.SharedKernel.InputNormalization" />
+        <PackageReference Include="PandaBear.SharedKernel.MalwareScanning" />
         <PackageReference Include="PandaBear.SharedKernel.Messaging" />
         <PackageReference Include="PandaBear.SharedKernel.ObjectStorage" />
         <PackageReference Include="PandaBear.SharedKernel.Messaging.IntegrationEvents.SourceGenerator" PrivateAssets="all" />

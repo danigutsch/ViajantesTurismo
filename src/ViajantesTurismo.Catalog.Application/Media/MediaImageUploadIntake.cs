@@ -1,13 +1,16 @@
+using System.Runtime.InteropServices;
 using System.Buffers;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using SharedKernel.ObjectStorage;
 using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SharedKernel.ImageIntake;
 using SharedKernel.ImageProcessing;
+using SharedKernel.InputNormalization;
 using SharedKernel.IO;
+using SharedKernel.MalwareScanning;
 using SharedKernel.Messaging.IntegrationEvents;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Media;
@@ -24,7 +27,7 @@ namespace ViajantesTurismo.Catalog.Application.Media;
 /// </summary>
 public sealed partial class MediaImageUploadIntake(
     IMediaUploadValidator validator,
-    IMediaUploadScanner scanner,
+    IMalwareScanner scanner,
     IObjectStore objectStore,
     IMediaImageUploadStore uploadStore,
     IIntegrationEventOutbox outbox,
@@ -47,9 +50,8 @@ public sealed partial class MediaImageUploadIntake(
     /// </summary>
     internal const int SpoolMemoryThresholdBytes = 1024 * 1024;
 
-    private static readonly IReadOnlyList<ImageVariantRequest> ProbeVariants = [new("probe-webp", ImageOutputFormat.WebP, 1, 80, 1)];
-
     private const string ContentField = "Content";
+    private const string ScanStatusField = "Status";
 
     private const string SignatureMismatchMessage = "File signature does not match the allowed content type.";
 
@@ -58,18 +60,7 @@ public sealed partial class MediaImageUploadIntake(
     private static readonly string ImageTooNarrowMessage = string.Create(
         CultureInfo.InvariantCulture, $"Image must be at least {ContractConstants.MinMediaImageWidth} pixels wide.");
 
-    private const int SignaturePrefixBytes = 12;
-
-    private const int MinimumAvifFileTypeBytes = 16;
-
     private readonly MediaUploadValidationOptions options = validationOptions.Value;
-
-    private ImageSanitizerOptions SanitizerOptions => new()
-    {
-        AllowAvif = true,
-        MaxBytes = options.MaxLengthBytes,
-        Field = ContentField,
-    };
 
     /// <summary>
     /// Accepts an uploaded original image when validation and scanning allow it.
@@ -123,123 +114,116 @@ public sealed partial class MediaImageUploadIntake(
         }
 
         var canonicalContentType = GetCanonicalContentType(request.ContentType);
-        if (!await HasExpectedSignature(content, canonicalContentType, actualLength, ct).ConfigureAwait(false))
+        var fingerprint = await CreateFingerprint(request, canonicalContentType, content, actualLength, ct).ConfigureAwait(false);
+        var intake = await ImageUploadIntake.Process(content, request.ContentType, scanner, IntakeOptions, ct).ConfigureAwait(false);
+        if (intake.Status is not ImageIntakeStatus.Accepted)
+        {
+            return RejectIntake(intake.Status);
+        }
+
+        var accepted = intake.Image!;
+        if (await uploadStore.FindExisting(request.MediaImageId, fingerprint, ct).ConfigureAwait(false) is { } existing)
+        {
+            return AnswerWithExisting(existing, request.MediaImageId, accepted.ScanVerdict);
+        }
+
+        if (accepted.Width < ContractConstants.MinMediaImageWidth)
         {
             MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.InvalidFile);
-            return Result.Invalid<MediaImageUploadIntakeResult>(InvalidUploadMessage, ContentField, SignatureMismatchMessage);
+            return Result.Invalid<MediaImageUploadIntakeResult>(InvalidUploadMessage, ContentField, ImageTooNarrowMessage);
         }
 
         var objectKey = CreateOriginalObjectKey(request.MediaImageId, Guid.CreateVersion7(), canonicalContentType);
-        var scanResult = await Scan(objectKey, content, canonicalContentType, actualLength, ct).ConfigureAwait(false);
-        if (scanResult.Status is MediaUploadScanStatus.Failed)
+        var cleanedBytes = accepted.Bytes;
+        var buffer = MemoryMarshal.TryGetArray(cleanedBytes, out var segment) ? segment : new ArraySegment<byte>(cleanedBytes.ToArray());
+        using var cleaned = new MemoryStream(buffer.Array!, buffer.Offset, buffer.Count, writable: false);
+        var checksum = ComputeChecksum(cleaned);
+        cleaned.Position = 0;
+        var stored = await StoreOriginal(
+            ObjectWriteRequest.Create(objectKey, cleaned, canonicalContentType, cleaned.Length, checksum),
+            ct).ConfigureAwait(false);
+        var imageResult = PublicMediaImage.Create(
+            new PublicMediaImageMetadata
+            {
+                Id = request.MediaImageId,
+                SourceObjectKey = stored.ObjectKey,
+                Checksum = checksum,
+                ContentType = stored.ContentType,
+                FileSizeBytes = stored.Length,
+                Dimensions = new MediaImageDimensions(accepted.Width, accepted.Height),
+                ProcessingStatus = MediaImageProcessingStatus.Pending,
+                AltText = request.AltText,
+                Caption = request.Caption,
+            },
+            [],
+            request.Tags ?? [],
+            request.TourLinks);
+        if (imageResult.IsFailure)
         {
-            LogScanDiagnostic(scanResult.Status);
-            MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.ScannerUnavailable);
-            return Result.Unavailable<MediaImageUploadIntakeResult>(ScannerUnavailableMessage);
+            await MediaObjectCompensation.Delete(objectStore, objectKey.Value).ConfigureAwait(false);
+            MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.InvalidFile);
+            return imageResult.ConvertError<PublicMediaImage, MediaImageUploadIntakeResult>();
         }
 
-        if (scanResult.Status is MediaUploadScanStatus.Rejected or MediaUploadScanStatus.Pending)
-        {
-            LogScanDiagnostic(scanResult.Status);
-            MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.ScanRejected);
-            return Result.Invalid<MediaImageUploadIntakeResult>(
-                InvalidUploadMessage,
-                nameof(scanResult.Status),
-                ScanRejectedMessage);
-        }
-
-        var buffer = ArrayPool<byte>.Shared.Rent((int)actualLength);
+        var image = imageResult.Value;
+        var originalStoredEvent = new MediaImageOriginalStoredIntegrationEvent(
+            Guid.CreateVersion7(),
+            timeProvider.GetUtcNow(),
+            request.MediaImageId,
+            objectKey.Value,
+            1);
         try
         {
-            var original = buffer.AsMemory(0, (int)actualLength);
+            await StoreImageEventAndCompensateObject(
+                image, fingerprint, request.GalleryPermit, originalStoredEvent, objectKey, ct).ConfigureAwait(false);
+        }
+        catch (MediaGalleryPlacementConflictException)
+        {
+            MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.GalleryConflict);
+            return Result.Conflict<MediaImageUploadIntakeResult>(GalleryPlacementConflictMessage, ResultErrorCodes.ConcurrencyConflict);
+        }
+        catch (MediaImageAlreadyStoredException)
+        {
+            MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.AlreadyCreated);
+            return CreationResults.AlreadyCreated().ConvertError<MediaImageUploadIntakeResult>();
+        }
+
+        MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.Accepted);
+        return Result.Ok(new MediaImageUploadIntakeResult(image, originalStoredEvent, accepted.ScanVerdict));
+    }
+
+    private ImageIntakeOptions IntakeOptions => new()
+    {
+        MaxBytes = options.MaxLengthBytes,
+        SpoolMemoryThresholdBytes = SpoolMemoryThresholdBytes,
+        DecodeLimits = new ImageProcessingLimits(options.MaxDecodedWidth, options.MaxDecodedHeight, options.MaxDecodedPixelCount),
+        AllowAvif = true,
+        Hooks = new ImageIntakeHooks
+        {
+            StageCompleted = RecordStage,
+            ScannerFailed = exception => LogScannerFailure(logger, exception.GetType().Name),
+        },
+    };
+
+    private static void RecordStage(ImageIntakeStage stage, TimeSpan elapsed)
+    {
+        if (stage is ImageIntakeStage.Scan)
+        {
+            MediaImageUploadMetrics.RecordStage(MediaImageUploadMetrics.Stage.Scan, elapsed);
+        }
+    }
+
+    /// <summary>Hashes the original bytes with the normalized request, then returns the content to its start for the intake.</summary>
+    private static async ValueTask<string> CreateFingerprint(
+        MediaImageUploadIntakeRequest request, string canonicalContentType, Stream content, long length, CancellationToken ct)
+    {
+        var buffer = ArrayPool<byte>.Shared.Rent((int)length);
+        try
+        {
+            var original = buffer.AsMemory(0, (int)length);
             await content.ReadExactlyAsync(original, ct).ConfigureAwait(false);
-            var fingerprint = MediaImageUploadFingerprint.Create(request, canonicalContentType, original.Span);
-            if (await uploadStore.FindExisting(request.MediaImageId, fingerprint, ct).ConfigureAwait(false) is { } existing)
-            {
-                return AnswerWithExisting(existing, request.MediaImageId, scanResult.Status);
-            }
-
-            var sanitized = ImageSanitizer.SanitizeInPlace(original, SanitizerOptions);
-            if (IsWrongFormat(sanitized, canonicalContentType))
-            {
-                MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.InvalidFile);
-                return Result.Invalid<MediaImageUploadIntakeResult>(InvalidUploadMessage, ContentField, SignatureMismatchMessage);
-            }
-
-            if (sanitized.IsFailure)
-            {
-                MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.InvalidFile);
-                return sanitized.ConvertError<SanitizedImage, MediaImageUploadIntakeResult>();
-            }
-
-            _ = MemoryMarshal.TryGetArray(sanitized.Value.Bytes, out var cleanedBytes);
-            using var cleaned = new MemoryStream(buffer, cleanedBytes.Offset, cleanedBytes.Count, writable: false);
-            content = cleaned;
-            actualLength = cleaned.Length;
-            var dimensions = ReadDimensions(content, ct);
-            if (dimensions.IsFailure)
-            {
-                MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.InvalidFile);
-                return dimensions.ConvertError<MediaImageDimensions, MediaImageUploadIntakeResult>();
-            }
-
             content.Position = 0;
-            var checksum = ComputeChecksum(content);
-            content.Position = 0;
-            var stored = await StoreOriginal(
-                ObjectWriteRequest.Create(objectKey, content, canonicalContentType, actualLength, checksum),
-                ct).ConfigureAwait(false);
-            var imageResult = PublicMediaImage.Create(
-                new PublicMediaImageMetadata
-                {
-                    Id = request.MediaImageId,
-                    SourceObjectKey = stored.ObjectKey,
-                    Checksum = checksum,
-                    ContentType = stored.ContentType,
-                    FileSizeBytes = stored.Length,
-                    Dimensions = dimensions.Value,
-                    ProcessingStatus = MediaImageProcessingStatus.Pending,
-                    AltText = request.AltText,
-                    Caption = request.Caption,
-                },
-                [],
-                request.Tags ?? [],
-                request.TourLinks);
-            if (imageResult.IsFailure)
-            {
-                await MediaObjectCompensation.Delete(objectStore, objectKey.Value).ConfigureAwait(false);
-
-                MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.InvalidFile);
-                return imageResult.ConvertError<PublicMediaImage, MediaImageUploadIntakeResult>();
-            }
-
-            var image = imageResult.Value;
-
-            var originalStoredEvent = new MediaImageOriginalStoredIntegrationEvent(
-                Guid.CreateVersion7(),
-                timeProvider.GetUtcNow(),
-                request.MediaImageId,
-                objectKey.Value,
-                1);
-
-            try
-            {
-                await StoreImageEventAndCompensateObject(
-                    image, fingerprint, request.GalleryPermit, originalStoredEvent, objectKey, ct).ConfigureAwait(false);
-            }
-            catch (MediaGalleryPlacementConflictException)
-            {
-                MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.GalleryConflict);
-                return Result.Conflict<MediaImageUploadIntakeResult>(GalleryPlacementConflictMessage, ResultErrorCodes.ConcurrencyConflict);
-            }
-            catch (MediaImageAlreadyStoredException)
-            {
-                MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.AlreadyCreated);
-                return CreationErrors.AlreadyCreated().ConvertError<MediaImageUploadIntakeResult>();
-            }
-
-            MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.Accepted);
-            return Result.Ok(new MediaImageUploadIntakeResult(image, originalStoredEvent, scanResult.Status));
+            return MediaImageUploadFingerprint.Create(request, canonicalContentType, original.Span);
         }
         finally
         {
@@ -247,34 +231,39 @@ public sealed partial class MediaImageUploadIntake(
         }
     }
 
-    /// <summary>Decodes the image within the configured limits and refuses one that is too narrow for any public size.</summary>
-    private Result<MediaImageDimensions> ReadDimensions(Stream content, CancellationToken ct)
+    private Result<MediaImageUploadIntakeResult> RejectIntake(ImageIntakeStatus status)
     {
-        try
+        switch (status)
         {
-            var decoded = MagickImageProcessor.Process(
-                new ImageProcessingRequest(
-                    content,
-                    ProbeVariants,
-                    new ImageProcessingLimits(options.MaxDecodedWidth, options.MaxDecodedHeight, options.MaxDecodedPixelCount)),
-                ct);
-
-            return decoded.Width < ContractConstants.MinMediaImageWidth
-                ? Result.Invalid<MediaImageDimensions>(InvalidUploadMessage, ContentField, ImageTooNarrowMessage)
-                : Result.Ok(new MediaImageDimensions(decoded.Width, decoded.Height));
-        }
-        catch (ImageProcessingException)
-        {
-            return Result.Invalid<MediaImageDimensions>(InvalidUploadMessage, ContentField, DecodedImageLimitMessage);
+            case ImageIntakeStatus.ScannerUnavailable:
+                LogScanDiagnostic(logger, UploadScanVerdict.Unavailable);
+                MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.ScannerUnavailable);
+                return Result.Unavailable<MediaImageUploadIntakeResult>(ScannerUnavailableMessage);
+            case ImageIntakeStatus.ScanRejected:
+                LogScanDiagnostic(logger, UploadScanVerdict.Rejected);
+                MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.ScanRejected);
+                return Result.Invalid<MediaImageUploadIntakeResult>(InvalidUploadMessage, ScanStatusField, ScanRejectedMessage);
+            default:
+                MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.InvalidFile);
+                return Result.Invalid<MediaImageUploadIntakeResult>(InvalidUploadMessage, ContentField, InvalidContentMessage(status));
         }
     }
 
-    private Result<MediaImageUploadIntakeResult> AnswerWithExisting(PublicMediaImage existing, Guid requestedId, MediaUploadScanStatus scanStatus)
+    private static string InvalidContentMessage(ImageIntakeStatus status) => status switch
+    {
+        ImageIntakeStatus.NotAnImage or ImageIntakeStatus.TypeMismatch or ImageIntakeStatus.UnsupportedDeclaredType => SignatureMismatchMessage,
+        ImageIntakeStatus.InvalidLength => ImageSanitizer.TooLargeMessage,
+        ImageIntakeStatus.DimensionsTooLarge or ImageIntakeStatus.Undecodable => DecodedImageLimitMessage,
+        ImageIntakeStatus.Animated => ImageSanitizer.AnimatedMessage,
+        _ => ImageSanitizer.MalformedMessage,
+    };
+
+    private Result<MediaImageUploadIntakeResult> AnswerWithExisting(PublicMediaImage existing, Guid requestedId, UploadScanVerdict scanVerdict)
     {
         if (existing.Id == requestedId)
         {
             MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.AlreadyCreated);
-            return CreationErrors.AlreadyCreated().ConvertError<MediaImageUploadIntakeResult>();
+            return CreationResults.AlreadyCreated().ConvertError<MediaImageUploadIntakeResult>();
         }
 
         if (!WithinDecodedLimits(existing.Dimensions))
@@ -284,57 +273,13 @@ public sealed partial class MediaImageUploadIntake(
         }
 
         MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.Accepted);
-        return Result.Ok(new MediaImageUploadIntakeResult(existing, null, scanStatus));
+        return Result.Ok(new MediaImageUploadIntakeResult(existing, null, scanVerdict));
     }
 
     private bool WithinDecodedLimits(MediaImageDimensions dimensions) =>
         dimensions.Width <= options.MaxDecodedWidth &&
         dimensions.Height <= options.MaxDecodedHeight &&
         (long)dimensions.Width * dimensions.Height <= options.MaxDecodedPixelCount;
-
-    private static async ValueTask<bool> HasExpectedSignature(Stream content, string contentType, long length, CancellationToken ct)
-    {
-        var signature = new byte[SignaturePrefixBytes];
-        var bytesRead = await content.ReadAtLeastAsync(
-            signature, signature.Length, throwOnEndOfStream: false, cancellationToken: ct).ConfigureAwait(false);
-        content.Position = 0;
-        var prefix = signature.AsSpan(0, bytesRead);
-
-        return contentType switch
-        {
-            "image/jpeg" => prefix.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]),
-            "image/png" => prefix.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
-            "image/webp" => prefix.Length == SignaturePrefixBytes && prefix[..4].SequenceEqual("RIFF"u8) && prefix[8..].SequenceEqual("WEBP"u8),
-            // AVIF compatible brands can follow the fixed prefix. The sanitizer checks them after scanning.
-            "image/avif" => length >= MinimumAvifFileTypeBytes && prefix.Length == SignaturePrefixBytes && prefix[4..8].SequenceEqual("ftyp"u8),
-            _ => false
-        };
-    }
-
-    private async ValueTask<MediaUploadScanResult> Scan(ObjectStorageKey objectKey, Stream content, string contentType, long length, CancellationToken ct)
-    {
-        var started = Stopwatch.GetTimestamp();
-        try
-        {
-            var result = await scanner.Scan(new MediaUploadScanRequest(objectKey.Value, content, contentType, length), ct).ConfigureAwait(false);
-            content.Position = 0;
-            return result;
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception exception) when (exception.ShouldHandleAsFailure(ct))
-        {
-            LogScannerFailure(logger, exception.GetType().Name);
-            content.Position = 0;
-            return new MediaUploadScanResult(MediaUploadScanStatus.Failed, ScannerUnavailableMessage);
-        }
-        finally
-        {
-            MediaImageUploadMetrics.RecordStage(MediaImageUploadMetrics.Stage.Scan, started);
-        }
-    }
 
     private async ValueTask<ObjectWriteResult> StoreOriginal(ObjectWriteRequest request, CancellationToken ct)
     {
@@ -350,7 +295,7 @@ public sealed partial class MediaImageUploadIntake(
         }
         finally
         {
-            MediaImageUploadMetrics.RecordStage(MediaImageUploadMetrics.Stage.Store, started);
+            MediaImageUploadMetrics.RecordStage(MediaImageUploadMetrics.Stage.Store, Stopwatch.GetElapsedTime(started));
         }
     }
 
@@ -381,26 +326,17 @@ public sealed partial class MediaImageUploadIntake(
         }
     }
 
-    /// <summary>
-    /// Checks the actual format reported by the sanitizer, including the AVIF brands beyond the bounded prefix.
-    /// </summary>
-    private static bool IsWrongFormat(Result<SanitizedImage> sanitized, string canonicalContentType) => sanitized.IsSuccess
-        ? !string.Equals(sanitized.Value.ContentType, canonicalContentType, StringComparison.Ordinal)
-        : sanitized.ErrorDetails?.ValidationErrors?.Values.Any(messages => messages.Contains(ImageSanitizer.NotAnImageMessage)) == true;
-
     private static string ComputeChecksum(Stream content)
     {
         var hash = SHA256.HashData(content);
         return string.Create(CultureInfo.InvariantCulture, $"sha256:{Convert.ToHexString(hash).ToUpperInvariant()}");
     }
 
-    private void LogScanDiagnostic(MediaUploadScanStatus scanStatus) => LogScanDiagnostic(logger, scanStatus);
-
     [LoggerMessage(LogLevel.Warning, "Media upload scanner failed. Failure type: {FailureType}.")]
     private static partial void LogScannerFailure(ILogger logger, string failureType);
 
     [LoggerMessage(LogLevel.Warning, "Media upload scanner returned {ScanStatus}.")]
-    private static partial void LogScanDiagnostic(ILogger logger, MediaUploadScanStatus scanStatus);
+    private static partial void LogScanDiagnostic(ILogger logger, UploadScanVerdict scanStatus);
 
     private static ObjectStorageKey CreateOriginalObjectKey(Guid mediaImageId, Guid uploadAttemptId, string contentType)
         => ObjectStorageKey.From(
@@ -410,23 +346,13 @@ public sealed partial class MediaImageUploadIntake(
     /// <summary>
     /// Maps a type allowed by the upload validator to its canonical media type.
     /// </summary>
-    private static string GetCanonicalContentType(string contentType) => contentType.Trim().ToUpperInvariant() switch
-    {
-        "IMAGE/AVIF" => "image/avif",
-        "IMAGE/JPEG" => "image/jpeg",
-        "IMAGE/PNG" => "image/png",
-        "IMAGE/WEBP" => "image/webp",
-        _ => throw new ArgumentOutOfRangeException(nameof(contentType), contentType, "Unsupported image content type.")
-    };
+    private static string GetCanonicalContentType(string contentType) => FindFormat(contentType).MediaType;
 
-    private static string GetFileExtension(string contentType) => contentType.Trim().ToUpperInvariant() switch
-    {
-        "IMAGE/AVIF" => ".avif",
-        "IMAGE/JPEG" => ".jpg",
-        "IMAGE/PNG" => ".png",
-        "IMAGE/WEBP" => ".webp",
-        _ => throw new ArgumentOutOfRangeException(nameof(contentType), contentType, "Unsupported image content type.")
-    };
+    private static string GetFileExtension(string contentType) => $".{FindFormat(contentType).FileExtension}";
+
+    private static RasterImageMediaType FindFormat(string contentType) =>
+        RasterImageMediaType.Find(contentType)
+        ?? throw new ArgumentOutOfRangeException(nameof(contentType), contentType, "Unsupported image content type.");
 
     private static Dictionary<string, string[]> AddValidationError(
         IReadOnlyDictionary<string, string[]> errors,

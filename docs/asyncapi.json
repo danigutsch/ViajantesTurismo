@@ -316,7 +316,7 @@
             "admin"
           ],
           "channel": "branding.settings.changed",
-          "sourceType": "ViajantesTurismo.Branding.Contracts.IntegrationEvents.Branding.BrandingSettingsChangedIntegrationEvent",
+          "sourceType": "SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent",
           "outboxOwner": "BrandingDbContext",
           "inboxOwner": "AdminWriteDbContext",
           "handler": "ViajantesTurismo.Admin.IntegrationEventWorker.BrandingSettingsChangedIntegrationHandler",

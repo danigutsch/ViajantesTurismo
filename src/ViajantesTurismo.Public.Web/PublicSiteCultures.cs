@@ -15,6 +15,8 @@ internal static class PublicSiteCultures
     /// <summary>Brazilian Portuguese, written as <c>pt</c> in URLs.</summary>
     public static readonly ContentCulture Portuguese = ContentCulture.Restore("pt");
 
+    private static readonly HttpCacheCultures ContentLanguages = new(["en-US", "pt-BR"]);
+
     /// <summary>Gets the URL cultures of the site, English first and by default.</summary>
     public static SupportedCultures Supported { get; } = SupportedCultures.Create(English, [English, Portuguese]).Value;
 
@@ -33,7 +35,7 @@ internal static class PublicSiteCultures
     {
         ArgumentNullException.ThrowIfNull(urlCulture);
 
-        var contentLanguage = HttpCacheCultures.Normalize(urlCulture.Value)
+        var contentLanguage = ContentLanguages.Normalize(urlCulture.Value)
             ?? throw new ArgumentException("The culture is not a public site culture.", nameof(urlCulture));
         return ContentCulture.Restore(contentLanguage);
     }

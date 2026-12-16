@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.AuditTrail;
 using SharedKernel.DispositionHold;
@@ -25,6 +26,7 @@ using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Customers;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
+using ViajantesTurismo.Admin.Infrastructure.Branding;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Admin.Infrastructure.Privacy;
@@ -55,7 +57,9 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         var services = builder.Services;
         services.AddMediator();
         services.AddUniqueViolationHandling(AdminUniqueRules.Map);
-        services.AddSingleton<ViajantesTurismo.Admin.Application.Branding.IBrandingProjectionStore, PaymentTestBrandingProjection>();
+        // The Branding projection tables belong to the Admin model that the migrations describe; only the store is replaced.
+        services.AddBrandingProjectionPersistence();
+        services.Replace(ServiceDescriptor.Singleton<SharedKernel.Branding.Projection.IBrandingProjectionStore, PaymentTestBrandingProjection>());
         services.AddSingleton(TimeProvider.System);
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIdempotencyStore<AdminWriteDbContext>();

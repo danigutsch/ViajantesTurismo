@@ -1,6 +1,5 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.Application.Staff;
@@ -19,7 +18,7 @@ public sealed class RegisterStaffMemberCommandHandler(
 
         if (await store.GetById(command.MemberId, ct) is not null)
         {
-            return CreationErrors.AlreadyCreated().ConvertError<Guid>();
+            return CreationResults.AlreadyCreated().ConvertError<Guid>();
         }
 
         var current = await reader.ForDecision(command.ActorId, ct);

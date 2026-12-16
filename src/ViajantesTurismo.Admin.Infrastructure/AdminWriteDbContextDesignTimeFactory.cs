@@ -6,7 +6,9 @@ using SharedKernel.Domain.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Idempotency.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
+using ViajantesTurismo.Admin.Infrastructure.Branding;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
+using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Admin.Infrastructure;
@@ -26,7 +28,8 @@ internal sealed class AdminWriteDbContextDesignTimeFactory : IDesignTimeDbContex
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
-        services.AddDocumentWorkflowStorage<AdminWriteDbContext>();
+        services.AddDocumentWorkflowStorage<AdminWriteDbContext>(DocumentArtifactBodyStorage.Configure);
+        services.AddBrandingProjectionPersistence();
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);

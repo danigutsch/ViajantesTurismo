@@ -1,5 +1,5 @@
+using SharedKernel.Branding.Projection;
 using SharedKernel.Branding;
-using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Testing.Fakes;
 

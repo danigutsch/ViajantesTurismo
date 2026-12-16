@@ -1,3 +1,4 @@
+using ViajantesTurismo.Admin.Infrastructure.Branding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,7 +35,7 @@ internal sealed class DevelopmentDataInitializationPostgreSqlScenario : IAsyncDi
 
     /// <summary>Creates a migrated scenario over a new fixture-issued database, disposing it if migration fails.</summary>
     public static async ValueTask<DevelopmentDataInitializationPostgreSqlScenario> Create(
-        PostgreSqlTestServerFixture fixture,
+        AppHostPostgreSqlFixture fixture,
         CancellationToken ct)
     {
         var database = await fixture.CreateDatabase(ct);
@@ -200,6 +201,7 @@ internal sealed class DevelopmentDataInitializationPostgreSqlScenario : IAsyncDi
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
         services.AddDocumentPersistence();
+        services.AddBrandingProjectionPersistence();
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);

@@ -1,29 +1,21 @@
 using Microsoft.EntityFrameworkCore;
+using SharedKernel.Branding.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
-using ViajantesTurismo.Branding.Infrastructure.ModelConfigurations;
 
 namespace ViajantesTurismo.Branding.Infrastructure;
 
 /// <summary>
-/// EF Core context for Branding persisted models.
+/// EF Core context for Branding persisted models. The settings, revision, logo and recovery audit model comes from
+/// <see cref="BrandingStoreOptions"/> through the <see cref="IDbContextConfiguration{TContext}"/> parts.
 /// </summary>
 public sealed class BrandingDbContext(
     DbContextOptions<BrandingDbContext> options,
     IEnumerable<IDbContextConfiguration<BrandingDbContext>>? configurations = null) : DbContext(options)
 {
     /// <summary>Database schema that holds Branding tables.</summary>
-    internal const string SchemaName = "branding";
+    internal const string SchemaName = BrandingStoreOptions.DefaultSchema;
     /// <summary>Schema that holds the EF migrations history table.</summary>
     internal const string MigrationsHistorySchemaName = "public";
-
-    /// <summary>Current Branding settings row.</summary>
-    internal DbSet<BrandingSettingsRecord> BrandingSettings => Set<BrandingSettingsRecord>();
-
-    /// <summary>Immutable history of committed Branding settings revisions.</summary>
-    internal DbSet<BrandingSettingsRevisionRecord> BrandingSettingsRevisions => Set<BrandingSettingsRevisionRecord>();
-
-    /// <summary>Immutable content-addressed logos referenced by settings and their revisions.</summary>
-    internal DbSet<BrandingLogoRecord> BrandingLogos => Set<BrandingLogoRecord>();
 
     /// <inheritdoc />
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -47,10 +39,6 @@ public sealed class BrandingDbContext(
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.HasDefaultSchema(SchemaName);
-        modelBuilder.ApplyConfiguration(new BrandingLogoConfiguration());
-        modelBuilder.ApplyConfiguration(new BrandingSettingsConfiguration());
-        modelBuilder.ApplyConfiguration(new BrandingSettingsRevisionConfiguration());
-        modelBuilder.ApplyConfiguration(new BrandingRecoveryAuditConfiguration());
 
         if (configurations is not null)
         {

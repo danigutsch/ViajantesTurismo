@@ -273,8 +273,7 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
         _events.Add(new PaymentAccountLifecycleDomainEvent(Guid.CreateVersion7(), Id, Current.Number, actorId, now, reason, Current.IsSelfApproved, activeStaffCount));
     }
 
-    private static bool ValidLabel(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= AdminDomainLimits.MaxNameLength
-        && value == value.Trim() && !value.Any(char.IsControl);
+    private static bool ValidLabel(string? value) => HumanText.IsClean(value, AdminDomainLimits.MaxNameLength);
     private static bool ValidActor(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 256 && !value.Any(char.IsControl);
     private static bool Utc(DateTimeOffset value) => value != default && value.Offset == TimeSpan.Zero;
 }

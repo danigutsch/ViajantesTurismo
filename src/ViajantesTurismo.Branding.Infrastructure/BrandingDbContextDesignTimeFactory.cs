@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.DependencyInjection;
+using SharedKernel.Branding.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using ViajantesTurismo.Resources;
@@ -19,6 +20,7 @@ internal sealed class BrandingDbContextDesignTimeFactory : IDesignTimeDbContextF
     public BrandingDbContext CreateDbContext(string[] args)
     {
         var services = new ServiceCollection();
+        services.AddBrandingStore<BrandingDbContext>(BrandingDefaults.CreateStoreOptions());
         services.AddIntegrationEvents<BrandingDbContext>()
             .WithStorage(BrandingInfrastructureDependencyInjection.ConfigureBrandingIntegrationEventStorage)
             .WithOutbox()

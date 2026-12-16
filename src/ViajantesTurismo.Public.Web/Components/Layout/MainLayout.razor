@@ -1,7 +1,6 @@
 @inherits LayoutComponentBase
-@inject NavigationManager Navigation
 
-<a href="@MainContentLink" class="site-skip-link">@(Culture.IsPortuguese ? "Ir para o conteúdo" : "Skip to content")</a>
+<SkipLink>@(Culture.IsPortuguese ? "Ir para o conteúdo" : "Skip to content")</SkipLink>
 
 <SiteHeader Label="@(Culture.IsPortuguese ? "Navegação principal" : "Main navigation")" Items="NavItems" CurrentPath="@CurrentPath">
     <Brand>
@@ -44,8 +43,6 @@
     private LinkTarget? Logo => PublicBranding.Logo(Branding);
 
     private string CurrentPath => Culture.Switch(Culture.UrlCulture);
-
-    private string MainContentLink => new Uri(Navigation.Uri).PathAndQuery + "#main-content";
 
     private IReadOnlyList<SiteNavItem> NavItems =>
     [

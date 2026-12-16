@@ -11,7 +11,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Privacy;
 /// <summary>Proves that of two concurrent decisions on one data-subject request only one is stored and audited.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class SubjectRequestRacePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class SubjectRequestRacePostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     private const string Cases = "privacy.subject_requests";
 
@@ -29,7 +29,7 @@ public sealed class SubjectRequestRacePostgreSqlTests(PostgreSqlTestServerFixtur
         var rejection = new RejectSubjectRequestCommand(caseId, new RejectSubjectRequestDto { ReasonCode = "withdrawn" }, "ana");
 
         // Act
-        var raced = await scenario.Race(Cases, new ApproveSubjectErasureCommand(caseId, "bruno"), rejection, ct);
+        var raced = await scenario.Race([Cases], new ApproveSubjectErasureCommand(caseId, "bruno"), rejection, ct);
         var stored = await scenario.Session.Find(caseId, ct);
         var actions = await scenario.Session.AuditActions(caseId, ct);
         var (_, anonymizedAt, _) = await scenario.Session.ReadSubject(scenario.CustomerId, scenario.BookingId, ct);
@@ -64,7 +64,7 @@ public sealed class SubjectRequestRacePostgreSqlTests(PostgreSqlTestServerFixtur
 
         // Act
         var raced = await scenario.Race(
-            Cases, new VerifySubjectIdentityCommand(caseId, evidence, "ana"), new VerifySubjectIdentityCommand(caseId, evidence, "bruno"), ct);
+            [Cases], new VerifySubjectIdentityCommand(caseId, evidence, "ana"), new VerifySubjectIdentityCommand(caseId, evidence, "bruno"), ct);
         var actions = await scenario.Session.AuditActions(caseId, ct);
 
         // Assert

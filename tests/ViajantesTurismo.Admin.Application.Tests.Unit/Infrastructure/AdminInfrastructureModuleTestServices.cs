@@ -18,6 +18,7 @@ using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Infrastructure.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 
@@ -139,7 +140,7 @@ internal static class AdminInfrastructureModuleTestServices
         builder.Services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, TourRetirementAuditRecord>();
         builder.Services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, StaffDirectoryAuditRecord>();
         builder.Services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, SubjectRequestAuditRecord>();
-        builder.Services.AddDocumentWorkflowReader<AdminWriteDbContext>();
+        builder.Services.AddDocumentWorkflowReader<AdminWriteDbContext>(DocumentArtifactBodyStorage.Configure);
         builder.Services.AddDbContext<AdminWriteDbContext>(options => options.UseInMemoryDatabase(Guid.NewGuid().ToString("N")).UseRecordVersions());
 
         return builder;

@@ -8,7 +8,7 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Documents;
 [TestScope(TestScope.Component)]
 public sealed class DetailsPageUnsavedFieldTests : BunitContext
 {
-    private const string DialogSelector = ".modal.show";
+    private const string DialogSelector = ".confirm-dialog";
 
     private static readonly GetDocumentFieldDto[] Fields =
     [

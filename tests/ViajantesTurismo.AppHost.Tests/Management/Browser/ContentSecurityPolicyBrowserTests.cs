@@ -1,8 +1,6 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Playwright;
-using ViajantesTurismo.Management.Web.Services;
 
 namespace ViajantesTurismo.AppHost.Tests.Management.Browser;
 
@@ -21,7 +19,6 @@ public sealed class ContentSecurityPolicyBrowserTests : ManagementWebBrowserTest
 
     public ContentSecurityPolicyBrowserTests()
     {
-        Registrations.AddSingleton<ICountryService, FakeCountryBrowserService>();
     }
 
     [Fact]

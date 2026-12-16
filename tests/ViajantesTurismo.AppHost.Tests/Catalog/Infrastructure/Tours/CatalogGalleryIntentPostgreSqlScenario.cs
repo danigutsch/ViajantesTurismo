@@ -1,3 +1,4 @@
+using SharedKernel.MalwareScanning;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -59,7 +60,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     public ICatalogGalleryReadStore PublicGallery => scope.ServiceProvider.GetRequiredService<ICatalogGalleryReadStore>();
 
     /// <summary>Gets the administrator photo credit review workflow.</summary>
-    public PhotoCreditReviewService PhotoCredits => scope.ServiceProvider.GetRequiredService<PhotoCreditReviewService>();
+    public ContentCreditReviewService PhotoCredits => scope.ServiceProvider.GetRequiredService<ContentCreditReviewService>();
 
     /// <summary>Gets the service that authorizes and queues placements.</summary>
     public CatalogTourPresentationService Writer => scope.ServiceProvider.GetRequiredService<CatalogTourPresentationService>();
@@ -114,7 +115,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
             """).ToListAsync(ct);
 
     /// <summary>Gets the runner that applies pending Catalog projections.</summary>
-    public CatalogProjectionRunner Runner => scope.ServiceProvider.GetRequiredService<CatalogProjectionRunner>();
+    public ProjectionRunner Runner => scope.ServiceProvider.GetRequiredService<ProjectionRunner>();
 
     /// <summary>Gets the tour projection for replaying a recorded event after outbox retention.</summary>
     public CatalogTourReadModelProjection TourProjection => scope.ServiceProvider.GetRequiredService<CatalogTourReadModelProjection>();
@@ -131,13 +132,13 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     public async ValueTask Deliver(AdminTourRetiredIntegrationEvent integrationEvent, CancellationToken ct) =>
         await scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<AdminTourRetiredIntegrationEvent>>().Handle(integrationEvent, ct);
 
-    /// <summary>Leaves the inbox entry of a delivery that stopped before it completed.</summary>
+    /// <summary>Leaves the inbox entry of a delivery that stopped before it completed and, like the inbox handler, held nothing.</summary>
     public async ValueTask<IdempotencyStartResult> LeaveInterruptedDelivery(IdempotencyOperation operation, CancellationToken ct)
     {
         var services = scope.ServiceProvider;
         var inbox = services.GetRequiredKeyedService<IIdempotencyStore>(typeof(CatalogDbContext));
         var clock = services.GetRequiredService<TimeProvider>();
-        return await inbox.TryStart(operation, clock.GetUtcNow(), lockDuration: null, ct);
+        return await inbox.TryStart(operation, clock.GetUtcNow(), lockDuration: TimeSpan.Zero, ct);
     }
 
     /// <summary>Captures the inbox state, row version and hash of all stored values for one operation.</summary>
@@ -211,20 +212,20 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     /// <param name="creatorName">The public credit name.</param>
     /// <param name="status">The recorded, approved or published state to reach.</param>
     /// <param name="ct">The cancellation token.</param>
-    public async Task ReviewPhotoCredit(Guid imageId, string creatorName, PhotoCreditStatus status, CancellationToken ct)
+    public async Task ReviewPhotoCredit(Guid imageId, string creatorName, ContentCreditStatus status, CancellationToken ct)
     {
-        var fields = new PhotoCreditFields(creatorName, ContentCreditEntityKind.Person, "Sunrise over Serra",
+        var fields = new ContentCreditFields(creatorName, ContentCreditEntityKind.Person, "Sunrise over Serra",
             WebUrl.Restore("https://archive.example.org/photos/serra"), ContentLicenseKind.CcBy,
             WebUrl.Restore("https://creativecommons.org/licenses/by/4.0/"));
         var recorded = await PhotoCredits.Record(imageId, fields, null, "sole-admin", ct);
         recorded.IsSuccess.ShouldBeTrue();
-        if (status is PhotoCreditStatus.Approved or PhotoCreditStatus.Published)
+        if (status is ContentCreditStatus.Approved or ContentCreditStatus.Published)
         {
             var approved = await PhotoCredits.Approve(imageId, static _ => true, "sole-admin", ct);
             approved.IsSuccess.ShouldBeTrue();
         }
 
-        if (status is PhotoCreditStatus.Published)
+        if (status is ContentCreditStatus.Published)
         {
             var published = await PhotoCredits.Publish(imageId, static _ => true, "sole-admin", ct);
             published.IsSuccess.ShouldBeTrue();
@@ -239,7 +240,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
 
     /// <summary>Runs the guarded API upload path with the real journal and EF upload transaction.</summary>
     public async ValueTask<Result<MediaImageUploadIntakeResult>> AcceptUpload(
-        Guid tourId, MediaImageUploadIntakeRequest request, IMediaUploadScanner scanner, IObjectStore objects, CancellationToken ct)
+        Guid tourId, MediaImageUploadIntakeRequest request, IMalwareScanner scanner, IObjectStore objects, CancellationToken ct)
     {
         await using var uploadScope = provider.CreateAsyncScope();
         var services = uploadScope.ServiceProvider;

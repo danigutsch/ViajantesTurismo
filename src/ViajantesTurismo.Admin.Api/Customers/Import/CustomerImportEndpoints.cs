@@ -5,14 +5,13 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
-using SharedKernel.BuildingBlocks;
 using SharedKernel.IO;
 using SharedKernel.MalwareScanning;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Customers.Import;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.Http;
-using ViajantesTurismo.ServiceDefaults;
+using SharedKernel.AspNetCore;
 
 namespace ViajantesTurismo.Admin.Api.Customers.Import;
 
@@ -188,23 +187,18 @@ internal static class CustomerImportEndpoints
             return InvalidFile(nameof(file));
         }
 
-        MalwareScanResult scanResult;
-        try
+        var scan = await scanner.ScanUpload(content, content.Length, ct).ConfigureAwait(false);
+        if (scan.Failure is { } failure)
         {
-            scanResult = await scanner.Scan(content, content.Length, ct).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception.ShouldHandleAsFailure(ct))
-        {
-            logger.CustomerImportScannerFailed(exception.GetType().Name);
-            return Result.Unavailable<ReadOnlyMemory<byte>>(ScannerUnavailableMessage);
+            logger.CustomerImportScannerFailed(failure.GetType().Name);
         }
 
-        if (scanResult.Status is MalwareScanStatus.Rejected)
+        if (scan.Verdict is UploadScanVerdict.Rejected)
         {
             return Result.Invalid<ReadOnlyMemory<byte>>(InvalidScannerResultMessage, nameof(file), InvalidScannerResultMessage);
         }
 
-        if (scanResult.Status is not (MalwareScanStatus.Passed or MalwareScanStatus.Disabled))
+        if (!scan.IsAccepted)
         {
             return Result.Unavailable<ReadOnlyMemory<byte>>(ScannerUnavailableMessage);
         }

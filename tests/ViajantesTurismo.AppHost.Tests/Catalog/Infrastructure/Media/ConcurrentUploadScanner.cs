@@ -1,9 +1,9 @@
-using ViajantesTurismo.Catalog.Application.Media;
+using SharedKernel.MalwareScanning;
 
 namespace ViajantesTurismo.AppHost.Tests.Catalog.Infrastructure.Media;
 
 /// <summary>Lets a specified number of uploads reach scanning before releasing them together.</summary>
-internal sealed class ConcurrentUploadScanner(int expectedUploads, MediaUploadScanStatus status = MediaUploadScanStatus.Passed) : IMediaUploadScanner
+internal sealed class ConcurrentUploadScanner(int expectedUploads, MalwareScanStatus status = MalwareScanStatus.Passed) : IMalwareScanner
 {
     private readonly TaskCompletionSource arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int scans;
@@ -12,7 +12,7 @@ internal sealed class ConcurrentUploadScanner(int expectedUploads, MediaUploadSc
     public int Scans => Volatile.Read(ref scans);
 
     /// <inheritdoc />
-    public async ValueTask<MediaUploadScanResult> Scan(MediaUploadScanRequest request, CancellationToken ct)
+    public async ValueTask<MalwareScanResult> Scan(Stream content, long length, CancellationToken ct)
     {
         if (Interlocked.Increment(ref scans) >= expectedUploads)
         {
@@ -20,6 +20,6 @@ internal sealed class ConcurrentUploadScanner(int expectedUploads, MediaUploadSc
         }
 
         await arrived.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);
-        return new(status);
+        return new MalwareScanResult(status);
     }
 }

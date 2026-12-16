@@ -1,3 +1,4 @@
+using SharedKernel.MalwareScanning;
 using SharedKernel.ObjectStorage;
 using SharedKernel.Testing.Messaging;
 using Microsoft.Extensions.Options;
@@ -13,7 +14,7 @@ internal static class MediaImageUploadIntakeTestFactory
 {
     /// <summary>Creates an intake with the given collaborators and options, using default outbox, logger and clock.</summary>
     public static MediaImageUploadIntake Create(
-        IMediaUploadScanner scanner,
+        IMalwareScanner scanner,
         IObjectStore objectStore,
         IPublicMediaImageStore imageStore,
         MediaUploadValidationOptions options) =>
@@ -21,7 +22,7 @@ internal static class MediaImageUploadIntakeTestFactory
 
     /// <summary>Creates an intake, defaulting any omitted outbox, options, logger or time provider.</summary>
     public static MediaImageUploadIntake Create(
-        IMediaUploadScanner scanner,
+        IMalwareScanner scanner,
         IObjectStore objectStore,
         IPublicMediaImageStore imageStore,
         CapturingIntegrationEventOutbox? outbox = null,
@@ -43,7 +44,7 @@ internal static class MediaImageUploadIntakeTestFactory
 
     /// <summary>Creates an intake over the given upload reservation store, with a default logger and clock.</summary>
     public static MediaImageUploadIntake CreateWithUploadStore(
-        IMediaUploadScanner scanner,
+        IMalwareScanner scanner,
         IObjectStore objectStore,
         IMediaImageUploadStore uploadStore,
         CapturingIntegrationEventOutbox outbox,

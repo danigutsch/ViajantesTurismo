@@ -1,13 +1,16 @@
+using SharedKernel.EventSourcing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.Idempotency;
 using SharedKernel.Messaging;
+using SharedKernel.Messaging.IntegrationEvents;
+using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Media;
+using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Catalog.Infrastructure;
 using ViajantesTurismo.Catalog.Infrastructure.Media;
-using ViajantesTurismo.Catalog.Infrastructure.Tours;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
@@ -76,6 +79,23 @@ public sealed class CatalogIntegrationEventTransportRegistrationTests
 
         // Assert
         idempotencyStore.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void Catalog_composition_runs_every_state_changing_handler_behind_its_inbox_entry()
+    {
+        // Arrange
+        using var scenario = CatalogInfrastructureTestServices.CreateScenario();
+
+        // Act
+        var created = scenario.ShouldResolve<IIntegrationEventHandler<AdminTourCreatedIntegrationEvent>>();
+        var wake = scenario.ShouldResolve<IIntegrationEventHandler<CatalogGalleryPlacementQueuedIntegrationEvent>>();
+        var stored = scenario.ShouldResolve<IIntegrationEventHandler<MediaImageOriginalStoredIntegrationEvent>>();
+
+        // Assert
+        created.ShouldBeOfType<IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>>();
+        wake.ShouldBeOfType<IdempotentIntegrationHandler<CatalogGalleryPlacementQueuedIntegrationEvent>>();
+        stored.ShouldBeOfType<IdempotentIntegrationHandler<MediaImageOriginalStoredIntegrationEvent>>();
     }
 
     [Fact]
@@ -155,7 +175,7 @@ public sealed class CatalogIntegrationEventTransportRegistrationTests
         using var scenario = CatalogInfrastructureTestServices.CreateWorkerScenario();
 
         // Act
-        var includesProjectionWorker = scenario.ContainsHostedService<CatalogProjectionHostedService>();
+        var includesProjectionWorker = scenario.ContainsHostedService<ProjectionHostedService>();
 
         // Assert
         includesProjectionWorker.ShouldBeTrue();
@@ -181,7 +201,7 @@ public sealed class CatalogIntegrationEventTransportRegistrationTests
         using var scenario = CatalogInfrastructureTestServices.CreateScenario();
 
         // Act
-        var includesProjectionWorker = scenario.ContainsHostedService<CatalogProjectionHostedService>();
+        var includesProjectionWorker = scenario.ContainsHostedService<ProjectionHostedService>();
 
         // Assert
         includesProjectionWorker.ShouldBeFalse();

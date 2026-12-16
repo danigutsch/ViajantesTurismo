@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
@@ -52,7 +53,7 @@ public sealed class PhotoCreditEditApiTests(HostedTestFixture shared)
         var imageId = await scenario.SeedPendingImage(ct);
         using var recorded = await scenario.RecordCredit(imageId, "Ana Silva", ifMatch: null, ct);
         var (_, loaded) = await scenario.ReadCredit(imageId, ct);
-        await using var writes = await TableInsertLock.Take(database.ConnectionString, "\"PhotoCredits\", \"PhotoCreditAuditRecords\"", ct);
+        await using var writes = await TableInsertLock.Take(database.DataSource, ["PhotoCredits", "PhotoCreditAuditRecords"], ct);
 
         // Act
         var firstSave = scenario.RecordCredit(imageId, "Bruno Costa", loaded, ct);
@@ -81,7 +82,7 @@ public sealed class PhotoCreditEditApiTests(HostedTestFixture shared)
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogEditApiScenario.Start(database.ConnectionString, ct);
         var imageId = await scenario.SeedPendingImage(ct);
-        await using var writes = await TableInsertLock.Take(database.ConnectionString, "\"PhotoCredits\", \"PhotoCreditAuditRecords\"", ct);
+        await using var writes = await TableInsertLock.Take(database.DataSource, ["PhotoCredits", "PhotoCreditAuditRecords"], ct);
 
         // Act
         var firstSave = scenario.RecordCredit(imageId, "Ana Silva", ifMatch: null, ct);

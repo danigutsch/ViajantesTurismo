@@ -70,13 +70,6 @@ public static class DocumentDispositionHistoryErrors
         field: "contentSha256",
         message: "The export failed its integrity check.");
 
-    /// <summary>Rejects signing key configuration with a malformed or repeated identifier or fewer than 32 bytes of key material.</summary>
-    /// <returns>A validation failure.</returns>
-    public static Result InvalidSigningKey() => Result.Invalid(
-        detail: "A disposition history signing key needs a distinct identifier of 1 to 64 letters, digits, dots, hyphens or underscores and at least 32 bytes of key material.",
-        field: "signingKey",
-        message: "The signing key is invalid.");
-
     /// <summary>Refuses an export or a replay when the deployment configured no signing key.</summary>
     /// <returns>A conflict.</returns>
     public static Result SigningKeyNotConfigured() =>

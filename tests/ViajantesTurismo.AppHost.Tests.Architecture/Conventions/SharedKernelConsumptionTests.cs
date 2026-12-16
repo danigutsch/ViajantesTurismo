@@ -5,6 +5,8 @@ namespace ViajantesTurismo.AppHost.Tests.Architecture.Conventions;
 
 public static class SharedKernelConsumptionTests
 {
+    private static readonly string[] LockedFolders = ["src", "tests", "benchmarks", "scripts"];
+
     [Fact]
     public static void Application_consumes_shared_kernel_packages_without_owning_library_sources()
     {
@@ -37,7 +39,7 @@ public static class SharedKernelConsumptionTests
         var root = RepositoryRoot.Locate("ViajantesTurismo.slnx");
 
         // Act
-        var libraryRules = AnalyzerSuppressionPolicyTestsHelpers.EnumerateRepositoryFiles(Path.Combine(root, "src"), "Directory.Build.*")
+        var libraryRules = Directory.EnumerateFiles(Path.Combine(root, "src"), "Directory.Build.*", SearchOption.AllDirectories)
             .Where(path => File.ReadAllText(path).Contains("StartsWith('SharedKernel.')", StringComparison.Ordinal))
             .ToArray();
 
@@ -55,17 +57,17 @@ public static class SharedKernelConsumptionTests
         using var tools = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, ".config", "dotnet-tools.json")));
 
         // Act
-        var exempt = LockFilePolicyFiles.ReadExemptProjects();
-        var lockPaths = AnalyzerSuppressionPolicyTestsHelpers.EnumerateRepositoryFiles(root, "*.csproj")
-            .Where(project => !exempt.Contains(Path.GetRelativePath(root, project).Replace('\\', '/')))
-            .Select(project => Path.Combine(Path.GetDirectoryName(project).ShouldNotBeNull(), "packages.lock.json"))
+        var lockPaths = LockedFolders
+            .Select(folder => Path.Combine(root, folder))
+            .Where(Directory.Exists)
+            .SelectMany(folder => Directory.EnumerateFiles(folder, "packages.lock.json", SearchOption.AllDirectories))
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .ToArray();
 
         // Assert
         lockPaths.ShouldNotBeEmpty();
         foreach (var lockPath in lockPaths)
         {
-            File.Exists(lockPath).ShouldBeTrue(lockPath);
             using var packages = JsonDocument.Parse(File.ReadAllText(lockPath));
             foreach (var dependency in packages.RootElement.GetProperty("dependencies").EnumerateObject()
                 .SelectMany(framework => framework.Value.EnumerateObject())

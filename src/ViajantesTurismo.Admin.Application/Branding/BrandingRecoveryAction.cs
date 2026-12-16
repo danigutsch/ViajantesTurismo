@@ -1,3 +1,4 @@
+using SharedKernel.Branding.Projection;
 namespace ViajantesTurismo.Admin.Application.Branding;
 
 /// <summary>

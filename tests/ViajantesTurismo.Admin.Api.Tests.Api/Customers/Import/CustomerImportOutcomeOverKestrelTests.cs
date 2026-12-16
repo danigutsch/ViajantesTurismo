@@ -4,7 +4,7 @@ using SharedKernel.MalwareScanning;
 using SharedKernel.Testing;
 using SharedKernel.Testing.MalwareScanning;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.UploadWire.Testing;
+using SharedKernel.Testing.Http;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Customers.Import;
 
@@ -33,7 +33,7 @@ public sealed class CustomerImportOutcomeOverKestrelTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         body.ShouldContain("Invalid customer import file.", StringComparison.Ordinal);
-        var (_, tags) = metrics.Counters("admin.customer_import.attempts").ShouldHaveSingleItem();
+        var (_, _, tags) = metrics.MeasurementsOf("admin.customer_import.attempts").ShouldHaveSingleItem();
         tags.ShouldContain(new KeyValuePair<string, object?>("import.outcome", "rejected"));
         scenario.Store.AllCustomers.ShouldBeEmpty();
     }
@@ -60,7 +60,7 @@ public sealed class CustomerImportOutcomeOverKestrelTests
         imported.SuccessCount.ShouldBe(0);
         imported.ErrorCount.ShouldBe(0);
         imported.Conflicts.ShouldNotBeNull().ShouldHaveSingleItem();
-        var (_, tags) = metrics.Counters("admin.customer_import.attempts").ShouldHaveSingleItem();
+        var (_, _, tags) = metrics.MeasurementsOf("admin.customer_import.attempts").ShouldHaveSingleItem();
         tags.ShouldContain(new KeyValuePair<string, object?>("import.outcome", "rejected"));
         scenario.Store.AllCustomers.ShouldBeEmpty();
     }
@@ -84,7 +84,7 @@ public sealed class CustomerImportOutcomeOverKestrelTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         scenario.ScanProbe.Recorder.CallCount.ShouldBe(0);
-        var (_, tags) = metrics.Counters("admin.customer_import.attempts").ShouldHaveSingleItem();
+        var (_, _, tags) = metrics.MeasurementsOf("admin.customer_import.attempts").ShouldHaveSingleItem();
         tags.ShouldContain(new KeyValuePair<string, object?>("import.outcome", "rejected"));
         scenario.Store.AllCustomers.ShouldBeEmpty();
     }

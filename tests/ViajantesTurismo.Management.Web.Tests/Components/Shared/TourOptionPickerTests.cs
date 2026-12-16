@@ -21,14 +21,16 @@ public sealed class TourOptionPickerTests : BunitContext
     }
 
     [Fact]
-    public async Task A_forged_choice_is_rejected_on_the_field()
+    public async Task A_forged_choice_is_ignored()
     {
         // Arrange
         Guid? value = null;
+        var changes = 0;
         var editContext = new EditContext(new TestFormModel());
         var cut = Render<TourOptionPicker>(parameters => parameters
             .AddCascadingValue(editContext)
             .Add(picker => picker.Value, value)
+            .Add(picker => picker.ValueChanged, EventCallback.Factory.Create<Guid?>(this, _ => changes++))
             .Add(picker => picker.ValueExpression, () => value));
         cut.WaitForAssertion(() => cut.Find("#tourId").HasAttribute("disabled").ShouldBeFalse());
 
@@ -36,7 +38,8 @@ public sealed class TourOptionPickerTests : BunitContext
         await cut.Find("#tourId").ChangeAsync(new ChangeEventArgs { Value = "not-a-tour" });
 
         // Assert
-        editContext.GetValidationMessages().ToArray().ShouldBe(["Select a valid tour."]);
+        changes.ShouldBe(0);
+        editContext.GetValidationMessages().ShouldBeEmpty();
     }
 
     [Fact]

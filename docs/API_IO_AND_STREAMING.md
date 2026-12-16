@@ -29,7 +29,7 @@ proxy endpoints that forward them.
 | --- | --- | --- | --- | --- |
 | Customer CSV import (`CustomerImportEndpoints.ReadCsv`) | Browser to API | `ContractConstants.CustomerImportMaxFileBytes` = 1 MiB, enforced while reading; oversize and cancellation tested. Three passes: bounded `SeekableContent` read, malware scan, `ReadToEnd` into a string | Malware scanning needs a seekable stream and the parser needs the whole text | Keep buffering. A 1 MiB file bounds the request at about 1 MiB of bytes plus about 2 MiB of string. |
 | Finalized document download (`DocumentEndpoints`, `DocumentsApiClient`, Management Web proxy) | API to browser | The API checks one sealed body against its recorded length and SHA-256, then serves the verified `ReadOnlyMemory<byte>`. The Management client buffers the response. The template measured 49,481 bytes with the three staff-editable fields at 4,000 `<` characters each. Non-editable fields such as tour name and included services were below their maximum. | A newly finalized artifact is capped at 1 MiB and audited as one value. | Revision and list reads load artifact availability without the bytes. |
-| Branding logo upload (`BrandingLogoIntake.Process`, `PUT /api/v1/branding/settings/logo`) | Browser to API | `BrandingLogoLimits.MaxUploadBytes` = 1 MiB, enforced by `RequestSizeLimitAttribute` and by the `SeekableContent` byte limit; 256 KiB memory spool threshold. Raw request body, not multipart | The structural check and sanitization, malware scan, and decode need several seekable passes | Keep the lease. See [Branding logo flow](#branding-logo-flow). |
+| Branding logo upload (SharedKernel `ImageUploadIntake`, `PUT /api/v1/branding/settings/logo`) | Browser to API | SharedKernel `BrandingLogoLimits.MaxUploadBytes` = 1 MiB, enforced by `RequestSizeLimitAttribute` and by the `SeekableContent` byte limit; 256 KiB memory spool threshold. Raw request body, not multipart | The structural check and sanitization, malware scan, and decode need several seekable passes | Keep the lease. See [Branding logo flow](#branding-logo-flow). |
 | Disposition history export and replay (`DispositionHistoryFile`, `POST /api/v1/operations/disposition-history/export` and `/replay`) | API to operator, and operator to API | `ContractConstants.DispositionHistoryExportMaxFileBytes` = 8 MiB, equal to the host request body limit. The export serializes at most `DocumentDispositionLimits.MaxExportEntries` (10,000) entries and refuses a larger file. The replay takes the raw JSON body: `RequestSizeLimitAttribute`, the `SeekableContent` byte limit counted while reading, a 1 MiB memory spool threshold, the malware scan of the exact bytes, then one JSON parse | The scan and the parse are two passes over a non-seekable body, and the replay plans over the whole history before it changes anything | Keep the lease. The file is JSON, so no signature peek applies; the declared media type must be `application/json` and the parser decides the rest. Unit tests cover the exact limit, one byte over it, an empty body, a stalled body with a cancelled request, scanner rejection and failure; no real-Kestrel wire test exists for this flow yet |
 | Disposition history page in Management Web (`DispositionHistory.razor`, `DispositionHistoryApiClient`, `POST /operations/disposition-history/export`) | API to browser through Management Web, and browser to API through Management Web | Export: the client reads the API response with `ResponseHeadersRead` and the Management Web endpoint returns that stream as the attachment, so no copy of the file is held; the API bounds the file at 8 MiB. Replay: `IBrowserFile.OpenReadStream` with `ContractConstants.DispositionHistoryExportMaxFileBytes` and the page's lifetime token, sent as `StreamContent`; the page refuses an empty or larger file before reading it | Management Web only relays. The API holds the limit, the scan and the verification, so a second buffer or scan in Management Web would add memory use and no control | Keep both directions as one forward pass. The download name is accepted from the API only in the shape the API produces. Component tests cover the exact limit, one byte over it, an empty file and cancellation when the page is left; endpoint tests cover the relayed headers and body; a hosted browser test downloads a real export and sends it, and a modified copy, to the replay |
 
@@ -80,8 +80,8 @@ endpoint keeps owning and disposing `IFormFile.OpenReadStream()`.
 | Flow | Lease and spool threshold | Passes over the content |
 | --- | --- | --- |
 | Customer CSV import (`CustomerImportEndpoints.ReadCsv`) | Threshold equal to the 1 MiB file maximum | Scan of the raw bytes, then one content-sized array for parsing, because the result outlives the stream |
-| Media upload intake (`MediaImageUploadIntake.Accept`) | `SpoolMemoryThresholdBytes` (1 MiB) against the 5 MiB maximum | 12-byte header peek, scan, decode probe, SHA-256, object store `Put`; every pass receives the caller's stream instance |
-| Branding logo upload (`BrandingLogoIntake.Process`) | 256 KiB, over the raw `HttpRequest.Body` | structural check and sanitization, scan, decode and re-encode, SHA-256 of the output; the re-encoded result is at most 40 KiB |
+| Media upload intake (`MediaImageUploadIntake.Accept`) | `SpoolMemoryThresholdBytes` (1 MiB) against the 5 MiB maximum | SHA-256 of the original, SharedKernel `ImageUploadIntake` (scan, sanitize, decode probe), object store `Put`; every pass receives the caller's stream instance |
+| Branding logo upload (SharedKernel `ImageUploadIntake`) | 256 KiB, over the raw `HttpRequest.Body` | scan, sanitization, decode and re-encode, SHA-256 of the output; the re-encoded result is at most 40 KiB |
 
 - Retained memory per request is bounded by the configured maximum: 1 MiB for CSV (plus about 2 MiB of string) and
   `ContractConstants.MaxMediaUploadBytes` = 5 MiB for media. A seekable media upload is never copied.
@@ -145,14 +145,14 @@ they cannot set a production concurrency limit by themselves.
 `MediaImageUploadIntake.Accept` handles the Catalog gallery upload:
 
 1. Bounded read through `SeekableContent` (limit `MediaUploadValidationOptions.MaxLengthBytes`), then `MediaUploadValidator`
-   checks the declared type against the allow-list (AVIF, JPEG, PNG, WebP), the file extension against that type, and the
-   first 12 bytes against the type's signature. A signature that belongs to a different allowed type is refused with the fixed
-   copy "File signature does not match the allowed content type." and nothing from the upload is echoed.
-2. Pass the configured malware scan and check for a matching upload in the authorized gallery. A matching upload reuses the
+   checks the declared type against the allow-list (AVIF, JPEG, PNG, WebP) and the file extension against that type.
+2. SharedKernel `ImageUploadIntake` scans the untouched bytes first, then sanitizes them; content whose detected format differs
+   from the declared type is refused with the fixed copy "File signature does not match the allowed content type." and nothing
+   from the upload is echoed. Then check for a matching upload in the authorized gallery. A matching upload reuses the
    existing image if it meets the current decode limits. See
    [Duplicate Catalog uploads](media-image-processing.md#duplicate-catalog-uploads).
-3. Sanitize and decode a new image with pixel limits. The sanitizer identifies the actual image format and ImageMagick
-   decodes it for the size check. The stored `ContentType` is the canonical lower-case type, such as `image/jpeg`.
+3. Decode a new image with pixel limits; the intake's probe reads the dimensions.
+   The stored `ContentType` is the canonical lower-case type, such as `image/jpeg`.
 4. Hash, then `IObjectStore.Put`, then outbox and metadata in `Compensation.CompleteOrCompensate`. If a later step fails or the
    request is cancelled, the object is deleted on a separate token that times out after 10 seconds
    (`MediaObjectCompensation`), so a cancelled request still removes the object it wrote. The original exception keeps flowing;
@@ -169,19 +169,18 @@ See [Media image processing flow](media-image-processing.md#animated-images). AV
 
 ## Branding logo flow
 
-`PUT /api/v1/branding/settings/logo` (`BrandingEndpoints.UploadLogo`) takes the image as the raw request body, not as
-multipart. `BrandingLogoIntake.Process` runs these steps; each rewinds the lease before the next:
+`PUT /api/v1/branding/settings/logo` (SharedKernel `BrandingEndpoints`) takes the image as the raw request body, not as
+multipart. The SharedKernel logo intake runs these steps; each rewinds the lease before the next:
 
 1. Declared `Content-Type` is parsed as a media type and must be `image/png`, `image/jpeg`, or `image/webp` (case-insensitive;
    parameters such as `charset` are ignored). A missing, malformed, comma-separated or other value, including SVG, is `400` on
    `ContentType`.
 2. `SeekableContent.Create` copies the body with a 1 MiB limit and a 256 KiB memory spool threshold. An empty or oversize body
    is `400` on `Content`. The endpoint also carries `RequestSizeLimitAttribute` at 1 MiB.
-3. Structural check and sanitization (`CheckStructure`, which calls SharedKernel's `ImageSanitizer.Sanitize`): the file must be an
-   image whose detected format equals the declared type, animated images are refused, and the dimension limit applies. A failure
-   is `400` on `Content`. This walk is bounded by the 1 MiB limit and runs before the scan; see
+3. Malware scan of the lease: rejected is `400`, a scanner failure is `503`, and the failure type is the only thing logged; see
    [Upload and binary data guidelines](UPLOAD_AND_BINARY_DATA_GUIDELINES.md#intake-order).
-4. Malware scan of the lease: rejected is `400`, a scanner failure is `503`, and the failure type is the only thing logged.
+4. Structural check and sanitization (SharedKernel's `ImageSanitizer`): the file must be an image whose detected format equals
+   the declared type, animated images are refused, and the dimension limit applies. A failure is `400` on `Content`.
 5. Decode within 2048 x 2048 pixels and 4,000,000 pixels, then re-encode to WebP trying seven size and quality variants until
    one is at most 40 KiB; otherwise `400`.
 6. The result is a `BrandingLogo` (`ReadOnlyMemory<byte>`) addressed by its SHA-256 and stored once in

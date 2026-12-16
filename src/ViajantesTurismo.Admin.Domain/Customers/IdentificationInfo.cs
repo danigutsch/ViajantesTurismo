@@ -1,7 +1,6 @@
 using JetBrains.Annotations;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
-using static ViajantesTurismo.Admin.Domain.Customers.CustomerErrors;
-using SharedKernel.InputNormalization;
 
 namespace ViajantesTurismo.Admin.Domain.Customers;
 
@@ -49,34 +48,15 @@ public sealed class IdentificationInfo
     /// <returns>A <see cref="Result{IdentificationInfo}"/> containing the identification info or validation errors.</returns>
     public static Result<IdentificationInfo> Create(string nationalId, string idNationality)
     {
-        var sanitizedNationalId = StringSanitizer.Sanitize(nationalId);
-        var sanitizedIdNationality = StringSanitizer.Sanitize(idNationality);
-
         var errors = new ValidationErrors();
-
-        if (string.IsNullOrWhiteSpace(sanitizedNationalId))
-        {
-            errors.Add(EmptyNationalId());
-        }
-        else if (sanitizedNationalId.Length > AdminDomainLimits.MaxDefaultLength)
-        {
-            errors.Add(NationalIdTooLong());
-        }
-
-        if (string.IsNullOrWhiteSpace(sanitizedIdNationality))
-        {
-            errors.Add(EmptyIdNationality());
-        }
-        else if (sanitizedIdNationality.Length > AdminDomainLimits.MaxDefaultLength)
-        {
-            errors.Add(IdNationalityTooLong());
-        }
+        var sanitizedNationalId = SanitizedText.Required(errors, nationalId, "NationalId", "National ID", AdminDomainLimits.MaxDefaultLength);
+        var sanitizedIdNationality = SanitizedText.Required(errors, idNationality, "IdNationality", "ID nationality", AdminDomainLimits.MaxDefaultLength);
 
         if (errors.HasErrors)
         {
             return errors.ToResult<IdentificationInfo>();
         }
 
-        return Result.Ok(new IdentificationInfo(sanitizedNationalId, sanitizedIdNationality));
+        return Result.Ok(new IdentificationInfo(sanitizedNationalId!, sanitizedIdNationality!));
     }
 }

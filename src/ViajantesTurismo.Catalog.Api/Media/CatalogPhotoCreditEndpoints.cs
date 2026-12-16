@@ -1,3 +1,4 @@
+using SharedKernel.ContentRights;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Net.Http.Headers;
 using SharedKernel.AspNetCore.Authentication;
@@ -58,14 +59,14 @@ internal static class CatalogPhotoCreditEndpoints
     }
 
     private static async Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound>> GetPhotoCredit(
-        Guid id, PhotoCreditReviewService credits, HttpContext context, CancellationToken ct)
+        Guid id, ContentCreditReviewService credits, HttpContext context, CancellationToken ct)
     {
         var review = await credits.Get(id, ct).ConfigureAwait(false);
         return review.IsSuccess ? OkWithEntityTag(review.Value, context) : TypedResults.NotFound();
     }
 
     private static async Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, ProblemHttpResult, UnauthorizedHttpResult>> RecordPhotoCredit(
-        Guid id, CatalogPhotoCreditDto credit, PhotoCreditReviewService credits, HttpContext context, CancellationToken ct)
+        Guid id, CatalogPhotoCreditDto credit, ContentCreditReviewService credits, HttpContext context, CancellationToken ct)
     {
         if (context.User.GetSubjectId() is not { Length: > 0 } actorId)
         {
@@ -87,19 +88,19 @@ internal static class CatalogPhotoCreditEndpoints
     }
 
     private static async Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, ProblemHttpResult, UnauthorizedHttpResult>> ApprovePhotoCredit(
-        Guid id, PhotoCreditReviewService credits, HttpContext context, CancellationToken ct) =>
+        Guid id, ContentCreditReviewService credits, HttpContext context, CancellationToken ct) =>
         await Transition(context, (isExpectedVersion, actorId) => credits.Approve(id, isExpectedVersion, actorId, ct));
 
     private static async Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, ProblemHttpResult, UnauthorizedHttpResult>> PublishPhotoCredit(
-        Guid id, PhotoCreditReviewService credits, HttpContext context, CancellationToken ct) =>
+        Guid id, ContentCreditReviewService credits, HttpContext context, CancellationToken ct) =>
         await Transition(context, (isExpectedVersion, actorId) => credits.Publish(id, isExpectedVersion, actorId, ct));
 
     private static async Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, ProblemHttpResult, UnauthorizedHttpResult>> WithdrawPhotoCredit(
-        Guid id, PhotoCreditReviewService credits, HttpContext context, CancellationToken ct) =>
+        Guid id, ContentCreditReviewService credits, HttpContext context, CancellationToken ct) =>
         await Transition(context, (isExpectedVersion, actorId) => credits.Withdraw(id, isExpectedVersion, actorId, ct));
 
     private static async Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, ProblemHttpResult, UnauthorizedHttpResult>> Transition(
-        HttpContext context, Func<Func<long, bool>, string, Task<Result<PhotoCreditReview>>> change)
+        HttpContext context, Func<Func<long, bool>, string, Task<Result<ContentCreditReview>>> change)
     {
         if (context.User.GetSubjectId() is not { Length: > 0 } actorId)
         {
@@ -115,7 +116,7 @@ internal static class CatalogPhotoCreditEndpoints
     }
 
     private static Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, ProblemHttpResult, UnauthorizedHttpResult> ToResponse(
-        Result<PhotoCreditReview> result, HttpContext context) => result.Status switch
+        Result<ContentCreditReview> result, HttpContext context) => result.Status switch
         {
             ResultStatus.Ok => OkWithEntityTag(result.Value, context),
             ResultStatus.NotFound => TypedResults.NotFound(),
@@ -125,14 +126,14 @@ internal static class CatalogPhotoCreditEndpoints
         };
 
     /// <summary>A change that names a version is stale when the credit has another one. A lost first record names none, so it stays a conflict.</summary>
-    private static ProblemHttpResult ToConflictProblem(Result<PhotoCreditReview> result, HttpRequest request) => result.ErrorDetails?.Code switch
+    private static ProblemHttpResult ToConflictProblem(Result<ContentCreditReview> result, HttpRequest request) => result.ErrorDetails?.Code switch
     {
         PreconditionProblems.RequiredCode => PreconditionProblems.Required(),
         ResultErrorCodes.ConcurrencyConflict when request.Headers.ContainsKey(HeaderNames.IfMatch) => PreconditionProblems.Failed(),
         _ => result.ToProblem()
     };
 
-    private static Ok<CatalogPhotoCreditReviewDto> OkWithEntityTag(PhotoCreditReview review, HttpContext context)
+    private static Ok<CatalogPhotoCreditReviewDto> OkWithEntityTag(ContentCreditReview review, HttpContext context)
     {
         context.Response.Headers.ETag = VersionEntityTag.Format(review.Credit.Version);
         return TypedResults.Ok(PhotoCreditContract.ToReviewDto(review));

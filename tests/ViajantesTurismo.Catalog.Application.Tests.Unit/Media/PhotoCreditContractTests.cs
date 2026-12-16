@@ -2,7 +2,6 @@ using SharedKernel.ContentRights;
 using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
-using ViajantesTurismo.Catalog.Domain.Media;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Media;
 
@@ -82,10 +81,10 @@ public sealed class PhotoCreditContractTests
     }
 
     [Theory]
-    [InlineData(PhotoCreditStatus.Recorded)]
-    [InlineData(PhotoCreditStatus.Approved)]
-    [InlineData(PhotoCreditStatus.Withdrawn)]
-    public void Only_a_published_credit_has_a_public_contract(PhotoCreditStatus status)
+    [InlineData(ContentCreditStatus.Recorded)]
+    [InlineData(ContentCreditStatus.Approved)]
+    [InlineData(ContentCreditStatus.Withdrawn)]
+    public void Only_a_published_credit_has_a_public_contract(ContentCreditStatus status)
     {
         // Arrange
         var credit = PhotoCreditTestData.InStatus(status);
@@ -140,7 +139,7 @@ public sealed class PhotoCreditContractTests
     public void A_missing_credit_has_no_public_contract()
     {
         // Arrange
-        PhotoCredit? credit = null;
+        ContentCredit? credit = null;
 
         // Act
         var dto = PhotoCreditContract.ToPublicDto(credit);
@@ -150,21 +149,21 @@ public sealed class PhotoCreditContractTests
     }
 
     [Theory]
-    [InlineData(PhotoCreditStatus.Recorded, CatalogPhotoCreditStatus.Recorded)]
-    [InlineData(PhotoCreditStatus.Approved, CatalogPhotoCreditStatus.Approved)]
-    [InlineData(PhotoCreditStatus.Published, CatalogPhotoCreditStatus.Published)]
-    [InlineData(PhotoCreditStatus.Withdrawn, CatalogPhotoCreditStatus.Withdrawn)]
-    public void A_review_contract_reports_the_review_status_of_the_credit(PhotoCreditStatus status, CatalogPhotoCreditStatus expected)
+    [InlineData(ContentCreditStatus.Recorded, CatalogPhotoCreditStatus.Recorded)]
+    [InlineData(ContentCreditStatus.Approved, CatalogPhotoCreditStatus.Approved)]
+    [InlineData(ContentCreditStatus.Published, CatalogPhotoCreditStatus.Published)]
+    [InlineData(ContentCreditStatus.Withdrawn, CatalogPhotoCreditStatus.Withdrawn)]
+    public void A_review_contract_reports_the_review_status_of_the_credit(ContentCreditStatus status, CatalogPhotoCreditStatus expected)
     {
         // Arrange
         var credit = PhotoCreditTestData.InStatus(status);
-        var review = new PhotoCreditReview(credit, []);
+        var review = new ContentCreditReview(credit, []);
 
         // Act
         var dto = PhotoCreditContract.ToReviewDto(review);
 
         // Assert
-        dto.ImageId.ShouldBe(credit.ImageId);
+        dto.ImageId.ShouldBe(credit.SubjectId);
         dto.Status.ShouldBe(expected);
         dto.Credit.CreatorName.ShouldBe("Ana Silva");
         dto.Credit.License.ShouldBe(CatalogPhotoCreditLicense.CcBy);
@@ -175,14 +174,14 @@ public sealed class PhotoCreditContractTests
     public void A_review_contract_lists_every_audited_change_with_its_actor_and_time_in_the_given_order()
     {
         // Arrange
-        var credit = PhotoCreditTestData.InStatus(PhotoCreditStatus.Withdrawn);
+        var credit = PhotoCreditTestData.InStatus(ContentCreditStatus.Withdrawn);
         var recordedAt = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
-        PhotoCreditOperation[] operations =
-            [PhotoCreditOperation.Record, PhotoCreditOperation.Approve, PhotoCreditOperation.Publish, PhotoCreditOperation.Withdraw];
+        ContentCreditOperation[] operations =
+            [ContentCreditOperation.Record, ContentCreditOperation.Approve, ContentCreditOperation.Publish, ContentCreditOperation.Withdraw];
         var audit = operations.Select((operation, index) => PhotoCreditTestData.Audit(credit, operation, recordedAt.AddMinutes(index))).ToArray();
 
         // Act
-        var dto = PhotoCreditContract.ToReviewDto(new PhotoCreditReview(credit, audit));
+        var dto = PhotoCreditContract.ToReviewDto(new ContentCreditReview(credit, audit));
 
         // Assert
         dto.Audit.ShouldBe(

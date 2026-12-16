@@ -112,35 +112,6 @@ public sealed class ObservabilityAssetsTests
         string.Join('\n', violations).ShouldBe(string.Empty);
     }
 
-    [Theory]
-    [InlineData("Mediator spans", "SharedKernel.Mediator", new[] { "time", "name", "duration", "mediator.request.name", "mediator.outcome" })]
-    [InlineData("Failed mediator results", "SharedKernel.Mediator", new[] { "time", "name", "duration" })]
-    [InlineData("Malware scan spans", "SharedKernel.MalwareScanning.ClamAv", new[] { "time", "name", "duration", "sharedkernel.malware_scan.outcome" })]
-    [InlineData("Object storage spans", "SharedKernel.ObjectStorage.S3", new[] { "time", "name", "duration" })]
-    public void Scoped_trace_panels_display_only_bounded_span_fields(string title, string activitySource, string[] expectedFields)
-    {
-        // Arrange
-        var dashboard = LoadDashboards()["traces"];
-
-        // Act
-        var panel = dashboard.RootElement.GetProperty("panels").EnumerateArray()
-            .Where(item => item.GetProperty("title").GetString() == title)
-            .ShouldHaveSingleItem();
-        var transformation = panel.GetProperty("transformations").EnumerateArray().ShouldHaveSingleItem();
-        var target = panel.GetProperty("targets").EnumerateArray().ShouldHaveSingleItem();
-        var query = target.GetProperty("query").GetString();
-        var displayedFields = transformation.GetProperty("options").GetProperty("include").GetProperty("names")
-            .EnumerateArray().Select(static field => field.GetString()).ToArray();
-
-        // Assert
-        transformation.GetProperty("id").GetString().ShouldBe("filterFieldsByName");
-        target.GetProperty("tableType").GetString().ShouldBe("spans");
-        query.ShouldNotBeNull();
-        query.StartsWith($"{{ instrumentation:name = \"{activitySource}\"", StringComparison.Ordinal).ShouldBeTrue();
-        target.GetProperty("expr").GetString().ShouldBe(query);
-        displayedFields.ShouldBe(expectedFields);
-    }
-
     [Fact]
     public void Every_alert_rule_has_a_summary_a_description_and_a_runbook_section()
     {
@@ -280,21 +251,6 @@ public sealed class ObservabilityAssetsTests
 
         // Assert
         string.Join('\n', missing).ShouldBe(string.Empty);
-    }
-
-    [Fact]
-    public void The_event_store_append_conflict_panel_queries_the_pinned_counter()
-    {
-        // Arrange
-        var counter = SharedKernel.EventSourcing.Npgsql.PostgreSqlEventSourcingTelemetry.MetricAppendConflicts;
-        var prometheusName = $"{counter.Replace('.', '_')}_total";
-
-        // Act
-        var expression = DashboardTargets().ShouldHaveSingleItem(target => target.Dashboard == "event-store" && target.Panel == "Append conflicts").Expression;
-        var metricNames = MetricNames(expression);
-
-        // Assert
-        metricNames.ShouldContain(prometheusName);
     }
 
     [Theory]

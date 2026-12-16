@@ -678,7 +678,7 @@ public sealed class DetailsPageTests : BunitContext
         var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
         cut.WaitForAssertion(() => cut.Find("h1"));
         // Assert
-        var toast = cut.FindComponent<ToastNotification>();
+        var toast = cut.FindComponent<SharedKernel.Blazor.ToastNotification>();
         _ = toast.ShouldNotBeNull();
     }
 

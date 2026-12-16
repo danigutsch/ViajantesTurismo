@@ -524,7 +524,7 @@ public sealed partial class Tour : IAggregateRoot<Guid>
     {
         if (FindBooking(bookingId).HasValue)
         {
-            return CreationErrors.AlreadyCreated();
+            return CreationResults.AlreadyCreated();
         }
 
         if (IsRetired)

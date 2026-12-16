@@ -1,7 +1,6 @@
 using Npgsql;
 using SharedKernel.Testing;
 using SharedKernel.Branding;
-using ViajantesTurismo.Branding.Infrastructure;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.AppHost.Tests.Catalog.Infrastructure.Branding;
@@ -20,14 +19,14 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
         await scenario.ApplyMigrations(testCancellation);
         await using (var bootstrap = scenario.CreateStore())
         {
-            await bootstrap.Store.Bootstrap(testCancellation);
+            await bootstrap.Bootstrap(testCancellation);
         }
         var logo = BrandingLogo.FromEncodedBytes(new byte[] { 1, 2, 3 });
         var race = new BrandingLogoInsertRace(ct => scenario.InsertLogo(logo, DateTimeOffset.UnixEpoch, ct));
         await using var writer = scenario.CreateStore(race);
 
         // Act
-        var result = await writer.Store.ReplaceLogoIfMatch(logo, _ => true, testCancellation);
+        var result = await writer.Revisions.ReplaceLogoIfMatch(logo, _ => true, testCancellation);
 
         // Assert
         race.WasInjected.ShouldBeTrue();
@@ -68,7 +67,7 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
         await scenario.ApplyMigrations(ct);
         await using (var bootstrap = scenario.CreateStore())
         {
-            await bootstrap.Store.Bootstrap(ct);
+            await bootstrap.Bootstrap(ct);
         }
         await scenario.ReplaceOutboxPayload(new string('é', 32 * 1024), ct);
 
@@ -89,100 +88,21 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
         await scenario.ApplyMigrations(ct);
         await using (var bootstrap = scenario.CreateStore())
         {
-            await bootstrap.Store.Bootstrap(ct);
+            await bootstrap.Bootstrap(ct);
         }
         await scenario.InsertCompetingRevision(revision: 2, ct);
         await using var writer = scenario.CreateStore();
         var logo = BrandingLogo.FromEncodedBytes(new byte[] { 1, 3, 5 });
 
         // Act
-        var replace = () => writer.Store.ReplaceLogoIfMatch(logo, _ => true, ct);
+        var replace = () => writer.Revisions.ReplaceLogoIfMatch(logo, _ => true, ct);
 
         // Assert
-        await replace.ShouldThrow<Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException>();
+        await replace.ShouldThrow<BrandingRevisionConflictException>();
         var logoCount = await scenario.LogoCount(ct);
         logoCount.ShouldBe(0);
         var counts = await scenario.ReadRevisionCounts(ct);
         counts.ShouldBe((1L, 2L, 1L));
-    }
-
-    [Fact]
-    public async Task Reclamation_deletes_old_orphans_in_batches_and_preserves_current_historic_and_young_rows()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
-        await using var store = scenario.CreateStore();
-        await store.Store.Bootstrap(ct);
-        var history = BrandingLogo.FromEncodedBytes(new byte[] { 1 });
-        var current = BrandingLogo.FromEncodedBytes(new byte[] { 2 });
-        var oldest = BrandingLogo.FromEncodedBytes(new byte[] { 3 });
-        var older = BrandingLogo.FromEncodedBytes(new byte[] { 4 });
-        var young = BrandingLogo.FromEncodedBytes(new byte[] { 5 });
-        var cutoff = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
-        var old = cutoff.AddDays(-1);
-        await scenario.InsertLogo(history, old, ct);
-        await scenario.InsertLogo(current, old, ct);
-        await scenario.InsertLogo(oldest, old.AddDays(-1), ct);
-        await scenario.InsertLogo(older, old, ct);
-        await scenario.InsertLogo(young, cutoff, ct);
-        await store.Store.ReplaceLogoIfMatch(history, _ => true, ct);
-        await store.Store.ReplaceLogoIfMatch(current, _ => true, ct);
-
-        // Act
-        var first = await scenario.ReclaimLogos(cutoff, batchSize: 1, ct);
-        var firstSurvivor = await store.Store.GetLogo(older.Sha256, ct);
-        var firstDeleted = await store.Store.GetLogo(oldest.Sha256, ct);
-        var second = await scenario.ReclaimLogos(cutoff, batchSize: 1, ct);
-        var exhausted = await scenario.ReclaimLogos(cutoff, batchSize: 1, ct);
-        var nextDeleted = await store.Store.GetLogo(older.Sha256, ct);
-        var historicLogo = await store.Store.GetLogo(history.Sha256, ct);
-        var currentLogo = await store.Store.GetLogo(current.Sha256, ct);
-        var youngLogo = await store.Store.GetLogo(young.Sha256, ct);
-
-        // Assert
-        first.ShouldBe(1);
-        firstSurvivor.ShouldNotBeNull();
-        firstDeleted.ShouldBeNull();
-        second.ShouldBe(1);
-        exhausted.ShouldBe(0);
-        nextDeleted.ShouldBeNull();
-        historicLogo.ShouldNotBeNull();
-        currentLogo.ShouldNotBeNull();
-        youngLogo.ShouldNotBeNull();
-    }
-
-    [Theory]
-    [InlineData(false, 1)]
-    [InlineData(true, 0)]
-    public async Task A_competing_sweep_preserves_a_logo_reference_or_allows_the_writer_to_reinsert_it(
-        bool afterReferenceLock, int expectedDeletions)
-    {
-        // Arrange
-        var testCancellation = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(testCancellation);
-        await scenario.ApplyMigrations(testCancellation);
-        await using (var bootstrap = scenario.CreateStore())
-        {
-            await bootstrap.Store.Bootstrap(testCancellation);
-        }
-        var logo = BrandingLogo.FromEncodedBytes(new byte[] { 6 });
-        var cutoff = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
-        await scenario.InsertLogo(logo, cutoff.AddDays(-1), testCancellation);
-        var race = new BrandingLogoSweepRace(afterReferenceLock, ct => scenario.ReclaimLogos(cutoff, batchSize: 1, ct));
-        await using var writer = scenario.CreateStore(race);
-
-        // Act
-        var written = await writer.Store.ReplaceLogoIfMatch(logo, _ => true, testCancellation);
-
-        // Assert
-        race.RemovedRows.ShouldBe(expectedDeletions);
-        written.ShouldNotBeNull().SourceRevision.ShouldBe(2);
-        var count = await scenario.LogoCount(testCancellation);
-        count.ShouldBe(1);
-        var saved = await writer.Store.GetLogo(logo.Sha256, testCancellation);
-        saved.ShouldNotBeNull().Content.ToArray().ShouldBe(logo.Content.ToArray());
     }
 
     [Fact]
@@ -202,7 +122,7 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
             BodyFontFamily = "system-ui",
         }, BrandingFontFamilies.All).Value;
         await using var lease = scenario.CreateStore();
-        var store = lease.Store;
+        var store = lease.Settings;
 
         // Act
         await store.SaveSettings(settings, TestContext.Current.CancellationToken);
@@ -226,19 +146,19 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
         await scenario.ApplyMigrations(ct);
         await using (var bootstrap = scenario.CreateStore())
         {
-            await bootstrap.Store.Bootstrap(ct);
+            await bootstrap.Bootstrap(ct);
         }
         await using var writerA = scenario.CreateStore();
         await using var writerB = scenario.CreateStore();
-        _ = await writerA.Store.GetSettings(ct);
-        _ = await writerB.Store.GetSettings(ct);
-        await writerA.Store.SaveSettings(BrandingPostgreSqlTestData.CreateSettings("From A"), ct);
+        _ = await writerA.Settings.GetSettings(ct);
+        _ = await writerB.Settings.GetSettings(ct);
+        await writerA.Settings.SaveSettings(BrandingPostgreSqlTestData.CreateSettings("From A"), ct);
 
         // Act
-        var save = () => writerB.Store.SaveSettings(BrandingPostgreSqlTestData.CreateSettings("From B"), ct);
+        var save = () => writerB.Settings.SaveSettings(BrandingPostgreSqlTestData.CreateSettings("From B"), ct);
 
         // Assert
-        await save.ShouldThrow<Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException>();
+        await save.ShouldThrow<BrandingRevisionConflictException>();
         var counts = await scenario.ReadRevisionCounts(ct);
         counts.ShouldBe((2L, 2L, 2L));
     }
@@ -252,16 +172,16 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
         await scenario.ApplyMigrations(ct);
         await using (var bootstrap = scenario.CreateStore())
         {
-            await bootstrap.Store.Bootstrap(ct);
+            await bootstrap.Bootstrap(ct);
         }
         await scenario.InsertCompetingRevision(revision: 2, ct);
         await using var writer = scenario.CreateStore();
 
         // Act
-        var save = () => writer.Store.SaveSettings(BrandingPostgreSqlTestData.CreateSettings("Collides"), ct);
+        var save = () => writer.Settings.SaveSettings(BrandingPostgreSqlTestData.CreateSettings("Collides"), ct);
 
         // Assert
-        await save.ShouldThrow<Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException>();
+        await save.ShouldThrow<BrandingRevisionConflictException>();
         var counts = await scenario.ReadRevisionCounts(ct);
         counts.ShouldBe((1L, 2L, 1L));
     }
@@ -301,7 +221,7 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
         }, BrandingFontFamilies.All).Value;
         await using (var setupLease = scenario.CreateStore())
         {
-            await setupLease.Store.SaveSettings(settings, TestContext.Current.CancellationToken);
+            await setupLease.Settings.SaveSettings(settings, TestContext.Current.CancellationToken);
         }
         var migrationHistoryBeforeReset = await scenario.GetMigrationHistory(TestContext.Current.CancellationToken);
 
@@ -310,7 +230,7 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
         var migrationHistoryAfterReset = await scenario.GetMigrationHistory(TestContext.Current.CancellationToken);
         await scenario.ApplyMigrations(TestContext.Current.CancellationToken);
         await using var verificationLease = scenario.CreateStore();
-        var saved = await verificationLease.Store.GetSettings(TestContext.Current.CancellationToken);
+        var saved = await verificationLease.Settings.GetSettings(TestContext.Current.CancellationToken);
 
         // Assert
         saved.ShouldBeNull();

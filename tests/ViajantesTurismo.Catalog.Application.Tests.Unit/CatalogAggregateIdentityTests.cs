@@ -11,7 +11,7 @@ public sealed class CatalogAggregateIdentityTests
         var different = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false, key: "home.about");
 
         // Act
-        CatalogIdentityAssertions.AssertGeneratedIdentitySemantics(first, second, different);
+        first.ShouldHaveGeneratedIdentitySemantics(second, different);
     }
 
     [Fact]

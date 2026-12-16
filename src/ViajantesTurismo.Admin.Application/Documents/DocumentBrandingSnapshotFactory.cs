@@ -1,8 +1,8 @@
+using SharedKernel.Branding.Projection;
 using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.DocumentRendering;
 using SharedKernel.InputNormalization;
-using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents;

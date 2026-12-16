@@ -410,10 +410,10 @@ the Branding routes, so Branding clients belong to the Catalog service. `SKASPNE
 cannot be used; `SKASPNET002` reports nothing until that row is corrected. Add a row when an API gains a resource
 name or a client namespace.
 
-An approved exception suppresses one statement with `#pragma warning disable SKASPNET002`, a
-`// Justification:` comment, and an entry in the allowlist of `AnalyzerSuppressionPolicyTests`. `NoWarn`,
-`.editorconfig` severities, `WarningsNotAsErrors`, `SuppressMessage` attributes, rule sets, extra analyzer
-configuration files, and disabled analyzer execution are not accepted for this rule.
+The rules accept no suppression. `NoWarn`, `.editorconfig` severities, `WarningsNotAsErrors`, pragmas,
+`SuppressMessage` attributes, rule sets, extra analyzer configuration files, and disabled analyzer execution do not
+hide them, and `dotnet repo verify-analyzer-policy` fails on every file that tries, as the `analyzerPolicy` section of
+`.config/sharedkernel-repo.json` configures.
 
 ### Query services
 

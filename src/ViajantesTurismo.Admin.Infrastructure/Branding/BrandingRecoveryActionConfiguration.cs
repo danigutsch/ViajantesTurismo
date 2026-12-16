@@ -13,7 +13,7 @@ internal sealed class BrandingRecoveryActionConfiguration : IEntityTypeConfigura
     /// <summary>Maps the action table keyed by the client request identifier with bounded text columns.</summary>
     public void Configure(EntityTypeBuilder<BrandingRecoveryActionRecord> entity)
     {
-        entity.ToTable("recovery_actions", BrandingProjectionSchema.Name);
+        entity.ToTable("recovery_actions", BrandingProjectionPersistenceServiceCollectionExtensions.ProjectionSchema);
         entity.HasKey(action => action.RequestId).HasUniqueRule(AdminUniqueRules.LostRace);
         entity.Property(action => action.RequestId).ValueGeneratedNever();
         entity.Property(action => action.Kind).HasConversion<string>().HasMaxLength(MaxKindLength).IsRequired();

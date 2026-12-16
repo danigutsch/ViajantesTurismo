@@ -6,10 +6,10 @@ and library tooling belong to the separate SharedKernel repository. ViajantesTur
 Generic documentation and repository-configuration tooling belongs to SharedKernel. Application
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
-The app pins [`0.1.0-alpha.1462.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1462.1)
-from clean library revision `77948fed6f8356c0362ac6311b641150f2c785fe`. The pin records Linux and Windows package
-consumption and NativeAOT for `net11.0` as `passed`, merged with `dotnet release merge-evidence`.
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/49349675425)
+The app pins the published prerelease `0.1.0-alpha.1494.1` from clean library revision
+`daffc7d453e7ebc5de89eaf450716df07fb41949`. The pin records `apiValidation` as `passed`; consumer compatibility, Linux and
+Windows package consumption, the API baseline comparison and stable promotion stay `pending` in
+`.config/sharedkernel-candidate.json` until the evidence step records them.
 
 The library repository keeps only its newest prereleases and the versions that consumers pin; a pruned release keeps its
 tag but cannot be staged again.
@@ -261,13 +261,12 @@ referenced by full commit SHA. Each workflow reference uses the `libraryRevision
 | `.github/workflows/dependency-review-reusable.yml@<sha>` and `source-ref` | `.github/workflows/dependency-review.yml` |
 | `.github/actions/setup-dotnet-tool@<sha>` | `.github/actions/build-sharedkernel-tool/action.yml` |
 | `revision:` of the action pin check | `.github/workflows/ci.yml` (Lint job) |
-| `.github/actions/setup-security-scanner@<libraryRevision>` | `.github/workflows/secret-scan.yml` |
+| `.github/workflows/secret-scan-reusable.yml@<sha>` and `source-ref` | `.github/workflows/secret-scan.yml` |
 | `libraryRevision`, package version and hashes | `.config/sharedkernel-candidate.json` |
 
-`secret-scan.yml` stays a local workflow: SharedKernel offers only the scanner setup action, which it already uses,
-and the SARIF upload permission belongs to the caller. Its reference must equal `libraryRevision`. After the bump,
-also compare SharedKernel's `.github/action-pins.json` with the third-party pins and update the SHA and version
-comment of each differing reference in the same change.
+`secret-scan.yml` calls the reusable workflow with the `security-events: write` permission that publishes the SARIF report.
+After the bump, also compare SharedKernel's `.github/action-pins.json` with the third-party pins and update the SHA and
+version comment of each differing reference in the same change.
 
 Callers keep the triggers, concurrency groups, ignored-label rules, change planning, license values and permissions.
 GitHub reports a reusable call as `<caller job> / <called job>`, so the checks are named

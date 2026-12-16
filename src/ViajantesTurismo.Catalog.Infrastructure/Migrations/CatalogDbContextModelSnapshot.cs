@@ -17,7 +17,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213190555_InitialCatalog";
+    public override string LastMigrationId => "20261216043531_InitialCatalog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,84 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("SharedKernel.ContentRights.ContentCredit", b =>
+            {
+                b.Property<Guid>("SubjectId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CreatorKind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("CreatorName")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("License")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("LicenseTermsUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<string>("SourceUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
+
+                b.Property<string>("WorkTitle")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.HasKey("SubjectId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.photo-credit-image");
+
+                b.HasIndex("Status");
+
+                b.ToTable("PhotoCredits");
+            });
+
+        modelBuilder.Entity("SharedKernel.ContentRights.ContentCreditAuditRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ActorId")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Operation")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<Guid>("SubjectId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SubjectId", "OccurredAt", "Id");
+
+                b.ToTable("PhotoCreditAuditRecords");
+            });
 
         modelBuilder.Entity("SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyEntryEntity", b =>
             {
@@ -314,84 +392,6 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                     .IsDescending(false, false, true, true);
 
                 b.ToTable("transport_messages", "messaging");
-            });
-
-        modelBuilder.Entity("ViajantesTurismo.Catalog.Domain.Media.PhotoCredit", b =>
-            {
-                b.Property<Guid>("ImageId")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("CreatorKind")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)");
-
-                b.Property<string>("CreatorName")
-                    .IsRequired()
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
-
-                b.Property<string>("License")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)");
-
-                b.Property<string>("LicenseTermsUrl")
-                    .HasMaxLength(2048)
-                    .HasColumnType("character varying(2048)");
-
-                b.Property<string>("SourceUrl")
-                    .HasMaxLength(2048)
-                    .HasColumnType("character varying(2048)");
-
-                b.Property<string>("Status")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)");
-
-                b.Property<long>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("bigint")
-                    .HasAnnotation("SharedKernel:RecordVersion", true);
-
-                b.Property<string>("WorkTitle")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
-
-                b.HasKey("ImageId")
-                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.photo-credit-image");
-
-                b.HasIndex("Status");
-
-                b.ToTable("PhotoCredits");
-            });
-
-        modelBuilder.Entity("ViajantesTurismo.Catalog.Domain.Media.PhotoCreditAuditRecord", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("ActorId")
-                    .IsRequired()
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
-
-                b.Property<Guid>("ImageId")
-                    .HasColumnType("uuid");
-
-                b.Property<DateTimeOffset>("OccurredAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("Operation")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("ImageId", "OccurredAt", "Id");
-
-                b.ToTable("PhotoCreditAuditRecords");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Catalog.Domain.Media.PublicMediaImage", b =>

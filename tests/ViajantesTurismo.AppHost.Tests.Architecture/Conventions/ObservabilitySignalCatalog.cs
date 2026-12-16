@@ -40,7 +40,16 @@ internal static class ObservabilitySignalCatalog
         "ResultTransactionBehavior/2001",
         "PostgreSqlIntegrationEventTransportConsumer/2101",
         "PostgreSqlIntegrationEventTransportConsumer/2102",
+        "BrandingCacheLog/4601",
+        "BrandingCacheLog/4602",
+        // The application assigns these IDs to the SharedKernel leased job runner in the Admin infrastructure registration.
+        "PostgreSqlLeasedJobRunner/3010",
+        "PostgreSqlLeasedJobRunner/3011",
+        "PostgreSqlLeasedJobRunner/3012",
+        "PostgreSqlLeasedJobRunner/3013",
     ];
+
+    private const string NpgsqlMeterName = "Npgsql";
 
     /// <summary>Gets keys in the first cell of a named catalog table.</summary>
     public static string[] CatalogKeys(string catalog, string heading) =>
@@ -54,7 +63,19 @@ internal static class ObservabilitySignalCatalog
             .Where(invocation => invocation.Expression is MemberAccessExpressionSyntax member && member.Name.Identifier.ValueText == method)
             .SelectMany(invocation => invocation.ArgumentList.Arguments)
             .Select(argument => SourceName(argument.Expression))
+            .Concat(InfrastructureTelemetryNames(method))
             .Concat(InstrumentationExtensions.NamePatterns).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// Gets the names that <c>AddInfrastructureTelemetry</c> of SharedKernel subscribes for both meters and activity sources: the patterns
+    /// the application passes, and for meters the <c>Npgsql</c> meter that the SharedKernel registers itself.
+    /// </summary>
+    private static IEnumerable<string> InfrastructureTelemetryNames(string method) =>
+        Nodes<InvocationExpressionSyntax>("AddInfrastructureTelemetry")
+            .Where(invocation => invocation.Expression is MemberAccessExpressionSyntax member && member.Name.Identifier.ValueText == "AddInfrastructureTelemetry")
+            .SelectMany(invocation => invocation.ArgumentList.Arguments)
+            .Select(argument => SourceName(argument.Expression))
+            .Concat(method == "AddMeter" ? [NpgsqlMeterName] : []);
 
     /// <summary>Gets whether the registration subscribes to the given meter or activity source.</summary>
     public static bool MatchesRegistration(string pattern, string name) =>

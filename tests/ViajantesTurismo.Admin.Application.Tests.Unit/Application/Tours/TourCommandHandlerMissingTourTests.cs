@@ -1,7 +1,7 @@
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Tours.CreateTour;
 using ViajantesTurismo.Admin.Application.Tours.DeleteTour;
 using ViajantesTurismo.Admin.Application.Tours.UpdateTour;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
@@ -61,7 +61,7 @@ public sealed class TourCommandHandlerMissingTourTests
         // Assert
         first.IsSuccess.ShouldBeTrue();
         first.Value.ShouldBe(command.TourId);
-        retried.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        retried.ErrorDetails.ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
         unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 }

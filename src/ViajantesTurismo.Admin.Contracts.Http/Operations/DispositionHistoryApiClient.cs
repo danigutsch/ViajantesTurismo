@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
-using Polly.CircuitBreaker;
-using Polly.Timeout;
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -41,54 +39,14 @@ public sealed partial class DispositionHistoryApiClient(HttpClient httpClient) :
     public async Task<HttpOutcome<DispositionHistoryExportFile>> Export(DateTimeOffset? since, CancellationToken ct)
     {
         var path = since is { } start ? $"{Route}/export?since={Instant(start)}" : $"{Route}/export";
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(path, UriKind.Relative));
-        HttpResponseMessage response;
-        try
-        {
-            response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception exception) when (exception is OperationCanceledException or TimeoutException or TimeoutRejectedException)
-        {
-            return new HttpOutcome<DispositionHistoryExportFile> { Kind = HttpOutcomeKind.TimedOut };
-        }
-        catch (Exception exception) when (exception is HttpRequestException or BrokenCircuitException)
-        {
-            return new HttpOutcome<DispositionHistoryExportFile> { Kind = HttpOutcomeKind.TransportFailure };
-        }
-
-        // This method owns the response until the export file takes it over.
-        var handedOver = false;
-        try
-        {
-            if (response.StatusCode != HttpStatusCode.OK)
-            {
-                return HttpOutcomeMapper.Status<DispositionHistoryExportFile>(Refusal(response.StatusCode), response.StatusCode);
-            }
-
-            if (!string.Equals(
-                    response.Content.Headers.ContentType?.MediaType,
-                    ContractConstants.DispositionHistoryExportContentType,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                return HttpOutcomeMapper.Status<DispositionHistoryExportFile>(HttpOutcomeKind.UnsupportedContentType, response.StatusCode);
-            }
-
-            var content = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            var file = new DispositionHistoryExportFile(response, content, FileName(response.Content.Headers.ContentDisposition));
-            handedOver = true;
-            return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, file);
-        }
-        finally
-        {
-            if (!handedOver)
-            {
-                response.Dispose();
-            }
-        }
+        return await HttpOutcomeMapper.SendStream(
+            httpClient,
+            new HttpRequestMessage(HttpMethod.Post, new Uri(path, UriKind.Relative)),
+            HttpStatusCode.OK,
+            ContractConstants.DispositionHistoryExportContentType,
+            DispositionHistoryApiClientJsonContext.Default.ContractValidationProblemDto,
+            static (response, content) => new DispositionHistoryExportFile(response, content, FileName(response.Content.Headers.ContentDisposition)),
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -115,16 +73,6 @@ public sealed partial class DispositionHistoryApiClient(HttpClient httpClient) :
 
     private static string Instant(DateTimeOffset value) =>
         Uri.EscapeDataString(value.ToUniversalTime().ToString(RoundTripFormat, CultureInfo.InvariantCulture));
-
-    private static HttpOutcomeKind Refusal(HttpStatusCode status) => status switch
-    {
-        HttpStatusCode.BadRequest => HttpOutcomeKind.ValidationProblem,
-        HttpStatusCode.Unauthorized => HttpOutcomeKind.Unauthorized,
-        HttpStatusCode.Forbidden => HttpOutcomeKind.Forbidden,
-        HttpStatusCode.Conflict => HttpOutcomeKind.Conflict,
-        HttpStatusCode.NotFound => HttpOutcomeKind.NotFound,
-        _ => HttpOutcomeKind.UnexpectedStatus,
-    };
 
     // The name becomes a Content-Disposition of the Management Web response, so only the shape the Admin API produces passes.
     private static string FileName(ContentDispositionHeaderValue? disposition)

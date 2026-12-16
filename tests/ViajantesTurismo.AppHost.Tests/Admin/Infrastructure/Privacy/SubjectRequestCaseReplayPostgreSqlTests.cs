@@ -16,7 +16,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Privacy;
 /// an erasure as never requested, never approved or never refused.
 /// </summary>
 [TestScope(TestScope.Integration)]
-public sealed class SubjectRequestCaseReplayPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class SubjectRequestCaseReplayPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     private const string SoleAdmin = "admin-1";
     private const string SecondMember = "admin-2";

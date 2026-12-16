@@ -1,12 +1,12 @@
+using SharedKernel.Results;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Domain;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Creation;
 
 /// <summary>Proves that the database accepts one create per caller-sent identifier and that every repeat is the already-created conflict.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class RepeatedCreatePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class RepeatedCreatePostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Theory]
     [InlineData(RepeatedCreateScenario.Tour)]
@@ -26,8 +26,8 @@ public sealed class RepeatedCreatePostgreSqlTests(PostgreSqlTestServerFixture fi
 
         // Assert
         raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
-        repeated.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
+        repeated.ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
     }
 
     [Fact]
@@ -41,6 +41,6 @@ public sealed class RepeatedCreatePostgreSqlTests(PostgreSqlTestServerFixture fi
         var errors = await scenario.BookTwoToursWithOneIdentifier(Guid.CreateVersion7(), ct);
 
         // Assert
-        errors.ShouldBe([null, CreationErrors.AlreadyCreated().ErrorDetails]);
+        errors.ShouldBe([null, CreationResults.AlreadyCreated().ErrorDetails]);
     }
 }

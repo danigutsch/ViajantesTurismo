@@ -1,5 +1,4 @@
 using TestTraits = ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.TestTraits;
-using ViajantesTurismo.Admin.Application.Idempotency;
 using System.Text.Json;
 using ViajantesTurismo.Admin.Application.Payments;
 
@@ -31,7 +30,7 @@ public sealed class FinancialFingerprintNormalizationTests
     {
         // Arrange
         using var input = JsonDocument.Parse("{\"amount\":100.00}");
-        var expected = ApplicationRequestFingerprint.Create(Guid.Empty.ToString("N"), string.Empty, "actor", "{\"amount\":100}");
+        var expected = SharedKernel.Integrity.FramedHash.Sha256Hex(Guid.Empty.ToString("N"), string.Empty, "actor", "{\"amount\":100}");
 
         // Act
         var actual = PaymentCommandFingerprint.Create(Guid.Empty, null, "actor", input.RootElement, FinancialFingerprintJsonContext.Default.JsonElement);

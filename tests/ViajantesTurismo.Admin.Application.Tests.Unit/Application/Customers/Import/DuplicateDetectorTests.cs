@@ -1,3 +1,4 @@
+using DuplicateRow = SharedKernel.Tabular.DuplicateRow;
 using ViajantesTurismo.Admin.Application.Customers.Import;
 using ViajantesTurismo.Admin.Application.Import;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -8,7 +9,7 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Customers.Im
 public class DuplicateDetectorTests
 {
     [Fact]
-    public void FindDuplicateEmailLineNumbers_with_duplicate_email_flags_second_row()
+    public void FindDuplicateEmailRows_with_duplicate_email_flags_second_row()
     {
         // Arrange
         var headers = new[] { "FirstName", "LastName", "Email" };
@@ -22,15 +23,14 @@ public class DuplicateDetectorTests
         var document = documentResult.Value;
 
         // Act
-        var duplicateLineNumbers = DuplicateDetector.FindDuplicateEmailLineNumbers(document);
+        var duplicates = DuplicateDetector.FindDuplicateEmailRows(document);
 
         // Assert
-        var duplicateLineNumber = duplicateLineNumbers.ShouldHaveSingleItem();
-        duplicateLineNumber.ShouldBe(3);
+        duplicates.ShouldHaveSingleItem().ShouldBe(new DuplicateRow(3, 1));
     }
 
     [Fact]
-    public void FindDuplicateNameLineNumbers_with_diacritics_variation_flags_second_row()
+    public void FindDuplicateNameRows_with_diacritics_variation_flags_second_row()
     {
         // Arrange
         var headers = new[] { "FirstName", "LastName", "Email" };
@@ -44,11 +44,10 @@ public class DuplicateDetectorTests
         var document = documentResult.Value;
 
         // Act
-        var duplicateLineNumbers = DuplicateDetector.FindDuplicateNameLineNumbers(document);
+        var duplicates = DuplicateDetector.FindDuplicateNameRows(document);
 
         // Assert
-        var duplicateLineNumber = duplicateLineNumbers.ShouldHaveSingleItem();
-        duplicateLineNumber.ShouldBe(3);
+        duplicates.ShouldHaveSingleItem().ShouldBe(new DuplicateRow(3, 1));
     }
 
     [Fact]
@@ -68,16 +67,30 @@ public class DuplicateDetectorTests
     }
 
     [Fact]
-    public void FindDuplicateEmailLineNumbers_ignores_rows_without_an_email()
+    public void FindDuplicateEmailRows_ignores_rows_without_an_email()
     {
         // Arrange
         var documentResult = CsvDocument.Parse("FirstName,LastName,Email\nJohn,Doe,\nJane,Roe,\nAna,Lima,ana@example.com");
         documentResult.IsSuccess.ShouldBeTrue();
 
         // Act
-        var duplicateLineNumbers = DuplicateDetector.FindDuplicateEmailLineNumbers(documentResult.Value);
+        var duplicates = DuplicateDetector.FindDuplicateEmailRows(documentResult.Value);
 
         // Assert
-        duplicateLineNumbers.ShouldBeEmpty();
+        duplicates.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void FindDuplicateEmailRows_names_the_physical_line_and_the_row_index_after_a_multiline_field()
+    {
+        // Arrange
+        var documentResult = CsvDocument.Parse("FirstName,LastName,Email\n\"Jo\nhn\",Doe,john@example.com\nJane,Doe,JOHN@example.com");
+        documentResult.IsSuccess.ShouldBeTrue();
+
+        // Act
+        var duplicates = DuplicateDetector.FindDuplicateEmailRows(documentResult.Value);
+
+        // Assert
+        duplicates.ShouldHaveSingleItem().ShouldBe(new DuplicateRow(4, 1));
     }
 }

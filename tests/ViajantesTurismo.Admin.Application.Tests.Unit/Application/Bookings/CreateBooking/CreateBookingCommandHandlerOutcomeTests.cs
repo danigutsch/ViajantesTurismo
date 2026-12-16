@@ -1,6 +1,6 @@
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Bookings.CreateBooking;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Shared;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -130,7 +130,7 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
 
         // Assert
         first.IsSuccess.ShouldBeTrue();
-        retried.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        retried.ErrorDetails.ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
         tour.Bookings.ShouldHaveSingleItem();
         unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }

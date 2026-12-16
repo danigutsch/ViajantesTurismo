@@ -65,7 +65,7 @@ public sealed class SharedKernelConsumerWorkflowTests
     }
 
     [Fact]
-    public void SharedKernel_scanner_action_is_pinned_to_the_candidate_library_revision()
+    public void SharedKernel_workflow_references_are_pinned_to_the_candidate_library_revision()
     {
         // Arrange
         var root = RepositoryRoot.Locate("ViajantesTurismo.slnx");
@@ -73,13 +73,13 @@ public sealed class SharedKernelConsumerWorkflowTests
         var revision = pin.RootElement.GetProperty("libraryRevision").GetString();
 
         // Act
-        var references = SharedKernelWorkflowReferences.SharedKernelReferences(root).Where(static reference => reference.Path.Contains("/actions/setup-security-scanner", StringComparison.Ordinal))
+        var references = SharedKernelWorkflowReferences.SharedKernelReferences(root)
             .Select(static reference => reference.Revision)
             .ToArray();
 
         // Assert
         references.ShouldNotBeEmpty();
-        references.Where(reference => reference != revision).ShouldBeEmpty($"SharedKernel scanner actions must use libraryRevision {revision}.");
+        references.Where(reference => reference != revision).ShouldBeEmpty($"SharedKernel workflows and actions must use libraryRevision {revision}.");
     }
 
     [Fact]
@@ -91,7 +91,6 @@ public sealed class SharedKernelConsumerWorkflowTests
 
         // Act
         var references = SharedKernelWorkflowReferences.SharedKernelReferences(root)
-            .Where(static reference => !reference.Path.Contains("/actions/setup-security-scanner", StringComparison.Ordinal))
             .Select(static reference => reference.Revision)
             .Concat(files.SelectMany(File.ReadLines)
                 .Select(static line => line.Trim())

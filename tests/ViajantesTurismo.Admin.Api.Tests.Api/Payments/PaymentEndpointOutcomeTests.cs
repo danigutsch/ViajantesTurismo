@@ -77,7 +77,7 @@ public sealed class PaymentEndpointOutcomeTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.ShouldNotBeNull().Errors[ContractConstants.IdempotencyKeyHeaderName].ShouldHaveSingleItem().ShouldBe("A valid Idempotency-Key is required.");
+        problem.ShouldNotBeNull().Errors[ContractConstants.IdempotencyKeyHeaderName].ShouldHaveSingleItem().ShouldBe("Idempotency-Key is required.");
         sender.Requests.ShouldBeEmpty();
     }
 

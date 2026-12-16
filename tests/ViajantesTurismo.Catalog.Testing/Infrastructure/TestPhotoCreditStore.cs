@@ -1,18 +1,17 @@
+using SharedKernel.ContentRights;
 using System.Collections.Concurrent;
 using SharedKernel.Results;
-using ViajantesTurismo.Catalog.Application.Media;
-using ViajantesTurismo.Catalog.Domain.Media;
 
 namespace ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 /// <summary>Keeps photo credits and their audit records in memory, saving each change with its audit record.</summary>
-public sealed class TestPhotoCreditStore : IPhotoCreditStore
+public sealed class TestPhotoCreditStore : IContentCreditStore
 {
-    private readonly ConcurrentDictionary<Guid, PhotoCredit> creditsByImage = new();
-    private readonly ConcurrentQueue<PhotoCreditAuditRecord> audit = new();
+    private readonly ConcurrentDictionary<Guid, ContentCredit> creditsByImage = new();
+    private readonly ConcurrentQueue<ContentCreditAuditRecord> audit = new();
 
     /// <summary>Gets every saved audit record in save order.</summary>
-    public IReadOnlyList<PhotoCreditAuditRecord> AuditRecords => [.. audit];
+    public IReadOnlyList<ContentCreditAuditRecord> AuditRecords => [.. audit];
 
     /// <summary>Gets or sets the failure that the next save returns instead of storing the change.</summary>
     public Result? RefuseNextSaveWith
@@ -21,14 +20,14 @@ public sealed class TestPhotoCreditStore : IPhotoCreditStore
     }
 
     /// <inheritdoc />
-    public ValueTask<PhotoCredit?> GetCredit(Guid imageId, CancellationToken ct)
+    public ValueTask<ContentCredit?> GetCredit(Guid subjectId, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        return ValueTask.FromResult(creditsByImage.GetValueOrDefault(imageId));
+        return ValueTask.FromResult(creditsByImage.GetValueOrDefault(subjectId));
     }
 
     /// <inheritdoc />
-    public ValueTask<Result> Save(PhotoCredit credit, PhotoCreditAuditRecord auditRecord, CancellationToken ct)
+    public ValueTask<Result> Save(ContentCredit credit, ContentCreditAuditRecord auditRecord, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(credit);
         ArgumentNullException.ThrowIfNull(auditRecord);
@@ -40,9 +39,9 @@ public sealed class TestPhotoCreditStore : IPhotoCreditStore
             return ValueTask.FromResult(refusal);
         }
 
-        if (!creditsByImage.TryAdd(credit.ImageId, credit))
+        if (!creditsByImage.TryAdd(credit.SubjectId, credit))
         {
-            creditsByImage[credit.ImageId] = credit;
+            creditsByImage[credit.SubjectId] = credit;
             StoredVersion.Raise(credit);
         }
 
@@ -51,25 +50,25 @@ public sealed class TestPhotoCreditStore : IPhotoCreditStore
     }
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<PhotoCreditAuditRecord>> ListAudit(Guid imageId, CancellationToken ct)
+    public ValueTask<IReadOnlyList<ContentCreditAuditRecord>> ListAudit(Guid subjectId, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        IReadOnlyList<PhotoCreditAuditRecord> records = [.. audit.Where(record => record.ImageId == imageId)];
+        IReadOnlyList<ContentCreditAuditRecord> records = [.. audit.Where(record => record.SubjectId == subjectId)];
         return ValueTask.FromResult(records);
     }
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyDictionary<Guid, PhotoCredit>> ListPublished(IReadOnlyCollection<Guid> imageIds, CancellationToken ct)
+    public ValueTask<IReadOnlyDictionary<Guid, ContentCredit>> ListPublished(IReadOnlyCollection<Guid> subjectIds, CancellationToken ct)
     {
-        ArgumentNullException.ThrowIfNull(imageIds);
+        ArgumentNullException.ThrowIfNull(subjectIds);
         ct.ThrowIfCancellationRequested();
 
-        IReadOnlyDictionary<Guid, PhotoCredit> published = imageIds
+        IReadOnlyDictionary<Guid, ContentCredit> published = subjectIds
             .Distinct()
             .Select(id => creditsByImage.GetValueOrDefault(id))
-            .OfType<PhotoCredit>()
+            .OfType<ContentCredit>()
             .Where(credit => credit.IsPublished)
-            .ToDictionary(credit => credit.ImageId);
+            .ToDictionary(credit => credit.SubjectId);
         return ValueTask.FromResult(published);
     }
 }

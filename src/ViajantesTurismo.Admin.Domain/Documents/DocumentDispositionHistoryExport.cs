@@ -1,6 +1,4 @@
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
+using SharedKernel.Integrity;
 using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Domain.Documents;
@@ -33,12 +31,10 @@ public sealed record DocumentDispositionHistoryExport(
     public const string FormatName = "viajantes-turismo.document-disposition-history";
 
     /// <summary>The format version this application writes and reads.</summary>
-    public const int CurrentFormatVersion = 2;
+    public const int CurrentFormatVersion = 3;
 
     /// <summary>The length of the lowercase hexadecimal authentication tag.</summary>
     public const int AuthenticationTagLength = 64;
-
-    private const string AbsentField = "-\n";
 
     /// <summary>Gets the identifier of the key that signed the export. It names the key and is not secret.</summary>
     public string? KeyId
@@ -61,7 +57,7 @@ public sealed record DocumentDispositionHistoryExport(
     /// <param name="signingKey">The key that signs the export.</param>
     /// <returns>The export, or the conflict that stops it.</returns>
     public static Result<DocumentDispositionHistoryExport> From(
-        DocumentDispositionHistorySnapshot snapshot, DateTimeOffset exportedAt, DocumentDispositionHistorySigningKey signingKey)
+        DocumentDispositionHistorySnapshot snapshot, DateTimeOffset exportedAt, HmacSigningKey signingKey)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(signingKey);
@@ -102,7 +98,7 @@ public sealed record DocumentDispositionHistoryExport(
     /// </summary>
     /// <param name="keyRing">The keys the deployment configured.</param>
     /// <returns>The history, or the validation failure that refuses the file.</returns>
-    public Result<DocumentDispositionHistorySnapshot> Open(DocumentDispositionHistoryKeyRing keyRing)
+    public Result<DocumentDispositionHistorySnapshot> Open(HmacKeyRing keyRing)
     {
         ArgumentNullException.ThrowIfNull(keyRing);
 
@@ -173,20 +169,19 @@ public sealed record DocumentDispositionHistoryExport(
     }
 
     /// <summary>
-    /// Computes the content hash: SHA-256 over the UTF-8 text of every field in a fixed order, one per line. A field is
-    /// written as its byte length, a colon and its text, and an absent field as a hyphen. The order is the format name, the
+    /// Computes the content hash: SHA-256 over every field in a fixed order, each one framed by <see cref="FramedHash" /> so
+    /// no field can move a boundary and an absent field differs from an empty one. The order is the format name, the
     /// version, the export instant, the start, the watermark (identifier, completeness point, recorder, recording instant),
     /// the number of entries, then each entry in file order: identifier, kind, target, lineage, occurrence instant, hold
     /// basis, purpose code, authority reference, actor, reason code, effective instant, review instant, expiry instant,
     /// idempotency scope, idempotency key, release request, active staff count, artifact digest, subject customer, subject
-    /// request kind and verification method. Identifiers use the hyphenated form and instants the UTC round-trip form.
+    /// request kind and verification method. Identifiers use the hyphenated form and instants the round-trip form.
     /// </summary>
     /// <returns>The lowercase hexadecimal digest.</returns>
     public string ComputeContentSha256()
     {
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        AppendContent(hash);
-        return Convert.ToHexStringLower(hash.GetHashAndReset());
+        using var hash = FramedHash.Sha256();
+        return AppendContent(hash).FinishHex();
     }
 
     /// <summary>
@@ -196,91 +191,64 @@ public sealed record DocumentDispositionHistoryExport(
     /// </summary>
     /// <param name="signingKey">The key to compute the tag under.</param>
     /// <returns>The lowercase hexadecimal tag.</returns>
-    public string ComputeAuthenticationTag(DocumentDispositionHistorySigningKey signingKey)
+    public string ComputeAuthenticationTag(HmacSigningKey signingKey)
     {
         ArgumentNullException.ThrowIfNull(signingKey);
 
-        return Convert.ToHexStringLower(ComputeTag(signingKey));
+        using var authenticator = FramedHash.HmacSha256(signingKey);
+        return AppendContent(authenticator.Append(signingKey.KeyId)).FinishHex();
     }
 
-    private byte[] ComputeTag(DocumentDispositionHistorySigningKey signingKey)
+    private bool HasAuthenticationTag(HmacSigningKey signingKey)
     {
-        using var authenticator = signingKey.CreateAuthenticator();
-        Append(authenticator, signingKey.KeyId);
-        AppendContent(authenticator);
-        return authenticator.GetHashAndReset();
-    }
-
-    // The stated tag is compared in fixed time, so the comparison does not tell how much of a guessed tag was right.
-    private bool HasAuthenticationTag(DocumentDispositionHistorySigningKey signingKey)
-    {
-        if (AuthenticationTag is not { Length: AuthenticationTagLength } stated ||
-            !stated.All(character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f')))
+        if (AuthenticationTag is not { Length: AuthenticationTagLength } stated)
         {
             return false;
         }
 
-        return CryptographicOperations.FixedTimeEquals(Convert.FromHexString(stated), ComputeTag(signingKey));
+        using var authenticator = FramedHash.HmacSha256(signingKey);
+        return AppendContent(authenticator.Append(signingKey.KeyId)).MatchesHex(stated);
     }
 
-    private void AppendContent(IncrementalHash hash)
+    private FramedHash AppendContent(FramedHash hash)
     {
-        Append(hash, Format);
-        Append(hash, FormatVersion);
-        Append(hash, ExportedAt);
-        Append(hash, Since);
-        Append(hash, Watermark.Id);
-        Append(hash, Watermark.CompleteThrough);
-        Append(hash, Watermark.RecordedBy);
-        Append(hash, Watermark.RecordedAt);
-        Append(hash, Entries.Count);
+        hash.Append(Format)
+            .Append(FormatVersion)
+            .Append(ExportedAt)
+            .Append(Since)
+            .Append(Watermark.Id)
+            .Append(Watermark.CompleteThrough)
+            .Append(Watermark.RecordedBy)
+            .Append(Watermark.RecordedAt)
+            .Append(Entries.Count);
         foreach (var entry in Entries)
         {
-            Append(hash, entry.Id);
-            Append(hash, entry.Kind);
-            Append(hash, entry.TargetId);
-            Append(hash, entry.DocumentLineageId);
-            Append(hash, entry.OccurredAt);
-            Append(hash, entry.HoldBasis);
-            Append(hash, entry.PurposeCode);
-            Append(hash, entry.AuthorityReference);
-            Append(hash, entry.ActorId);
-            Append(hash, entry.ReasonCode);
-            Append(hash, entry.EffectiveFrom);
-            Append(hash, entry.ReviewDueAt);
-            Append(hash, entry.ExpiresAt);
-            Append(hash, entry.IdempotencyScope);
-            Append(hash, entry.IdempotencyKey);
-            Append(hash, entry.ReleaseRequestId);
-            Append(hash, entry.ActiveStaffCount);
-            Append(hash, entry.ContentSha256);
-            Append(hash, entry.SubjectCustomerId);
-            Append(hash, entry.SubjectRequestKind);
-            Append(hash, entry.VerificationMethod);
+            hash.Append(entry.Id)
+                .Append(entry.Kind)
+                .Append(entry.TargetId)
+                .Append(entry.DocumentLineageId)
+                .Append(entry.OccurredAt)
+                .Append(entry.HoldBasis)
+                .Append(entry.PurposeCode)
+                .Append(entry.AuthorityReference)
+                .Append(entry.ActorId)
+                .Append(entry.ReasonCode)
+                .Append(entry.EffectiveFrom)
+                .Append(entry.ReviewDueAt)
+                .Append(entry.ExpiresAt)
+                .Append(entry.IdempotencyScope)
+                .Append(entry.IdempotencyKey)
+                .Append(entry.ReleaseRequestId)
+                .Append(entry.ActiveStaffCount)
+                .Append(entry.ContentSha256)
+                .Append(entry.SubjectCustomerId)
+                .Append(entry.SubjectRequestKind)
+                .Append(entry.VerificationMethod);
         }
+
+        return hash;
     }
 
     private static Result<DocumentDispositionHistorySnapshot> Inconsistent() =>
         DocumentDispositionHistoryErrors.ExportInconsistent().ConvertError<DocumentDispositionHistorySnapshot>();
-
-    private static void Append(IncrementalHash hash, Guid? value) => Append(hash, value?.ToString("D"));
-
-    private static void Append(IncrementalHash hash, int? value) => Append(hash, value?.ToString(CultureInfo.InvariantCulture));
-
-    // The offset is part of the text, so an instant restated with another offset does not keep the hash.
-    private static void Append(IncrementalHash hash, DateTimeOffset? value) => Append(hash, value?.ToString("O", CultureInfo.InvariantCulture));
-
-    private static void Append(IncrementalHash hash, string? value)
-    {
-        if (value is null)
-        {
-            hash.AppendData(Encoding.UTF8.GetBytes(AbsentField));
-            return;
-        }
-
-        var text = Encoding.UTF8.GetBytes(value);
-        hash.AppendData(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{text.Length}:")));
-        hash.AppendData(text);
-        hash.AppendData("\n"u8);
-    }
 }

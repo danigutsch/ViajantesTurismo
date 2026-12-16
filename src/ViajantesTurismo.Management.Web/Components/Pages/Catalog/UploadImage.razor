@@ -59,7 +59,7 @@
                             <div class="alert alert-danger" role="alert">@(entry.FileError ?? entry.Error)</div>
                         }
 
-                        <RepeatedCreateNotice Status="entry.Create.Status" RecordName="image description" RecordHref="@($"/catalog/tours/{Id}/images/review")" />
+                        <RepeatedCreateNotice class="alert alert-danger" Status="entry.Create.Status" RecordName="image description" RecordHref="@($"/catalog/tours/{Id}/images/review")" />
 
                         @if (entry.Create.HasEarlierVersion && entry.Operation.Status == UploadOperationStatus.Complete)
                         {

@@ -1,7 +1,7 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.Idempotency;
+using SharedKernel.Integrity;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Documents;
 
@@ -30,15 +30,14 @@ public sealed class DocumentCommandIdempotency(IdempotentCommandRunner runner)
     /// <summary>Creates the persisted request fingerprint for a document template and version.</summary>
     /// <param name="templateId">The unchanged, nonblank template identifier.</param>
     /// <param name="templateVersion">The unchanged, nonblank template version.</param>
-    /// <returns>The uppercase SHA-256 hash of the UTF-8 encoded, invariant UTF-16 length frames.</returns>
+    /// <returns>The lowercase hexadecimal SHA-256 hash of the framed template identifier and version.</returns>
     /// <exception cref="ArgumentNullException">A template argument is null.</exception>
     /// <exception cref="ArgumentException">A template argument is empty or whitespace.</exception>
     public static string CreateRequestFingerprint(string templateId, string templateVersion)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(templateId);
         ArgumentException.ThrowIfNullOrWhiteSpace(templateVersion);
-        var source = string.Create(CultureInfo.InvariantCulture, $"{templateId.Length}:{templateId}:{templateVersion.Length}:{templateVersion}");
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source)));
+        return FramedHash.Sha256Hex(templateId, templateVersion);
     }
 
     /// <summary>

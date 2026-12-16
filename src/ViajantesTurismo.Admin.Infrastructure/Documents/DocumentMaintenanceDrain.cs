@@ -4,6 +4,7 @@ using SharedKernel.BuildingBlocks;
 using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using SharedKernel.Scheduling.Npgsql;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -14,12 +15,18 @@ namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 internal sealed class DocumentMaintenanceDrain(
     IServiceScopeFactory scopeFactory,
     DocumentOperationTelemetry telemetry,
-    ILogger<DocumentMaintenanceDrain> logger)
+    ILogger<DocumentMaintenanceDrain> logger) : ILeasedJobBatch
 {
     private const string AuditActor = "system:admin-document-audit-retention";
 
-    /// <summary>Binds one allowlisted job to the scheduler's batch delegate.</summary>
-    internal Func<CancellationToken, ValueTask<int>> Bind(DocumentMaintenanceJob job) => ct => RunBatch(job, ct);
+    private static readonly Dictionary<string, DocumentMaintenanceJob> JobsByName = DocumentMaintenanceSchedule.Jobs
+        .ToDictionary(DocumentMaintenanceSchedule.GetJobName, StringComparer.Ordinal);
+
+    /// <inheritdoc />
+    public async ValueTask<int> Run(string jobName, CancellationToken ct) =>
+        JobsByName.TryGetValue(jobName, out var job)
+            ? await RunBatch(job, ct)
+            : throw new ArgumentOutOfRangeException(nameof(jobName), "The job is not a document maintenance job.");
 
     /// <summary>Runs one retention batch and returns the number of removed entries.</summary>
     internal async ValueTask<int> RunBatch(DocumentMaintenanceJob job, CancellationToken ct)

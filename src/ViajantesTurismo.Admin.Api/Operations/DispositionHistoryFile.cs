@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Net.Http.Headers;
-using SharedKernel.BuildingBlocks;
 using SharedKernel.IO;
 using SharedKernel.MalwareScanning;
 using SharedKernel.Results;
@@ -101,28 +100,22 @@ internal static class DispositionHistoryFile
             return InvalidFile();
         }
 
-        MalwareScanResult scanResult;
-        try
+        var scan = await scanner.ScanUpload(content, content.Length, ct).ConfigureAwait(false);
+        if (scan.Failure is { } failure)
         {
-            scanResult = await scanner.Scan(content, content.Length, ct).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception.ShouldHandleAsFailure(ct))
-        {
-            logger.DispositionHistoryScannerFailed(exception.GetType().Name);
-            return Result.Unavailable<DocumentDispositionHistoryExportDto>(ScannerUnavailableMessage);
+            logger.DispositionHistoryScannerFailed(failure.GetType().Name);
         }
 
-        if (scanResult.Status is MalwareScanStatus.Rejected)
+        if (scan.Verdict is UploadScanVerdict.Rejected)
         {
             return Result.Invalid<DocumentDispositionHistoryExportDto>(ScannerRejectedMessage, FileField, ScannerRejectedMessage);
         }
 
-        if (scanResult.Status is not (MalwareScanStatus.Passed or MalwareScanStatus.Disabled))
+        if (!scan.IsAccepted)
         {
             return Result.Unavailable<DocumentDispositionHistoryExportDto>(ScannerUnavailableMessage);
         }
 
-        content.Position = 0;
         try
         {
             var file = await JsonSerializer.DeserializeAsync(content, TypeInfo(options), ct).ConfigureAwait(false);

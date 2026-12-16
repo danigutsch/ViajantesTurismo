@@ -109,9 +109,9 @@ public sealed class CatalogPhotoCreditEndpointTests
     }
 
     [Theory]
-    [InlineData(null, "publish", "photo_credit_not_approved", "Only an approved photo credit can be published.", CatalogPhotoCreditStatus.Recorded)]
-    [InlineData("approve", "approve", "photo_credit_not_awaiting_approval", "Only a recorded photo credit can be approved.", CatalogPhotoCreditStatus.Approved)]
-    [InlineData("withdraw", "withdraw", "photo_credit_withdrawn", "The photo credit is already withdrawn.", CatalogPhotoCreditStatus.Withdrawn)]
+    [InlineData(null, "publish", "content_credit_not_approved", "Only an approved content credit can be published.", CatalogPhotoCreditStatus.Recorded)]
+    [InlineData("approve", "approve", "content_credit_not_awaiting_approval", "Only a recorded content credit can be approved.", CatalogPhotoCreditStatus.Approved)]
+    [InlineData("withdraw", "withdraw", "content_credit_withdrawn", "The content credit is already withdrawn.", CatalogPhotoCreditStatus.Withdrawn)]
     public async Task A_step_that_the_credit_does_not_allow_says_why_and_changes_nothing(
         string? completed, string step, string expectedCode, string expectedDetail, CatalogPhotoCreditStatus expectedStatus)
     {

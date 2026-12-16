@@ -185,9 +185,11 @@ the remaining libraries in ordinal path order and retain a library only when its
 retained project locks, then drop any retained library that the others now cover, one at a time in the same order,
 until none is left. The result depends on that order: when libraries cover each other, the one with the earliest path
 keeps its lock. It is a function of the lock files and the sorted order, and the union of all retained locks equals
-the union of every lock, so no package leaves the snapshot. `LockFilePolicyTests` keeps the list, the project files
+the union of every lock, so no package leaves the snapshot. `dotnet release verify-lock-coverage` keeps the list, the project files
 and the lock files consistent, requires the restored packages of each exempt project to be locked elsewhere (run
-`dotnet restore ViajantesTurismo.slnx` first) and fails when a retained library is redundant. A new project is locked
+`dotnet restore ViajantesTurismo.slnx` first), requires the `lockRuntimeIdentifiers` of
+`.config/sharedkernel-repo.json` (`linux-x64` for the migration bundle of `DatabaseInitializer`) in every lock of its
+closure, and fails when a retained library is redundant. A new project is locked
 until you opt it out.
 
 When resolving a rebase or merge conflict that affects dependency inputs or lock files:

@@ -1,3 +1,4 @@
+using SharedKernel.ContentRights;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -30,11 +31,10 @@ internal static class CatalogMediaInfrastructure
                 $"Catalog durable media object storage requires configuration section '{MediaObjectStorageConfiguration.SectionName}'.");
         }
         builder.Services.AddConfiguredClamAvMalwareScanner(builder.Configuration, builder.Environment);
-        builder.Services.AddSingleton<IMediaUploadScanner, MalwareScannerMediaUploadScanner>();
         builder.Services.AddScoped<EfPublicMediaImageStore>();
         builder.Services.AddScoped<IPublicMediaImageStore>(services => services.GetRequiredService<EfPublicMediaImageStore>());
         builder.Services.AddScoped<IMediaImageUploadStore>(services => services.GetRequiredService<EfPublicMediaImageStore>());
-        builder.Services.AddScoped<IPhotoCreditStore, EfPhotoCreditStore>();
+        builder.Services.AddScoped<IContentCreditStore, EfContentCreditStore>();
 
         return builder;
     }

@@ -1,8 +1,10 @@
 @page "/customers/create/review"
+@using SharedKernel.Blazor
 @using SharedKernel.HttpClients
 @using ViajantesTurismo.Admin.Contracts.Application
 @using ViajantesTurismo.Management.Web.Helpers
 
+@implements IDisposable
 @inject IUiFailureReporter Failures
 @inject CustomerCreationState State
 @inject ICustomersApiClient ApiClient
@@ -217,15 +219,15 @@
                     </div>
                 }
 
-                <RepeatedCreateNotice Status="State.Create.Status" RecordName="customer" RecordHref="@($"/customers/{State.CustomerId}")" CanSave="true" />
+                <RepeatedCreateNotice class="alert alert-danger" Status="State.Create.Status" RecordName="customer" RecordHref="@($"/customers/{State.CustomerId}")" CanSave="true" />
 
                 <div class="d-flex justify-content-between mt-4">
                     <button type="button" class="btn btn-secondary" @onclick="GoBack">
                         <i class="bi bi-arrow-left"></i> Back
                     </button>
                     <button type="button" class="btn btn-success btn-lg" @onclick="SubmitCustomer"
-                            disabled="@_isSubmitting">
-                        @if (_isSubmitting)
+                            disabled="@_submission.IsSaving">
+                        @if (_submission.IsSaving)
                         {
                             <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
                             <span>@(State.Create.HasEarlierVersion ? "Saving..." : "Creating Customer...")</span>
@@ -244,52 +246,52 @@
 @code {
     private const string VersionedCustomersPathPrefix = "/api/v1/customers";
 
-    private bool _isSubmitting;
     private string? _errorMessage;
+    private ServerFormSubmission _submission = null!;
 
     /// <inheritdoc />
     protected override void OnInitialized()
     {
         State.NavigateToStep(8);
+        _submission = new ServerFormSubmission(
+            new EditContext(State),
+            new ServerValidationOptions([], UserFacingErrorMessage.InvalidFieldValue),
+            field => field,
+            UserFacingErrorMessage.ForOperation("create the customer"))
+        {
+            ExceptionReported = exception => Failures.Report(exception, "customers.create.submit"),
+        };
     }
+
+    /// <inheritdoc />
+    public void Dispose() => _submission.Dispose();
 
     private async Task SubmitCustomer()
     {
         if (!State.IsComplete()) return;
 
-        _isSubmitting = true;
         _errorMessage = null;
         var operation = State.Create.HasEarlierVersion ? "save your changes" : "create the customer";
+        HttpOutcome? outcome = null;
 
-        try
+        var saved = await _submission.Submit(
+            async () => outcome = await State.Create.Submit(State.ToCreateCustomerDto(), new CustomerRecord(ApiClient), CancellationToken.None));
+        if (outcome?.AlreadyExisted() == true)
         {
-            var dto = State.ToCreateCustomerDto();
-
-            var outcome = await State.Create.Submit(dto, new CustomerRecord(ApiClient), CancellationToken.None);
-            if (outcome.AlreadyExisted())
-            {
-                return;
-            }
-
-            if (outcome.Kind != HttpOutcomeKind.Succeeded)
-            {
-                _errorMessage = UserFacingErrorMessage.ForOperation(operation);
-                return;
-            }
-
-            State.Reset();
-
-            Navigation.NavigateTo(outcome.Location is null ? "/customers" : GetCustomerLocation(outcome.Location));
+            // The notice of the repeated create says what happened.
+            _submission.ClearError();
+            return;
         }
-        catch (Exception exception)
+
+        if (!saved)
         {
-            Failures.Report(exception, "customers.create.submit");
-            _errorMessage = UserFacingErrorMessage.ForOperation(operation);
+            _errorMessage = _submission.Error is not null ? UserFacingErrorMessage.ForOperation(operation) : null;
+            return;
         }
-        finally
-        {
-            _isSubmitting = false;
-        }
+
+        State.Reset();
+
+        Navigation.NavigateTo(outcome?.Location is null ? "/customers" : GetCustomerLocation(outcome.Location));
     }
 
     private void GoBack()

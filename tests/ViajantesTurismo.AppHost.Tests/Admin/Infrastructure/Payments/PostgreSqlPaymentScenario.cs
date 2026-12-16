@@ -9,6 +9,7 @@ using Npgsql;
 using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.MalwareScanning.ClamAv;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Results;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Api;
@@ -31,9 +32,12 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
     private PostgreSqlPaymentScenario(PostgreSqlTestDatabase database) => _database = database;
 
     /// <summary>Creates a scenario over a database issued by <paramref name="fixture" />.</summary>
-    public static async Task<PostgreSqlPaymentScenario> Create(PostgreSqlTestServerFixture fixture, CancellationToken ct) => new(await fixture.CreateDatabase(ct));
+    public static async Task<PostgreSqlPaymentScenario> Create(AppHostPostgreSqlFixture fixture, CancellationToken ct) => new(await fixture.CreateDatabase(ct));
     /// <summary>Gets the connection string of the scenario database.</summary>
     public string ConnectionString => _database.ConnectionString;
+
+    /// <summary>Gets the data source of the scenario database.</summary>
+    public NpgsqlDataSource DataSource => _database.DataSource;
     /// <summary>Opens a payment test session against the scenario database.</summary>
     public PaymentTestSession Open(params IInterceptor[] interceptors) =>
         PaymentTestSession.Create(_database.ConnectionString, _protection, Clock, interceptors);
@@ -81,7 +85,7 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
 
     /// <summary>Blocks staff member inserts until the returned lock is committed or disposed.</summary>
     public async Task<TableInsertLock> HoldStaffMemberInserts(CancellationToken ct) =>
-        await TableInsertLock.Take(ConnectionString, "staff.members", ct);
+        await TableInsertLock.Take(DataSource, ["staff.members"], ct);
 
     /// <summary>Reads the subjects of every staff member.</summary>
     public async Task<IReadOnlyList<string>> ReadStaffMemberSubjects(CancellationToken ct)

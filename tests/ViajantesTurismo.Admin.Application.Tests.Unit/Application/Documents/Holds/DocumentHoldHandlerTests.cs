@@ -1,7 +1,6 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
@@ -57,7 +56,7 @@ public sealed class DocumentHoldHandlerTests
         var repeated = await harness.Place.Handle(command, ct);
 
         // Assert
-        repeated.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        repeated.ErrorDetails.ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
         harness.Store.Holds.ShouldHaveSingleItem();
         var rejection = command.TakeRejectionAudit().ShouldNotBeNull();
         rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);

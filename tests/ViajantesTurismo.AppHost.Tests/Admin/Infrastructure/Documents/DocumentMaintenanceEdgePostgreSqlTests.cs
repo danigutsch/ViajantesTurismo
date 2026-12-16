@@ -12,8 +12,8 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 /// <summary>Verifies document maintenance at its transaction, lease, and history-entry boundaries on PostgreSQL.</summary>
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class DocumentMaintenanceEdgePostgreSqlTests(PostgreSqlTestServerFixture fixture)
-    : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class DocumentMaintenanceEdgePostgreSqlTests(AppHostPostgreSqlFixture fixture)
+    : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task A_schedule_control_applied_outside_the_admin_transaction_is_refused_without_changing_the_schedule()

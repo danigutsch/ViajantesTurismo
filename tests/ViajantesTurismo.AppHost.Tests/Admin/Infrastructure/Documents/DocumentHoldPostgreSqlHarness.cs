@@ -1,4 +1,7 @@
+using ViajantesTurismo.Admin.Infrastructure.Branding;
+using SharedKernel.Integrity;
 using System.Data;
+using SharedKernel.Testing.MalwareScanning;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
@@ -46,8 +49,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         TypeInfoResolver = AppJsonSerializerContext.Default,
     };
 
-    private static readonly DocumentDispositionHistoryKeyRing ExportKeyRing = DocumentDispositionHistoryKeyRing.Create(
-        DocumentDispositionHistorySigningKey.Create("hosted-test", "hosted-test-only-disposition-history-key"u8).Value, []).Value;
+    private static readonly HmacKeyRing ExportKeyRing = CreateExportKeyRing();
 
     private readonly ServiceProvider provider;
     private readonly RecordingLogger<AdminTransactionBehavior<ReleaseDocumentHoldCommand, Result<Hold>>> releaseLogger = new();
@@ -71,6 +73,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         services.AddDbContext<AdminWriteDbContext>(options => options.UseNpgsql(connectionString).UseRecordVersions());
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AdminWriteDbContext>());
         services.AddDocumentPersistence();
+        services.AddBrandingProjectionPersistence();
         services.AddScoped<IDocumentAuditStore, DocumentAuditStore>();
         services.AddScoped<IDocumentIdempotencyRetentionStore, DocumentIdempotencyRetentionStore>();
         services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();
@@ -379,7 +382,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
     {
         using var body = new MemoryStream(file, writable: false);
         var read = await DispositionHistoryFile.Read(
-            body, ContractConstants.DispositionHistoryExportContentType, new PassingMalwareScanner(), ExportFileOptions, NullLogger.Instance, ct);
+            body, ContractConstants.DispositionHistoryExportContentType, new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Drain }, ExportFileOptions, NullLogger.Instance, ct);
         if (read.IsFailure)
         {
             return read.ConvertError<DocumentDispositionHistoryExportDto, GetDocumentDispositionReplayDto>();
@@ -446,4 +449,10 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync() => await provider.DisposeAsync();
+
+    private static HmacKeyRing CreateExportKeyRing() =>
+        HmacSigningKey.TryCreate("hosted-test", "hosted-test-only-disposition-history-key"u8, out var key)
+            && HmacKeyRing.TryCreate(key, [], out var ring)
+                ? ring
+                : throw new InvalidOperationException("The hosted test signing key is invalid.");
 }

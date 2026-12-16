@@ -1,4 +1,4 @@
-using ViajantesTurismo.Admin.Application.Idempotency;
+using SharedKernel.Integrity;
 using System.Text.Json;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
@@ -20,7 +20,7 @@ public sealed class ReviewPaymentAccountCommandHandler(PaymentAccountOperations 
         {
             return PaymentAccountErrors.Invalid("Outcome").ConvertError<Guid>();
         }
-        var fingerprint = ApplicationRequestFingerprint.Create(command.AccountId.ToString("N"), command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.ReviewPaymentAccountDto));
+        var fingerprint = FramedHash.Sha256Hex(command.AccountId.ToString("N"), command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.ReviewPaymentAccountDto));
         return await executor.Change(command.AccountId, command.OperationScope, command.IdempotencyKey, fingerprint, account => Task.FromResult(account.Review(input.ExpectedVersion, command.ActorId, clock.GetUtcNow(), PaymentAccountMappings.Map(input.Outcome))), ct);
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SharedKernel.Results;
+using SharedKernel.Results.AspNet;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Outcomes;
@@ -97,14 +98,14 @@ public sealed class DocumentEndpointOutcomeTests
     }
 
     [Theory]
-    [InlineData("/api/v1/documents/{id}/review", ResultStatus.Unavailable, HttpStatusCode.ServiceUnavailable, FixedOutcomeResults.Detail)]
-    [InlineData("/api/v1/documents/{id}/review", ResultStatus.Forbidden, HttpStatusCode.InternalServerError, "The document operation could not be completed.")]
-    [InlineData("/api/v1/documents/bookings/{id}/contract-drafts", ResultStatus.Unavailable, HttpStatusCode.ServiceUnavailable, FixedOutcomeResults.Detail)]
-    [InlineData("/api/v1/documents/bookings/{id}/partner-briefings", ResultStatus.Forbidden, HttpStatusCode.InternalServerError, "The document operation could not be completed.")]
-    [InlineData("/api/v1/documents/{id}/regenerate", ResultStatus.Unavailable, HttpStatusCode.ServiceUnavailable, FixedOutcomeResults.Detail)]
-    [InlineData("/api/v1/documents/{id}/holds/{id}/release/approve", ResultStatus.Forbidden, HttpStatusCode.InternalServerError, "The hold operation could not be completed.")]
+    [InlineData("/api/v1/documents/{id}/review", ResultStatus.Unavailable, HttpStatusCode.ServiceUnavailable, ResultHttpExtensions.ServiceUnavailableDetail)]
+    [InlineData("/api/v1/documents/{id}/review", ResultStatus.Forbidden, HttpStatusCode.Forbidden, FixedOutcomeResults.Detail)]
+    [InlineData("/api/v1/documents/bookings/{id}/contract-drafts", ResultStatus.Unavailable, HttpStatusCode.ServiceUnavailable, ResultHttpExtensions.ServiceUnavailableDetail)]
+    [InlineData("/api/v1/documents/bookings/{id}/partner-briefings", ResultStatus.Forbidden, HttpStatusCode.Forbidden, FixedOutcomeResults.Detail)]
+    [InlineData("/api/v1/documents/{id}/regenerate", ResultStatus.Unavailable, HttpStatusCode.ServiceUnavailable, ResultHttpExtensions.ServiceUnavailableDetail)]
+    [InlineData("/api/v1/documents/{id}/holds/{id}/release/approve", ResultStatus.Forbidden, HttpStatusCode.Forbidden, FixedOutcomeResults.Detail)]
     [InlineData("/api/v1/documents/{id}/holds/{id}/release/withdraw", ResultStatus.Conflict, HttpStatusCode.Conflict, FixedOutcomeResults.Detail)]
-    public async Task A_refused_document_command_is_reported_as_unavailable_or_as_a_generic_failure(
+    public async Task A_refused_document_command_is_reported_with_the_status_of_its_refusal(
         string template, ResultStatus outcome, HttpStatusCode expectedStatus, string expectedDetail)
     {
         // Arrange
@@ -145,7 +146,7 @@ public sealed class DocumentEndpointOutcomeTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        body.Contains("Document audit persistence is unavailable.", StringComparison.Ordinal).ShouldBeTrue();
+        body.Contains(ResultHttpExtensions.ServiceUnavailableDetail, StringComparison.Ordinal).ShouldBeTrue();
         body.Contains("The document revision is invalid.", StringComparison.Ordinal).ShouldBeFalse();
         body.Contains(document.SourceVersion, StringComparison.Ordinal).ShouldBeFalse();
         auditStore.Records.ShouldBeEmpty();
@@ -210,7 +211,7 @@ public sealed class DocumentEndpointOutcomeTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        body.Contains("Document audit persistence is unavailable.", StringComparison.Ordinal).ShouldBeTrue();
+        body.Contains(ResultHttpExtensions.ServiceUnavailableDetail, StringComparison.Ordinal).ShouldBeTrue();
         body.Contains("The document revision is invalid.", StringComparison.Ordinal).ShouldBeFalse();
         auditStore.Records.ShouldBeEmpty();
     }

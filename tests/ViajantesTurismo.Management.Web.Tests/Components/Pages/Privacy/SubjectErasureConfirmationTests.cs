@@ -23,7 +23,7 @@ public sealed class SubjectErasureConfirmationTests : BunitContext
         await page.WaitForElementAsync("[role='dialog']");
         var question = page.Find("[role='dialog']").TextContent;
         var sentBeforeConfirming = scenario.Actions.Count;
-        await page.Find("[role='dialog'] .btn-danger").ClickAsync();
+        await page.Find("[role='dialog'] .confirm-dialog__confirm--danger").ClickAsync();
         await erasing;
 
         // Assert

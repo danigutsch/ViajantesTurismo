@@ -2,8 +2,8 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using SharedKernel.Testing.Metrics;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
-using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
@@ -22,7 +22,7 @@ internal sealed class DocumentOperationTelemetryScenario : IDisposable
         provider = services.BuildServiceProvider();
         var meterFactory = provider.GetRequiredService<IMeterFactory>();
         Telemetry = new DocumentOperationTelemetry(meterFactory, NullLogger<DocumentOperationTelemetry>.Instance);
-        Metrics = new DocumentOperationMetricCapture(meterFactory);
+        Metrics = MeterCollector.Attach(meterFactory, instrumentFilter: static instrument => instrument.Name == "admin.document.operation");
         if (traced)
         {
             listener = new ActivityListener
@@ -42,7 +42,7 @@ internal sealed class DocumentOperationTelemetryScenario : IDisposable
     }
 
     /// <summary>The counter increments recorded by this telemetry.</summary>
-    public DocumentOperationMetricCapture Metrics
+    public MeterCollector Metrics
     {
         get;
     }
@@ -53,7 +53,7 @@ internal sealed class DocumentOperationTelemetryScenario : IDisposable
     /// <summary>Returns the operation and outcome tags of the single recorded counter increment.</summary>
     public (string? Operation, string? Outcome) SingleMeasurement()
     {
-        var (count, tags) = Metrics.Measurements.ShouldHaveSingleItem();
+        var (_, count, tags) = Metrics.Measurements.ShouldHaveSingleItem();
         count.ShouldBe(1);
         return (
             tags.Single(tag => tag.Key == "document.operation").Value as string,

@@ -3,7 +3,6 @@ using Polly.Timeout;
 using SharedKernel.Blazor.Site;
 using SharedKernel.Blazor.Site.Theming;
 using SharedKernel.Branding;
-using ViajantesTurismo.Branding.Contracts.Http;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Public.Web.Branding;
@@ -109,12 +108,12 @@ internal static class PublicBranding
             HeadingFontFamily = KnownFont(branding.HeadingFontFamily, BrandingFontFamilies.DefaultHeading),
             BodyFontFamily = KnownFont(branding.BodyFontFamily, BrandingFontFamilies.DefaultBody)
         };
-        var theme = BrandingSiteTheme.Create(settings);
+        var theme = BrandingSiteTheme.Create(settings, BrandingFontFamilies.All);
         return theme.IsSuccess ? theme.Value : DefaultTheme.Value;
     }
 
-    private static readonly Lazy<SiteTheme> DefaultTheme = new(() => BrandingSiteTheme.Create(Defaults()).Value);
+    private static readonly Lazy<SiteTheme> DefaultTheme = new(() => BrandingSiteTheme.Create(Defaults(), BrandingFontFamilies.All).Value);
 
     private static string KnownFont(string? fontFamily, string fallback) =>
-        BrandingSiteTheme.FontFallback(fontFamily) is null ? fallback : fontFamily!;
+        BrandingSiteTheme.FontFallback(fontFamily, BrandingFontFamilies.All) is null ? fallback : fontFamily!;
 }

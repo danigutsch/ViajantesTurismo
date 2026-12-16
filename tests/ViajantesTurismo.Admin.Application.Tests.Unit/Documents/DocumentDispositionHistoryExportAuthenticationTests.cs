@@ -28,7 +28,7 @@ public sealed class DocumentDispositionHistoryExportAuthenticationTests
         var otherContent = changed.ComputeAuthenticationTag(DocumentDispositionExportTestData.Key);
 
         // Assert
-        export.FormatVersion.ShouldBe(2);
+        export.FormatVersion.ShouldBe(3);
         export.KeyId.ShouldBe(DocumentDispositionExportTestData.Key.KeyId);
         var tag = export.AuthenticationTag.ShouldNotBeNull();
         tag.Length.ShouldBe(DocumentDispositionHistoryExport.AuthenticationTagLength);
@@ -152,9 +152,9 @@ public sealed class DocumentDispositionHistoryExportAuthenticationTests
     {
         // Arrange
         var earlier = DocumentDispositionExportTestData.Export(BackupPoint, ExportedAt, LineageId);
-        var rotated = DocumentDispositionHistoryKeyRing.Create(
-            DocumentDispositionExportTestData.OtherKey, [DocumentDispositionExportTestData.Key]).Value;
-        var withoutEarlierKey = DocumentDispositionHistoryKeyRing.Create(DocumentDispositionExportTestData.OtherKey, []).Value;
+        var rotated = DocumentDispositionExportTestData.Ring(
+            DocumentDispositionExportTestData.OtherKey, DocumentDispositionExportTestData.Key);
+        var withoutEarlierKey = DocumentDispositionExportTestData.Ring(DocumentDispositionExportTestData.OtherKey);
         var snapshot = DocumentDispositionTestData.Snapshot(BackupPoint, DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
 
         // Act
@@ -184,48 +184,5 @@ public sealed class DocumentDispositionHistoryExportAuthenticationTests
 
         // Assert
         result.ShouldBe(DocumentDispositionHistoryErrors.ExportFormatUnsupported().ConvertError<DocumentDispositionHistorySnapshot>());
-    }
-
-    [Theory]
-    [InlineData(null, 32)]
-    [InlineData("", 32)]
-    [InlineData("has space", 32)]
-    [InlineData("slash/key", 32)]
-    [InlineData("k", 31)]
-    [InlineData("k", 0)]
-    public void A_signing_key_needs_a_plain_identifier_and_at_least_32_bytes(string? keyId, int length)
-    {
-        // Act
-        var result = DocumentDispositionHistorySigningKey.Create(keyId, new byte[length]);
-        var tooLongId = DocumentDispositionHistorySigningKey.Create(new string('k', DocumentDispositionHistorySigningKey.MaxKeyIdLength + 1), new byte[32]);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        tooLongId.Status.ShouldBe(ResultStatus.Invalid);
-    }
-
-    [Fact]
-    public void A_signing_key_never_states_its_material_and_a_key_ring_refuses_a_repeated_identifier()
-    {
-        // Arrange
-        var material = Enumerable.Range(1, 32).Select(value => (byte)value).ToArray();
-        var key = DocumentDispositionHistorySigningKey.Create("key.2026-11_a", material).Value;
-        var sameId = DocumentDispositionExportTestData.CreateKey("key.2026-11_a", 9);
-
-        // Act
-        var text = key.ToString();
-        var repeated = DocumentDispositionHistoryKeyRing.Create(key, [sameId]);
-        var ring = DocumentDispositionHistoryKeyRing.Create(key, [DocumentDispositionExportTestData.OtherKey]).Value;
-
-        // Assert
-        text.ShouldBe("DocumentDispositionHistorySigningKey key.2026-11_a [redacted]");
-        text.ShouldNotContain(Convert.ToBase64String(material), StringComparison.Ordinal);
-        text.ShouldNotContain(Convert.ToHexStringLower(material), StringComparison.Ordinal);
-        repeated.Status.ShouldBe(ResultStatus.Invalid);
-        ring.Current.ShouldBe(key);
-        ring.Find("key.2026-11_a").ShouldBe(key);
-        ring.Find(DocumentDispositionExportTestData.OtherKey.KeyId).ShouldBe(DocumentDispositionExportTestData.OtherKey);
-        ring.Find("unknown").ShouldBeNull();
-        ring.Find(null).ShouldBeNull();
     }
 }

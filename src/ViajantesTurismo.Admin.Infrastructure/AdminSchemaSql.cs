@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore.Migrations;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
+using SharedKernel.Npgsql;
+using ViajantesTurismo.Admin.Infrastructure.Documents;
 
 namespace ViajantesTurismo.Admin.Infrastructure;
 
@@ -8,49 +11,6 @@ namespace ViajantesTurismo.Admin.Infrastructure;
 /// </summary>
 internal static class AdminSchemaSql
 {
-    /// <summary>
-    /// The scheduler relations that <c>PostgreSqlJobScheduler.CreateSchemaSql</c> creates in the
-    /// <c>document_maintenance</c> schema. The provider owns them; a test keeps this copy equal to the provider output.
-    /// </summary>
-    internal const string DocumentMaintenanceScheduler = """
-        CREATE TABLE IF NOT EXISTS "document_maintenance".scheduler_jobs (
-            job_name text COLLATE pg_catalog."C" PRIMARY KEY,
-            next_due_at timestamptz NULL,
-            fixed_delay_microseconds bigint NULL CHECK (fixed_delay_microseconds > 0),
-            paused boolean NOT NULL DEFAULT false,
-            CHECK (pg_catalog.length(job_name) BETWEEN 1 AND 128)
-        );
-        CREATE TABLE IF NOT EXISTS "document_maintenance".scheduler_executions (
-            run_id uuid PRIMARY KEY,
-            job_name text COLLATE pg_catalog."C" NOT NULL REFERENCES "document_maintenance".scheduler_jobs(job_name),
-            kind integer NOT NULL CHECK (kind IN (0, 1, 2)),
-            available_at timestamptz NOT NULL,
-            scheduled_for timestamptz NULL,
-            retry_of uuid NULL,
-            started_at timestamptz NULL,
-            observed_until timestamptz NULL,
-            lease_fence uuid NULL,
-            finished_at timestamptz NULL,
-            outcome integer NULL CHECK (outcome IN (2, 3, 4, 5, 6)),
-            retry_at timestamptz NULL,
-            CHECK ((kind = 0) = (scheduled_for IS NOT NULL)),
-            CHECK ((kind = 2) = (retry_of IS NOT NULL)),
-            CHECK ((started_at IS NULL) = (observed_until IS NULL)),
-            CHECK ((started_at IS NOT NULL AND outcome IS NULL) = (lease_fence IS NOT NULL)),
-            CHECK ((finished_at IS NULL) = (outcome IS NULL)),
-            CHECK (finished_at IS NULL OR started_at IS NOT NULL),
-            CHECK (COALESCE(outcome = 5, false) = (retry_at IS NOT NULL))
-        );
-        CREATE UNIQUE INDEX IF NOT EXISTS scheduler_executions_running_job
-            ON "document_maintenance".scheduler_executions(job_name) WHERE started_at IS NOT NULL AND outcome IS NULL;
-        CREATE INDEX IF NOT EXISTS scheduler_executions_ready
-            ON "document_maintenance".scheduler_executions(job_name, (started_at IS NOT NULL) DESC, available_at, run_id) WHERE outcome IS NULL;
-        CREATE INDEX IF NOT EXISTS scheduler_executions_history
-            ON "document_maintenance".scheduler_executions(job_name, started_at DESC, run_id DESC) WHERE started_at IS NOT NULL;
-        CREATE INDEX IF NOT EXISTS scheduler_jobs_due
-            ON "document_maintenance".scheduler_jobs(next_due_at, job_name) WHERE NOT paused;
-        """;
-
     // Customer email uniqueness relies on citext comparisons, which follow the database LC_CTYPE.
     private const string RequireSupportedCharacterClassification = """
         DO $$
@@ -61,20 +21,6 @@ internal static class AdminSchemaSql
             END IF;
         END;
         $$;
-        """;
-
-    // EF Core cannot declare a deferrable unique constraint, and the constraint needs the generated column.
-    private const string SingleActiveFinalizedRevision = """
-        ALTER TABLE document_workflow.revisions
-        ADD COLUMN "ActiveFinalized" boolean
-        GENERATED ALWAYS AS (
-            CASE WHEN "Status" = 'Finalized' THEN TRUE ELSE NULL END
-        ) STORED;
-
-        ALTER TABLE document_workflow.revisions
-        ADD CONSTRAINT "UQ_revisions_ActiveFinalizedLineage"
-        UNIQUE ("LineageId", "ActiveFinalized")
-        DEFERRABLE INITIALLY DEFERRED;
         """;
 
     // FOR SHARE reads the committed status of the booking and keeps it until the document is stored. A booking is not a part of the
@@ -222,12 +168,12 @@ internal static class AdminSchemaSql
     internal static void Apply(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.Sql(RequireSupportedCharacterClassification);
-        migrationBuilder.Sql(SingleActiveFinalizedRevision);
+        migrationBuilder.AddSingleActiveFinalizedRevision();
         migrationBuilder.Sql(BookingEligibility);
         migrationBuilder.Sql(DocumentAuditImmutability);
         migrationBuilder.Sql(PaymentHistoryImmutability);
         migrationBuilder.Sql(DispositionHistoryImmutability);
-        migrationBuilder.Sql(DocumentMaintenanceScheduler);
+        migrationBuilder.Sql(PostgreSqlJobScheduler.CreateSchemaSql(DocumentMaintenanceSchedule.DurableSchema));
     }
 
     /// <summary>
@@ -239,5 +185,6 @@ internal static class AdminSchemaSql
     {
         migrationBuilder.Sql(RefuseToEraseHistory);
         migrationBuilder.Sql(DropObjects);
+        migrationBuilder.DropSingleActiveFinalizedRevision();
     }
 }

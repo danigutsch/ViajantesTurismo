@@ -7,15 +7,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Hosting;
+using SharedKernel.Branding;
+using SharedKernel.Branding.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
-using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Branding.Infrastructure;
 using ViajantesTurismo.DatabaseInitializer;
+using ViajantesTurismo.Admin.Infrastructure.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.DatabaseInitializer;
 
@@ -99,17 +101,16 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
         var brandingDatabaseRoot = new InMemoryDatabaseRoot();
         var brandingDatabaseName = Guid.NewGuid().ToString("N");
         services.AddDbContext<BrandingDbContext>(options => options.UseInMemoryDatabase(brandingDatabaseName, brandingDatabaseRoot));
-        services.AddKeyedSingleton<IIntegrationEventSerializer, BrandingIntegrationEventSerializer>(typeof(BrandingDbContext));
         services.AddIntegrationEvents<BrandingDbContext>()
             .WithStorage(BrandingInfrastructureDependencyInjection.ConfigureBrandingIntegrationEventStorage)
             .WithOutbox();
-        services.AddScoped<EfBrandingSettingsStore>();
+        services.AddBrandingStore<BrandingDbContext>(BrandingDefaults.CreateStoreOptions());
         services.AddSingleton<IHostEnvironment>(new TestHostEnvironment("ViajantesTurismo.DatabaseInitializer.Tests")
         {
             EnvironmentName = environmentName,
         });
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
-        services.AddDocumentWorkflowReader<AdminWriteDbContext>();
+        services.AddDocumentWorkflowReader<AdminWriteDbContext>(DocumentArtifactBodyStorage.Configure);
         services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContext<AdminWriteDbContext>(options =>
         {
@@ -182,11 +183,12 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
             MeterFactory);
     }
 
-    /// <summary>Counts the Branding revisions the worker left behind.</summary>
-    public async Task<int> CountBrandingRevisions(CancellationToken ct)
+    /// <summary>Reads the number of the Branding revision the worker left behind, or 0 when there is none.</summary>
+    public async Task<long> CurrentBrandingRevision(CancellationToken ct)
     {
         using var scope = serviceProvider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<BrandingDbContext>().BrandingSettingsRevisions.CountAsync(ct);
+        var snapshot = await scope.ServiceProvider.GetRequiredService<IBrandingSettingsRevisionStore>().GetCurrent(ct);
+        return snapshot?.SourceRevision ?? 0;
     }
 
     /// <summary>

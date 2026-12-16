@@ -1,5 +1,6 @@
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Idempotency;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Bookings.CancelBooking;
 using ViajantesTurismo.Admin.Application.Bookings.DeleteBooking;
@@ -28,7 +29,7 @@ internal sealed class PaymentTourRaceScenario : IAsyncDisposable
     }
 
     /// <summary>Creates a scenario over an empty migrated database.</summary>
-    public static async Task<PaymentTourRaceScenario> Create(PostgreSqlTestServerFixture fixture, CancellationToken ct)
+    public static async Task<PaymentTourRaceScenario> Create(AppHostPostgreSqlFixture fixture, CancellationToken ct)
     {
         var scenario = new PaymentTourRaceScenario(await PostgreSqlPaymentScenario.Create(fixture, ct));
         await scenario.bookingSession.Migrate(ct);
@@ -108,7 +109,7 @@ internal sealed class PaymentTourRaceScenario : IAsyncDisposable
         var second = BookingTestHelpers.AddSingleCustomerBooking(tour).Value.Id;
         await using var seed = database.Open();
         await seed.Seed(tour, ct);
-        await using var writes = await TableInsertLock.Take(database.ConnectionString, "\"Booking\", \"BookingPaymentHistories\"", ct);
+        await using var writes = await TableInsertLock.Take(database.DataSource, ["Booking", "BookingPaymentHistories"], ct);
         var firstRun = DraftSchedule(paymentSession, first, ct);
         var secondRun = DraftSchedule(bookingSession, second, ct);
         await writes.WaitForWaiters(2, ct);

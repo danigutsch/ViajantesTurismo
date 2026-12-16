@@ -75,7 +75,7 @@ public sealed class DispositionHistoryScreenTests(AspireSystemTestFixture fixtur
         // Assert
         downloadFailure.ShouldBeNull();
         download.SuggestedFilename.ShouldBe($"document-disposition-history-{point:yyyyMMdd'T'HHmmss'Z'}.json");
-        exported.RootElement.GetProperty("formatVersion").GetInt32().ShouldBe(2);
+        exported.RootElement.GetProperty("formatVersion").GetInt32().ShouldBe(3);
         isSigned.ShouldBeTrue();
         tampered.ShouldNotBe(original);
         exported.RootElement.GetProperty("watermark").GetProperty("completeThrough").GetDateTimeOffset().ShouldBe(point);

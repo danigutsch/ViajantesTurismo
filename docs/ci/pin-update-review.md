@@ -58,7 +58,7 @@ annotated CodeQL and Markdownlint tags. Every checkout declaration disables pers
 | `dependency-review.yml` review job | `dependency-review-reusable.yml` | Conditional checkout and SDK setup for license verification, followed by Dependency Review when requested. |
 | `pr-metadata.yml` | `pr-metadata-reusable.yml` | Checkout of the tool source, followed by SDK setup. |
 | `build-sharedkernel-tool` composite | `setup-dotnet-tool/action.yml` | SDK setup through `actions/setup-dotnet` in the cached or uncached branch, then locked tool restore and Release build. |
-| `secret-scan.yml` scan job | `setup-security-scanner/action.yml` | Gitleaks 8.30.1 archive verified against the committed checksum. |
+| `secret-scan.yml` scan job | `secret-scan-reusable.yml` | Checkout of the tool source, the reviewed Gitleaks binary and the SARIF upload. |
 
 The metadata, snapshot and review workflows resolve `./tool-source/.github/actions/setup-dotnet-tool`
 from the checkout selected by the caller's `source-repository` and `source-ref`. Include that checkout
@@ -158,11 +158,10 @@ for the resource changed. Dev Container image/Feature changes require its smoke 
    `libraryRevision` in `sdk.version` and `sdk.rollForward`; only this repository's `errorMessage`
    differs. The SharedKernel tool build and `stage-candidate` fail otherwise. Dependabot does not
    propose SDK updates.
-3. Set every `danigutsch/PandaBear.SharedKernel/...@<sha>` reference to the new revision: `setup-security-scanner`
-   in `secret-scan.yml` and the shared references listed in
+3. Set every `danigutsch/PandaBear.SharedKernel/...@<sha>` reference to the new revision: the shared references listed in
    [SharedKernel consumption](../sharedkernel/development.md#shared-ci-references-and-the-pin-bump)
    (`pr-metadata-reusable`, `actionlint-reusable`, `dependency-snapshot-reusable`, `dependency-review-reusable`,
-   `setup-dotnet-tool`), including their `source-ref` and `revision` inputs. Then compare SharedKernel's
+   `secret-scan-reusable`, `setup-dotnet-tool`), including their `source-ref` and `revision` inputs. Then compare SharedKernel's
    `.github/action-pins.json` with the third-party pins.
 4. Stage and refresh locks: `bash setup-dev.sh`, then
    `dotnet restore ViajantesTurismo.slnx --force-evaluate` and

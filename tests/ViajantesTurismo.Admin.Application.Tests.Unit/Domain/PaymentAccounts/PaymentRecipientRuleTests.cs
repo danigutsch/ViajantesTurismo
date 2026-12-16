@@ -77,6 +77,23 @@ public sealed class PaymentRecipientRuleTests
     }
 
     [Theory]
+    [InlineData("علی\u200Cرضا")]
+    [InlineData("क्\u200Dष")]
+    public void A_recipient_name_may_hold_the_joiners_its_script_needs(string name)
+    {
+        // Arrange
+        const string iban = "DE89370400440532013000";
+
+        // Act
+        var recipient = PaymentRecipientDetails.CreateIban(name, iban, "COBADEFFXXX", Currency.Eur);
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), name, recipient.Value, "staff-1", new DateTimeOffset(2026, 7, 1, 0, 0, 0, TimeSpan.Zero));
+
+        // Assert
+        account.IsSuccess.ShouldBeTrue();
+        account.Value.Label.ShouldBe(name);
+    }
+
+    [Theory]
     [InlineData("blank-name")]
     [InlineData("padded-name")]
     [InlineData("overlong-name")]

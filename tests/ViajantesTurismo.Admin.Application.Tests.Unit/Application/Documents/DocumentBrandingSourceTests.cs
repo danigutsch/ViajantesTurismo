@@ -1,8 +1,8 @@
+using SharedKernel.Branding.Projection;
 using System.Text;
 using ImageMagick;
 using SharedKernel.Results;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;

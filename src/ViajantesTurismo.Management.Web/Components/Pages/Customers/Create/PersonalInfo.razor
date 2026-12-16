@@ -1,9 +1,7 @@
 @page "/customers/create/personal-info"
-@using ViajantesTurismo.Management.Web.Services
 
 @inject CustomerCreationState State
 @inject NavigationManager Navigation
-@inject ICountryService CountryService
 
 <PageTitle>Create Customer - Personal Information</PageTitle>
 
@@ -55,17 +53,7 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <FormField Label="Nationality" InputId="nationality" For="() => _model.Nationality" Required>
-                            @if (_countries is null)
-                            {
-                                <div class="form-control" role="status" aria-live="polite" aria-busy="true">
-                                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                                    Loading countries...
-                                </div>
-                            }
-                            else
-                            {
-                                <CountrySelector id="nationality" @bind-Value="_model.Nationality" Countries="_countries" @attributes="context"/>
-                            }
+                            <CountryPicker id="nationality" @bind-Value="_model.Nationality" @attributes="context"/>
                         </FormField>
                     </div>
 
@@ -96,10 +84,9 @@
 
 @code {
     private PersonalInfoFormModel _model = new();
-    private IReadOnlyList<CountryInfo>? _countries;
 
     /// <inheritdoc />
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         if (State.PersonalInfo is not null)
         {
@@ -107,8 +94,6 @@
         }
 
         State.NavigateToStep(1);
-
-        _countries = await CountryService.GetCountries(CancellationToken.None);
     }
 
     private void HandleValidSubmit()

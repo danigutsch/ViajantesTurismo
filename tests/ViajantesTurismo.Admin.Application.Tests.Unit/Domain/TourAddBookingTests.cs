@@ -1,4 +1,3 @@
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Shared;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using SharedKernel.Results;
@@ -24,7 +23,7 @@ public class TourAddBookingTests
         // Assert
         first.IsSuccess.ShouldBeTrue();
         first.Value.Id.ShouldBe(bookingId);
-        duplicate.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        duplicate.ErrorDetails.ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
         tour.Bookings.ShouldHaveSingleItem().Id.ShouldBe(bookingId);
     }
 

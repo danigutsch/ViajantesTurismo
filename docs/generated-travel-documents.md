@@ -30,7 +30,7 @@ these source and test owners before widening the scope:
 | Draft idempotency, review/finalization commands, lineage | `Admin.Domain/Documents/TravelDocument.cs` on the SharedKernel `DocumentLineage`; `Admin.Application/Documents/`; `Admin.Application.Tests.Unit/Application/Documents/`; `Admin.Application.Tests.Unit/Documents/` | Verify reviewer identity, reasons, stale-source behavior, and denied transitions against these tests |
 | Legal contract text | `Admin.Domain/Documents/DocumentLegalTexts.cs`; `Admin.Application.Tests.Unit/Documents/ContractTemplateLegalTextTests.cs` | Counsel-approved Portuguese text, the final clause list and jurisdiction confirmation are external; see [Legal contract text](#legal-contract-text) |
 | Rendering | `Admin.Application/Documents/DocumentArtifactRenderer.cs` maps to semantic HTML | PDF renderer selection, tagged PDF output, and assistive-technology verification are pending; HTML structure does not prove PDF conformance |
-| Branding snapshot | `Admin.Application/Documents/DocumentBrandingSnapshotFactory.cs` captures values from the Admin-local Branding projection; `Admin.Application/Branding/BrandingProjectionRecovery.cs` fences generation during recovery | None beyond [ADR-040](adr/20260724-branding-module-co-hosting-and-state-distribution.md) |
+| Branding snapshot | `Admin.Application/Documents/DocumentBrandingSnapshotFactory.cs` captures values from the Admin-local Branding projection; the SharedKernel branding projection recovery fences generation during recovery | None beyond [ADR-040](adr/20260724-branding-module-co-hosting-and-state-distribution.md) |
 | Delivery | Admin document endpoints, contract-owned client, Management download proxy | Storage and legal hold follow the [retention policy](operations/document-retention-and-legal-hold.md) |
 
 Paths in this table are relative to `src/ViajantesTurismo.` or `tests/ViajantesTurismo.` as
@@ -483,7 +483,7 @@ for review, finalization, retention, and audit:
 | `document_workflow.revisions` | SharedKernel `DocumentLineage` | Status, origin, content with staff edits and captured branding, review history, artifact provenance, retention expiry, void reason |
 | `TravelDocuments` | `TravelDocument` | Booking or tour, document type, audience |
 | `TravelDocumentRevisions` | `TravelDocument` | Travelers, Branding revision, change acknowledgement |
-| `DocumentArtifactBodies` | `TravelDocument` | Sealed artifact bytes |
+| `DocumentArtifactBodies` | SharedKernel `DocumentArtifactStore`, mapped to the Admin table name | Sealed artifact bytes, keyed by revision |
 
 A travel document shares its identifier with its lineage, and each travel revision with its workflow
 revision. The lineage owns the lifecycle rules; `TravelDocument` adds the rules about bookings, tours,

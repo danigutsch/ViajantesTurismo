@@ -11,7 +11,7 @@ public sealed class CatalogEventSerializerTests
     public void GetEventType_returns_stable_name_for_catalog_draft_created()
     {
         // Arrange
-        var serializer = new CatalogEventSerializer();
+        var serializer = CatalogEventSerializer.Create();
         var draftCreated = new CatalogTourDraftCreated(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -31,7 +31,7 @@ public sealed class CatalogEventSerializerTests
     public void Serialize_round_trips_catalog_draft_created_payload()
     {
         // Arrange
-        var serializer = new CatalogEventSerializer();
+        var serializer = CatalogEventSerializer.Create();
         var draftCreated = new CatalogTourDraftCreated(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -54,7 +54,7 @@ public sealed class CatalogEventSerializerTests
     public void Deserialize_rejects_catalog_draft_created_without_an_initial_slug()
     {
         // Arrange
-        var serializer = new CatalogEventSerializer();
+        var serializer = CatalogEventSerializer.Create();
         var draftCreated = new CatalogTourDraftCreated(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -78,7 +78,7 @@ public sealed class CatalogEventSerializerTests
     public void Serialize_round_trips_catalog_presentation_and_publication_events()
     {
         // Arrange
-        var serializer = new CatalogEventSerializer();
+        var serializer = CatalogEventSerializer.Create();
         var catalogTourId = Guid.CreateVersion7();
         (object DomainEvent, string EventType)[] events =
         [
@@ -111,7 +111,7 @@ public sealed class CatalogEventSerializerTests
     public void Deserialize_rejects_unknown_event_type()
     {
         // Arrange
-        var serializer = new CatalogEventSerializer();
+        var serializer = CatalogEventSerializer.Create();
 
         // Act
         Action deserialize = () => serializer.Deserialize("catalog.unknown.v1", "{}");
@@ -125,7 +125,7 @@ public sealed class CatalogEventSerializerTests
     public void Deserialize_rejects_invalid_JSON_for_registered_event_type()
     {
         // Arrange
-        var serializer = new CatalogEventSerializer();
+        var serializer = CatalogEventSerializer.Create();
         var draftCreated = new CatalogTourDraftCreated(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -146,7 +146,7 @@ public sealed class CatalogEventSerializerTests
     public void Serialize_rejects_unregistered_event_payload()
     {
         // Arrange
-        var serializer = new CatalogEventSerializer();
+        var serializer = CatalogEventSerializer.Create();
 
         // Act
         Action serialize = () => serializer.Serialize(new object());
@@ -160,7 +160,7 @@ public sealed class CatalogEventSerializerTests
     public void GetEventType_rejects_unregistered_event_payload()
     {
         // Arrange
-        var serializer = new CatalogEventSerializer();
+        var serializer = CatalogEventSerializer.Create();
 
         // Act
         Action getEventType = () => serializer.GetEventType(new object());
@@ -174,7 +174,7 @@ public sealed class CatalogEventSerializerTests
     public void Gallery_change_payload_replays_as_a_catalog_tour_event()
     {
         // Arrange
-        var serializer = new CatalogEventSerializer();
+        var serializer = CatalogEventSerializer.Create();
         var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         var firstPhoto = Guid.CreateVersion7();
         var coverPhoto = Guid.CreateVersion7();
@@ -207,7 +207,7 @@ public sealed class CatalogEventSerializerTests
     public void Gallery_change_payload_rejects_invalid_identity_and_placement(string invalidPart)
     {
         // Arrange
-        var serializer = new CatalogEventSerializer();
+        var serializer = CatalogEventSerializer.Create();
         var photo = Guid.CreateVersion7();
         Guid[] ordered = invalidPart switch
         {

@@ -183,4 +183,19 @@ public sealed class AdminAuthorizationTests
         // Assert
         holders.ShouldBe(["Admin"]);
     }
+
+    [Fact]
+    public void Every_permission_of_every_role_is_registered_once_as_a_policy_and_the_admin_role_holds_all_of_them()
+    {
+        // Arrange
+        var granted = AdminAuthorization.PermissionsByRole.Values.SelectMany(static permissions => permissions).ToHashSet(StringComparer.Ordinal);
+
+        // Act
+        var all = AdminAuthorization.AllPermissions;
+
+        // Assert
+        all.Count.ShouldBe(all.Distinct(StringComparer.Ordinal).Count());
+        all.ToHashSet(StringComparer.Ordinal).SetEquals(granted).ShouldBeTrue();
+        AdminAuthorization.PermissionsByRole["Admin"].ToHashSet(StringComparer.Ordinal).IsSupersetOf(all).ShouldBeTrue();
+    }
 }

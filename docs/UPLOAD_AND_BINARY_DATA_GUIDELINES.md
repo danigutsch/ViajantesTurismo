@@ -21,22 +21,22 @@ it; it is a choice, not a fact about the platform. See [Unverified or project-po
 
 | Rule | Why | Source or project policy | Where the repo does it |
 | --- | --- | --- | --- |
-| Allow-list file types; never trust the declared `Content-Type` or the client file name | Both are attacker controlled | [OWASP File Upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html), [Microsoft file uploads](https://learn.microsoft.com/en-us/aspnet/core/mvc/models/file-uploads?view=aspnetcore-10.0) | `src/ViajantesTurismo.Branding.Infrastructure/BrandingLogoIntake.cs` accepts only PNG, JPEG, WebP; the declared `Content-Type` is parsed as a media type and parameters such as `charset` are ignored |
-| Confirm the type by signature, never by signature alone; content must match the claimed type | A signature proves a prefix, not that the file is a valid image | OWASP File Upload; [ASVS v5 V5.2.2](https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x14-V5-File-Handling.md) | `BrandingLogoIntake.CheckStructure` validates the detected format, then `Reencode` decodes it |
+| Allow-list file types; never trust the declared `Content-Type` or the client file name | Both are attacker controlled | [OWASP File Upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html), [Microsoft file uploads](https://learn.microsoft.com/en-us/aspnet/core/mvc/models/file-uploads?view=aspnetcore-10.0) | SharedKernel `ImageUploadIntake` accepts only the configured image types (the Catalog uses PNG, JPEG, WebP and AVIF); the declared `Content-Type` is parsed as a media type and parameters such as `charset` are ignored |
+| Confirm the type by signature, never by signature alone; content must match the claimed type | A signature proves a prefix, not that the file is a valid image | OWASP File Upload; [ASVS v5 V5.2.2](https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x14-V5-File-Handling.md) | `ImageUploadIntake.Process` validates the detected format against the declared type, then probes the dimensions |
 | Set the request size limit per endpoint to the smallest viable value | Kestrel defaults to 30,000,000 bytes; the multipart limit is 128 MB | [Kestrel options](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel/options?view=aspnetcore-10.0) | `RequestSizeLimitAttribute` in `src/ViajantesTurismo.Branding.AspNetCore/BrandingEndpoints.cs` |
-| Count received bytes while reading; `Content-Length`, `IFormFile.Length`, and `Stream.Length` are hints | A declared length is a claim | Project policy | `SeekableContent.Create` with a byte limit in `BrandingLogoIntake`, `MediaImageUploadIntake`, `CustomerImportEndpoints.ReadCsv` |
-| Take bytes that need more than one pass (scan, signature, decode, hash, store) through one `SeekableContent.Create(input, maxLength, memoryThreshold, ct)` lease and rewind before each pass | Bounds retained memory, spools past a per-flow threshold, and passes a seekable source through without a second copy ([measurements](API_IO_AND_STREAMING.md)) | Project policy; `SKIO001` and `SKIO002` flag unbounded buffering | `BrandingLogoIntake`, `MediaImageUploadIntake`, `CustomerImportEndpoints.ReadCsv` |
+| Count received bytes while reading; `Content-Length`, `IFormFile.Length`, and `Stream.Length` are hints | A declared length is a claim | Project policy | `SeekableContent.Create` with a byte limit in `MediaImageUploadIntake`, `CustomerImportEndpoints.ReadCsv` |
+| Take bytes that need more than one pass (scan, signature, decode, hash, store) through one `SeekableContent.Create(input, maxLength, memoryThreshold, ct)` lease and rewind before each pass | Bounds retained memory, spools past a per-flow threshold, and passes a seekable source through without a second copy ([measurements](API_IO_AND_STREAMING.md)) | Project policy; `SKIO001` and `SKIO002` flag unbounded buffering | `MediaImageUploadIntake`, `CustomerImportEndpoints.ReadCsv` |
 | Reject images above a maximum pixel size and bound decode resources | Decompression and pixel bombs exhaust CPU and memory | ASVS v5 V5.2.6; [ImageMagick security policy](https://imagemagick.org/security-policy/) | `ImageProcessingLimits` in `BrandingLogoIntake` (2048 x 2048, 4,000,000 pixels) and `MediaImageUploadIntake` |
-| Re-encode images to an allowed format | Strips metadata and defeats polyglot files | OWASP File Upload | `BrandingLogoIntake.Reencode` re-encodes to WebP of at most 40 KiB |
+| Re-encode images to an allowed format | Strips metadata and defeats polyglot files | OWASP File Upload | SharedKernel Branding logo intake re-encodes the logo to WebP |
 | Scan for malware before decoding into domain state, storing, or serving; fail closed | An unscanned or skipped file is not known clean | [ASVS v5 V5.4.3](https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x14-V5-File-Handling.md), [ClamAV scanning](https://docs.clamav.net/manual/Usage/Scanning.html); refusal on error, timeout, oversize, or disconnect is project policy | `BrandingLogoIntake.Scan` (rejected is 400, unavailable is 503); `CustomerImportEndpoints.ReadCsv` |
 | Use server-generated storage names; ignore client path information | Prevents traversal and overwrite | OWASP File Upload; ASVS v5 V5.3.1 to V5.3.3 | Logos are addressed by the SHA-256 of the re-encoded bytes (`BrandingLogo.FromEncodedBytes`) |
 | Check every `Stream.Read` result; use `ReadExactly`/`ReadAtLeast` | A read may return fewer bytes than asked before the end | [Stream.Read](https://learn.microsoft.com/en-us/dotnet/api/system.io.stream.read?view=net-10.0), [CA2022](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2022) | `ReadExactlyAsync` in `MediaImageUploadIntake` |
 | Do length arithmetic in `long`, compare to the remaining length before seeking or allocating, bound every loop, fail closed | Integer overflow and length inconsistency are the usual parser faults | [CWE-190](https://cwe.mitre.org/data/definitions/190.html), [CWE-130](https://cwe.mitre.org/data/definitions/130.html); the concrete rule set is project policy | See [Safe hand-written binary parsers](#safe-hand-written-binary-parsers) |
-| Pass the request `CancellationToken` to every read, scan, decode, and store call | A disconnected client must stop the work | Project policy | `ct` flows through `BrandingLogoIntake.Process` |
+| Pass the request `CancellationToken` to every read, scan, decode, and store call | A disconnected client must stop the work | Project policy | `ct` flows through `ImageUploadIntake.Process` |
 | Dispose every lease and opened stream on every path | A lease may hold a spooled temporary file | Project policy | `await using var ownedLease` in the three intakes |
 | Serve user content with `X-Content-Type-Options: nosniff` | The browser then honours the declared type | [MDN nosniff](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options) | `BrandingHttpCache.SetImmutableHeaders` |
 | Serve content-addressed bytes with a long immutable cache and a strong ETag | The address changes when the bytes change | [RFC 8246](https://www.rfc-editor.org/rfc/rfc8246.html#section-2), [RFC 9110 §8.8.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.8.3) | `GetLogo` in `BrandingEndpoints.cs` |
-| Validate a content address with an anchored pattern ending in `\z` | `$` also matches before a trailing newline | Project policy | `BrandingLogoPath.IsContentAddress` (`^[0-9a-f]{64}\z`, 100 ms timeout) |
+| Validate a content address with an anchored pattern ending in `\z` | `$` also matches before a trailing newline | Project policy | SharedKernel `BrandingLogoPath.IsContentAddress` (`^[0-9a-f]{64}\z`, 100 ms timeout) |
 | Refuse SVG | Direct navigation can use SVG's interactive processing mode | [SVG 2 §2.3](https://www.w3.org/TR/SVG2/conform.html#processing-modes-for-svg-sub-resource-documents); refusing SVG is project policy | Allow-lists list raster types only: PNG, JPEG, WebP in Branding; plus AVIF in `MediaUploadValidationOptions` |
 | Keep small immutable blobs in their own table; never in list projections | Rows with large values slow every query that touches them | [EF efficient querying](https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying); sizing is project policy | `branding."BrandingLogos"` keyed by hash; settings and revisions keep only the hash |
 | Cap the size of bytes carried in events and snapshots | The outbox payload is stored with every revision | Project policy | 40 KiB logo and 64 KiB serialized event caps along the Branding delivery path |
@@ -57,11 +57,10 @@ it rests on are sourced: `Span<T>` cannot cross an `await`, and a method that ta
    ([stackalloc](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/stackalloc)); never size it from
    untrusted input.
 4. **EF rows keep an internal `byte[]`** and convert at the boundary. The pinned EF provider maps `bytea` to `byte[]`.
-   The lower-level driver can write `ReadOnlyMemory<byte>` parameters. `BrandingLogoRecord` uses the provider's mapped type
+   The lower-level driver can write `ReadOnlyMemory<byte>` parameters. The SharedKernel Branding store uses the provider's mapped type
    and exposes `ReadOnlyMemory<byte>` through `BrandingLogo`. [EF mapping][ef-bytea], [Npgsql type mappings][npgsql-types]
 5. **Keep public byte payloads as `ReadOnlyMemory<byte>`.** This also avoids CA1819. `System.Text.Json` uses base64 for
-   `ReadOnlyMemory<byte>`. `BrandingLogoWireFormatTests` confirms this with the application's source-generated serializer.
-   [System.Text.Json converter][json-binary-converter], [wire format tests][branding-wire-format]
+   `ReadOnlyMemory<byte>`. [System.Text.Json converter][json-binary-converter]
 
 Buffer notes: objects of 85,000 bytes or more go to the Large Object Heap, which is collected only in generation 2
 ([LOH](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap)). `MemoryStream.GetBuffer`
@@ -93,17 +92,16 @@ Exception rule: bounded header-only parsing that runs before the scan must be do
 in this page, and must stay bounded by the already limited upload size. The signature peek is the standing exception, because
 it reads a fixed 12 bytes and decodes nothing. The Branding and Catalog container walks, described next, are the second.
 
-Branding and Catalog scan the original payload before decoding and persistence. Both currently walk the container before
-the scan. Branding's order is the size limit with a seekable lease, the structural check and sanitization, the scan, then the
-re-encode; it calls `ImageSanitizer.Sanitize` in `BrandingLogoIntake.CheckStructure`. Catalog calls
-`ImageSanitizer.SanitizeInPlace` on a separate copy in `MediaImageUploadIntake`. Moving these walks after scan approval
-remains part of the intake hardening.
+Branding and Catalog scan the original payload before decoding and persistence. Both go through SharedKernel
+`ImageUploadIntake.Process`, whose order is the scan of the untouched upload, then the sanitization and the type and
+dimension checks. A scanner that is unavailable, or a scan that is skipped without a configured bypass, refuses the
+upload.
 
 When scanning is enabled, scanner unavailability, timeout, oversize or disconnect cannot authorize further processing.
 ClamAV's `INSTREAM` protocol returns an error above `StreamMaxLength`. The application's fail-closed responses and cleanup
 are policy, covered by Branding intake and real-Kestrel wire tests. The wire tests also compare the captured scan payload
 with the submitted image. Branding decodes that input and stores the bounded raster re-encode. The content address hashes
-the encoded output. [ClamAV protocol][clamav-protocol], [intake tests][branding-intake-tests], [Kestrel tests][branding-kestrel-tests]
+the encoded output. [ClamAV protocol][clamav-protocol], [Kestrel tests][branding-kestrel-tests]
 
 When evaluating ImageMagick limits, the pinned Magick.NET version exposes `ResourceLimits.Width`, `Height`, `Area`, `Memory`,
 `Disk`, `MaxMemoryRequest`, `Thread` and `Time`. A pixel cache memory limit can move work to disk. Keep independent limits
@@ -141,8 +139,8 @@ Format facts used by the animation check:
   header and padding, and odd payloads are padded ([WebP container](https://developers.google.com/speed/webp/docs/riff_container)).
 
 PNG and WebP chunks with invalid lengths are validation errors, not server errors.
-`BrandingLogoIntake.CheckStructure` delegates container validation to SharedKernel `ImageSanitizer` and maps malformed
-structures to validation errors. [Branding intake tests][branding-intake-tests]
+`ImageUploadIntake` delegates container validation to SharedKernel `ImageSanitizer`, and `MediaImageUploadIntake` maps
+malformed structures to validation errors.
 
 Hostile-input test list (project policy):
 
@@ -183,7 +181,7 @@ The Branding intake bounds the body through the endpoint limit and the `Seekable
   `ETag`. For `GET` or `HEAD`, a matching `If-None-Match` uses weak comparison and returns `304` with no content. An
   applicable `304` includes the `ETag` and cache metadata from the `200` response. `GetLogo` supplies the entity tag to
   ASP.NET Core's byte result. [RFC 9110 §13.1.2][if-none-match], [RFC 9110 §15.4.5][not-modified], [RFC 8246][immutable]
-- Validate the address (`BrandingLogoPath.IsContentAddress`) before touching the store, and answer `404` for malformed or unknown
+- Validate the address (SharedKernel `BrandingLogoPath.IsContentAddress`) before touching the store, and answer `404` for malformed or unknown
   values. The pattern ends in `\z`.
 - Admin API and Management Web serve finalized HTML artifacts with `Content-Security-Policy: default-src 'none'; sandbox`,
   an attachment disposition, `nosniff`, and `no-store`. The policy restricts the document and blocks resource loads if
@@ -224,13 +222,14 @@ The Branding intake bounds the body through the endpoint limit and the `Seekable
 
 ## Testing
 
-- Prove transport behavior over real Kestrel with `tests/ViajantesTurismo.UploadWire.Testing`, not TestServer. TestServer is not
-  evidence of buffering, disconnect, or data-rate behavior.
-- Helpers: `KestrelTestHost` from the SharedKernel testing package (real loopback socket), `GatedChunkContent` and `SlowUpload` (chunks held until the test
-  releases them), `RawHttpUpload` (declare a length, send a prefix, abort the connection), `RawChunkedHttpUpload` (send a chunked body
-  step by step and read the answer to a rejected body, which `HttpClient` reports as a broken pipe), `MultipartPayload`,
-  `ScanRecorder` and `RecordedScan` (the exact bytes the scanner saw), `RequestLifetimeProbe` with `RequestProbeStartupFilter`
-  (token firing and read sizes), and `WireTimeout` (the failure bound for waits).
+- Prove transport behavior over real Kestrel with the SharedKernel testing packages and `tests/ViajantesTurismo.UploadWire.Testing`,
+  not TestServer. TestServer is not evidence of buffering, disconnect, or data-rate behavior.
+- Helpers from `PandaBear.SharedKernel.Testing.Http`, `Testing.AspNetCore` and `Testing.MalwareScanning`: `KestrelTestHost` (real
+  loopback socket), `GatedChunkContent` and `SlowUpload` (chunks held until the test releases them), `RawHttpUpload` (declare a
+  length, send a prefix, abort the connection), `RawChunkedHttpUpload` (send a chunked body step by step and read the answer to a
+  rejected body, which `HttpClient` reports as a broken pipe), `MultipartPayload`, `RequestLifetimeProbe` with
+  `RequestProbeStartupFilter` (token firing and read sizes), and `TestMalwareScanner`. `tests/ViajantesTurismo.UploadWire.Testing`
+  keeps `ScanRecorder` and `RecordedScan` (the exact bytes the scanner saw) and `WireTimeout` (the failure bound for waits).
 - Gate concurrency with `TaskCompletionSource` or `SemaphoreSlim`. Never use `Task.Delay` to wait for a server event.
 - Wire tests cover Admin customer import, Catalog media upload, and [Branding logo `PUT`][branding-kestrel-tests].
 - Use the hostile-input list above for every parser, and the cases in the `io-streams` skill for every intake.
@@ -300,9 +299,7 @@ Unverified (recommended, not sourced):
 - Fuzzing guidance and the PNG decompression-bomb text.
 - `DisableRequestSizeLimit` guidance and "do not dispose `Request.Body` yourself".
 
-[branding-intake-tests]: ../tests/ViajantesTurismo.Branding.Infrastructure.Tests.Integration/BrandingLogoIntakeTests.cs
 [branding-kestrel-tests]: ../tests/ViajantesTurismo.Catalog.Api.Tests.Api/Branding/BrandingLogoUploadOverKestrelTests.cs
-[branding-wire-format]: ../tests/ViajantesTurismo.Branding.Infrastructure.Tests.Integration/BrandingLogoWireFormatTests.cs
 [clamav-protocol]: https://docs.clamav.net/manual/Usage/ClamdProtocol.html#instream
 [csp-default-src]: https://www.w3.org/TR/CSP3/#directive-default-src
 [csp-sandbox]: https://www.w3.org/TR/CSP3/#directive-sandbox

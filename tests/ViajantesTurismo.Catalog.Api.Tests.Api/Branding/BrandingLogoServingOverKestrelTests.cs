@@ -1,6 +1,5 @@
 using ImageMagick;
 using SharedKernel.Testing;
-using ViajantesTurismo.Branding.Infrastructure;
 using ViajantesTurismo.UploadWire.Testing;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Branding;

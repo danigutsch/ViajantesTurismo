@@ -1,3 +1,4 @@
+using ViajantesTurismo.Admin.Infrastructure.Branding;
 using ViajantesTurismo.Admin.Infrastructure.Tours;
 using PostgreSqlTestDatabase = SharedKernel.Npgsql.Testing.PostgreSqlTestDatabaseLease;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +34,7 @@ internal sealed class TourStorePostgreSqlScenario : IAsyncDisposable
 
     /// <summary>Creates a scenario over a database issued by <paramref name="fixture" />.</summary>
     public static async ValueTask<TourStorePostgreSqlScenario> Create(
-        PostgreSqlTestServerFixture fixture,
+        AppHostPostgreSqlFixture fixture,
         CancellationToken ct)
     {
         var database = await fixture.CreateDatabase(ct);
@@ -97,6 +98,7 @@ internal sealed class TourStorePostgreSqlScenario : IAsyncDisposable
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
         services.AddDocumentPersistence();
+        services.AddBrandingProjectionPersistence();
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);

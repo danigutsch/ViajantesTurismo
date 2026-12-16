@@ -146,7 +146,7 @@ communicate with and locate customers when needed.
               | country |
               | Brazil  |
               | USA     |
-              | XK      |
+              | ZZ      |
 
         @Invariant:INV-CUST-027
         @happy_path
@@ -154,6 +154,13 @@ communicate with and locate customers when needed.
             When I create an address with country " br "
             Then the address should be successfully created
             And the country should be "BR"
+
+        @Invariant:INV-CUST-027
+        @edge_case
+        Scenario: The user-assigned code for Kosovo is accepted
+            When I create an address with country "XK"
+            Then the address should be successfully created
+            And the country should be "XK"
 
     Rule: Address complement is optional with maximum length constraint
 

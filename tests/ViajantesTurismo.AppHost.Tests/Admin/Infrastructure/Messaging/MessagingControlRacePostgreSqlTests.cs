@@ -1,4 +1,5 @@
 using SharedKernel.Mediator;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Operations;
@@ -8,7 +9,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Messaging;
 /// <summary>Proves that of two concurrent requeues of one failed delivery only one commits with its audit.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class MessagingControlRacePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class MessagingControlRacePostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Theory]
     [InlineData(true)]
@@ -26,7 +27,7 @@ public sealed class MessagingControlRacePostgreSqlTests(PostgreSqlTestServerFixt
 
         // Act
         Result<MessagingControlResult>[] raced;
-        await using (var deliveries = await TableInsertLock.Take(database.ConnectionString, "messaging.transport_messages", ct))
+        await using (var deliveries = await TableInsertLock.Take(database.DataSource, ["messaging.transport_messages"], ct))
         {
             var firstRun = scenario.Apply(MessagingControlAction.RequeueCatalogDelivery, eventId, first, ct);
             await deliveries.WaitForWaiters(1, ct);

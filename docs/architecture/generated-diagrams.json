@@ -101,6 +101,12 @@
       ]
     },
     {
+      "name": "data-ownership",
+      "targetPath": "data-ownership.md",
+      "kind": "data-ownership",
+      "sourcePath": "docs/architecture/architecture-metadata.json"
+    },
+    {
       "name": "project-dependencies",
       "targetPath": "boundaries-and-dependencies.md",
       "kind": "project-references",

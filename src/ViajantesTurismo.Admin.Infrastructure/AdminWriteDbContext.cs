@@ -131,7 +131,6 @@ internal sealed class AdminWriteDbContext(
         modelBuilder.ApplyConfiguration(new BookingConfiguration());
         modelBuilder.ApplyConfiguration(new TravelDocumentConfiguration());
         modelBuilder.ApplyConfiguration(new TravelDocumentRevisionConfiguration());
-        modelBuilder.ApplyConfiguration(new DocumentArtifactBodyConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentAuditConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentAuditPurgeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentRetentionPurgeConfiguration());
@@ -139,10 +138,6 @@ internal sealed class AdminWriteDbContext(
         modelBuilder.ApplyConfiguration(new DocumentDispositionWatermarkConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentMaintenanceControlAuditConfiguration());
         modelBuilder.ApplyConfiguration(new MessagingControlAuditConfiguration());
-        modelBuilder.ApplyConfiguration(new BrandingProjectionConfiguration());
-        modelBuilder.ApplyConfiguration(new BrandingInboxConfiguration());
-        modelBuilder.ApplyConfiguration(new BrandingRecoveryConfiguration());
-        modelBuilder.ApplyConfiguration(new BrandingRecoveryAuditConfiguration());
         modelBuilder.ApplyConfiguration(new StaffDirectoryConfiguration());
         modelBuilder.ApplyConfiguration(new StaffMemberConfiguration());
         modelBuilder.ApplyConfiguration(new StaffDirectoryAuditConfiguration());
@@ -157,5 +152,7 @@ internal sealed class AdminWriteDbContext(
                 configuration.ConfigureModel(modelBuilder);
             }
         }
+
+        DocumentArtifactBodyStorage.LimitContentLength(modelBuilder);
     }
 }

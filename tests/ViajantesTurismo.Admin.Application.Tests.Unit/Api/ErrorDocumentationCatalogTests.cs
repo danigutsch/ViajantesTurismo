@@ -16,7 +16,7 @@ public sealed class ErrorDocumentationCatalogTests
         var entries = ErrorDocumentationCatalog.Read(assemblies);
 
         // Assert
-        assemblies.ShouldBe(new[] { typeof(TourErrors).Assembly, typeof(IQueryService).Assembly });
+        assemblies.ShouldBe(new[] { typeof(TourErrors).Assembly, typeof(IQueryService).Assembly, typeof(SharedKernel.Tabular.CsvDocument).Assembly });
         entries.ShouldNotBeEmpty();
         entries.Select(static entry => entry.Identifier).ShouldBe(
             entries.Select(static entry => entry.Identifier).Order(StringComparer.Ordinal));
@@ -25,7 +25,7 @@ public sealed class ErrorDocumentationCatalogTests
             && string.Equals(entry.MemberName, "TourNotFound", StringComparison.Ordinal)
             && string.Equals(entry.Code, "not_found", StringComparison.Ordinal));
         entries.ShouldContain(static entry =>
-            string.Equals(entry.ProviderType, "ViajantesTurismo.Admin.Application.Import.CsvErrors", StringComparison.Ordinal)
+            string.Equals(entry.ProviderType, "SharedKernel.Tabular.CsvErrors", StringComparison.Ordinal)
             && string.Equals(entry.MemberName, "RequiredHeaderMissing", StringComparison.Ordinal)
             && string.Equals(entry.Code, "invalid", StringComparison.Ordinal));
         entries.ShouldContain(static entry =>
@@ -37,8 +37,6 @@ public sealed class ErrorDocumentationCatalogTests
     }
 
     [Theory]
-    [InlineData("GenderTooLong", "Gender cannot exceed 64 characters.")]
-    [InlineData("AllergiesTooLong", "Allergies cannot exceed 500 characters.")]
     [InlineData("InvalidMinCustomers", "Minimum customers must be between 1 and 20. Received: {value}.")]
     public void A_documented_limit_is_a_number(string member, string expected)
     {

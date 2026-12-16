@@ -12,7 +12,7 @@ using ViajantesTurismo.Admin.Api.Documents;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.ServiceDefaults;
+using SharedKernel.AspNetCore;
 
 namespace ViajantesTurismo.Admin.Api.Operations;
 
@@ -135,7 +135,7 @@ internal static class DispositionHistoryEndpoints
         {
             return file.Status == ResultStatus.Invalid
                 ? file.ToValidationProblem()
-                : TypedResults.Problem(file.ErrorDetails?.Detail, statusCode: StatusCodes.Status503ServiceUnavailable);
+                : file.ToProblem();
         }
 
         var replayed = await sender.Send(new ReplayDocumentDispositionHistoryExportCommand(recoveryPoint, file.Value, auditContext), ct);

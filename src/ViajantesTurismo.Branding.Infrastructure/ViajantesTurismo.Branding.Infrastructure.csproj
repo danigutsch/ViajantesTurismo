@@ -24,20 +24,14 @@
 
     <ItemGroup>
         <PackageReference Include="PandaBear.SharedKernel.Branding" />
-        <PackageReference Include="PandaBear.SharedKernel.BuildingBlocks" />
+        <PackageReference Include="PandaBear.SharedKernel.Branding.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore.Analyzers" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore.Npgsql" />
-        <PackageReference Include="PandaBear.SharedKernel.ImageProcessing" />
-        <PackageReference Include="PandaBear.SharedKernel.IO" />
-        <PackageReference Include="PandaBear.SharedKernel.IO.Analyzers" PrivateAssets="all" />
-        <PackageReference Include="PandaBear.SharedKernel.MalwareScanning" />
         <PackageReference Include="PandaBear.SharedKernel.Messaging.IntegrationEvents" />
         <PackageReference Include="PandaBear.SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.Npgsql" />
-        <PackageReference Include="PandaBear.SharedKernel.UploadSanitizing" />
         <PackageReference Include="PandaBear.SharedKernel.Results.Analyzers" PrivateAssets="all" />
-        <ProjectReference Include="..\ViajantesTurismo.Branding.Contracts.IntegrationEvents\ViajantesTurismo.Branding.Contracts.IntegrationEvents.csproj" />
         <ProjectReference Include="..\ViajantesTurismo.Resources\ViajantesTurismo.Resources.csproj" />
     </ItemGroup>
 

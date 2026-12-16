@@ -1,6 +1,6 @@
 using System.Diagnostics;
+using SharedKernel.Testing.Metrics;
 using ViajantesTurismo.Admin.Api.Customers.Import;
-using ViajantesTurismo.Testing;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Customers.Import;
 
@@ -19,18 +19,18 @@ public sealed class CustomerImportTelemetrySizeBucketTests
     public void An_attempt_is_counted_in_the_bucket_of_its_declared_length(long length, string expectedBucket)
     {
         // Arrange
-        using var meters = new StandaloneMeterFactory();
-        using var recorder = new MeterFactoryRecorder(meters);
+        using var meters = new MeterCollector();
+        using var recorder = MeterCollector.Attach(meters);
         var telemetry = new CustomerImportTelemetry(meters);
 
         // Act
         telemetry.Record(CustomerImportTelemetry.Operation.Import, CustomerImportTelemetry.Outcome.Rejected, length, Stopwatch.GetTimestamp());
 
         // Assert
-        var (value, tags) = recorder.Counters("admin.customer_import.attempts").ShouldHaveSingleItem();
+        var (_, value, tags) = recorder.MeasurementsOf("admin.customer_import.attempts").ShouldHaveSingleItem();
         value.ShouldBe(1);
         tags.ShouldContain(new KeyValuePair<string, object?>("import.size_bucket", expectedBucket));
         tags.ShouldContain(new KeyValuePair<string, object?>("import.outcome", "rejected"));
-        recorder.Histograms("admin.customer_import.duration").ShouldHaveSingleItem();
+        recorder.MeasurementsOf("admin.customer_import.duration").ShouldHaveSingleItem();
     }
 }

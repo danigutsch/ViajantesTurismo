@@ -306,7 +306,7 @@ else if (_booking is not null)
     private bool _notFound;
     private bool _isSubmitting;
     private bool _success;
-    private readonly PendingRedirect _redirect = new();
+    private readonly PendingRedirect _redirect = SaveRedirects.Create();
     private string? _loadErrorMessage;
     private string? _errorMessage;
     private string? _refreshWarningMessage;
@@ -510,7 +510,7 @@ else if (_booking is not null)
                 "Are you sure you want to cancel this booking?" + (HasUnsavedChanges ? " Your unsaved changes will be lost." : string.Empty),
                 "Cancel Booking",
                 "Yes, Cancel",
-                "btn-warning"))
+                destructive: false))
         {
             return;
         }
@@ -540,7 +540,7 @@ else if (_booking is not null)
                 "Are you sure you want to delete this booking? This action cannot be undone.",
                 "Delete Booking",
                 "Yes, Delete",
-                "btn-danger"))
+                destructive: true))
         {
             return;
         }
@@ -703,10 +703,17 @@ else if (_booking is not null)
         string message,
         string title,
         string confirmText,
-        string confirmButtonCssClass)
+        bool destructive)
     {
         return _confirmDialog is not null
-            && await _confirmDialog.Show(message, title, confirmText, "No", confirmButtonCssClass);
+            && await _confirmDialog.Ask(new ConfirmDialogRequest
+            {
+                Message = message,
+                Title = title,
+                ConfirmText = confirmText,
+                CancelText = "No",
+                Destructive = destructive
+            });
     }
 
 }

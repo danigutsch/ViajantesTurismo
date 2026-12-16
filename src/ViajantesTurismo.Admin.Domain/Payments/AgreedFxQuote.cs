@@ -1,3 +1,4 @@
+using SharedKernel.InputNormalization;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Domain;
 using SharedKernel.Results;
@@ -81,5 +82,5 @@ public sealed class AgreedFxQuote : ValueObject
         yield return AgreedAt;
         yield return ExpiresAt;
     }
-    private static bool Evidence(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 128 && value == value.Trim() && !value.Any(char.IsControl);
+    private static bool Evidence(string? value) => BoundedIdentifier.IsValid(value, 128);
 }

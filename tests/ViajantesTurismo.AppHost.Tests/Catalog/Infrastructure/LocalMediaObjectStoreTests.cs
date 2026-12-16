@@ -1,5 +1,4 @@
 using SharedKernel.ObjectStorage;
-using Microsoft.Extensions.Options;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Infrastructure.Media;
 
@@ -15,7 +14,7 @@ public sealed class LocalMediaObjectStoreTests
     {
         // Arrange
         using var directory = new TemporaryDirectory();
-        var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
+        var store = LocalMediaObjectStorage.CreateStore(new LocalMediaObjectStorageOptions { RootPath = directory.Path });
         await using var originalContent = new MemoryStream([9, 8, 7]);
         _ = await store.Put(
             new ObjectWriteRequest("images/photo.jpg", originalContent, "image/jpeg", originalContent.Length),

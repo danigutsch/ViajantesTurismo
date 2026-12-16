@@ -1,4 +1,4 @@
-using ViajantesTurismo.Admin.Application.Idempotency;
+using SharedKernel.Integrity;
 using SharedKernel.DocumentRendering;
 using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Application.Documents;
@@ -14,7 +14,7 @@ internal static class PaymentInstructionContentFactory
     /// <remarks>Ordinary document fields contain no sensitive snapshot payload. Financial fields are rendered only from protected typed snapshots.</remarks>
     public static TravelDocumentDraft Create(FrozenPaymentInstruction terms, CapturedBranding branding, IReadOnlyList<Guid> travelerCustomerIds)
     {
-        var source = ApplicationRequestFingerprint.Create(terms.BookingId.ToString("N"), terms.ScheduleId.ToString("N"), terms.AccountRevisionId.ToString("N"), terms.Reference, branding.Snapshot.Version);
+        var source = FramedHash.Sha256Hex(terms.BookingId.ToString("N"), terms.ScheduleId.ToString("N"), terms.AccountRevisionId.ToString("N"), terms.Reference, branding.Snapshot.Version);
         var field = new DocumentContentField("payment-instructions", "Payment details", "Generated from the protected approved schedule and verified recipient snapshot.", DocumentPrivacyClassification.Operational, IsEditable: false);
         return new TravelDocumentDraft(
             new DocumentOrigin(terms.BookingId, source, "payment-instructions", "1"),

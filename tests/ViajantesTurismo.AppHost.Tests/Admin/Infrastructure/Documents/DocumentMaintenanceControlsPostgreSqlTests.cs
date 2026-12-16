@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SharedKernel.IntegrationTesting;
 using SharedKernel.Mediator;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Npgsql;
 using SharedKernel.Results;
 using SharedKernel.Testing;
@@ -12,8 +13,8 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class DocumentMaintenanceControlsPostgreSqlTests(PostgreSqlTestServerFixture fixture)
-    : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class DocumentMaintenanceControlsPostgreSqlTests(AppHostPostgreSqlFixture fixture)
+    : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task A_failed_audit_write_rolls_back_the_schedule_change()
@@ -84,7 +85,7 @@ public sealed class DocumentMaintenanceControlsPostgreSqlTests(PostgreSqlTestSer
 
         // Act
         Result[] competing;
-        await using (var schedules = await TableInsertLock.Take(scenario.ConnectionString, "document_maintenance.scheduler_jobs", ct))
+        await using (var schedules = await TableInsertLock.Take(scenario.DataSource, ["document_maintenance.scheduler_jobs"], ct))
         {
             var first = scenario.ControlMaintenance(pause, ct);
             var second = scenario.ControlMaintenance(pause, ct);

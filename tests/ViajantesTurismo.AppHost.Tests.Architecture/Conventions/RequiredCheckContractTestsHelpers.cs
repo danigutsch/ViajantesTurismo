@@ -42,6 +42,20 @@ internal static class RequiredCheckContractTestsHelpers
             : $"{workflowPath} does not move ignored label events to their own concurrency group.";
     }
 
+    /// <summary>Returns whether the job that reports a required check runs a reusable workflow, which GitHub names in two parts.</summary>
+    public static bool CallsReusableWorkflow(string root, string name, string workflowPath)
+    {
+        var lines = File.ReadAllLines(Path.Combine(root, workflowPath));
+        var nameIndex = Array.IndexOf(lines, $"    name: ${{{{ {IgnoredLabelName}'{name}' }}}}");
+        if (nameIndex < 0)
+        {
+            return false;
+        }
+
+        var end = Array.FindIndex(lines, nameIndex + 1, IsJobKey);
+        return lines[nameIndex..(end < 0 ? lines.Length : end)].Any(static line => line.StartsWith("    uses: ", StringComparison.Ordinal));
+    }
+
     private static bool IsJobKey(string line) =>
         line.Length > 2 && line.StartsWith("  ", StringComparison.Ordinal) && line[2] is not ' ' and not '#' && line.EndsWith(':', StringComparison.Ordinal);
 }

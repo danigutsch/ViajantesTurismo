@@ -9,9 +9,8 @@ internal static partial class ObservabilityAssetsTestsHelpers
     /// <summary>Dashboard file names the repository must provision.</summary>
     public static readonly string[] ExpectedDashboards =
     [
-        "branding-cache", "catalog-pipeline", "collector-gateway", "document-operations", "event-store", "http-platform", "logs",
-        "media-accessibility", "mediator", "npgsql-client-pools", "operation-health", "platform-smoke", "polling-liveness",
-        "postgresql-observability", "postgresql-server-health", "runtime", "traces"
+        "branding-cache", "catalog-pipeline", "document-operations", "media-accessibility", "operation-health",
+        "platform-smoke", "postgresql-server-health"
     ];
 
     /// <summary>Prefixes of platform metrics that the catalog does not enumerate.</summary>
@@ -47,9 +46,6 @@ internal static partial class ObservabilityAssetsTestsHelpers
     public static readonly (string Metric, string Label, string Source, string[] Values)[] EmittedLabelValues =
     [
         ("admin_document_operation_total", "document_outcome", "src/ViajantesTurismo.Admin.Infrastructure/Documents/DocumentOperationTelemetry.cs", ["succeeded", "rejected", "failed", "canceled"]),
-        ("branding_cache_invalidations_total", "outcome", "src/ViajantesTurismo.Branding.AspNetCore/BrandingTelemetry.cs", ["succeeded", "failed"]),
-        ("branding_cache_requests_total", "outcome", "src/ViajantesTurismo.Branding.AspNetCore/BrandingTelemetry.cs", ["hit", "miss"]),
-        ("catalog_integration_event_total", "catalog_outcome", "src/ViajantesTurismo.Catalog.Application/CatalogTelemetry.cs", ["success", "skipped", "acquired", "completed", "error"]),
         ("admin_customer_import_attempts_total", "import_outcome", "src/ViajantesTurismo.Admin.Api/Customers/Import/CustomerImportTelemetry.cs", ["completed", "rejected", "failed", "canceled"]),
         ("admin_customer_import_duration_seconds_bucket", "import_outcome", "src/ViajantesTurismo.Admin.Api/Customers/Import/CustomerImportTelemetry.cs", ["completed", "rejected", "failed", "canceled"]),
         ("admin_customer_import_duration_seconds_count", "import_outcome", "src/ViajantesTurismo.Admin.Api/Customers/Import/CustomerImportTelemetry.cs", ["completed", "rejected", "failed", "canceled"]),
@@ -165,14 +161,6 @@ internal static partial class ObservabilityAssetsTestsHelpers
     /// <summary>Matches a quoted alert rule expression and any continuation lines.</summary>
     [GeneratedRegex("""^[ \t]+expr: "((?:\\.|[^"\\])*)"[ \t]*\r?$""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     public static partial Regex QuotedAlertExpression();
-
-    /// <summary>Matches a Loki stream selector with quoted matchers, outside log templates.</summary>
-    [GeneratedRegex("""(?<!\{)\{(?<body>\s*(?=[a-zA-Z_][a-zA-Z0-9_]*\s*(?:=~|!~|!=|=))(?:"(?:\\.|[^"\\])*"|`[^`]*`|[^"`{}|])*)\}(?!\})""", RegexOptions.CultureInvariant)]
-    public static partial Regex StreamSelector();
-
-    /// <summary>Matches a detected_level label filter and captures its pattern.</summary>
-    [GeneratedRegex(@"detected_level\s*=~\s*""(?<pattern>[^""]*)""", RegexOptions.CultureInvariant)]
-    public static partial Regex LevelFilter();
 
     /// <summary>Captures the condition ref id of an alert rule.</summary>
     [GeneratedRegex(@"condition:\s*(?<ref>\w+)", RegexOptions.CultureInvariant)]

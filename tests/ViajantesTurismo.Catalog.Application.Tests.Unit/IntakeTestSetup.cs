@@ -1,3 +1,4 @@
+using SharedKernel.Testing.MalwareScanning;
 using SharedKernel.ObjectStorage;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Domain.Media;
@@ -12,8 +13,8 @@ internal static class IntakeTestSetup
     internal static MediaImageUploadIntake CreateIntake(
         IObjectStore objectStore,
         IPublicMediaImageStore imageStore,
-        StubMediaUploadScanner? scanner = null) =>
-        MediaImageUploadIntakeTestFactory.Create(scanner ?? new StubMediaUploadScanner(MediaUploadScanResult.Passed), objectStore, imageStore);
+        TestMalwareScanner? scanner = null) =>
+        MediaImageUploadIntakeTestFactory.Create(scanner ?? TestMalwareScanner.Clean(), objectStore, imageStore);
 
     /// <summary>Creates a request over the content with one tour link.</summary>
     internal static MediaImageUploadIntakeRequest CreateRequest(byte[] content, string fileName, string contentType, Guid? mediaImageId = null) =>

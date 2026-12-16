@@ -34,7 +34,7 @@ public sealed class DocumentDispositionHistoryExportHandlerTests
         result.IsSuccess.ShouldBeTrue();
         var file = result.Value;
         (file.Format, file.FormatVersion, file.ExportedAt, file.Since, file.EntryCount)
-            .ShouldBe((DocumentDispositionHistoryExport.FormatName, 2, Now, DateTimeOffset.UnixEpoch, 1));
+            .ShouldBe((DocumentDispositionHistoryExport.FormatName, 3, Now, DateTimeOffset.UnixEpoch, 1));
         file.Watermark.Id.ShouldBe(watermark.Id);
         file.Entries.ShouldHaveSingleItem().Id.ShouldBe(covered.Id);
         scenario.Source.Entries.Count.ShouldBe(2);
@@ -315,9 +315,9 @@ public sealed class DocumentDispositionHistoryExportHandlerTests
         earlier.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
         var file = (await earlier.Export(null, TestContext.Current.CancellationToken)).Value;
         var listing = new DocumentDispositionExportScenario(
-            Now, DocumentDispositionHistoryKeyRing.Create(DocumentDispositionExportTestData.OtherKey, [DocumentDispositionExportTestData.Key]).Value);
+            Now, DocumentDispositionExportTestData.Ring(DocumentDispositionExportTestData.OtherKey, DocumentDispositionExportTestData.Key));
         var dropped = new DocumentDispositionExportScenario(
-            Now, DocumentDispositionHistoryKeyRing.Create(DocumentDispositionExportTestData.OtherKey, []).Value);
+            Now, DocumentDispositionExportTestData.Ring(DocumentDispositionExportTestData.OtherKey));
 
         // Act
         var replayed = await listing.Replay(BackupPoint, file, TestContext.Current.CancellationToken);

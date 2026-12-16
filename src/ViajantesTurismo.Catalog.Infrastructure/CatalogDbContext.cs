@@ -1,3 +1,4 @@
+using SharedKernel.ContentRights;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Catalog.Domain.Media;
@@ -33,10 +34,10 @@ public sealed class CatalogDbContext(
     internal DbSet<PublicMediaImage> PublicMediaImages => Set<PublicMediaImage>();
 
     /// <summary>Gets the reviewed photo credits, one per image.</summary>
-    internal DbSet<PhotoCredit> PhotoCredits => Set<PhotoCredit>();
+    internal DbSet<ContentCredit> PhotoCredits => Set<ContentCredit>();
 
     /// <summary>Gets the append-only photo credit audit records.</summary>
-    internal DbSet<PhotoCreditAuditRecord> PhotoCreditAuditRecords => Set<PhotoCreditAuditRecord>();
+    internal DbSet<ContentCreditAuditRecord> PhotoCreditAuditRecords => Set<ContentCreditAuditRecord>();
 
     /// <inheritdoc />
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -78,8 +79,8 @@ public sealed class CatalogDbContext(
         });
         modelBuilder.ApplyConfiguration(new PublicMediaImageConfiguration());
         modelBuilder.ApplyConfiguration(new GalleryOperationsAccessAuditConfiguration());
-        modelBuilder.ApplyConfiguration(new PhotoCreditConfiguration());
-        modelBuilder.ApplyConfiguration(new PhotoCreditAuditRecordConfiguration());
+        modelBuilder.ApplyConfiguration(new ContentCreditConfiguration());
+        modelBuilder.ApplyConfiguration(new ContentCreditAuditRecordConfiguration());
         if (configurations is not null)
         {
             foreach (var configuration in configurations)

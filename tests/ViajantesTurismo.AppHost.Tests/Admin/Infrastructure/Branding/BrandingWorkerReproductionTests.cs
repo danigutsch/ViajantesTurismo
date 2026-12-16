@@ -1,14 +1,14 @@
+using SharedKernel.Branding.Projection;
 using SharedKernel.Testing.Snapshots;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Testing.Reproduction;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Branding;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class BrandingWorkerReproductionTests(PostgreSqlTestServerFixture fixture)
-    : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class BrandingWorkerReproductionTests(AppHostPostgreSqlFixture fixture)
+    : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task The_worker_retries_a_fenced_delivery_and_settles_the_repeated_event_once()

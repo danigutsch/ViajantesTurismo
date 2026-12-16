@@ -1,7 +1,7 @@
+using SharedKernel.Integrity;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
@@ -23,7 +23,7 @@ internal sealed class DocumentDispositionExportScenario
     }
 
     /// <summary>Creates the scenario with a clock fixed at <paramref name="now" /> and the given signing keys, or none.</summary>
-    public DocumentDispositionExportScenario(DateTimeOffset now, DocumentDispositionHistoryKeyRing? keyRing)
+    public DocumentDispositionExportScenario(DateTimeOffset now, HmacKeyRing? keyRing)
     {
         var writer = new DocumentAuditWriter(Audits, new FakeUnitOfWork(), new FakeTimeProvider(now));
         var signing = new DocumentDispositionHistorySigning(keyRing);

@@ -38,8 +38,8 @@ public class CustomerTests(AspireSystemTestFixture fixture) : AspireSystemTestBa
 
         // CountrySelector: click to open, search, select
         await Page.Locator("#nationality").ClickAsync();
-        await Page.Locator(".country-dropdown-menu input").FillAsync("Brazil");
-        await Page.Locator(".country-dropdown-item", new PageLocatorOptions { HasText = "Brazil" }).First.ClickAsync();
+        await Page.Locator(".country-selector__menu input").FillAsync("Brazil");
+        await Page.Locator(".country-selector__item", new PageLocatorOptions { HasText = "Brazil" }).First.ClickAsync();
 
         await Page.Locator("#occupation").FillAndExpectValue("QA Engineer");
 
@@ -49,8 +49,8 @@ public class CustomerTests(AspireSystemTestFixture fixture) : AspireSystemTestBa
         await Expect(Page.GetByText("Step 2 of 8")).ToBeVisibleAsync();
 
         await Page.Locator("#idNationality").ClickAsync();
-        await Page.Locator(".country-dropdown-menu input").FillAsync("Brazil");
-        await Page.Locator(".country-dropdown-item", new PageLocatorOptions { HasText = "Brazil" }).First.ClickAsync();
+        await Page.Locator(".country-selector__menu input").FillAsync("Brazil");
+        await Page.Locator(".country-selector__item", new PageLocatorOptions { HasText = "Brazil" }).First.ClickAsync();
 
         var nationalIdInput = Page.Locator("#nationalId");
         await nationalIdInput.FillAndExpectValue(nationalId);
@@ -86,8 +86,8 @@ public class CustomerTests(AspireSystemTestFixture fixture) : AspireSystemTestBa
         await Page.Locator("#city").FillAndExpectValue("E2ECity");
         await Page.Locator("#state").FillAndExpectValue("TS");
         await Page.Locator("#country").ClickAsync();
-        await Page.Locator(".country-dropdown-menu input").FillAsync("Brazil");
-        await Page.Locator(".country-dropdown-item", new PageLocatorOptions { HasText = "Brazil" }).First.ClickAsync();
+        await Page.Locator(".country-selector__menu input").FillAsync("Brazil");
+        await Page.Locator(".country-selector__item", new PageLocatorOptions { HasText = "Brazil" }).First.ClickAsync();
         await Expect(Page.Locator("#street")).ToHaveValueAsync(street);
         await Expect(Page.Locator("#neighborhood")).ToHaveValueAsync("TestVille");
         await Expect(Page.Locator("#postalCode")).ToHaveValueAsync("54321-000");

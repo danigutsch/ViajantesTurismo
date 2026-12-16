@@ -51,12 +51,6 @@ internal sealed class BrandingInfrastructureRegistrationScope : IDisposable
         return new BrandingInfrastructureRegistrationScope(builder.Services.BuildServiceProvider());
     }
 
-    /// <summary>Resolves the Branding settings store.</summary>
-    public IBrandingSettingsStore GetBrandingSettingsStore()
-    {
-        return services.GetRequiredService<IBrandingSettingsStore>();
-    }
-
     /// <summary>Returns whether EF sensitive data logging is enabled for the Branding context.</summary>
     public bool IsSensitiveDataLoggingEnabled()
     {

@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using System.Text.Json;
+using SharedKernel.BuildingBlocks;
 using System.Text.RegularExpressions;
 
 namespace ViajantesTurismo.AppHost.Tests.Architecture.Conventions;
@@ -60,10 +60,9 @@ public sealed partial class VendoredFlagIconsTests
         var flags = Directory.EnumerateFiles(Path.Combine(ManagementWebSource.FlagIcons(), "flags", "4x3"), "*.svg")
             .Select(static path => Path.GetFileNameWithoutExtension(path).ToUpperInvariant())
             .ToHashSet(StringComparer.Ordinal);
-        using var countries = JsonDocument.Parse(File.ReadAllText(Path.Combine(ManagementWebSource.Folder(), "wwwroot", "data", "countries.json")));
 
         // Act
-        var codes = countries.RootElement.EnumerateObject().Select(static country => country.Name).ToArray();
+        var codes = CountryCode.All.Select(static country => country.Value).ToArray();
         var missing = codes.Where(code => !flags.Contains(code)).ToArray();
 
         // Assert

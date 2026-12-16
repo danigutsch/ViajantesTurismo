@@ -13,7 +13,7 @@ public sealed class AdminEntityIdentityEqualityTests
         var different = EntityIdTestData.CreateCustomer();
 
         // Act
-        EntityIdAssertions.AssertGeneratedIdentitySemantics(first, second, different);
+        first.ShouldHaveGeneratedIdentitySemantics(second, different);
     }
 
     [Fact]
@@ -25,7 +25,7 @@ public sealed class AdminEntityIdentityEqualityTests
         var different = EntityBuilders.BuildTour();
 
         // Act
-        EntityIdAssertions.AssertGeneratedIdentitySemantics(first, second, different);
+        first.ShouldHaveGeneratedIdentitySemantics(second, different);
     }
 
     [Fact]
@@ -37,6 +37,6 @@ public sealed class AdminEntityIdentityEqualityTests
         var different = BookingDomainTestDataFactory.CreateSingleBooking();
 
         // Act
-        EntityIdAssertions.AssertGeneratedIdentitySemantics(first, second, different);
+        first.ShouldHaveGeneratedIdentitySemantics(second, different);
     }
 }

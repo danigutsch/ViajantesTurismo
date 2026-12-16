@@ -1,6 +1,7 @@
+using SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
-using ViajantesTurismo.Catalog.Domain;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Infrastructure;
 using ViajantesTurismo.Catalog.Infrastructure.PublicContent;
@@ -58,7 +59,7 @@ public sealed class PublicContentKeyPostgreSqlTests(HostedTestFixture shared)
         var ptBr = PublicContentVariant.Create(PublicContentCultures.PortugueseBrazil, "Welcome", "Tour information", null, null, null, false).Value;
         var first = EditablePublicContent.Create(id, "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
         var second = EditablePublicContent.Create(id, "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
-        await using var inserts = await TableInsertLock.Take(database.ConnectionString, "\"PublicContent\"", ct);
+        await using var inserts = await TableInsertLock.Take(database.DataSource, ["PublicContent"], ct);
 
         // Act
         var saves = new[] { new EfPublicContentStore(firstContext).AddContent(first, ct), new EfPublicContentStore(secondContext).AddContent(second, ct) };
@@ -68,7 +69,7 @@ public sealed class PublicContentKeyPostgreSqlTests(HostedTestFixture shared)
 
         // Assert
         results.Where(result => result.IsSuccess).ShouldHaveSingleItem();
-        results.Where(result => result.IsFailure).ShouldHaveSingleItem().ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        results.Where(result => result.IsFailure).ShouldHaveSingleItem().ErrorDetails.ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
     }
 
     [Fact]
@@ -86,7 +87,7 @@ public sealed class PublicContentKeyPostgreSqlTests(HostedTestFixture shared)
         var ptBr = PublicContentVariant.Create(PublicContentCultures.PortugueseBrazil, "Welcome", "Tour information", null, null, null, false).Value;
         var first = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
         var second = EditablePublicContent.Create(Guid.CreateVersion7(), "Home.Hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
-        await using var inserts = await TableInsertLock.Take(database.ConnectionString, "\"PublicContent\"", ct);
+        await using var inserts = await TableInsertLock.Take(database.DataSource, ["PublicContent"], ct);
 
         // Act
         var saves = new[] { new EfPublicContentStore(firstContext).AddContent(first, ct), new EfPublicContentStore(secondContext).AddContent(second, ct) };

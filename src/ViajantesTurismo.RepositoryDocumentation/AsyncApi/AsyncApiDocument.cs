@@ -2,10 +2,10 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.Json.Schema;
 
+using SharedKernel.Branding.IntegrationEvents;
 using SharedKernel.Documentation;
 
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents;
 using ViajantesTurismo.Resources;
 
@@ -45,7 +45,7 @@ public static class AsyncApiDocument
             transportConsumer: "CatalogIntegrationTransportDbContext",
             domainEventMapping: "ViajantesTurismo.Admin.Application.Tours.TourIntegrationEventMappings.MapTourRetired"),
         AsyncApiEvent.Describe(
-            BrandingIntegrationEventJsonContext.Default.BrandingSettingsChangedIntegrationEvent,
+            BrandingEventJson.TypeInfo,
             title: "Branding settings changed",
             producer: "Branding",
             consumer: "Admin",

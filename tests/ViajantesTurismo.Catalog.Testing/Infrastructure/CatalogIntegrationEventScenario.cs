@@ -3,9 +3,10 @@ using SharedKernel.EventSourcing;
 using SharedKernel.Idempotency;
 using SharedKernel.Messaging;
 using SharedKernel.Messaging.IntegrationEvents;
+using SharedKernel.Testing.Idempotency;
+using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Catalog.Application;
-using ViajantesTurismo.Catalog.Application.IntegrationEvents;
 using ViajantesTurismo.Catalog.Application.Tours;
 
 namespace ViajantesTurismo.Catalog.Testing.Infrastructure;
@@ -24,9 +25,13 @@ internal sealed class CatalogIntegrationEventScenario : IAsyncDisposable
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddLogging();
         services.AddSingleton<IEventStore>(eventStore);
-        services.AddSingleton<IIdempotencyStore>(new CapturingIdempotencyStore());
-        services.AddSingleton<ICatalogInboxDuplicateRecorder>(NoOpCatalogInboxDuplicateRecorder.Instance);
+        services.AddSingleton<IIdempotencyStore>(new InMemoryIdempotencyStore());
+        services.AddSingleton<IIntegrationEventDuplicateRecorder>(NoOpIntegrationEventDuplicateRecorder.Instance);
         services.AddCatalogApplication();
+        services.AddIdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent, AdminTourCreatedIntegrationHandler>(
+            new IdempotentIntegrationEventOptions(
+                "catalog.integration-event.",
+                new IntegrationEventHandlingTelemetry(CatalogTelemetry.ActivitySource, CatalogTelemetry.Meter, "catalog")));
         provider = services.BuildServiceProvider();
     }
 

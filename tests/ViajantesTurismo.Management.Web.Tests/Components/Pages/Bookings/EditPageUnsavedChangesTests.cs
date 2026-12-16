@@ -7,7 +7,7 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Bookings;
 [TestScope(TestScope.Component)]
 public sealed class EditPageUnsavedChangesTests : BunitContext
 {
-    private const string DialogSelector = ".modal.show";
+    private const string DialogSelector = ".confirm-dialog";
 
     private readonly FakeBookingsApiClient _bookings = new();
 

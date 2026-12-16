@@ -1,9 +1,9 @@
-using ViajantesTurismo.Catalog.Application.Media;
+using SharedKernel.MalwareScanning;
 
 namespace ViajantesTurismo.AppHost.Tests.Catalog.Infrastructure.Media;
 
 /// <summary>Verifies the original test photo still reaches the scanner unchanged.</summary>
-internal sealed class ExactGalleryUploadScanner(ReadOnlyMemory<byte> expected, Task? release = null) : IMediaUploadScanner
+internal sealed class ExactGalleryUploadScanner(ReadOnlyMemory<byte> expected, Task? release = null) : IMalwareScanner
 {
     private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -18,12 +18,12 @@ internal sealed class ExactGalleryUploadScanner(ReadOnlyMemory<byte> expected, T
     }
 
     /// <inheritdoc />
-    public async ValueTask<MediaUploadScanResult> Scan(MediaUploadScanRequest request, CancellationToken ct)
+    public async ValueTask<MalwareScanResult> Scan(Stream content, long length, CancellationToken ct)
     {
-        request.Content.Position.ShouldBe(0);
-        request.Length.ShouldBe(expected.Length);
+        content.Position.ShouldBe(0);
+        length.ShouldBe(expected.Length);
         var received = new byte[expected.Length];
-        await request.Content.ReadExactlyAsync(received, ct);
+        await content.ReadExactlyAsync(received, ct);
         received.AsSpan().SequenceEqual(expected.Span).ShouldBeTrue();
         started.TrySetResult();
         if (release is not null)
@@ -32,6 +32,6 @@ internal sealed class ExactGalleryUploadScanner(ReadOnlyMemory<byte> expected, T
         }
 
         Scans++;
-        return MediaUploadScanResult.Passed;
+        return MalwareScanResult.Passed;
     }
 }

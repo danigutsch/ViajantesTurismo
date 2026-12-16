@@ -15,7 +15,7 @@ public sealed class ImportGuardTests
         [
             ("headers", () => CsvDocument.Create(null!, [])),
             ("rows", () => CsvDocument.Create(["Email"], null!)),
-            ("document", () => DuplicateDetector.FindDuplicateEmailLineNumbers(null!)),
+            ("document", () => DuplicateDetector.FindDuplicateEmailRows(null!)),
             ("document", () => RowToCustomerMapper.MapCustomer(null!, null!, new DateOnly(2026, 1, 1))),
             ("row", () => RowToCustomerMapper.MapCustomer(document, null!, new DateOnly(2026, 1, 1))),
         ];

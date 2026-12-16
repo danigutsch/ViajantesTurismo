@@ -21,7 +21,6 @@ using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Admin.Domain.Customers;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.Shared;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -161,7 +160,8 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
         var paymentAudits = await db.Set<PaymentAuditRow>().CountAsync(row => row.ResourceId == bookingId, ct);
         var lineageId = await services.GetRequiredService<DocumentWorkflowReader<AdminWriteDbContext>>().Revisions
             .Where(revision => revision.Id == documentId).Select(revision => revision.LineageId).SingleAsync(ct);
-        var artifacts = await db.Set<DocumentArtifactBody>().CountAsync(body => body.DocumentId == documentId, ct);
+        var artifacts = await db.Database.SqlQuery<int>(
+            $"""SELECT count(*)::int AS "Value" FROM "DocumentArtifactBodies" WHERE "RevisionId" = {documentId}""").SingleAsync(ct);
         var documentAudits = await db.DocumentAuditRecords.Where(record => record.DocumentId == documentId)
             .OrderBy(record => record.Id).Select(record => record.Id).ToArrayAsync(ct);
         return (booking, financialVersion, paymentAudits, lineageId, artifacts, documentAudits);

@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213190551_InitialAdmin";
+    public override string LastMigrationId => "20261216220115_InitialAdmin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,210 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingInboxRecord", b =>
+            {
+                b.Property<Guid>("EventId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Outcome")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<DateTimeOffset>("ProcessedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ReasonCode")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid>("SourceEpoch")
+                    .HasColumnType("uuid");
+
+                b.Property<long>("SourceRevision")
+                    .HasColumnType("bigint");
+
+                b.HasKey("EventId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
+
+                b.HasIndex("Outcome");
+
+                b.ToTable("inbox_messages", "branding_projection");
+            });
+
+        modelBuilder.Entity("SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("AccentColor")
+                    .IsRequired()
+                    .HasMaxLength(7)
+                    .HasColumnType("character varying(7)");
+
+                b.Property<string>("BackgroundColor")
+                    .IsRequired()
+                    .HasMaxLength(7)
+                    .HasColumnType("character varying(7)");
+
+                b.Property<string>("BodyFontFamily")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<string>("BrandName")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<string>("HeadingFontFamily")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<byte[]>("LogoContent")
+                    .HasColumnType("bytea")
+                    .HasColumnName("LogoContent");
+
+                b.Property<string>("LogoContentType")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("LogoContentType");
+
+                b.Property<string>("LogoSha256")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("LogoSha256");
+
+                b.Property<string>("LogoUri")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<string>("PrimaryColor")
+                    .IsRequired()
+                    .HasMaxLength(7)
+                    .HasColumnType("character varying(7)");
+
+                b.Property<Guid>("SourceEpoch")
+                    .HasColumnType("uuid");
+
+                b.Property<long>("SourceRevision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.Property<string>("TextColor")
+                    .IsRequired()
+                    .HasMaxLength(7)
+                    .HasColumnType("character varying(7)");
+
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
+
+                b.ToTable("settings", "branding_projection");
+            });
+
+        modelBuilder.Entity("SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingRecoveryRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("AuthorizationReason")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<DateTimeOffset?>("AuthorizedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("AuthorizedBy")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<Guid?>("AuthorizedEpoch")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("AuthorizedEventId")
+                    .HasColumnType("uuid");
+
+                b.Property<long?>("AuthorizedRevision")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("IncidentReference")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<DateTimeOffset?>("Since")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
+
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
+
+                b.ToTable("recovery", "branding_projection");
+            });
+
+        modelBuilder.Entity("SharedKernel.Branding.EntityFrameworkCore.Projection.ProjectionRecoveryAuditRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Actor")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<Guid>("EventId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("IncidentReference")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<Guid>("NewEpoch")
+                    .HasColumnType("uuid");
+
+                b.Property<long>("NewRevision")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid?>("OldEpoch")
+                    .HasColumnType("uuid");
+
+                b.Property<long?>("OldRevision")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<DateTimeOffset>("RecordedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Kind", "OldEpoch");
+
+                b.ToTable("recovery_audit", "branding_projection");
+            });
 
         modelBuilder.Entity("SharedKernel.DispositionHold.Hold", b =>
             {
@@ -90,6 +294,28 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("holds", "disposition_hold");
             });
 
+        modelBuilder.Entity("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentArtifactBodyRow", b =>
+            {
+                b.Property<Guid>("RevisionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("RevisionId");
+
+                b.Property<byte[]>("Content")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("Content");
+
+                b.HasKey("RevisionId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "document-workflow.artifact-body");
+
+                b.ToTable("DocumentArtifactBodies", "public", t =>
+                    {
+                        t.HasCheckConstraint("CK_DocumentArtifactBodies_ContentLength", "octet_length(\"Content\") > 0");
+
+                        t.HasCheckConstraint("CK_DocumentArtifactBodies_MaxContentLength", "octet_length(\"Content\") <= 1048576");
+                    });
+            });
+
         modelBuilder.Entity("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRow", b =>
             {
                 b.Property<Guid>("Id")
@@ -121,6 +347,11 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("Id");
+
+                b.Property<bool?>("ActiveFinalized")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("boolean")
+                    .HasComputedColumnSql("CASE WHEN \"Status\" = 'Finalized' THEN TRUE ELSE NULL END", true);
 
                 b.Property<int?>("ArtifactLength")
                     .HasColumnType("integer")
@@ -492,25 +723,6 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.ToTable("Customers");
-            });
-
-        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentArtifactBody", b =>
-            {
-                b.Property<Guid>("DocumentId")
-                    .HasColumnType("uuid");
-
-                b.Property<byte[]>("_content")
-                    .IsRequired()
-                    .HasColumnType("bytea")
-                    .HasColumnName("Content");
-
-                b.HasKey("DocumentId")
-                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
-
-                b.ToTable("DocumentArtifactBodies", t =>
-                    {
-                        t.HasCheckConstraint("CK_DocumentArtifactBodies_ContentLength", "octet_length(\"Content\") BETWEEN 1 AND 1048576");
-                    });
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentAuditPurgeRecord", b =>
@@ -1287,108 +1499,6 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("TourSettings");
             });
 
-        modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Branding.BrandingInboxRecord", b =>
-            {
-                b.Property<Guid>("EventId")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("Outcome")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<DateTimeOffset>("ProcessedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("ReasonCode")
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
-
-                b.Property<Guid>("SourceEpoch")
-                    .HasColumnType("uuid");
-
-                b.Property<long>("SourceRevision")
-                    .HasColumnType("bigint");
-
-                b.HasKey("EventId")
-                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
-
-                b.HasIndex("Outcome");
-
-                b.ToTable("inbox_messages", "branding_projection");
-            });
-
-        modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Branding.BrandingProjectionRecord", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("AccentColor")
-                    .IsRequired()
-                    .HasMaxLength(7)
-                    .HasColumnType("character varying(7)");
-
-                b.Property<string>("BackgroundColor")
-                    .IsRequired()
-                    .HasMaxLength(7)
-                    .HasColumnType("character varying(7)");
-
-                b.Property<string>("BodyFontFamily")
-                    .IsRequired()
-                    .HasMaxLength(120)
-                    .HasColumnType("character varying(120)");
-
-                b.Property<string>("BrandName")
-                    .IsRequired()
-                    .HasMaxLength(120)
-                    .HasColumnType("character varying(120)");
-
-                b.Property<string>("HeadingFontFamily")
-                    .IsRequired()
-                    .HasMaxLength(120)
-                    .HasColumnType("character varying(120)");
-
-                b.Property<byte[]>("LogoContent")
-                    .HasColumnType("bytea")
-                    .HasColumnName("LogoContent");
-
-                b.Property<string>("LogoContentType")
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)")
-                    .HasColumnName("LogoContentType");
-
-                b.Property<string>("LogoSha256")
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)")
-                    .HasColumnName("LogoSha256");
-
-                b.Property<string>("LogoUri")
-                    .HasMaxLength(2048)
-                    .HasColumnType("character varying(2048)");
-
-                b.Property<string>("PrimaryColor")
-                    .IsRequired()
-                    .HasMaxLength(7)
-                    .HasColumnType("character varying(7)");
-
-                b.Property<Guid>("SourceEpoch")
-                    .HasColumnType("uuid");
-
-                b.Property<long>("SourceRevision")
-                    .IsConcurrencyToken()
-                    .HasColumnType("bigint");
-
-                b.Property<string>("TextColor")
-                    .IsRequired()
-                    .HasMaxLength(7)
-                    .HasColumnType("character varying(7)");
-
-                b.HasKey("Id")
-                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
-
-                b.ToTable("settings", "branding_projection");
-            });
-
         modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Branding.BrandingRecoveryActionRecord", b =>
             {
                 b.Property<Guid>("RequestId")
@@ -1435,108 +1545,6 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("recovery_actions", "branding_projection");
-            });
-
-        modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Branding.BrandingRecoveryAuditRecord", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("Actor")
-                    .IsRequired()
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
-
-                b.Property<Guid>("EventId")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("IncidentReference")
-                    .IsRequired()
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
-
-                b.Property<string>("Kind")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)");
-
-                b.Property<Guid>("NewEpoch")
-                    .HasColumnType("uuid");
-
-                b.Property<long>("NewRevision")
-                    .HasColumnType("bigint");
-
-                b.Property<Guid?>("OldEpoch")
-                    .HasColumnType("uuid");
-
-                b.Property<long?>("OldRevision")
-                    .HasColumnType("bigint");
-
-                b.Property<string>("Reason")
-                    .IsRequired()
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
-
-                b.Property<DateTimeOffset>("RecordedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.HasKey("Id");
-
-                b.HasIndex("Kind", "OldEpoch");
-
-                b.ToTable("recovery_audit", "branding_projection");
-            });
-
-        modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Branding.BrandingRecoveryRecord", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("AuthorizationReason")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
-
-                b.Property<DateTimeOffset?>("AuthorizedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("AuthorizedBy")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
-
-                b.Property<Guid?>("AuthorizedEpoch")
-                    .HasColumnType("uuid");
-
-                b.Property<Guid?>("AuthorizedEventId")
-                    .HasColumnType("uuid");
-
-                b.Property<long?>("AuthorizedRevision")
-                    .HasColumnType("bigint");
-
-                b.Property<string>("IncidentReference")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
-
-                b.Property<string>("Reason")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
-
-                b.Property<DateTimeOffset?>("Since")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("Status")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<long>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("bigint")
-                    .HasAnnotation("SharedKernel:RecordVersion", true);
-
-                b.HasKey("Id")
-                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
-
-                b.ToTable("recovery", "branding_projection");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Documents.DocumentMaintenanceControlAudit", b =>
@@ -1746,6 +1754,15 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("BookingId");
 
                 b.ToTable("PaymentInstructionSnapshots");
+            });
+
+        modelBuilder.Entity("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentArtifactBodyRow", b =>
+            {
+                b.HasOne("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRow", null)
+                    .WithOne()
+                    .HasForeignKey("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentArtifactBodyRow", "RevisionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRow", b =>
@@ -2001,15 +2018,6 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
-        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentArtifactBody", b =>
-            {
-                b.HasOne("ViajantesTurismo.Admin.Domain.Documents.TravelDocumentRevision", null)
-                    .WithOne("_artifactBody")
-                    .HasForeignKey("ViajantesTurismo.Admin.Domain.Documents.DocumentArtifactBody", "DocumentId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-            });
-
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.TravelDocument", b =>
             {
                 b.HasOne("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRow", null)
@@ -2261,11 +2269,6 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.TravelDocument", b =>
             {
                 b.Navigation("Revisions");
-            });
-
-        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.TravelDocumentRevision", b =>
-            {
-                b.Navigation("_artifactBody");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Tours.Tour", b =>

@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents.Branding;
+using SharedKernel.Branding.IntegrationEvents;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Branding;
 

@@ -1,6 +1,7 @@
 using System.Reflection;
 using SharedKernel.Results;
 using SharedKernel.Results.AspNet;
+using SharedKernel.Tabular;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Contracts.Http;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -11,7 +12,7 @@ namespace ViajantesTurismo.Admin.Api.Errors;
 internal static class ErrorDocumentationCatalog
 {
     /// <summary>Gets the assemblies whose generated error catalogs the Admin API documents.</summary>
-    public static IReadOnlyList<Assembly> Assemblies { get; } = [typeof(TourErrors).Assembly, typeof(IQueryService).Assembly];
+    public static IReadOnlyList<Assembly> Assemblies { get; } = [typeof(TourErrors).Assembly, typeof(IQueryService).Assembly, typeof(CsvDocument).Assembly];
 
     /// <summary>Reads the generated catalogs of the assemblies as documentation entries ordered by identifier.</summary>
     /// <param name="assemblies">The assemblies whose generated catalogs are documented.</param>

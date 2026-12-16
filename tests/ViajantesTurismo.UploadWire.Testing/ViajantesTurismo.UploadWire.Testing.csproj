@@ -4,12 +4,4 @@
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
     </PropertyGroup>
 
-    <ItemGroup>
-        <FrameworkReference Include="Microsoft.AspNetCore.App" />
-        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
-        <PackageReference Include="PandaBear.SharedKernel.Testing" />
-        <PackageReference Include="PandaBear.SharedKernel.Testing.Http" />
-        <Using Include="SharedKernel.Testing.Http" />
-    </ItemGroup>
-
 </Project>

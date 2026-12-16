@@ -1,7 +1,6 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Customers.CreateCustomer;
 using ViajantesTurismo.Admin.Application.Customers.UpdateCustomer;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -35,7 +34,7 @@ public sealed class CustomerCommandRetryAndEmailTests
 
         // Assert
         first.IsSuccess.ShouldBeTrue();
-        retried.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        retried.ErrorDetails.ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
         store.AllCustomers.ShouldHaveSingleItem().Id.ShouldBe(command.CustomerId);
         unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }

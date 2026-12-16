@@ -256,7 +256,7 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
         tokenOptions.SessionLifetime.ShouldBe(TimeSpan.FromHours(8));
         tokenOptions.RevokeRefreshTokenOnSignOut.ShouldBeTrue();
         tokenOptions.RejectCookieWithoutTokenSession.ShouldBeTrue();
-        sessionLock.ShouldBeOfType<PostgreSqlUserSessionLock>();
+        sessionLock.ShouldBeOfType<SharedKernel.AspNetCore.Authentication.Bff.Npgsql.PostgreSqlUserSessionLock>();
         tokenManager.ShouldNotBeNull();
     }
 }

@@ -61,11 +61,9 @@ package version, and package SHA-256 hashes.
   `stage-candidate` runs after the restore, checks every package against the pinned hash, downloads only what is
   missing and refuses a package that differs. Any pull request can read the caches of its base branch, so nothing
   private may be written under that path.
-- `danigutsch/PandaBear.SharedKernel` action references have two roots: the scanner action equals the pinned
-  `libraryRevision`; reusable workflows, `setup-dotnet-tool`, `source-ref` and `revision` use one shared-workflow SHA
-  that moves with it in the pin bump. One documented exception is a third revision: the `Solution Build` job checks
-  out `src` and `tools` of SharedKernel at its own pinned commit (`ref` in `ci.yml`), without credentials, to build
-  `SharedKernel.CodeMetrics.Tool` for the production code metrics gate. It is not covered by the pin bump.
+- `danigutsch/PandaBear.SharedKernel` action and workflow references use one SHA, the pinned `libraryRevision`, which moves
+  with `source-ref` and `revision` in the pin bump. The code metrics gate runs the pinned `code-metrics` local tool, so no
+  job builds a SharedKernel tool from a separate revision.
 - A pull request that changes the pin, the composite actions, or `.config/**` requires code-owner
   review; see [governance](governance.md#workflow-ownership).
 

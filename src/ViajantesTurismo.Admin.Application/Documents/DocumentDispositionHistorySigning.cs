@@ -1,4 +1,4 @@
-using ViajantesTurismo.Admin.Domain.Documents;
+using SharedKernel.Integrity;
 
 namespace ViajantesTurismo.Admin.Application.Documents;
 
@@ -7,8 +7,8 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 /// the replay refuse; there is no unsigned mode.
 /// </summary>
 /// <param name="keyRing">The configured keys, or null when the deployment configured none.</param>
-public sealed class DocumentDispositionHistorySigning(DocumentDispositionHistoryKeyRing? keyRing)
+public sealed class DocumentDispositionHistorySigning(HmacKeyRing? keyRing)
 {
     /// <summary>Gets the configured keys, or null when the deployment configured none.</summary>
-    public DocumentDispositionHistoryKeyRing? KeyRing { get; } = keyRing;
+    public HmacKeyRing? KeyRing { get; } = keyRing;
 }

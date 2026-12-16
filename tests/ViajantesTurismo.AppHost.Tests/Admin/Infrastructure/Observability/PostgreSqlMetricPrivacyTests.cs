@@ -5,7 +5,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Observability;
 [Trait(Api.Infrastructure.TestTraits.ComponentName, Api.Infrastructure.TestTraits.PostgreSqlObservabilityComponent)]
 [TestFocus(TestFocus.Security)]
 [TestScope(TestScope.Integration)]
-public sealed class PostgreSqlMetricPrivacyTests(PostgreSqlTestServerFixture server) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class PostgreSqlMetricPrivacyTests(AppHostPostgreSqlFixture server) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Theory]
     [InlineData("admin", false)]

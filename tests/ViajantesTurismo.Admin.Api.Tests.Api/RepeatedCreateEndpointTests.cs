@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Outcomes;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api;
@@ -18,7 +17,7 @@ public sealed class RepeatedCreateEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var repeatedHost = OutcomeTestHost.Create(new FailingSender(CreationErrors.AlreadyCreated()));
+        await using var repeatedHost = OutcomeTestHost.Create(new FailingSender(CreationResults.AlreadyCreated()));
         await using var duplicateHost = OutcomeTestHost.Create(new FailingSender(Result.Conflict(detail: "The name is taken.")));
         using var repeatedClient = repeatedHost.CreateClient();
         using var duplicateClient = duplicateHost.CreateClient();

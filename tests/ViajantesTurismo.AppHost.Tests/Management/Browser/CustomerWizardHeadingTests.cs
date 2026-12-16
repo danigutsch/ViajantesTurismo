@@ -3,7 +3,6 @@ using Microsoft.Playwright;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.Http;
 using ViajantesTurismo.Admin.Testing.Fakes.ApiClients;
-using ViajantesTurismo.Management.Web.Services;
 
 namespace ViajantesTurismo.AppHost.Tests.Management.Browser;
 
@@ -16,7 +15,6 @@ public sealed class CustomerWizardHeadingTests : ManagementWebBrowserTestBase
     /// <summary>Provides isolated dependencies for the wizard routes.</summary>
     public CustomerWizardHeadingTests()
     {
-        Registrations.AddSingleton<ICountryService, FakeCountryBrowserService>();
         Registrations.AddSingleton<ICustomersApiClient, FakeCustomersApiClient>();
     }
 

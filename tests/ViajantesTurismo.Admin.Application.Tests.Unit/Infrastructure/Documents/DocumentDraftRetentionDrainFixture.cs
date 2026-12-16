@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
 using SharedKernel.Scheduling;
+using SharedKernel.Testing.Metrics;
 using RecordingLoggerProvider = SharedKernel.Testing.Logging.RecordingLoggerProvider;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +11,6 @@ using Microsoft.Extensions.Logging;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
-using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
@@ -29,7 +29,7 @@ internal sealed class DocumentDraftRetentionDrainFixture : IAsyncDisposable, IDi
         this.provider = provider;
         DocumentStore = documentStore;
         Logs = provider.GetRequiredService<RecordingLoggerProvider>();
-        Metrics = new DocumentOperationMetricCapture(provider.GetRequiredService<IMeterFactory>());
+        Metrics = MeterCollector.Attach(provider.GetRequiredService<IMeterFactory>(), instrumentFilter: static instrument => instrument.Name == "admin.document.operation");
         drain = new DocumentMaintenanceDrain(
             provider.GetRequiredService<IServiceScopeFactory>(),
             provider.GetRequiredService<DocumentOperationTelemetry>(),
@@ -45,7 +45,7 @@ internal sealed class DocumentDraftRetentionDrainFixture : IAsyncDisposable, IDi
     }
 
     /// <summary>Gets metrics from the worker's meter factory.</summary>
-    public DocumentOperationMetricCapture Metrics
+    public MeterCollector Metrics
     {
         get;
     }

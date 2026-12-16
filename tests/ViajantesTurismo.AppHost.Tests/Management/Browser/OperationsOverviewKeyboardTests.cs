@@ -69,18 +69,23 @@ public sealed class OperationsOverviewKeyboardTests : ManagementWebBrowserTestBa
 
     private string _messagingSnapshot = Messaging;
     private readonly DocumentMaintenanceTimelineBrowserScenario _timeline = new();
-    private readonly OperationsOverviewRefreshGate _refresh;
+    private readonly GatedHttpMessageHandler _refresh;
+    private int _holdRefresh;
     private readonly CircuitActivityProbe _circuit = new();
 
     public OperationsOverviewKeyboardTests()
     {
-        _refresh = new OperationsOverviewRefreshGate(request =>
-            HttpResponseFactory.Json(request.RequestUri?.AbsolutePath switch
+        _refresh = new GatedHttpMessageHandler(new RecordingHttpMessageHandler(request =>
+            HttpResponseFactory.Json(request.Message.RequestUri?.AbsolutePath switch
             {
                 "/api/v1/operations/messaging/catalog-delivery" => CatalogDelivery,
                 "/api/v1/operations/messaging/outbox" => OutboxDelivery,
                 _ => Volatile.Read(ref _messagingSnapshot)
-            }, HttpStatusCode.OK));
+            }, HttpStatusCode.OK)))
+        {
+            Match = request => Volatile.Read(ref _holdRefresh) != 0
+                && request.RequestUri?.AbsolutePath == "/api/v1/operations/messaging",
+        };
 
         Registrations.AddSingleton<CircuitHandler>(_circuit);
         Registrations.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero)));
@@ -218,7 +223,7 @@ public sealed class OperationsOverviewKeyboardTests : ManagementWebBrowserTestBa
         await Expect(retryCard).ToContainTextAsync("No scheduled Catalog delivery retries.");
         await refresh.FocusAsync();
         Volatile.Write(ref _messagingSnapshot, UpdatedMessaging);
-        _refresh.HoldRefresh();
+        Volatile.Write(ref _holdRefresh, 1);
 
         // Act
         await Page.Keyboard.PressAsync("Enter");
@@ -234,7 +239,7 @@ public sealed class OperationsOverviewKeyboardTests : ManagementWebBrowserTestBa
         var handledBefore = _circuit.Handled;
         await Page.Keyboard.PressAsync("Enter");
         await _circuit.WaitForActivityAfter(handledBefore, TestContext.Current.CancellationToken);
-        _refresh.AllowRefresh();
+        _refresh.Release();
 
         // Assert
         await Expect(retryCard).ToContainTextAsync("2h 0m");
@@ -259,7 +264,7 @@ public sealed class OperationsOverviewKeyboardTests : ManagementWebBrowserTestBa
         var retryRow = main.GetByRole(AriaRole.Row).Filter(new LocatorFilterOptions { HasText = "synthetic-retry" });
         await Expect(retryRow).ToContainTextAsync("Retry due");
         await Expect(retryRow).ToContainTextAsync("Consumption failed");
-        _refresh.RefreshRequests.ShouldBe(1);
+        _refresh.Requests.Count.ShouldBe(1);
     }
 
     [Fact]

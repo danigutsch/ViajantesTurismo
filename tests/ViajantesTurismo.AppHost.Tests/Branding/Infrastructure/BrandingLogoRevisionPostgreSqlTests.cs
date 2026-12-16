@@ -2,7 +2,6 @@ using System.Text;
 using System.Text.Json;
 using SharedKernel.Branding;
 using SharedKernel.Testing;
-using ViajantesTurismo.Branding.Infrastructure;
 using ViajantesTurismo.AppHost.Tests.Catalog.Infrastructure.Branding;
 
 namespace ViajantesTurismo.AppHost.Tests.Branding.Infrastructure;
@@ -21,16 +20,16 @@ public sealed class BrandingLogoRevisionPostgreSqlTests(BrandingPostgreSqlMigrat
         await scenario.ResetSchemas(ct);
         await scenario.ApplyMigrations(ct);
         await using var store = scenario.CreateStore();
-        await store.Store.Bootstrap(ct);
+        await store.Bootstrap(ct);
         var logo = BrandingLogo.FromEncodedBytes(new byte[] { 1, 2, 3 });
 
         // Act
-        var first = await store.Store.ReplaceLogoIfMatch(logo, _ => true, ct);
-        var second = await store.Store.ReplaceLogoIfMatch(logo, _ => true, ct);
+        var first = await store.Revisions.ReplaceLogoIfMatch(logo, _ => true, ct);
+        var second = await store.Revisions.ReplaceLogoIfMatch(logo, _ => true, ct);
         var countsBeforeClear = await scenario.ReadRevisionCounts(ct);
-        var cleared = await store.Store.ReplaceLogoIfMatch(null, _ => true, ct);
+        var cleared = await store.Revisions.ReplaceLogoIfMatch(null, _ => true, ct);
         await using var reader = scenario.CreateStore();
-        var stored = await reader.Store.GetCurrent(ct);
+        var stored = await reader.Revisions.GetCurrent(ct);
 
         // Assert
         first.ShouldNotBeNull().SourceRevision.ShouldBe(2);
@@ -50,18 +49,18 @@ public sealed class BrandingLogoRevisionPostgreSqlTests(BrandingPostgreSqlMigrat
         await scenario.ResetSchemas(ct);
         await scenario.ApplyMigrations(ct);
         await using var store = scenario.CreateStore();
-        await store.Store.SaveSettings(BrandingPostgreSqlTestData.CreateSettings("Viajantes"), ct);
+        await store.Settings.SaveSettings(BrandingPostgreSqlTestData.CreateSettings("Viajantes"), ct);
         var logo = BrandingLogo.FromEncodedBytes(new byte[] { 1, 2, 3 });
-        await store.Store.ReplaceLogoIfMatch(logo, _ => true, ct);
+        await store.Revisions.ReplaceLogoIfMatch(logo, _ => true, ct);
         var other = BrandingPostgreSqlTestData.CreateSettings("Other logo", BrandingLogoPath.For(new string('b', BrandingLogoPath.HashLength)));
 
         // Act
-        var save = () => store.Store.SaveSettings(other, ct);
+        var save = () => store.Settings.SaveSettings(other, ct);
 
         // Assert
         _ = await save.ShouldThrow<ArgumentException>();
         await using var reader = scenario.CreateStore();
-        var stored = await reader.Store.GetCurrent(ct);
+        var stored = await reader.Revisions.GetCurrent(ct);
         stored.ShouldNotBeNull().Settings.BrandName.ShouldBe("Viajantes");
         stored.Settings.LogoUri.ShouldBe(BrandingLogoPath.For(logo.Sha256));
     }
@@ -74,14 +73,14 @@ public sealed class BrandingLogoRevisionPostgreSqlTests(BrandingPostgreSqlMigrat
         await scenario.ResetSchemas(ct);
         await scenario.ApplyMigrations(ct);
         await using var store = scenario.CreateStore();
-        await store.Store.SaveSettings(BrandingPostgreSqlTestData.CreateSettings("Viajantes"), ct);
+        await store.Settings.SaveSettings(BrandingPostgreSqlTestData.CreateSettings("Viajantes"), ct);
         var logo = BrandingLogo.FromEncodedBytes(new byte[BrandingLogoLimits.MaxEncodedBytes]);
         var renamed = BrandingPostgreSqlTestData.CreateSettings(
             new string('é', BrandingContractConstants.MaxBrandNameLength), BrandingLogoPath.For(logo.Sha256));
 
         // Act
-        await store.Store.ReplaceLogoIfMatch(logo, _ => true, ct);
-        await store.Store.SaveSettings(renamed, ct);
+        await store.Revisions.ReplaceLogoIfMatch(logo, _ => true, ct);
+        await store.Settings.SaveSettings(renamed, ct);
         var payloads = await scenario.ReadOutboxPayloads(ct);
 
         // Assert
