@@ -326,9 +326,9 @@ refused the change. [Edits of public content](#edits-of-public-content) lists th
 | `tour_published` | The presentation of a published tour cannot change. |
 | `tour_retired` | The tour is retired. |
 | `gallery_placement_pending` | An accepted placement of photos is not applied yet. |
-| `photo_credit_not_awaiting_approval` | Only a recorded credit can be approved. |
-| `photo_credit_not_approved` | Only an approved credit can be published. |
-| `photo_credit_withdrawn` | The credit is already withdrawn. |
+| `content_credit_not_awaiting_approval` | Only a recorded credit can be approved. |
+| `content_credit_not_approved` | Only an approved credit can be published. |
+| `content_credit_withdrawn` | The credit is already withdrawn. |
 
 ## Event Sourcing
 

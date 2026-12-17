@@ -1,3 +1,4 @@
+using SharedKernel.Idempotency;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -24,6 +25,26 @@ public sealed class DocumentRestoreReplayTargetTests
         // Assert
         outcome.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
         scenario.TracksAnyHold.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task RemoveIdempotencyEntry_applies_once_and_then_reports_already_applied()
+    {
+        // Arrange
+        await using var scenario = DocumentRestoreReplayTargetScenario.Create();
+        var ct = TestContext.Current.CancellationToken;
+        var operation = new IdempotencyOperation(IdempotencyScope.From("documents:finalize"), IdempotencyKey.From("key-1"));
+        scenario.Idempotency.Seed(new IdempotencyEntry(
+            operation, IdempotencyEntryState.Completed, DocumentRestoreReplayTargetScenario.Now, DocumentRestoreReplayTargetScenario.Now, "fingerprint"));
+
+        // Act
+        var first = await scenario.Target.RemoveIdempotencyEntry("documents:finalize", "key-1", ct);
+        var repeated = await scenario.Target.RemoveIdempotencyEntry("documents:finalize", "key-1", ct);
+
+        // Assert
+        first.ShouldBe(DocumentReplayOutcome.Applied);
+        repeated.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
+        scenario.Idempotency.Find(operation).ShouldBeNull();
     }
 
     [Theory]

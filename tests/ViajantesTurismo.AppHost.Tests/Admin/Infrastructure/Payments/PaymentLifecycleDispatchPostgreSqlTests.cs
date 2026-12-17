@@ -12,7 +12,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class PaymentLifecycleDispatchPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class PaymentLifecycleDispatchPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task A_dispatched_schedule_approval_commits_the_drafted_obligation()

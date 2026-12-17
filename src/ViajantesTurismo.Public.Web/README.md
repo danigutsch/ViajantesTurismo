@@ -51,14 +51,14 @@ project's `Infrastructure` folder.
 
 - `PandaBear.SharedKernel.Blazor.Site`: `SiteHeader`, `SiteFooter`, `LanguageSwitcher`, `Hero`, `Section`,
   `Card`/`CardGrid`, `ButtonLink`, `PageHead` and `site.css`.
-- `PandaBear.SharedKernel.AspNetCore.Localization`: `UseCulturePathRedirect`, `PathCultureRequestCultureProvider`, `CulturePath`.
+- `PandaBear.SharedKernel.AspNetCore.Localization`: `UseCulturePathRedirect` (also the 301 for a culture in another spelling),
+  `PathCultureRequestCultureProvider`, `CulturePath`.
 - `PandaBear.SharedKernel.AspNetCore.Seo`: `MapRobotsTxt`, `SitemapXmlSerializer` with `SitemapAlternate`.
-- `PandaBear.SharedKernel.AspNetCore`: `UsePermanentRedirects` for culture segments in another spelling.
 - `PandaBear.SharedKernel.HttpCaching.AspNetCore`: `UseDefaultPublicCaching` makes successful anonymous pages public for
   60 seconds; failures, the not-found page and `/Error` are `no-store`.
 
 `TourImageRenditions` maps Catalog images to the site's named media route and supplies responsive sources to the
 shared hero and image grid. Tour cards use `Card` with one JPEG rendition of at least 640 pixels when available.
 
-The layout uses the shared skip link styling with a target on the current localized route.
+The layout uses the shared `SkipLink`, which targets `#main-content` on the current path and query with `target="_top"`.
 See [search metadata and web accessibility](../../docs/testing/WEB_QUALITY.md) for the checks.

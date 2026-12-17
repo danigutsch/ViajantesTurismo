@@ -1,5 +1,4 @@
 using TestTraits = ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.TestTraits;
-using ViajantesTurismo.Admin.Application.Idempotency;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -14,7 +13,7 @@ public sealed class PaymentCommandFingerprintTests
         // Arrange
         var bookingId = Guid.Parse("11111111-1111-1111-1111-111111111111");
         var input = new CreatePaymentScheduleDto { ExpectedVersion = 0, Obligation = 100.00m, Installments = [] };
-        var expected = ApplicationRequestFingerprint.Create(bookingId.ToString("N"), string.Empty, "owner",
+        var expected = SharedKernel.Integrity.FramedHash.Sha256Hex(bookingId.ToString("N"), string.Empty, "owner",
             """{"expectedVersion":0,"installments":[],"obligation":100}""");
 
         // Act

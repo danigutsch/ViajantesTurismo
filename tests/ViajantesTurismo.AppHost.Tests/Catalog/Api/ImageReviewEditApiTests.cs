@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Catalog.Api;
@@ -45,7 +46,7 @@ public sealed class ImageReviewEditApiTests(HostedTestFixture shared)
         await using var scenario = await CatalogEditApiScenario.Start(database.ConnectionString, ct);
         var imageId = await scenario.SeedPendingImage(ct);
         var (_, loaded) = await scenario.ReadImage(imageId, ct);
-        await using var writes = await TableInsertLock.Take(database.ConnectionString, "\"PublicMediaImages\"", ct);
+        await using var writes = await TableInsertLock.Take(database.DataSource, ["PublicMediaImages"], ct);
 
         // Act
         var firstReview = scenario.Review(imageId, "Riders at dawn", loaded, ct);

@@ -1,8 +1,9 @@
+using SharedKernel.Branding.Projection;
 using Microsoft.AspNetCore.Routing;
 using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Contracts.Http;
 using ViajantesTurismo.Admin.Testing.Fakes;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents.Branding;
+using SharedKernel.Branding.IntegrationEvents;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Branding;
 

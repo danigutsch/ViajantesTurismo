@@ -84,12 +84,8 @@ internal static class ErrorDocumentationEndpoints
     private static bool IsNotModified(HttpContext context, string version)
     {
         // Both 200 and 304 responses may be stored privately and must be reauthorized on reuse.
-        var tag = new EntityTagHeaderValue($"\"{version}\"", isWeak: true);
         context.Response.Headers.CacheControl = "private, no-cache";
-        context.Response.GetTypedHeaders().ETag = tag;
-
-        var requestedTags = context.Request.GetTypedHeaders().IfNoneMatch;
-        return requestedTags.Any(candidate => candidate == EntityTagHeaderValue.Any || tag.Compare(candidate, useStrongComparison: false));
+        return ConditionalGet.IsNotModified(context, new EntityTagHeaderValue($"\"{version}\"", isWeak: true));
     }
 
     private static NotFound<ProblemDetails> MissingEntry(HttpContext context, string detail)

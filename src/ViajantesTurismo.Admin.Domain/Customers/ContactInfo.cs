@@ -3,7 +3,6 @@ using SharedKernel.Domain;
 using JetBrains.Annotations;
 using SharedKernel.Results;
 using static ViajantesTurismo.Admin.Domain.Customers.CustomerErrors;
-using SharedKernel.InputNormalization;
 
 namespace ViajantesTurismo.Admin.Domain.Customers;
 
@@ -64,33 +63,18 @@ public sealed class ContactInfo : ValueObject
     /// <returns>A Result containing the ContactInfo.</returns>
     public static Result<ContactInfo> Create(string email, string mobile, string? instagram, string? facebook)
     {
-        var sanitizedEmail = StringSanitizer.Sanitize(email);
-        var sanitizedMobile = StringSanitizer.Sanitize(mobile);
-        instagram = StringSanitizer.Sanitize(instagram);
-        instagram = string.IsNullOrWhiteSpace(instagram) ? null : instagram;
-        facebook = StringSanitizer.Sanitize(facebook);
-        facebook = string.IsNullOrWhiteSpace(facebook) ? null : facebook;
-
         var errors = new ValidationErrors();
-        var emailAddress = CreateEmail(errors, sanitizedEmail);
-        var phoneNumber = CustomerPhoneNumbers.Create(errors, sanitizedMobile, EmptyMobile, MobileTooLong, InvalidPhoneFormat);
-
-        if (instagram?.Length > AdminDomainLimits.MaxDefaultLength)
-        {
-            errors.Add(InstagramTooLong());
-        }
-
-        if (facebook?.Length > AdminDomainLimits.MaxDefaultLength)
-        {
-            errors.Add(FacebookTooLong());
-        }
+        var emailAddress = CreateEmail(errors, email);
+        var phoneNumber = CustomerPhoneNumbers.Create(errors, mobile, "Mobile", InvalidPhoneFormat);
+        var sanitizedInstagram = SanitizedText.Optional(errors, instagram, "Instagram", "Instagram", AdminDomainLimits.MaxDefaultLength);
+        var sanitizedFacebook = SanitizedText.Optional(errors, facebook, "Facebook", "Facebook", AdminDomainLimits.MaxDefaultLength);
 
         if (errors.HasErrors)
         {
             return errors.ToResult<ContactInfo>();
         }
 
-        return Result.Ok(new ContactInfo(emailAddress!, phoneNumber!, instagram, facebook));
+        return Result.Ok(new ContactInfo(emailAddress!, phoneNumber!, sanitizedInstagram, sanitizedFacebook));
     }
 
     /// <inheritdoc />
@@ -102,17 +86,11 @@ public sealed class ContactInfo : ValueObject
         yield return Facebook;
     }
 
-    private static EmailAddress? CreateEmail(ValidationErrors errors, string? email)
+    private static EmailAddress? CreateEmail(ValidationErrors errors, string? value)
     {
-        if (string.IsNullOrWhiteSpace(email))
+        var email = SanitizedText.Required(errors, value, "Email", "Email", AdminDomainLimits.MaxNameLength);
+        if (email is null)
         {
-            errors.Add(EmptyEmail());
-            return null;
-        }
-
-        if (email.Length > AdminDomainLimits.MaxNameLength)
-        {
-            errors.Add(EmailTooLong());
             return null;
         }
 

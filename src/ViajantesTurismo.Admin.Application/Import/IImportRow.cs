@@ -15,6 +15,14 @@ public interface IImportRow
     }
 
     /// <summary>
+    /// Gets the one-based physical line the row starts on in the imported content, or zero for a row that was not parsed.
+    /// </summary>
+    int LineNumber
+    {
+        get;
+    }
+
+    /// <summary>
     /// Gets the value at the specified column index.
     /// </summary>
     /// <param name="index">The zero-based column index.</param>

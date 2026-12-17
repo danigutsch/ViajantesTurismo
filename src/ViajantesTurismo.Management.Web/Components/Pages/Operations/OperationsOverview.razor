@@ -49,8 +49,8 @@ else
                 <dd>@(DueScheduleCount?.ToString("N0", CultureInfo.CurrentCulture) ?? "Unavailable")</dd>
                 <dt>Oldest due age</dt>
                 <dd>
-                    <OperationsAge Timestamp="@OldestDueAtUtc" ObservedAt="@_observedAtUtc"
-                                   MissingText="@(DueScheduleCount == 0 ? "None" : "Unavailable")" />
+                    <ElapsedAge Timestamp="@OldestDueAtUtc" ObservedAt="@_observedAtUtc"
+                                   Texts="@AgeTexts.WhenMissing(DueScheduleCount == 0)" />
                 </dd>
             </AdditionalMetrics>
         </OperationsMetricCard>
@@ -97,8 +97,8 @@ else
             <AdditionalMetrics>
                 <dt>Latest completed duplicate age</dt>
                 <dd>
-                    <OperationsAge Timestamp="@_inbox?.LastObservedAt" ObservedAt="@_observedAtUtc"
-                                   MissingText="@(_inbox?.DuplicateCount == 0 ? "None" : "Unavailable")" />
+                    <ElapsedAge Timestamp="@_inbox?.LastObservedAt" ObservedAt="@_observedAtUtc"
+                                   Texts="@AgeTexts.WhenMissing(_inbox?.DuplicateCount == 0)" />
                 </dd>
             </AdditionalMetrics>
         </OperationsMetricCard>

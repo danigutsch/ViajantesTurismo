@@ -3,7 +3,6 @@ using ImageMagick;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using SharedKernel.Testing;
 using SharedKernel.Testing.MalwareScanning;
-using ViajantesTurismo.Branding.Infrastructure;
 using ViajantesTurismo.UploadWire.Testing;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Branding;
@@ -20,7 +19,7 @@ public sealed class BrandingLogoUploadOverKestrelTests
         var scanner = TestMalwareScanner.Clean();
         await using var scenario = BrandingLogoKestrelScenario.Start(scanner);
         using var upload = new RawHttpUpload();
-        var body = new byte[BrandingLogoLimits.MaxUploadBytes + 1];
+        var body = new byte[BrandingLogoRequests.MaxUploadBytes + 1];
 
         // Act
         await scenario.SendPartialUpload(upload, body, bytesToSend: 0, ct);
@@ -42,8 +41,8 @@ public sealed class BrandingLogoUploadOverKestrelTests
         var scanner = TestMalwareScanner.Clean();
         await using var scenario = BrandingLogoKestrelScenario.Start(scanner);
         using var upload = new RawChunkedHttpUpload();
-        var body = new byte[BrandingLogoLimits.MaxUploadBytes + 1];
-        const int chunkSize = BrandingLogoLimits.MaxUploadBytes / 2;
+        var body = new byte[BrandingLogoRequests.MaxUploadBytes + 1];
+        const int chunkSize = BrandingLogoRequests.MaxUploadBytes / 2;
         await scenario.StartChunkedUpload(upload, ct);
 
         // Act
@@ -55,7 +54,7 @@ public sealed class BrandingLogoUploadOverKestrelTests
         // Assert
         response.ShouldBe("HTTP/1.1 413 Payload Too Large");
         scenario.Probe.BytesRead.ShouldBeGreaterThanOrEqualTo(chunkSize);
-        scenario.Probe.BytesRead.ShouldBeLessThanOrEqualTo(BrandingLogoLimits.MaxUploadBytes);
+        scenario.Probe.BytesRead.ShouldBeLessThanOrEqualTo(BrandingLogoRequests.MaxUploadBytes);
         scanner.CallCount.ShouldBe(0);
         scenario.Store.Logos.ShouldBeEmpty();
         scenario.Store.WriteCount.ShouldBe(0);

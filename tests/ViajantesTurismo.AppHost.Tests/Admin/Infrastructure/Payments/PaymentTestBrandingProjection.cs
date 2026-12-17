@@ -1,4 +1,4 @@
-using ViajantesTurismo.Admin.Application.Branding;
+using SharedKernel.Branding.Projection;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 

@@ -1,7 +1,6 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Mappings;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
@@ -39,7 +38,7 @@ public sealed class OpenSubjectRequestCommandHandler(
 
         if (await cases.GetById(input.Id, ct) is not null)
         {
-            return CreationErrors.AlreadyCreated();
+            return CreationResults.AlreadyCreated();
         }
 
         if (await customers.GetById(input.SubjectCustomerId, ct) is null)

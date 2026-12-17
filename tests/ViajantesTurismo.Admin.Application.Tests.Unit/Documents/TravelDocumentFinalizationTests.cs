@@ -24,7 +24,7 @@ public sealed class TravelDocumentFinalizationTests
         var revision = document.Latest();
         document.Approved(revision.Id, Now);
         var artifact = "<html>Viajantes Turismo</html>"u8.ToArray();
-        var digest = DocumentArtifactBody.ComputeSha256(artifact);
+        var digest = DocumentArtifactDigest.ComputeSha256(artifact);
 
         // Act
         var result = document.Finalize(revision.Id, artifact, Now);
@@ -38,6 +38,45 @@ public sealed class TravelDocumentFinalizationTests
         (sealedArtifact.Name, sealedArtifact.Length, sealedArtifact.Sha256, sealedArtifact.MediaType, sealedArtifact.RendererVersion)
             .ShouldBe(($"document-{revision.Id:N}-r1.html", artifact.Length, digest, "text/html; charset=utf-8", TestRenderer.Version));
         document.GetFacts(revision.Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull().Span[0].ShouldBe((byte)'<');
+    }
+
+    [Fact]
+    public void A_finalized_artifact_is_pending_with_independent_bytes_until_persistence_stores_it()
+    {
+        // Arrange
+        var document = TravelDocumentBuilder.Create();
+        var revision = document.Latest();
+        document.Approved(revision.Id, Now);
+        document.Finalize(revision.Id, "<html>sealed</html>"u8.ToArray(), Now).IsSuccess.ShouldBeTrue();
+
+        // Act
+        var pending = document.PendingArtifacts();
+        var handedOut = pending.ShouldHaveSingleItem().Content.ToArray();
+        handedOut[0] = 0;
+        var again = document.PendingArtifacts().ShouldHaveSingleItem();
+
+        // Assert
+        again.RevisionId.ShouldBe(revision.Id);
+        again.Content.ToArray().ShouldBe("<html>sealed</html>"u8.ToArray());
+    }
+
+    [Fact]
+    public void Nothing_is_pending_before_finalizing_or_after_persistence_stored_the_artifact()
+    {
+        // Arrange
+        var document = TravelDocumentBuilder.Create();
+        var revision = document.Latest();
+        document.Approved(revision.Id, Now);
+        var beforeFinalizing = document.PendingArtifacts();
+        document.Finalize(revision.Id, "<html>sealed</html>"u8.ToArray(), Now).IsSuccess.ShouldBeTrue();
+
+        // Act
+        document.ArtifactsStored();
+
+        // Assert
+        beforeFinalizing.ShouldBeEmpty();
+        document.PendingArtifacts().ShouldBeEmpty();
+        document.GetFacts(revision.Id).ShouldNotBeNull().CopyArtifactContent().ShouldBeNull();
     }
 
     [Theory]

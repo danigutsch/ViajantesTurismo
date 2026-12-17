@@ -79,7 +79,7 @@ var roomType = BookingMapper.MapToRoomType(dto.RoomType);
 - **ViajantesTurismo.Admin.Domain**: Domain entities and business logic
 - **ViajantesTurismo.Admin.Contracts.Application**: DTOs and request-validation contracts
 - **ViajantesTurismo.Admin.Contracts.IntegrationEvents**: Admin integration-event contracts
-- **ViajantesTurismo.Branding.Contracts.IntegrationEvents**: Branding event contracts for the Admin projection
+- **PandaBear.SharedKernel.Branding**: Branding event contract and projection rules for the Admin projection
 
 ## Architecture Position
 

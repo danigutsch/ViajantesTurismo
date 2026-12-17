@@ -9,7 +9,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Tours;
 /// <summary>Proves that one retirement identifier retires one tour and that a second use of it is refused.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class TourRetirementIdentifierPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class TourRetirementIdentifierPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     private static readonly DateTimeOffset RequestedAt = new(2026, 12, 13, 10, 30, 0, TimeSpan.Zero);
 

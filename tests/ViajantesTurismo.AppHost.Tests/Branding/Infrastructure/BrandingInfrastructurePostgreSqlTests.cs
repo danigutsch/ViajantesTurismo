@@ -1,5 +1,5 @@
+using SharedKernel.Branding;
 using SharedKernel.Testing;
-using ViajantesTurismo.Branding.Infrastructure;
 using ViajantesTurismo.AppHost.Tests.Catalog.Infrastructure.Branding;
 
 namespace ViajantesTurismo.AppHost.Tests.Branding.Infrastructure;
@@ -10,41 +10,6 @@ public sealed class BrandingInfrastructurePostgreSqlTests(BrandingPostgreSqlMigr
     : IClassFixture<BrandingPostgreSqlMigrationScenario>
 {
     [Fact]
-    public async Task The_reclamation_service_drains_day_old_orphan_logos_across_batches_and_keeps_referenced_and_younger_logos()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
-        await using var store = scenario.CreateStore();
-        await store.Store.Bootstrap(ct);
-        var now = new DateTimeOffset(2026, 11, 2, 0, 0, 0, TimeSpan.Zero);
-        var gracePeriodStart = now.AddDays(-1);
-        var current = BrandingLogo.FromEncodedBytes(new byte[] { 1 });
-        var young = BrandingLogo.FromEncodedBytes(new byte[] { 2 });
-        await scenario.InsertLogo(current, gracePeriodStart.AddHours(-1), ct);
-        await scenario.InsertLogo(young, gracePeriodStart, ct);
-        for (byte orphan = 0; orphan < 129; orphan++)
-        {
-            await scenario.InsertLogo(BrandingLogo.FromEncodedBytes(new byte[] { 3, orphan }), gracePeriodStart.AddTicks(-10), ct);
-        }
-
-        await store.Store.ReplaceLogoIfMatch(current, _ => true, ct);
-
-        // Act
-        var deletedByBatch = await BrandingInfrastructurePostgreSqlScenario.RunLogoReclamationCycle(scenario, now, ct);
-
-        // Assert
-        deletedByBatch.ShouldBe([128, 1, 0]);
-        var remaining = await scenario.LogoCount(ct);
-        remaining.ShouldBe(2);
-        var currentLogo = await store.Store.GetLogo(current.Sha256, ct);
-        currentLogo.ShouldNotBeNull();
-        var youngLogo = await store.Store.GetLogo(young.Sha256, ct);
-        youngLogo.ShouldNotBeNull();
-    }
-
-    [Fact]
     public async Task Restoring_a_removed_logo_reuses_its_stored_row_and_commits_a_new_revision()
     {
         // Arrange
@@ -52,13 +17,13 @@ public sealed class BrandingInfrastructurePostgreSqlTests(BrandingPostgreSqlMigr
         await scenario.ResetSchemas(ct);
         await scenario.ApplyMigrations(ct);
         await using var store = scenario.CreateStore();
-        await store.Store.Bootstrap(ct);
+        await store.Bootstrap(ct);
         var logo = BrandingLogo.FromEncodedBytes(new byte[] { 4, 5, 6 });
-        await store.Store.ReplaceLogoIfMatch(logo, _ => true, ct);
-        await store.Store.ReplaceLogoIfMatch(null, _ => true, ct);
+        await store.Revisions.ReplaceLogoIfMatch(logo, _ => true, ct);
+        await store.Revisions.ReplaceLogoIfMatch(null, _ => true, ct);
 
         // Act
-        var restored = await store.Store.ReplaceLogoIfMatch(logo, _ => true, ct);
+        var restored = await store.Revisions.ReplaceLogoIfMatch(logo, _ => true, ct);
 
         // Assert
         var snapshot = restored.ShouldNotBeNull();
@@ -79,16 +44,16 @@ public sealed class BrandingInfrastructurePostgreSqlTests(BrandingPostgreSqlMigr
         await scenario.ApplyMigrations(ct);
         await using (var bootstrap = scenario.CreateStore())
         {
-            await bootstrap.Store.Bootstrap(ct);
+            await bootstrap.Bootstrap(ct);
         }
         await scenario.InsertCompetingRevision(revision: 2, ct);
         await using var writer = scenario.CreateStore();
         var logo = BrandingLogo.FromEncodedBytes(new byte[] { 7, 8, 9 });
-        var replace = () => writer.Store.ReplaceLogoIfMatch(logo, _ => true, ct);
-        await replace.ShouldThrow<Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException>();
+        var replace = () => writer.Revisions.ReplaceLogoIfMatch(logo, _ => true, ct);
+        await replace.ShouldThrow<BrandingRevisionConflictException>();
 
         // Act
-        var current = await writer.Store.GetCurrent(ct);
+        var current = await writer.Revisions.GetCurrent(ct);
 
         // Assert
         var snapshot = current.ShouldNotBeNull();

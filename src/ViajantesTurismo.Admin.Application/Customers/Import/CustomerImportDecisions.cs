@@ -12,7 +12,7 @@ internal sealed class CustomerImportDecisions
     /// <summary>Reads the submitted decisions. Anything other than overwriting or merging keeps the other customer.</summary>
     /// <param name="document">The imported document.</param>
     /// <param name="submitted">The submitted decisions keyed by email, if any.</param>
-    public CustomerImportDecisions(IImportDocument document, IReadOnlyDictionary<string, string>? submitted)
+    public CustomerImportDecisions(CsvDocument document, IReadOnlyDictionary<string, string>? submitted)
     {
         ArgumentNullException.ThrowIfNull(document);
 
@@ -26,9 +26,9 @@ internal sealed class CustomerImportDecisions
             }
         }
 
-        foreach (var lineNumber in DuplicateDetector.FindDuplicateEmailLineNumbers(document))
+        foreach (var duplicate in DuplicateDetector.FindDuplicateEmailRows(document))
         {
-            if (document.Rows[lineNumber - 2].TryGetByHeader(document.Headers, ImportHeaders.Email, out var email)
+            if (document.Rows[duplicate.RowIndex].TryGetByHeader(document.Headers, ImportHeaders.Email, out var email)
                 && email is not null
                 && StringSanitizer.TryNormalizeKey(email, out var key))
             {

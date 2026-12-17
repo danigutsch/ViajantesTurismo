@@ -29,9 +29,9 @@ public class BookingDeleteAndDialogTests(AspireSystemTestFixture fixture) : Aspi
         // Assert
         await Page.ShouldHaveTitle("Edit Booking");
         await Expect(deleteButton).ToBeVisibleAsync();
-        var dialog = Page.Locator(".modal.show");
+        var dialog = Page.Locator(".confirm-dialog");
         await Expect(dialog).ToBeVisibleAsync();
-        await Expect(dialog.Locator(".modal-title")).ToContainTextAsync("Delete Booking");
+        await Expect(dialog.Locator("h2")).ToContainTextAsync("Delete Booking");
         await Expect(dialog.GetByText("cannot be undone")).ToBeVisibleAsync();
 
         // Act
@@ -43,7 +43,7 @@ public class BookingDeleteAndDialogTests(AspireSystemTestFixture fixture) : Aspi
 
         // Act
         await deleteButton.ClickAsync();
-        var dialog2 = Page.Locator(".modal.show");
+        var dialog2 = Page.Locator(".confirm-dialog");
         await Expect(dialog2).ToBeVisibleAsync();
         await dialog2.GetButton("Yes, Delete").ClickAsync();
 

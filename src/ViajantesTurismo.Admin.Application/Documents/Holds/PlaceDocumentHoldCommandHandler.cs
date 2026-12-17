@@ -1,7 +1,6 @@
 using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents.Holds;
@@ -38,7 +37,7 @@ public sealed class PlaceDocumentHoldCommandHandler(
 
         if (await holdStore.Find(command.HoldId, ct) is not null)
         {
-            return DeferRejection(CreationErrors.AlreadyCreated().ConvertError<Hold>(), command, DocumentAuditReasonCode.StateConflict, lineageId);
+            return DeferRejection(CreationResults.AlreadyCreated().ConvertError<Hold>(), command, DocumentAuditReasonCode.StateConflict, lineageId);
         }
 
         var placed = TryPlace(command, lineageId.Value);

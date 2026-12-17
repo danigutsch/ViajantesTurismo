@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -51,7 +52,7 @@ internal sealed class CommandRaceScenario : IAsyncDisposable
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <param name="configure">Adds or replaces services for one test, or <see langword="null" />.</param>
     public static async Task<CommandRaceScenario> Create(
-        PostgreSqlTestServerFixture fixture, CancellationToken ct, Action<IServiceCollection>? configure = null)
+        AppHostPostgreSqlFixture fixture, CancellationToken ct, Action<IServiceCollection>? configure = null)
     {
         var database = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         var (bookingId, customerId, _) = await database.SeedConfirmedDoubleBooking(TimeProvider.System.GetUtcNow().UtcDateTime, ct);
@@ -59,16 +60,16 @@ internal sealed class CommandRaceScenario : IAsyncDisposable
     }
 
     /// <summary>Starts both commands, lets neither write to the tables before both have read, and returns their errors in order.</summary>
-    /// <param name="heldTables">The quoted names of the tables the commands write first, separated by commas.</param>
+    /// <param name="heldTables">The names of the tables the commands write first.</param>
     /// <param name="first">The first command.</param>
     /// <param name="second">The second command.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>The error of each command, or <see langword="null" /> for a command that succeeded.</returns>
-    public async Task<ResultError?[]> Race<TFirst, TSecond>(string heldTables, ICommand<TFirst> first, ICommand<TSecond> second, CancellationToken ct)
+    public async Task<ResultError?[]> Race<TFirst, TSecond>(IReadOnlyCollection<string> heldTables, ICommand<TFirst> first, ICommand<TSecond> second, CancellationToken ct)
         where TFirst : struct, IResultLike<TFirst>
         where TSecond : struct, IResultLike<TSecond>
     {
-        await using var writes = await TableInsertLock.Take(Database.ConnectionString, heldTables, ct);
+        await using var writes = await TableInsertLock.Take(Database.DataSource, heldTables, ct);
         var firstRun = Send(first, ct);
         await writes.WaitForWaiters(1, ct);
         var secondRun = Send(second, ct);

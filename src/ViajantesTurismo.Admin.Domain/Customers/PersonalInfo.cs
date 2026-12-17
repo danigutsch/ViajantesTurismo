@@ -2,7 +2,6 @@ using SharedKernel.BuildingBlocks;
 using SharedBirthDate = SharedKernel.BuildingBlocks.BirthDate;
 using SharedKernel.Results;
 using static ViajantesTurismo.Admin.Domain.Customers.CustomerErrors;
-using SharedKernel.InputNormalization;
 
 namespace ViajantesTurismo.Admin.Domain.Customers;
 
@@ -80,12 +79,6 @@ public sealed class PersonalInfo
         string occupation,
         DateOnly today)
     {
-        firstName = StringSanitizer.Sanitize(firstName);
-        lastName = StringSanitizer.Sanitize(lastName);
-        gender = StringSanitizer.Sanitize(gender);
-        nationality = StringSanitizer.Sanitize(nationality);
-        occupation = StringSanitizer.Sanitize(occupation);
-
         var errors = new ValidationErrors();
 
         var name = PersonName.Create(firstName, lastName);
@@ -94,32 +87,9 @@ public sealed class PersonalInfo
             AddNameErrors(errors, name.ErrorDetails.ValidationErrors);
         }
 
-        if (string.IsNullOrWhiteSpace(gender))
-        {
-            errors.Add(EmptyGender());
-        }
-        else if (gender.Length > AdminDomainLimits.MaxDefaultLength)
-        {
-            errors.Add(GenderTooLong());
-        }
-
-        if (string.IsNullOrWhiteSpace(nationality))
-        {
-            errors.Add(EmptyNationality());
-        }
-        else if (nationality.Length > AdminDomainLimits.MaxNameLength)
-        {
-            errors.Add(NationalityTooLong());
-        }
-
-        if (string.IsNullOrWhiteSpace(occupation))
-        {
-            errors.Add(EmptyOccupation());
-        }
-        else if (occupation.Length > AdminDomainLimits.MaxNameLength)
-        {
-            errors.Add(OccupationTooLong());
-        }
+        var sanitizedGender = SanitizedText.Required(errors, gender, "Gender", "Gender", AdminDomainLimits.MaxDefaultLength);
+        var sanitizedNationality = SanitizedText.Required(errors, nationality, "Nationality", "Nationality", AdminDomainLimits.MaxNameLength);
+        var sanitizedOccupation = SanitizedText.Required(errors, occupation, "Occupation", "Occupation", AdminDomainLimits.MaxNameLength);
 
         var validBirthDate = SharedBirthDate.Create(birthDate, today, AdminDomainLimits.MinCustomerAgeYears, NoMaximumAgeYears);
         if (validBirthDate.IsFailure)
@@ -132,7 +102,7 @@ public sealed class PersonalInfo
             return errors.ToResult<PersonalInfo>();
         }
 
-        return Result.Ok(new PersonalInfo(name.Value.FirstName, name.Value.LastName, gender, validBirthDate.Value, nationality, occupation));
+        return Result.Ok(new PersonalInfo(name.Value.FirstName, name.Value.LastName, sanitizedGender!, validBirthDate.Value, sanitizedNationality!, sanitizedOccupation!));
     }
 
     /// <summary>

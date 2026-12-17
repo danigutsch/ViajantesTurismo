@@ -15,7 +15,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, ViajantesTurismo.Admin.Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class DocumentDispositionExportReplayPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class DocumentDispositionExportReplayPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task An_export_file_replayed_into_a_restore_keeps_purged_audits_removed_and_a_changed_or_older_file_is_refused()

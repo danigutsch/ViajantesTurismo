@@ -28,7 +28,7 @@ internal sealed class VanishingLineageHoldQuery(IDocumentHoldQuery inner, int re
         await inner.FindForLineage(lineageId, holdId, ct);
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Hold>> Search(DocumentHoldSearch search, int skip, int take, CancellationToken ct) =>
+    public async Task<IReadOnlyList<Hold>> Search(HoldSearch search, int skip, int take, CancellationToken ct) =>
         await inner.Search(search, skip, take, ct);
 
     /// <inheritdoc />

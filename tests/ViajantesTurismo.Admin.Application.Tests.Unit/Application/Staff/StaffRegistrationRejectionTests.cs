@@ -1,6 +1,5 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Staff;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Staff;
@@ -56,7 +55,7 @@ public sealed class StaffRegistrationRejectionTests
 
         // Assert
         first.Value.ShouldBe(command.MemberId);
-        repeated.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        repeated.ErrorDetails.ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
         harness.Store.Members.Count.ShouldBe(2);
     }
 }

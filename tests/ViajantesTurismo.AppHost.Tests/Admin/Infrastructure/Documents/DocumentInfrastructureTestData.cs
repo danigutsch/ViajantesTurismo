@@ -92,7 +92,12 @@ internal static class DocumentInfrastructureTestData
 
     /// <summary>Creates the production document store over a write context, with no disposition hold in force.</summary>
     public static DocumentStore CreateStore(AdminWriteDbContext dbContext) => new(
-        dbContext, new DocumentWorkflowReader<AdminWriteDbContext>(dbContext), CreateWorkflowStore(dbContext), new FakeDispositionHoldGuard());
+        dbContext,
+        new DocumentWorkflowReader<AdminWriteDbContext>(dbContext),
+        CreateWorkflowStore(dbContext),
+        new DocumentArtifactStore<AdminWriteDbContext>(dbContext),
+        new DocumentArtifactReader<AdminWriteDbContext>(dbContext),
+        new FakeDispositionHoldGuard());
 
     /// <summary>
     /// Stages a document that may be past its first draft. The workflow storage accepts a new lineage only as its first generated
@@ -127,9 +132,16 @@ internal static class DocumentInfrastructureTestData
         var created = await workflow.Create(DocumentLineage.Restore(start).Value, ct);
         created.IsSuccess.ShouldBeTrue();
         _ = dbContext.TravelDocuments.Add(document);
+        var bodies = new DocumentArtifactStore<AdminWriteDbContext>(dbContext);
+        foreach (var pending in document.PendingArtifacts())
+        {
+            (await bodies.Write(pending.RevisionId, pending.Content, ct)).IsSuccess.ShouldBeTrue();
+        }
+
         var saved = await workflow.Save(document.Lineage, created.Value.Version, ct);
         saved.IsSuccess.ShouldBeTrue();
         document.Attach(document.Lineage, saved.Value.Version);
+        document.ArtifactsStored();
     }
 
     private static DocumentWorkflowStore<AdminWriteDbContext> CreateWorkflowStore(AdminWriteDbContext dbContext) =>

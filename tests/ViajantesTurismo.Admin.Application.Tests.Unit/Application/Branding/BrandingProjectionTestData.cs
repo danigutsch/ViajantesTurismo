@@ -1,6 +1,6 @@
+using SharedKernel.Branding.Projection;
 using System.Security.Cryptography;
-using ViajantesTurismo.Admin.Application.Branding;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents.Branding;
+using SharedKernel.Branding.IntegrationEvents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Branding;
 

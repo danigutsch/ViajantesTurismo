@@ -4,7 +4,6 @@ using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Testing;
 
@@ -183,8 +182,8 @@ public sealed class SubjectRequestHandlerTests
 
         // Assert
         first.IsSuccess.ShouldBeTrue();
-        repeat.ShouldBe(CreationErrors.AlreadyCreated());
-        reused.ShouldBe(CreationErrors.AlreadyCreated());
+        repeat.ShouldBe(CreationResults.AlreadyCreated());
+        reused.ShouldBe(CreationResults.AlreadyCreated());
         harness.Cases.Cases.ShouldHaveSingleItem();
     }
 

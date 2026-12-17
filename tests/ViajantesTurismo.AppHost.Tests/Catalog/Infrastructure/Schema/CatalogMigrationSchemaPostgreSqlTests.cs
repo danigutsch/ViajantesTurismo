@@ -27,20 +27,20 @@ public sealed class CatalogMigrationSchemaPostgreSqlTests(HostedTestFixture shar
     }
 
     [Fact]
-    public async Task Migrations_create_the_event_store_that_the_provider_creates()
+    public async Task Migrations_create_the_event_store_that_the_provider_schema_leaves_unchanged()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var migrated = await shared.Databases.Create(ct);
-        await using var provided = await shared.Databases.Create(ct);
-        await using var providerSource = NpgsqlDataSource.Create(provided.ConnectionString);
+        await using var providerSource = NpgsqlDataSource.Create(migrated.ConnectionString);
         string[] galleryIndexes = [.. CatalogGalleryProcessStatusIndexFixture.IndexNames];
 
         // Act
         await CatalogSchemaPostgreSqlScenario.Migrate(migrated.ConnectionString, ct);
-        await PostgreSqlEventSourcingSchema.Initialize(providerSource, options: null, ct);
         var fromMigrations = await CatalogSchemaPostgreSqlScenario.DescribeEventStore(migrated.ConnectionString, galleryIndexes, ct);
-        var fromProvider = await CatalogSchemaPostgreSqlScenario.DescribeEventStore(provided.ConnectionString, galleryIndexes, ct);
+        await using var provider = providerSource.CreateCommand(PostgreSqlEventSourcingSchema.CreateSchemaSql(options: null));
+        await provider.ExecuteNonQueryAsync(ct);
+        var fromProvider = await CatalogSchemaPostgreSqlScenario.DescribeEventStore(migrated.ConnectionString, galleryIndexes, ct);
 
         // Assert
         fromProvider.ShouldNotBeEmpty();

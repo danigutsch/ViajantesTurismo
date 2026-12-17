@@ -71,10 +71,9 @@ scope by design.
 
 ## Suppression policy
 
-No domain-rule suppressions exist. A new suppression must target one declaration, carry a code-owner-reviewed
-justification, and extend the allowlist in `AnalyzerSuppressionPolicyTests`, which currently permits only exact-site
-`SKASPNET002` pragmas. Project-wide `NoWarn`, `.editorconfig` severity downgrades, and `SuppressMessage` attributes are not
-allowed for these rules.
+No domain-rule suppressions exist, and none is accepted: fix the code. Project-wide `NoWarn`, `.editorconfig` severity
+downgrades, and `SuppressMessage` attributes are not allowed for these rules, and `dotnet repo verify-analyzer-policy`
+fails on a file that hides a protected rule.
 
 ## Prioritization
 

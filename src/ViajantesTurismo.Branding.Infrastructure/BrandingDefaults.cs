@@ -1,4 +1,5 @@
 using SharedKernel.Branding;
+using SharedKernel.Branding.EntityFrameworkCore;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Branding.Infrastructure;
@@ -8,6 +9,14 @@ public static class BrandingDefaults
 {
     /// <summary>Gets the font families Branding settings may use.</summary>
     public static readonly IReadOnlyCollection<string> AllowedFonts = BrandingFontFamilies.All;
+
+    /// <summary>Creates the options of the Branding store: the allowed fonts and the settings revision 1 starts from.</summary>
+    /// <returns>The store options.</returns>
+    public static BrandingStoreOptions CreateStoreOptions() => new()
+    {
+        AllowedFontFamilies = AllowedFonts,
+        DefaultSettings = CreateDto()
+    };
 
     /// <summary>Creates the validated default Branding settings.</summary>
     /// <returns>The default settings.</returns>

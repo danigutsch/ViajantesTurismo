@@ -8,17 +8,18 @@ using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
-using ViajantesTurismo.Admin.Infrastructure.Documents;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Payments;
 
 /// <summary>Stores protected payment instruction snapshots, audit rows and artifacts through the write context.</summary>
 /// <param name="context">The Admin write database context.</param>
 /// <param name="lineages">Reads the document revisions.</param>
+/// <param name="artifacts">Reads the sealed artifact bodies.</param>
 /// <param name="protection">Provides the data protectors for snapshots and artifacts.</param>
 internal sealed class PaymentInstructionStore(
     AdminWriteDbContext context,
     DocumentWorkflowReader<AdminWriteDbContext> lineages,
+    DocumentArtifactReader<AdminWriteDbContext> artifacts,
     PaymentProtection protection) : IPaymentInstructionStore
 {
     private const string ReviewAccepted = "Instruction" + nameof(PaymentInstructionAuditOperation.ReviewAccepted);
@@ -200,8 +201,7 @@ internal sealed class PaymentInstructionStore(
     /// <inheritdoc />
     public async Task<byte[]?> GetArtifact(Guid documentId, CancellationToken ct)
     {
-        var ciphertext = await DocumentStore.ReadVerifiedArtifactContent(
-            context, documentId, InstructionRevisions, ct);
+        var ciphertext = await artifacts.Read(documentId, InstructionRevisions, ct);
         return ciphertext is null ? null : protection.InstructionArtifacts.Unprotect(documentId.ToString("N"), ciphertext);
     }
 }

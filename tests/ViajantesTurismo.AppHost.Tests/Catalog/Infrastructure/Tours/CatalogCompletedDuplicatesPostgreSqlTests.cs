@@ -4,6 +4,7 @@ using System.Diagnostics.Metrics;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.EventSourcing;
 using SharedKernel.Idempotency;
+using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application;
@@ -47,7 +48,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
             InstrumentPublished = static (instrument, meterListener) =>
             {
                 if (string.Equals(instrument.Meter.Name, CatalogTelemetry.Name, StringComparison.Ordinal)
-                    && string.Equals(instrument.Name, CatalogTelemetry.MetricIntegrationEvent, StringComparison.Ordinal))
+                    && string.Equals(instrument.Name, IntegrationEventHandlingTelemetry.MetricIntegrationEvent, StringComparison.Ordinal))
                 {
                     meterListener.EnableMeasurementEvents(instrument);
                 }
@@ -62,7 +63,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
 
             foreach (var tag in tags)
             {
-                if (string.Equals(tag.Key, CatalogTelemetry.TagOutcome, StringComparison.Ordinal) && tag.Value is string outcome)
+                if (string.Equals(tag.Key, IntegrationEventHandlingTelemetry.TagOutcome, StringComparison.Ordinal) && tag.Value is string outcome)
                 {
                     outcomes.Enqueue(outcome);
                 }
@@ -89,7 +90,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
         completedRow.ShouldStartWith("Completed/", StringComparison.Ordinal);
         duplicatesAfterCompletion.Rows.ShouldBeEmpty();
         afterDuplicate.ShouldBe(completedRow);
-        outcomes.ToArray().ShouldBe([CatalogTelemetry.OutcomeSuccess, CatalogTelemetry.OutcomeSkipped]);
+        outcomes.ToArray().ShouldBe([IntegrationEventHandlingTelemetry.OutcomeSuccess, IntegrationEventHandlingTelemetry.OutcomeSkipped]);
         var applied = committed.ShouldHaveSingleItem();
         applied.Data.ShouldBeOfType<CatalogTourGalleryChanged>().IntentId.ShouldBe(wake.EventId);
         afterReplay.ShouldHaveSingleItem().EventId.ShouldBe(applied.EventId);
@@ -131,7 +132,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
             InstrumentPublished = static (instrument, meterListener) =>
             {
                 if (string.Equals(instrument.Meter.Name, CatalogTelemetry.Name, StringComparison.Ordinal)
-                    && string.Equals(instrument.Name, CatalogTelemetry.MetricIdempotencyOperation, StringComparison.Ordinal))
+                    && string.Equals(instrument.Name, IntegrationEventHandlingTelemetry.MetricIdempotencyOperation, StringComparison.Ordinal))
                 {
                     meterListener.EnableMeasurementEvents(instrument);
                 }
@@ -146,8 +147,8 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
 
             foreach (var tag in tags)
             {
-                if (string.Equals(tag.Key, CatalogTelemetry.TagOutcome, StringComparison.Ordinal)
-                    && tag.Value is string outcome && string.Equals(outcome, CatalogTelemetry.OutcomeDuplicateObservationFailed, StringComparison.Ordinal))
+                if (string.Equals(tag.Key, IntegrationEventHandlingTelemetry.TagOutcome, StringComparison.Ordinal)
+                    && tag.Value is string outcome && string.Equals(outcome, IntegrationEventHandlingTelemetry.OutcomeDuplicateObservationFailed, StringComparison.Ordinal))
                 {
                     failureTagCounts.Enqueue(tags.Length);
                 }

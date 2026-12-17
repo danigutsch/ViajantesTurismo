@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.TestHost;
 using SharedKernel.MalwareScanning;
-using ViajantesTurismo.Branding.AspNetCore;
+using SharedKernel.Testing.Http;
 using ViajantesTurismo.UploadWire.Testing;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
@@ -39,6 +39,8 @@ internal sealed class BrandingLogoKestrelScenario : IAsyncDisposable
         get;
     }
 
+    private const string LogoUploadTimeoutPolicy = "branding-logo-upload";
+
     /// <summary>Gets the Branding store used by the endpoint.</summary>
     public TestBrandingSettingsStore Store
     {
@@ -65,7 +67,7 @@ internal sealed class BrandingLogoKestrelScenario : IAsyncDisposable
                 services.Replace(ServiceDescriptor.Singleton(scanner));
                 if (requestTimeout is { } timeout)
                 {
-                    services.Configure<RequestTimeoutOptions>(options => options.AddPolicy(BrandingModule.LogoUploadTimeoutPolicy, timeout));
+                    services.Configure<RequestTimeoutOptions>(options => options.AddPolicy(LogoUploadTimeoutPolicy, timeout));
                 }
             });
             if (minimumRate is not null)
@@ -80,17 +82,17 @@ internal sealed class BrandingLogoKestrelScenario : IAsyncDisposable
     }
 
     /// <summary>Sends the raw logo headers with a declared body length and writes the requested prefix.</summary>
-    public async Task SendPartialUpload(RawHttpUpload upload, ReadOnlyMemory<byte> body, int bytesToSend, CancellationToken ct) =>
-        await upload.Send(
-            baseUri,
-            HttpMethod.Put,
-            BrandingLogoRequests.ManagementLogoPath,
-            Authorization,
-            PngType,
-            body,
-            bytesToSend,
-            IfMatch,
-            ct);
+    public async Task SendPartialUpload(RawHttpUpload upload, ReadOnlyMemory<byte> body, int bytesToSend, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, new Uri(baseUri, BrandingLogoRequests.ManagementLogoPath))
+        {
+            Content = new ByteArrayContent([])
+        };
+        request.Headers.TryAddWithoutValidation("Authorization", Authorization);
+        request.Headers.TryAddWithoutValidation("If-Match", IfMatch);
+        request.Content.Headers.TryAddWithoutValidation("Content-Type", PngType);
+        await upload.Send(request, body, bytesToSend, ct);
+    }
 
     /// <summary>Sends the raw logo headers for a chunked body; the test then sends the chunks.</summary>
     public async Task StartChunkedUpload(RawChunkedHttpUpload upload, CancellationToken ct) =>

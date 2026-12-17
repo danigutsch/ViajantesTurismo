@@ -2,11 +2,9 @@ using System.Diagnostics.Metrics;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Logging;
+using SharedKernel.Branding.AspNetCore;
 using SharedKernel.MalwareScanning;
-using ViajantesTurismo.Branding.AspNetCore;
-using ViajantesTurismo.Branding.Infrastructure;
-using SharedKernel.Testing.Logging;
+using SharedKernel.Testing.Metrics;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
 
@@ -19,8 +17,12 @@ internal static class BrandingApiTestHost
     private const string WrongAudience = "wrong-audience";
 
     /// <summary>Records measurements from this test host's meter factory.</summary>
-    internal static MeterFactoryRecorder RecordMetrics(WebApplicationFactory<CatalogApiMarker> factory) =>
-        new(factory.Services.GetRequiredService<IMeterFactory>());
+    internal static MeterCollector RecordMetrics(WebApplicationFactory<CatalogApiMarker> factory) =>
+        MeterCollector.Attach(factory.Services.GetRequiredService<IMeterFactory>());
+
+    /// <summary>Reads the requests one visitor may make per minute on public Branding reads.</summary>
+    internal static int PublicReadPermitLimit(WebApplicationFactory<CatalogApiMarker> factory) =>
+        factory.Services.GetRequiredService<BrandingEndpointOptions>().PublicReadPermitLimit;
 
     /// <summary>Reads the routed endpoints recognized by the Catalog host.</summary>
     internal static IEnumerable<RouteEndpoint> ReadRoutes(WebApplicationFactory<CatalogApiMarker> factory) =>
@@ -28,33 +30,24 @@ internal static class BrandingApiTestHost
 
     /// <summary>Creates an authenticated host for the optional environment with empty in-memory Branding settings.</summary>
     public static WebApplicationFactory<CatalogApiMarker> Create(string? environment = null) =>
-        Create(environment, null, null, null, authenticateClient: true);
+        Create(environment, null, authenticateClient: true);
 
     /// <summary>Creates an authenticated host using the given Branding settings store.</summary>
     public static WebApplicationFactory<CatalogApiMarker> Create(TestBrandingSettingsStore store) =>
-        Create(null, store, null, null, authenticateClient: true);
-
-    /// <summary>Creates an authenticated host using the given stores and optional logger.</summary>
-    public static WebApplicationFactory<CatalogApiMarker> Create(
-        TestBrandingSettingsStore store,
-        RecordingOutputCacheStore outputCacheStore,
-        RecordingLogger<BrandingAspNetCoreMarker>? logger = null) =>
-        Create(null, store, outputCacheStore, logger, authenticateClient: true);
+        Create(null, store, authenticateClient: true);
 
     /// <summary>Creates an anonymous host using the given Branding settings store.</summary>
     public static WebApplicationFactory<CatalogApiMarker> CreateAnonymous(TestBrandingSettingsStore store) =>
-        Create(null, store, null, null, authenticateClient: false);
+        Create(null, store, authenticateClient: false);
 
     /// <summary>Creates an anonymous host with seeded Branding settings.</summary>
     public static WebApplicationFactory<CatalogApiMarker> CreateAnonymous() =>
-        Create(null, TestBrandingSettingsStore.Seeded(), null, null, authenticateClient: false);
+        Create(null, TestBrandingSettingsStore.Seeded(), authenticateClient: false);
 
     /// <summary>Gives an existing Catalog test host in-memory Branding settings.</summary>
     public static WebApplicationFactory<CatalogApiMarker> WithBranding(
         WebApplicationFactory<CatalogApiMarker> catalog,
-        TestBrandingSettingsStore store,
-        RecordingOutputCacheStore? outputCacheStore = null,
-        RecordingLogger<BrandingAspNetCoreMarker>? logger = null)
+        TestBrandingSettingsStore store)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(store);
@@ -63,15 +56,6 @@ internal static class BrandingApiTestHost
         {
             services.Replace(ServiceDescriptor.Singleton<IBrandingSettingsStore>(store));
             services.Replace(ServiceDescriptor.Singleton<IBrandingSettingsRevisionStore>(store));
-            if (outputCacheStore is not null)
-            {
-                services.Replace(ServiceDescriptor.Singleton<IOutputCacheStore>(_ => outputCacheStore));
-            }
-
-            if (logger is not null)
-            {
-                services.Replace(ServiceDescriptor.Singleton<ILogger<BrandingAspNetCoreMarker>>(_ => logger));
-            }
         }));
     }
 
@@ -112,12 +96,8 @@ internal static class BrandingApiTestHost
     private static WebApplicationFactory<CatalogApiMarker> Create(
         string? environment,
         TestBrandingSettingsStore? store,
-        RecordingOutputCacheStore? outputCacheStore,
-        RecordingLogger<BrandingAspNetCoreMarker>? logger,
         bool authenticateClient) =>
         WithBranding(
             authenticateClient ? CatalogApiTestHost.CreateForBranding(environment) : CatalogApiTestHost.CreateAnonymous(),
-            store ?? new TestBrandingSettingsStore(),
-            outputCacheStore,
-            logger);
+            store ?? new TestBrandingSettingsStore());
 }

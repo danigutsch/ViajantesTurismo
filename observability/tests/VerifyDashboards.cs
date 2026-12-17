@@ -5,30 +5,50 @@
 #:property JsonSerializerIsReflectionEnabledByDefault=true
 #:property NoWarn=$(NoWarn);CA2007;CA1849
 
-// Renders every provisioned Grafana dashboard in headless Chromium and fails when a panel that must
-// carry data shows "No data" or a query error. Screenshots are written for human review.
+// Renders every dashboard of a running Grafana in headless Chromium and fails when a panel that must carry
+// data shows "No data" or a query error. The dashboards come from Grafana's search API, so the dashboards
+// that SharedKernel.Aspire.Hosting.Grafana ships are rendered next to the dashboards of this repository.
+// Screenshots are written for human review.
 //
 // Run: dotnet run observability/tests/VerifyDashboards.cs -- <grafanaUrl> <outputDirectory>
+// Optional Basic credentials come from GRAFANA_USER and GRAFANA_PASSWORD and are only sent over https or loopback.
 
+using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Playwright;
 using SharedKernel.Documentation;
 
-var grafana = args[0].TrimEnd('/');
-var output = Directory.CreateDirectory(args[1]).FullName;
-var repositoryRoot = new DirectoryInfo(Directory.GetCurrentDirectory());
-while (repositoryRoot is not null && !File.Exists(Path.Combine(repositoryRoot.FullName, "ViajantesTurismo.slnx")))
+if (args.Length != 2
+    || !Uri.TryCreate(args[0], UriKind.Absolute, out var grafanaUri)
+    || grafanaUri.Scheme is not ("http" or "https"))
 {
-    repositoryRoot = repositoryRoot.Parent;
-}
-
-if (repositoryRoot is null)
-{
-    Console.Error.WriteLine("Run from inside the repository.");
+    Console.Error.WriteLine("Usage: dotnet run observability/tests/VerifyDashboards.cs -- <http(s)://grafana-host:port> <outputDirectory>");
     return 2;
 }
 
-var dashboardDirectory = Path.Combine(repositoryRoot.FullName, "observability", "grafana", "dashboards");
+var grafana = grafanaUri.ToString().TrimEnd('/');
+var output = Directory.CreateDirectory(args[1]).FullName;
+
+using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+var user = Environment.GetEnvironmentVariable("GRAFANA_USER");
+var password = Environment.GetEnvironmentVariable("GRAFANA_PASSWORD");
+if (!string.IsNullOrEmpty(user) && (grafanaUri.Scheme == "https" || grafanaUri.IsLoopback))
+{
+    http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+        "Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{password}")));
+}
+
+using var search = JsonDocument.Parse(await http.GetStringAsync($"{grafana}/api/search?type=dash-db&limit=5000"));
+var uids = search.RootElement.EnumerateArray()
+    .Select(entry => entry.GetProperty("uid").GetString()!)
+    .Order(StringComparer.Ordinal)
+    .ToArray();
+if (uids.Length == 0)
+{
+    Console.Error.WriteLine("Grafana lists no dashboards.");
+    return 2;
+}
 
 using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
@@ -36,11 +56,10 @@ var page = await browser.NewPageAsync(new BrowserNewPageOptions { ViewportSize =
 
 var failures = new List<string>();
 
-foreach (var file in Directory.EnumerateFiles(dashboardDirectory, "*.json").Order(StringComparer.Ordinal))
+foreach (var uid in uids)
 {
-    using var document = JsonDocument.Parse(await File.ReadAllTextAsync(file));
-    var root = document.RootElement;
-    var uid = root.GetProperty("uid").GetString()!;
+    using var document = JsonDocument.Parse(await http.GetStringAsync($"{grafana}/api/dashboards/uid/{Uri.EscapeDataString(uid)}"));
+    var root = document.RootElement.GetProperty("dashboard");
     var mustHaveData = root.GetProperty("panels").EnumerateArray()
         .Where(p => p.GetProperty("type").GetString() is not ("text" or "row")
             && (p.TryGetProperty("verify", out var v) ? v.GetString() : "data") == "data")

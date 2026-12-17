@@ -229,7 +229,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
         entry.Kind.ShouldBe(DocumentDispositionKind.RevisionFinalized);
         entry.TargetId.ShouldBe(revision.Id);
         entry.DocumentLineageId.ShouldBe(document.Id);
-        entry.ContentSha256.ShouldBe(DocumentArtifactBody.ComputeSha256(artifact));
+        entry.ContentSha256.ShouldBe(DocumentArtifactDigest.ComputeSha256(artifact));
         entry.ReasonCode.ShouldBe(DocumentDispositionEntry.FinalizationReasonCode);
         entry.OccurredAt.ShouldBe(revision.FinalizedAt.ShouldNotBeNull());
         entry.ActorId.ShouldBeNull();

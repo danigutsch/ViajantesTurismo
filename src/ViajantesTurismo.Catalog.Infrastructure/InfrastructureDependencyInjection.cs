@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
 using SharedKernel.EntityFrameworkCore;
+using SharedKernel.EventSourcing;
 using SharedKernel.Messaging;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Npgsql;
@@ -52,6 +53,9 @@ public static class InfrastructureDependencyInjection
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.AddCatalogPersistence();
+        // The inbox handlers go first: the application registration adds each plain handler with TryAdd, so a plain handler
+        // registered earlier would win and deliveries would run without their inbox entry.
+        CatalogIntegrationEventInbox.AddIdempotentHandlers(builder.Services);
         builder.Services.AddCatalogApplication();
         builder.Services.AddScoped<IPublicContentStore, EfPublicContentStore>();
         builder.Services.AddScoped<ICatalogInboxOperationsQuery, CatalogInboxOperationsQuery>();
@@ -94,7 +98,7 @@ public static class InfrastructureDependencyInjection
 
         AddCatalogInfrastructure(builder, addOutboxRelay: false);
         builder.AddCatalogHostedIntegrationEventTransport();
-        builder.Services.AddHostedService<CatalogProjectionHostedService>();
+        builder.Services.AddProjectionRunner(CatalogProjectionRunnerOptions.Instance);
         builder.Services.AddHostedService<MediaObjectReconciliationHostedService>();
 
         return builder;
@@ -123,7 +127,7 @@ public static class InfrastructureDependencyInjection
             .WithOutbox()
             .AsDefaultOutbox()
             .WithTransportStorage();
-        CatalogInboxDuplicateRecorder.Register(builder.Services);
+        CatalogIntegrationEventInbox.Register(builder.Services);
         if (addOutboxRelay)
         {
             AddCatalogOutboxRouting(builder.Services);

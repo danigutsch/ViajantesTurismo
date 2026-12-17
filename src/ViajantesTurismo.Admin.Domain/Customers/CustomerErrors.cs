@@ -31,24 +31,6 @@ public static class CustomerErrors
     public static Result InvalidBedType() => InvalidField.NotDefined("BedType");
 
     /// <summary>
-    /// Indicates that the gender is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyGender() => InvalidField.Required("Gender");
-
-    /// <summary>
-    /// Indicates that the nationality is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyNationality() => InvalidField.Required("Nationality");
-
-    /// <summary>
-    /// Indicates that the occupation is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyOccupation() => InvalidField.Required("Occupation");
-
-    /// <summary>
     /// Indicates that the birth date is missing.
     /// </summary>
     /// <returns>A Result representing the error.</returns>
@@ -64,84 +46,6 @@ public static class CustomerErrors
         message: "Birth date cannot be in the future.");
 
     /// <summary>
-    /// Indicates that the gender exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result GenderTooLong() => InvalidField.TooLong("Gender", AdminDomainLimits.MaxDefaultLength);
-
-    /// <summary>
-    /// Indicates that the nationality exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result NationalityTooLong() => InvalidField.TooLong("Nationality", AdminDomainLimits.MaxNameLength);
-
-    /// <summary>
-    /// Indicates that the occupation exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result OccupationTooLong() => InvalidField.TooLong("Occupation", AdminDomainLimits.MaxNameLength);
-
-    /// <summary>
-    /// Indicates that the email is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyEmail() => InvalidField.Required("Email");
-
-    /// <summary>
-    /// Indicates that the email exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmailTooLong() => InvalidField.TooLong("Email", AdminDomainLimits.MaxNameLength);
-
-    /// <summary>
-    /// Indicates that the mobile is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyMobile() => InvalidField.Required(Mobile, "Mobile");
-
-    /// <summary>
-    /// Indicates that the mobile exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result MobileTooLong() => InvalidField.TooLong(Mobile, AdminDomainLimits.MaxDefaultLength, "Mobile");
-
-    /// <summary>
-    /// Indicates that the Instagram handle exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result InstagramTooLong() => InvalidField.TooLong("Instagram", AdminDomainLimits.MaxDefaultLength);
-
-    /// <summary>
-    /// Indicates that the Facebook profile exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result FacebookTooLong() => InvalidField.TooLong("Facebook", AdminDomainLimits.MaxDefaultLength);
-
-    /// <summary>
-    /// Indicates that the national ID is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyNationalId() => InvalidField.Required("NationalId", "National ID");
-
-    /// <summary>
-    /// Indicates that the national ID exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result NationalIdTooLong() => InvalidField.TooLong("NationalId", AdminDomainLimits.MaxDefaultLength, "National ID");
-
-    /// <summary>
-    /// Indicates that the ID nationality is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyIdNationality() => InvalidField.Required("IdNationality", "ID nationality");
-
-    /// <summary>
-    /// Indicates that the ID nationality exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result IdNationalityTooLong() => InvalidField.TooLong("IdNationality", AdminDomainLimits.MaxDefaultLength, "ID nationality");
-
-    /// <summary>
     /// Indicates that the neighborhood is empty.
     /// </summary>
     /// <returns>A Result representing the error.</returns>
@@ -152,30 +56,6 @@ public static class CustomerErrors
     /// </summary>
     /// <returns>A Result representing the error.</returns>
     public static Result EmptyState() => InvalidField.Required("State");
-
-    /// <summary>
-    /// Indicates that the emergency contact name is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyEmergencyContactName() => InvalidField.Required("Name", "Emergency contact name");
-
-    /// <summary>
-    /// Indicates that the emergency contact name exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmergencyContactNameTooLong() => InvalidField.TooLong("Name", AdminDomainLimits.MaxNameLength, "Emergency contact name");
-
-    /// <summary>
-    /// Indicates that the emergency contact mobile is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyEmergencyContactMobile() => InvalidField.Required(Mobile, "Emergency contact mobile");
-
-    /// <summary>
-    /// Indicates that the emergency contact mobile exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmergencyContactMobileTooLong() => InvalidField.TooLong(Mobile, AdminDomainLimits.MaxDefaultLength, "Emergency contact mobile");
 
     /// <summary>
     /// Indicates that the weight is invalid (must be between 1 and 500 kg).
@@ -194,18 +74,6 @@ public static class CustomerErrors
         detail: "Height must be between 50 and 300 centimeters.",
         field: "HeightCentimeters",
         message: "Height must be between 50 and 300 centimeters.");
-
-    /// <summary>
-    /// Indicates that allergies text exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result AllergiesTooLong() => InvalidField.TooLong("Allergies", AdminDomainLimits.MaxMedicalInfoLength);
-
-    /// <summary>
-    /// Indicates that additional medical info exceeds the maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result AdditionalInfoTooLong() => InvalidField.TooLong("AdditionalInfo", AdminDomainLimits.MaxMedicalInfoLength, "Additional information");
 
     /// <summary>
     /// Indicates that a customer with the specified ID was not found.

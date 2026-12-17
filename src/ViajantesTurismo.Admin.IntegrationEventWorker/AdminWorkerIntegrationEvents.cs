@@ -2,8 +2,7 @@ using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedKernel.Messaging;
 using SharedKernel.Messaging.IntegrationEvents;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents.Branding;
+using SharedKernel.Branding.IntegrationEvents;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Tours;
 
@@ -32,7 +31,7 @@ internal static class AdminWorkerIntegrationEvents
         }
 
         JsonTypeInfo<BrandingSettingsChangedIntegrationEvent> brandingSettingsChangedJsonTypeInfo =
-            BrandingIntegrationEventJsonContext.Default.BrandingSettingsChangedIntegrationEvent;
+            BrandingEventJson.TypeInfo;
         services.AddScoped<IIntegrationEventHandler<BrandingSettingsChangedIntegrationEvent>, BrandingSettingsChangedIntegrationHandler>();
         services.AddIntegrationEventConsumer(
             BrandingSettingsChangedIntegrationEvent.EventType,

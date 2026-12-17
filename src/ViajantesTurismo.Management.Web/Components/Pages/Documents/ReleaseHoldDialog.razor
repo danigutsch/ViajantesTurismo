@@ -40,7 +40,7 @@
                 @if (RepeatStatus != RepeatedCreateStatus.None)
                 {
                     <div class="mt-3">
-                        <RepeatedCreateNotice Status="RepeatStatus" RecordName="hold release" RecordHref="@($"/documents/{DocumentId}#document-holds-title")" />
+                        <RepeatedCreateNotice class="alert alert-danger" Status="RepeatStatus" RecordName="hold release" RecordHref="@($"/documents/{DocumentId}#document-holds-title")" />
                     </div>
                 }
             </div>

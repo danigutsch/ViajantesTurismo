@@ -1,7 +1,7 @@
 using System.Net;
 using SharedKernel.HttpClients;
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Admin.Contracts.Http;
 
@@ -145,7 +145,7 @@ public sealed class DocumentsApiClient(HttpClient httpClient) : IDocumentsApiCli
             Content = JsonContent.Create(dto, Json.CreateDocumentHoldDto)
         };
         var outcome = await HttpOutcomeMapper.Send(httpClient, request, HttpStatusCode.Created, Json.GetDocumentHoldDto, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
-        return outcome.ProblemCode == ApiProblemCodes.AlreadyCreated
+        return outcome.ProblemCode == ResultErrorCodes.AlreadyCreated
             ? await ReadExistingHold(outcome, documentId, hold => hold.Id == dto.Id, ct).ConfigureAwait(false)
             : outcome;
     }
@@ -171,7 +171,7 @@ public sealed class DocumentsApiClient(HttpClient httpClient) : IDocumentsApiCli
         var outcome = await HttpOutcomeMapper.Send(httpClient, request, HttpStatusCode.OK, Json.GetDocumentHoldDto, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
 
         // Another staff member can withdraw the release request before the read. The hold then shows no release.
-        return outcome.ProblemCode == ApiProblemCodes.AlreadyCreated
+        return outcome.ProblemCode == ResultErrorCodes.AlreadyCreated
             ? await ReadExistingHold(
                 outcome, documentId, hold => hold.Id == holdId && (hold.ReleasedAt is not null || hold.PendingRelease is not null), ct).ConfigureAwait(false)
             : outcome;

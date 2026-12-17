@@ -30,8 +30,18 @@ internal static partial class SharedKernelToolCallerTestsHelpers
     private static readonly Dictionary<string, string[]> VariableValues = new(StringComparer.Ordinal)
     {
         ["GITHUB_REPOSITORY"] = ["owner/name"],
+        ["GITHUB_RUN_ATTEMPT"] = ["1"],
         ["PLAYWRIGHT_DEPENDENCIES"] = ["false", "true"],
         ["RELEASE_VERSION_KIND"] = ["prerelease", "stable"],
+        // The result of a job is one of four words, and the manifest parses each the same way, so one stands for all.
+        ["DETECT_RESULT"] = ["success"],
+        ["TEST_RESULT"] = ["success"],
+        ["BUILD_AND_TEST_RESULT"] = ["success"],
+        ["SOLUTION_BUILD_RESULT"] = ["success"],
+        ["FORMAT_RESULT"] = ["success"],
+        ["QUALITY_GATE_RESULT"] = ["success"],
+        ["WARNING_SUMMARY_RESULT"] = ["success"],
+        ["LINT_RESULT"] = ["success"],
     };
 
     private static readonly string[] TextCallerPatterns =
@@ -244,14 +254,20 @@ internal static partial class SharedKernelToolCallerTestsHelpers
             else
             {
                 var value = Unquote(token);
-                string[] values = value.Contains('$', StringComparison.Ordinal)
-                    ? VariableValues.GetValueOrDefault(VariableNameRegex().Match(value).Groups["name"].Value, [Placeholder])
-                    : [value];
+                string[] values = value.Contains('$', StringComparison.Ordinal) ? VariableAlternatives(value) : [value];
                 lists = lists.SelectMany(list => values.Select(alternative => (string[])[.. list, alternative]));
             }
         }
 
         return lists;
+    }
+
+    // A token such as detect-changes=$DETECT_RESULT keeps the text before the variable and takes each value the variable can hold.
+    private static string[] VariableAlternatives(string value)
+    {
+        var variable = VariableNameRegex().Match(value);
+        var prefix = variable.Index > 0 && value[variable.Index - 1] == '=' ? value[..variable.Index] : string.Empty;
+        return [.. VariableValues.GetValueOrDefault(variable.Groups["name"].Value, [Placeholder]).Select(alternative => prefix + alternative)];
     }
 
     private static List<string> Tokenize(string arguments)

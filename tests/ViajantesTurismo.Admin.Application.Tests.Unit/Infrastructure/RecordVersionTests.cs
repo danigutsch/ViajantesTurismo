@@ -31,7 +31,7 @@ public sealed class RecordVersionTests
         // document lineage itself. Decide the same for a new foreign key, and add a change of its record to the scenario.
         string[] known =
         [
-            "Booking of Tour", "DocumentArtifactBody of TravelDocumentRevision", "DocumentRevisionRow of DocumentLineageRow",
+            "Booking of Tour", "DocumentRevisionRow of DocumentLineageRow",
             "PaymentHistoryRow of Booking",
             "PaymentInstructionRow of Booking", "PaymentInstructionRow of PaymentAccountRow",
             "PaymentInstructionRow of TravelDocumentRevision", "StaffMember of StaffDirectory", "TravelDocument of DocumentLineageRow",

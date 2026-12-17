@@ -19,10 +19,10 @@ internal static class DocumentHoldReadTestData
     }
 
     /// <summary>Creates an overview query with first-page defaults.</summary>
-    public static ListDocumentHoldOverviewQuery Query(DocumentHoldState? state = null, HoldBasis? basis = null, DateTimeOffset? releasedSince = null, int page = 1, int pageSize = 25) =>
+    public static ListDocumentHoldOverviewQuery Query(HoldReviewState? state = null, HoldBasis? basis = null, DateTimeOffset? releasedSince = null, int page = 1, int pageSize = 25) =>
         new(state, basis, releasedSince, page, pageSize);
 
     /// <summary>Runs the overview for one state.</summary>
-    public static async Task<Result<GetDocumentHoldOverviewPageDto>> List(DocumentHoldHarness harness, DocumentHoldState state) =>
+    public static async Task<Result<GetDocumentHoldOverviewPageDto>> List(DocumentHoldHarness harness, HoldReviewState state) =>
         await harness.Overview.Handle(Query(state), TestContext.Current.CancellationToken);
 }

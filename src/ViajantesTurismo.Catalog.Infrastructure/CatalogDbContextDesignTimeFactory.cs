@@ -22,7 +22,7 @@ internal sealed class CatalogDbContextDesignTimeFactory : IDesignTimeDbContextFa
         services.AddIntegrationEvents<CatalogDbContext>()
             .WithOutbox()
             .WithTransportStorage();
-        CatalogInboxDuplicateRecorder.Register(services);
+        CatalogIntegrationEventInbox.Register(services);
 
         using var serviceProvider = services.BuildServiceProvider();
         var options = new DbContextOptionsBuilder<CatalogDbContext>()

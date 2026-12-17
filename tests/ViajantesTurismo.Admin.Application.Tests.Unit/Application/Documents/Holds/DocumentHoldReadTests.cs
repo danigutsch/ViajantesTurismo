@@ -79,7 +79,7 @@ public sealed class DocumentHoldReadTests
         releasedBefore.Release("actor-0002", "reason.case-closed", harness.Now - OneSecond);
 
         // Act
-        var overdue = await DocumentHoldReadTestData.List(harness, DocumentHoldState.OverdueReview);
+        var overdue = await DocumentHoldReadTestData.List(harness, HoldReviewState.OverdueReview);
 
         // Assert
         overdue.Value.Items.Select(item => item.Hold.Id).ShouldBe([before.Id]);
@@ -97,7 +97,7 @@ public sealed class DocumentHoldReadTests
         releasedAfter.Release("actor-0002", "reason.case-closed", harness.Now);
 
         // Act
-        var active = await DocumentHoldReadTestData.List(harness, DocumentHoldState.Active);
+        var active = await DocumentHoldReadTestData.List(harness, HoldReviewState.Active);
 
         // Assert
         active.Value.Items.Select(item => item.Hold.Id).Order().ShouldBe(new[] { at.Id, after.Id }.Order());
@@ -119,9 +119,9 @@ public sealed class DocumentHoldReadTests
         ids.Add(released.Id);
 
         // Act
-        var active = await DocumentHoldReadTestData.List(harness, DocumentHoldState.Active);
-        var overdue = await DocumentHoldReadTestData.List(harness, DocumentHoldState.OverdueReview);
-        var releasedState = await DocumentHoldReadTestData.List(harness, DocumentHoldState.Released);
+        var active = await DocumentHoldReadTestData.List(harness, HoldReviewState.Active);
+        var overdue = await DocumentHoldReadTestData.List(harness, HoldReviewState.OverdueReview);
+        var releasedState = await DocumentHoldReadTestData.List(harness, HoldReviewState.Released);
 
         // Assert
         var listed = active.Value.Items.Concat(overdue.Value.Items).Concat(releasedState.Value.Items).Select(item => item.Hold.Id);
@@ -134,11 +134,11 @@ public sealed class DocumentHoldReadTests
         // Arrange
         var harness = DocumentHoldHarness.Create();
         var hold = DocumentHoldReadTestData.AddHold(harness, harness.LineageId, harness.Now + OneSecond);
-        var beforeAdvance = await DocumentHoldReadTestData.List(harness, DocumentHoldState.OverdueReview);
+        var beforeAdvance = await DocumentHoldReadTestData.List(harness, HoldReviewState.OverdueReview);
 
         // Act
         harness.Clock.CurrentInstant += OneSecond + OneSecond;
-        var afterAdvance = await DocumentHoldReadTestData.List(harness, DocumentHoldState.OverdueReview);
+        var afterAdvance = await DocumentHoldReadTestData.List(harness, HoldReviewState.OverdueReview);
 
         // Assert
         beforeAdvance.Value.Items.ShouldBeEmpty();
@@ -176,7 +176,7 @@ public sealed class DocumentHoldReadTests
         released.Release("actor-0002", "reason.case-closed", harness.Now);
 
         // Act
-        var result = await DocumentHoldReadTestData.List(harness, DocumentHoldState.Released);
+        var result = await DocumentHoldReadTestData.List(harness, HoldReviewState.Released);
 
         // Assert
         result.Value.Items.ShouldHaveSingleItem().Hold.Id.ShouldBe(released.Id);
@@ -270,7 +270,7 @@ public sealed class DocumentHoldReadTests
         _ = DocumentHoldReadTestData.AddHold(harness, otherLineage, harness.Now.AddDays(30));
 
         // Act
-        var result = await DocumentHoldReadTestData.List(harness, DocumentHoldState.Active);
+        var result = await DocumentHoldReadTestData.List(harness, HoldReviewState.Active);
 
         // Assert
         result.Value.Items.Select(item => item.DocumentId).Order().ShouldBe(new Guid?[] { newest, otherDocument }.Order());
@@ -286,7 +286,7 @@ public sealed class DocumentHoldReadTests
         var hold = DocumentHoldReadTestData.AddHold(harness, purgedLineage, harness.Now.AddDays(30));
 
         // Act
-        var result = await DocumentHoldReadTestData.List(harness, DocumentHoldState.Active);
+        var result = await DocumentHoldReadTestData.List(harness, HoldReviewState.Active);
 
         // Assert
         var item = result.Value.Items.ShouldHaveSingleItem();

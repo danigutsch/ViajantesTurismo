@@ -99,7 +99,7 @@ the gateway alone. The verifier checks that normal OTLP export works in each cas
 
 ## Npgsql client pools
 
-The [Npgsql client pools dashboard](../../observability/grafana/dashboards/npgsql-client-pools.json)
+The Npgsql client pools dashboard (`npgsql-client-pools`, shipped with `SharedKernel.Aspire.Hosting.Grafana`)
 shows native client behavior. PostgreSQL Server Health shows the connections accepted
 across the server. The index-health dashboard tracks advisory catalog assessments.
 

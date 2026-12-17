@@ -1,3 +1,4 @@
+using SharedKernel.Branding.Projection;
 using PostgreSqlTestDatabase = SharedKernel.Npgsql.Testing.PostgreSqlTestDatabaseLease;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,9 +7,8 @@ using SharedKernel.Domain.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Idempotency.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
-using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Infrastructure.Branding;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents.Branding;
+using SharedKernel.Branding.IntegrationEvents;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
@@ -41,7 +41,7 @@ internal sealed class BrandingProjectionPostgreSqlScenario : IAsyncDisposable
     {
         var dbContext = CreateDbContext();
         contexts.Add(dbContext);
-        return new EfBrandingProjectionStore(dbContext);
+        return BrandingProjectionStores.Create(dbContext);
     }
 
     /// <summary>Applies a branding settings event through the projection applier over a fresh store.</summary>
@@ -95,6 +95,7 @@ internal sealed class BrandingProjectionPostgreSqlScenario : IAsyncDisposable
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
         services.AddDocumentPersistence();
+        services.AddBrandingProjectionPersistence();
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);

@@ -164,9 +164,10 @@ Current implementation:
   identity, checksum, dimensions, processing status, accessibility, variants, and tour links.
 - [Upload intake](../src/ViajantesTurismo.Catalog.Application/Media/MediaImageUploadIntake.cs)
   coordinates validated storage and metadata persistence.
-- [LocalMediaObjectStore](../src/ViajantesTurismo.Catalog.Infrastructure/Media/LocalMediaObjectStore.cs)
-  writes through a temporary file and replaces an existing destination; reads infer content type
-  from the key and do not return a persisted application checksum.
+- [LocalMediaObjectStorage](../src/ViajantesTurismo.Catalog.Infrastructure/Media/LocalMediaObjectStorage.cs)
+  creates the SharedKernel `FileSystemObjectStore` with the media root, the public base address and
+  a read mapping that infers the content type from the key; reads do not return a persisted
+  application checksum.
 - [S3ObjectStore](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.ObjectStorage.S3/S3ObjectStore.cs)
   (SharedKernel) sends content headers and optional checksum metadata; Put does not assert create-only semantics.
 - [Reconciliation](../src/ViajantesTurismo.Catalog.Application/Media/MediaObjectReconciliationService.cs)

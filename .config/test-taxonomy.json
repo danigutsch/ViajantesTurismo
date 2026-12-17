@@ -14,7 +14,6 @@
     {"path":"src/ViajantesTurismo.AppHost/ViajantesTurismo.AppHost.csproj","directOwner":"Application platform","requiredTypes":["Architecture","System"]},
     {"path":"src/ViajantesTurismo.Branding.AspNetCore/ViajantesTurismo.Branding.AspNetCore.csproj","directOwner":"Branding","requiredTypes":["Api"]},
     {"path":"src/ViajantesTurismo.Branding.Contracts.Http/ViajantesTurismo.Branding.Contracts.Http.csproj","directOwner":"Branding","requiredTypes":["Contract"]},
-    {"path":"src/ViajantesTurismo.Branding.Contracts.IntegrationEvents/ViajantesTurismo.Branding.Contracts.IntegrationEvents.csproj","directOwner":"Branding","requiredTypes":["Contract"]},
     {"path":"src/ViajantesTurismo.Branding.Infrastructure/ViajantesTurismo.Branding.Infrastructure.csproj","directOwner":"Branding","requiredTypes":["Integration"]},
     {"path":"src/ViajantesTurismo.Catalog.Api/ViajantesTurismo.Catalog.Api.csproj","directOwner":"Catalog","requiredTypes":["Api","Contract","System"]},
     {"path":"src/ViajantesTurismo.Catalog.Application/ViajantesTurismo.Catalog.Application.csproj","directOwner":"Catalog","requiredTypes":["Architecture","Component","Unit"]},
@@ -29,7 +28,7 @@
     {"path":"src/ViajantesTurismo.Management.Web/ViajantesTurismo.Management.Web.csproj","directOwner":"Management Web","requiredTypes":["Component","Integration","System","Unit"]},
     {"path":"src/ViajantesTurismo.DatabaseInitializer/ViajantesTurismo.DatabaseInitializer.csproj","directOwner":"Application platform","requiredTypes":["Integration","Unit"]},
     {"path":"src/ViajantesTurismo.Public.Web/ViajantesTurismo.Public.Web.csproj","directOwner":"Public Web","requiredTypes":["Component","Integration","System","Unit"]},
-    {"path":"src/ViajantesTurismo.RepositoryDocumentation/ViajantesTurismo.RepositoryDocumentation.csproj","directOwner":"Architecture","requiredTypes":["Architecture","Contract"]},
+    {"path":"src/ViajantesTurismo.RepositoryDocumentation/ViajantesTurismo.RepositoryDocumentation.csproj","directOwner":"Architecture","requiredTypes":["Contract"]},
     {"path":"src/ViajantesTurismo.Resources/ViajantesTurismo.Resources.csproj","directOwner":"Application platform","requiredTypes":["Contract"]},
     {"path":"src/ViajantesTurismo.ServiceDefaults/ViajantesTurismo.ServiceDefaults.csproj","directOwner":"Application platform","requiredTypes":["Integration"]}
   ],
@@ -83,17 +82,14 @@
       "seams": [
         {"sut":"src/ViajantesTurismo.AppHost/ViajantesTurismo.AppHost.csproj","type":"Architecture","dependency":"repository-and-compiled-assemblies","capabilities":["resource-topology","solution-boundaries"],"lane":"fast-validation-2"},
         {"sut":"src/ViajantesTurismo.Admin.Application/ViajantesTurismo.Admin.Application.csproj","type":"Architecture","dependency":"compiled-assemblies","capabilities":["application-boundaries"],"lane":"fast-validation-2"},
-        {"sut":"src/ViajantesTurismo.Catalog.Application/ViajantesTurismo.Catalog.Application.csproj","type":"Architecture","dependency":"compiled-assemblies","capabilities":["application-boundaries"],"lane":"fast-validation-2"},
-        {"sut":"src/ViajantesTurismo.RepositoryDocumentation/ViajantesTurismo.RepositoryDocumentation.csproj","type":"Architecture","dependency":"repository-and-compiled-assemblies","capabilities":["architecture-catalog","data-ownership-diagram"],"lane":"fast-validation-2"}
+        {"sut":"src/ViajantesTurismo.Catalog.Application/ViajantesTurismo.Catalog.Application.csproj","type":"Architecture","dependency":"compiled-assemblies","capabilities":["application-boundaries"],"lane":"fast-validation-2"}
       ]
     },
     {
       "path": "tests/ViajantesTurismo.Branding.Contracts.Http.Tests.Contract/ViajantesTurismo.Branding.Contracts.Http.Tests.Contract.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "sharedExecutableReason": "One executable verifies the published Branding boundary, which spans the HTTP and integration-event contract projects.",
       "seams": [
-        {"sut":"src/ViajantesTurismo.Branding.Contracts.Http/ViajantesTurismo.Branding.Contracts.Http.csproj","type":"Contract","dependency":"generated-artifacts","capabilities":["openapi","http-contracts"],"lane":"fast-validation-1"},
-        {"sut":"src/ViajantesTurismo.Branding.Contracts.IntegrationEvents/ViajantesTurismo.Branding.Contracts.IntegrationEvents.csproj","type":"Contract","dependency":"in-process","capabilities":["integration-events"],"lane":"fast-validation-1"}
+        {"sut":"src/ViajantesTurismo.Branding.Contracts.Http/ViajantesTurismo.Branding.Contracts.Http.csproj","type":"Contract","dependency":"generated-artifacts","capabilities":["openapi","http-contracts"],"lane":"fast-validation-1"}
       ]
     },
     {

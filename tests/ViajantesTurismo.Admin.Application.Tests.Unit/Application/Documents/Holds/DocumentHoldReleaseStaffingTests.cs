@@ -1,7 +1,6 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Mappings;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
@@ -163,7 +162,7 @@ public sealed class DocumentHoldReleaseStaffingTests
         // Assert
         first.IsSuccess.ShouldBeTrue();
         harness.Releases.Requests.ShouldHaveSingleItem().Id.ShouldBe(command.RequestId);
-        repeated.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        repeated.ErrorDetails.ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
         command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
     }
 }

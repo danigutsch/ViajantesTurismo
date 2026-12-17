@@ -1,4 +1,5 @@
 using SharedKernel.ObjectStorage;
+using SharedKernel.ObjectStorage.FileSystem;
 using SharedKernel.ObjectStorage.S3;
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
@@ -82,16 +83,15 @@ public sealed class InfrastructureDependencyInjectionTests
         scenario.ShouldResolveAs<IPublicContentStore, EfPublicContentStore>();
         scenario.ShouldResolveAs<ICatalogTourReadModelStore, EfCatalogTourReadModelStore>();
         scenario.ShouldResolveAs<IPublicMediaImageStore, EfPublicMediaImageStore>();
-        scenario.ShouldResolveAs<IObjectStore, LocalMediaObjectStore>();
-        scenario.ShouldResolveAs<IMediaUploadScanner, MalwareScannerMediaUploadScanner>();
+        scenario.ShouldResolveAs<IObjectStore, FileSystemObjectStore>();
         scenario.ShouldResolveAs<IMediaUploadValidator, MediaUploadValidator>();
         scenario.ShouldResolve<MediaImageUploadIntake>();
         scenario.ShouldResolve<MediaObjectReconciliationService>();
-        scenario.ShouldResolveAs<IEventSerializer, CatalogEventSerializer>();
+        scenario.ShouldResolveAs<IEventSerializer, RegisteredEventSerializer>();
         scenario.ShouldResolveAs<IEventStore, CatalogEventStore>();
         scenario.ShouldResolveAs<IProjectionCheckpointStore, PostgreSqlProjectionCheckpointStore>();
         scenario.ShouldResolveEnumerableItemAs<IProjection, CatalogTourReadModelProjection>();
-        scenario.ShouldResolve<CatalogProjectionRunner>();
+        scenario.ShouldResolve<ProjectionRunner>();
     }
 
     [Fact]
@@ -119,7 +119,6 @@ public sealed class InfrastructureDependencyInjectionTests
 
         // Assert
         scenario.ShouldResolveDbContextOptions<CatalogDbContext>();
-        scenario.ShouldResolveAs<IMediaUploadScanner, MalwareScannerMediaUploadScanner>();
         scenario.ShouldResolve<IMalwareScanner>();
     }
 
@@ -130,7 +129,6 @@ public sealed class InfrastructureDependencyInjectionTests
         using var scenario = CatalogInfrastructureTestServices.CreateConfiguredDevelopmentScenario();
 
         // Assert
-        scenario.ShouldResolveAs<IMediaUploadScanner, MalwareScannerMediaUploadScanner>();
     }
 
     [Fact]

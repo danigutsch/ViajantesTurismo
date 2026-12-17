@@ -5,7 +5,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DatabaseInitializationCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class PostgreSqlTestServerFixtureTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class PostgreSqlTestServerFixtureTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task Concurrent_database_leases_share_one_server_and_isolate_data()

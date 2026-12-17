@@ -8,25 +8,25 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.System.Infrastructure.Helpers;
 internal sealed class UiFeedbackAssertions(IPage page)
 {
     /// <summary>
-    /// Verifies that a toast is visible and contains the expected feedback text.
+    /// Verifies that a success toast, which the SharedKernel toast announces as a status, is visible and contains the expected feedback text.
     /// </summary>
     /// <param name="expectedText">The expected toast text.</param>
     public async Task ExpectToast(string expectedText)
     {
-        var toast = page.GetByRole(AriaRole.Alert)
+        var toast = page.GetByRole(AriaRole.Status)
             .Filter(new LocatorFilterOptions { HasText = expectedText });
         await Assertions.Expect(toast).ToBeVisibleAsync();
         await Assertions.Expect(toast).ToContainTextAsync(expectedText);
     }
 
     /// <summary>
-    /// Verifies that a toast is shown, contains the expected text, and then disappears.
+    /// Verifies that a success toast, which the SharedKernel toast announces as a status, is shown, contains the expected text, and then disappears.
     /// </summary>
     /// <param name="expectedText">The expected toast text.</param>
     /// <param name="timeoutMilliseconds">The maximum time to wait for the toast to hide.</param>
     public async Task ExpectToastThenHide(string expectedText, int timeoutMilliseconds = 10_000)
     {
-        var toast = page.GetByRole(AriaRole.Alert)
+        var toast = page.GetByRole(AriaRole.Status)
             .Filter(new LocatorFilterOptions { HasText = expectedText });
         await Assertions.Expect(toast).ToBeVisibleAsync();
         await Assertions.Expect(toast).ToContainTextAsync(expectedText);

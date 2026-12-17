@@ -37,7 +37,7 @@ public interface IDocumentHoldQuery
     /// <param name="take">The maximum number of holds to return.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>The matching holds.</returns>
-    Task<IReadOnlyList<Hold>> Search(DocumentHoldSearch search, int skip, int take, CancellationToken ct);
+    Task<IReadOnlyList<Hold>> Search(HoldSearch search, int skip, int take, CancellationToken ct);
 
     /// <summary>Finds the pending release request of each given hold that has one.</summary>
     /// <param name="holdIds">The holds to look up.</param>

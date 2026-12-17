@@ -4,15 +4,15 @@
     "net11.0": {
       "PandaBear.SharedKernel.CommandLine.Analyzers": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1462.1, )",
-        "resolved": "0.1.0-alpha.1462.1",
-        "contentHash": "CtoDExPM+GgkzWPaSuCP2WXBGzslkNz2gDOlrzxBrYoTI2HagBVdP9daoFJTEq4V/BkvGwLLFFSFiaW3uEvBIQ=="
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "nlEX5dXHMeWljvWEdx0mKtSAAGUimAa1YAnh8eMefd2nrqmjDroopZg0vY3eiPYrODiXb9shMssWEh8Qg6m18A=="
       },
       "PandaBear.SharedKernel.Documentation": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1462.1, )",
-        "resolved": "0.1.0-alpha.1462.1",
-        "contentHash": "sfVL3waH4FOz8uuGXHXtCVL6LCPsbK4YFD+bUJAyzZOv3H7eMULIPx9aVu6tqYkkm3nKqryg/dKtmA/L5sPKog==",
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "Kws+NrCp8UpXqGxrP+fwNTneS1iVQeLk6RBSP363jZPN8pDWWSFzAiT10Tlq87F1JdpbS0NhgVDhqDEAUSW5qg==",
         "dependencies": {
           "Microsoft.CodeAnalysis.Analyzers": "5.12.0",
           "Microsoft.CodeAnalysis.CSharp": "5.12.0"
@@ -20,15 +20,15 @@
       },
       "PandaBear.SharedKernel.Style.Analyzers": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1462.1, )",
-        "resolved": "0.1.0-alpha.1462.1",
-        "contentHash": "yVIyUFcoKXF49qSR4v5BhTLciP6g3/+ldzYwiwrF+Sv0eoCbhHNqOyK9PS9edcUlp7TNpXZkH86GnthGiPE95A=="
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "FgEKSUL10OddRBDrvfTTVqr6I5W+MzyDqlBAK4YbeVZFuNOk0dt8xC5HBx6L6TOi+9Ea/m3TPMdb/EZlCdUAgA=="
       },
       "PandaBear.SharedKernel.Style.CodeFixes": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1462.1, )",
-        "resolved": "0.1.0-alpha.1462.1",
-        "contentHash": "fIGmxuCzfgE50xIui/PfmqHa+jE9KaAtk/r5bAb7zMz+dK+XjTcfBDY1k7kJLNSfZbz2hoOAAB2j20q/fTyzMw=="
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "kEnLhS7hgjxMC6She2XWsNpDZ7J+joJ1AfWJDyOJKpnhxXycG44VCLfFpmBOeI0ZaiD23lokXtT5FYnKR18UOA=="
       },
       "Microsoft.CodeAnalysis.Common": {
         "type": "Transitive",
@@ -38,30 +38,193 @@
           "Microsoft.CodeAnalysis.Analyzers": "5.9.0"
         }
       },
+      "Microsoft.Extensions.AmbientMetadata.Application": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "tm28s2ODWZ6RdysP06NI3B23DUY5OfHG35ihMHxVAO3hywZAczDVjrkYMfBY//J4HQqfDHS5op84BhnF7ROseQ==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "11.0.0",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Compliance.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "DUwdXgIxJKH9zBNg/SUBqOX0FpXCq7w80CIzrr0Jcw5tBXS926AtCcidoAsEHq5e/c6KQ8rWhSt7NxFxak8N/Q==",
+        "dependencies": {
+          "Microsoft.Extensions.ObjectPool": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Compliance.Redaction": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "2rwe98yZEn4+aXjAg5DdcROMg6m2w3tejf/mRk4/fBCHKM2EWCaFTmbHLtz1BfyBxMY00/08XFoN0wzWYNiSiQ==",
+        "dependencies": {
+          "Microsoft.Extensions.Compliance.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Configuration": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "/VjBdcu01co8cRUu3MUcuqMSSXQzE03eP1r4awWVvMnuF9e8JLcEz+80NowgNtYXH4tkXM8Iqsa4onUueQq/DA=="
+      },
+      "Microsoft.Extensions.Configuration.Binder": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "H3EzAXLouOgHWykxMOhZso9g4+VR1nn/Wut0xzNerVdNDtaypiIFw6lCV+mChstHLv09LMvrtAV93VRRj2HPSw==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.DependencyInjection": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "jP60yZEsYAVbGHSGHF8oi/QBdDo+X1D0iH21/19Wv5BcUxhCILwjNS3qMAn+IDLiAceN9wXCvBx1VWUaT6Z4YQ=="
+      },
+      "Microsoft.Extensions.DependencyInjection.AutoActivation": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "OuVIF5TmsfonN2Fqmi2zlUtbFQNqQiflhgo/rh64ptrqYrB4wZLwKbXr/HzrQXMf+h3jIbWrjIdJFspGqcvuuQ=="
+      },
+      "Microsoft.Extensions.Diagnostics": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "Il0fR2QKoHk06YPID/TXaAeEl4G47tENOjYaDQjeqHnIn2msZlB+G6rmskrCUCVgVy2ip75M7KhWfd36hUgDFg==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Diagnostics.ExceptionSummarization": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "mqqpmAFNRLa4cozN3RvT/T81k4aarwMc8xb8VVQgLqUE7AAoN/WWayZAvP+4hy9+KujP3dfn3taU06fZJPIbgA=="
+      },
+      "Microsoft.Extensions.Http": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "SMPPdEXL6vrJIsnK7ZJ2y86MFAWidiUKvEFv12s9YrcYoHtPg+nx9Ud12WUSfsOMPGY778D9hxjsGoX0KKbrig==",
+        "dependencies": {
+          "Microsoft.Extensions.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.Logging": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Http.Diagnostics": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "mKHY0oFYL3fkAOhBNi2LqWPuEdUJ+HiF28KKUwBkQG2sgXAUdFDDqvJAfu2PcYgtAwsAtl58zuk4SElpPzbCvA==",
+        "dependencies": {
+          "Microsoft.Extensions.Compliance.Redaction": "11.0.1",
+          "Microsoft.Extensions.Http": "11.0.0",
+          "Microsoft.Extensions.Telemetry": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Http.Resilience": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "5VawCrg+VgVT2hNurSSEWUnq0pvNoH+Zt82s5Wpl/8jdnmU8DpRlr+M3DcdtVgeBG7mRyk3GtSRbf8PB/HrL3w==",
+        "dependencies": {
+          "Microsoft.Extensions.Http.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.ObjectPool": "11.0.0",
+          "Microsoft.Extensions.Resilience": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Logging.Configuration": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "zI04chEUw5Z14Jtfq4gWq/D3nnvWTqu1RMhdEMQb+gyRmMMNmeaBGL6kKvSNJ/C+lbsvhThKzYBjzdmhGn4rHg==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "11.0.0",
+          "Microsoft.Extensions.Configuration.Binder": "11.0.0",
+          "Microsoft.Extensions.Logging": "11.0.0",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.ObjectPool": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "RdBrj+XP4290tK/fegTdMQQkHLflX6ir2NagnjOGbi8T4QF+Vsz8To11xp2zy6sjp7eQVv/XXYGH2hZ43FED/w=="
+      },
+      "Microsoft.Extensions.Resilience": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "xgKof6iwAByZNrxWOa7Drk4A953L7U2HleTmx7EXE2Vf6j1crp4RsvNlIVsJMtHKf3ftGKd9gOhR3xES9vxUgg==",
+        "dependencies": {
+          "Microsoft.Extensions.Diagnostics": "11.0.0",
+          "Microsoft.Extensions.Diagnostics.ExceptionSummarization": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.0",
+          "Microsoft.Extensions.Telemetry.Abstractions": "11.0.1",
+          "Polly.Extensions": "8.4.2",
+          "Polly.RateLimiting": "8.4.2"
+        }
+      },
+      "Microsoft.Extensions.Telemetry": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "9uuA8entTC9m00m59h6CACSt4IQh9KknB+hPvCteXUTiG67lqJ8BI65fEUJSPSfT3ZDDi01Zg2aY5kRUvD4HPw==",
+        "dependencies": {
+          "Microsoft.Extensions.AmbientMetadata.Application": "11.0.1",
+          "Microsoft.Extensions.DependencyInjection.AutoActivation": "11.0.1",
+          "Microsoft.Extensions.Logging.Configuration": "11.0.0",
+          "Microsoft.Extensions.ObjectPool": "11.0.0",
+          "Microsoft.Extensions.Telemetry.Abstractions": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Telemetry.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "qINZz4G01Wxumqd0hLr6YdzPa3s7jexQWN28EenaiJQnmKdsR9FnBaKENdRRElLc+A5bJKQ+jYw/WHG4ZpIyAg==",
+        "dependencies": {
+          "Microsoft.Extensions.Compliance.Abstractions": "11.0.1",
+          "Microsoft.Extensions.ObjectPool": "11.0.0"
+        }
+      },
+      "Polly.Core": {
+        "type": "Transitive",
+        "resolved": "8.4.2",
+        "contentHash": "BpE2I6HBYYA5tF0Vn4eoQOGYTYIK1BlF5EXVgkWGn3mqUUjbXAr13J6fZVbp7Q3epRR8yshacBMlsHMhpOiV3g=="
+      },
+      "Polly.Extensions": {
+        "type": "Transitive",
+        "resolved": "8.4.2",
+        "contentHash": "GZ9vRVmR0jV2JtZavt+pGUsQ1O1cuRKG7R7VOZI6ZDy9y6RNPvRvXK1tuS4ffUrv8L0FTea59oEuQzgS0R7zSA==",
+        "dependencies": {
+          "Polly.Core": "8.4.2"
+        }
+      },
+      "Polly.RateLimiting": {
+        "type": "Transitive",
+        "resolved": "8.4.2",
+        "contentHash": "ehTImQ/eUyO07VYW2WvwSmU9rRH200SKJ/3jku9rOkyWE0A2JxNFmAVms8dSn49QLSjmjFRRSgfNyOgr/2PSmA==",
+        "dependencies": {
+          "Polly.Core": "8.4.2",
+          "System.Threading.RateLimiting": "8.0.0"
+        }
+      },
+      "System.Threading.RateLimiting": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "7mu9v0QDv66ar3DpGSZHg9NuNcxDaaAcnMULuZlaTpP9+hwXhrxNGsF5GmLkSHxFdb5bBc1TzeujsRgTrPWi+Q=="
+      },
       "viajantesturismo.admin.contracts.integrationevents": {
         "type": "Project",
         "dependencies": {
-          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "[0.1.0-alpha.1462.1, )"
-        }
-      },
-      "viajantesturismo.branding.contracts.integrationevents": {
-        "type": "Project",
-        "dependencies": {
-          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "[0.1.0-alpha.1462.1, )"
+          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "[0.1.0-alpha.1498.1, )"
         }
       },
       "viajantesturismo.catalog.contracts.integrationevents": {
         "type": "Project",
         "dependencies": {
-          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "[0.1.0-alpha.1462.1, )"
+          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "[0.1.0-alpha.1498.1, )"
         }
       },
       "viajantesturismo.repositorydocumentation": {
         "type": "Project",
         "dependencies": {
-          "PandaBear.SharedKernel.Documentation": "[0.1.0-alpha.1462.1, )",
+          "PandaBear.SharedKernel.Branding": "[0.1.0-alpha.1498.1, )",
+          "PandaBear.SharedKernel.Documentation": "[0.1.0-alpha.1498.1, )",
           "ViajantesTurismo.Admin.Contracts.IntegrationEvents": "[0.1.0-alpha.0, )",
-          "ViajantesTurismo.Branding.Contracts.IntegrationEvents": "[0.1.0-alpha.0, )",
           "ViajantesTurismo.Catalog.Contracts.IntegrationEvents": "[0.1.0-alpha.0, )",
           "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )"
         }
@@ -85,20 +248,96 @@
           "Microsoft.CodeAnalysis.Common": "[5.12.0]"
         }
       },
+      "Microsoft.Extensions.Logging": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "nhyQtnOfPUumnAzPRRHLUFh9IbKMdjpFnJNVxwTA3k8Z8jgMMb7eUGPNyQgwDwMop+UQUPyuo1D7au4hZYqrPQ==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Options.ConfigurationExtensions": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "lUDBVPCPaLANlCJ9HUk/NuifUgzLMF/OpJTnrrY3Dzp4xBZXRKjBDYgEIzdLeFzLtSLdnH/9GK886WdkuZ1HqA==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Binder": "11.0.1"
+        }
+      },
+      "PandaBear.SharedKernel.Branding": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "M+110TDsEsA1wG776UjDpZr+nh70dsp7ebcgVQkWMZabjSezeTbht88hSN5DeCYGd/Ln7Rqx2mysg1Iv94u4mQ==",
+        "dependencies": {
+          "Microsoft.Extensions.Compliance.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Compliance.Redaction": "11.0.1",
+          "Microsoft.Extensions.DependencyInjection": "11.0.1",
+          "Microsoft.Extensions.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.Http": "11.0.1",
+          "Microsoft.Extensions.Http.Resilience": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1",
+          "Microsoft.Extensions.Telemetry": "11.0.1",
+          "PandaBear.SharedKernel.HttpClients": "0.1.0-alpha.1498.1",
+          "PandaBear.SharedKernel.InputNormalization": "0.1.0-alpha.1498.1",
+          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "0.1.0-alpha.1498.1",
+          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1498.1"
+        }
+      },
+      "PandaBear.SharedKernel.HttpClients": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "JjQQae6+k6lbRfLbGnOEZ9UV6tj514ohMQU83p1OmSemrtluACaAOid4/h2f8MbhLA5TKLhexcbhfz8d8ajyWg==",
+        "dependencies": {
+          "Microsoft.Extensions.Compliance.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Compliance.Redaction": "11.0.1",
+          "Microsoft.Extensions.DependencyInjection": "11.0.1",
+          "Microsoft.Extensions.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.Http": "11.0.1",
+          "Microsoft.Extensions.Http.Resilience": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1",
+          "Microsoft.Extensions.Telemetry": "11.0.1",
+          "PandaBear.SharedKernel.Idempotency.Abstractions": "0.1.0-alpha.1498.1"
+        }
+      },
+      "PandaBear.SharedKernel.Idempotency.Abstractions": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "QmcXwWBEda+8snXc9yughyNkwo1N043yEUqTk7eOaOQs1YewgDFp7u02cvaXGruuDRR2yIGRhX4zsvl0o7kGpg==",
+        "dependencies": {
+          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1498.1"
+        }
+      },
+      "PandaBear.SharedKernel.InputNormalization": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "/Hnt7UG2mo9mMv9NzZxXSc9DGuD/cXufYBHwVMB0c7lpSF6gIJMip8NZlI+asaIUzWCGL785VBVqNno0ypQYFA=="
+      },
       "PandaBear.SharedKernel.Messaging": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1462.1, )",
-        "resolved": "0.1.0-alpha.1462.1",
-        "contentHash": "w8c/0dEMvBSbQdCyGQ0mIGaOx9IDvL/76L5RCr9hm/gZ0t/8aPN9BiEEF3yJYeZkYxV3CkZY3oOz28/aQgZnAw=="
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "K7iHDFFE5h6iTInVkjIzdRunfBvdA8VmM9NLnztzEI8zgBDPqZG/tOzQg2IinqaXhF5I1x9GY3ry26JnHSM3Tw=="
       },
       "PandaBear.SharedKernel.Messaging.IntegrationEvents": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1462.1, )",
-        "resolved": "0.1.0-alpha.1462.1",
-        "contentHash": "kqwcmezW6I27ff2lYGn2jsWyvLW8D5QK4U8jIEXnWBt47Y2zZEVdXHUmGa9D6TeacK20D6POMWRW82I4++erPQ==",
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "ugtPSykGBUoaQT9shyfn2VNNFSuJ5rLJDtcaXG1FzbNNrBjO7kzIXNOePXaE4sWMaNNA2X8JsxrJc+3zVaeOQg==",
         "dependencies": {
-          "PandaBear.SharedKernel.Messaging": "0.1.0-alpha.1462.1"
+          "PandaBear.SharedKernel.Messaging": "0.1.0-alpha.1498.1"
         }
+      },
+      "PandaBear.SharedKernel.Results": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "O8kcOCCTAf6gGsmPhoRqOdvnHItd6TF7JCLU6EPSQ054l7OYCQ5YXLHSMnScFgKwJRbfmCkDYkUTEsL8oML7lQ=="
       }
     }
   }

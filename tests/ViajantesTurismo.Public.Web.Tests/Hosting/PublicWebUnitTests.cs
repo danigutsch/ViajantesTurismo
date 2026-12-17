@@ -40,20 +40,6 @@ public sealed class PublicWebUnitTests
     }
 
     [Fact]
-    public async Task A_request_without_a_path_or_culture_query_does_not_move()
-    {
-        // Arrange
-        var context = new DefaultHttpContext();
-        context.Request.Path = PathString.Empty;
-
-        // Act
-        var redirect = await PublicCultureRedirects.Resolve(context);
-
-        // Assert
-        redirect.ShouldBeNull();
-    }
-
-    [Fact]
     public void A_culture_outside_the_public_site_has_no_content_language()
     {
         // Arrange

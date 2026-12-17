@@ -32,7 +32,7 @@ public sealed class DispositionHistorySigningEndpointTests
         var text = Encoding.UTF8.GetString(file);
         var tagStart = text.IndexOf(",\"authenticationTag\":\"", StringComparison.Ordinal);
         var untagged = Encoding.UTF8.GetBytes(text.Remove(tagStart, ",\"authenticationTag\":\"".Length + 64 + 1));
-        var firstVersion = Encoding.UTF8.GetBytes(text.Replace("\"formatVersion\":2", "\"formatVersion\":1", StringComparison.Ordinal));
+        var firstVersion = Encoding.UTF8.GetBytes(text.Replace("\"formatVersion\":3", "\"formatVersion\":1", StringComparison.Ordinal));
 
         // Act
         using var forgedReplay = await restore.Replay(backupPoint, forged, ct);

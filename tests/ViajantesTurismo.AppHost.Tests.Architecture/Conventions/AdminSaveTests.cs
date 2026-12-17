@@ -12,7 +12,8 @@ public sealed partial class AdminSaveTests
         var sources = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src");
         var files = Directory.EnumerateDirectories(sources, "ViajantesTurismo.Admin.*")
             .Append(Path.Combine(sources, "ViajantesTurismo.DatabaseInitializer"))
-            .SelectMany(static project => AnalyzerSuppressionPolicyTestsHelpers.EnumerateRepositoryFiles(project, "*.cs"));
+            .SelectMany(static project => Directory.EnumerateFiles(project, "*.cs", SearchOption.AllDirectories))
+            .Where(static file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
 
         // Act
         var saves = files.SelectMany(static file => SaveCall().Matches(File.ReadAllText(file)).Select(call => $"{Path.GetFileName(file)}: {call.Groups["method"].Value}"))

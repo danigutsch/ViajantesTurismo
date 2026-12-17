@@ -1,6 +1,5 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Customers.Create;
-using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Customers.Create;
 
@@ -15,7 +14,6 @@ public sealed class PersonalInfoPageTests : BunitContext
     public PersonalInfoPageTests()
     {
         Services.AddSingleton<CustomerCreationState>();
-        Services.AddSingleton<ICountryService>(new FakeCountryService());
     }
 
     [Fact]
@@ -70,22 +68,5 @@ public sealed class PersonalInfoPageTests : BunitContext
         cut.Find("label[for='nationality']").ShouldNotBeNull();
         cut.Find("#nationality").ShouldNotBeNull();
         cut.Find("input#occupation").ShouldNotBeNull();
-    }
-
-    [Fact]
-    public void Renders_accessible_country_loading_status_until_countries_are_available()
-    {
-        // Arrange
-        var countries = new TaskCompletionSource<CountryInfo[]>();
-        Services.AddSingleton<ICountryService>(new FakeCountryService(countries.Task));
-
-        // Act
-        var cut = Render<PersonalInfo>();
-
-        // Assert
-        var status = cut.Find("[role='status'][aria-live='polite'][aria-busy='true']");
-        status.TextContent.ShouldContain("Loading countries", StringComparison.Ordinal);
-        status.QuerySelector(".spinner-border[aria-hidden='true']").ShouldNotBeNull();
-        cut.FindAll("#nationality").ShouldBeEmpty();
     }
 }

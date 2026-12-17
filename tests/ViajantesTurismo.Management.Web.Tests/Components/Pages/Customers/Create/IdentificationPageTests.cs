@@ -1,7 +1,6 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Customers.Create;
 using ViajantesTurismo.Management.Web.Components.Pages.Customers;
-using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Customers.Create;
 
@@ -13,7 +12,6 @@ public sealed class IdentificationPageTests : BunitContext
     public IdentificationPageTests()
     {
         Services.AddSingleton(_state);
-        Services.AddSingleton<ICountryService>(new FakeCountryService());
     }
 
     [Fact]
@@ -48,7 +46,7 @@ public sealed class IdentificationPageTests : BunitContext
         // Act
         await cut.InvokeAsync(() => cut.Find("#nationalId").Change("123456789"));
         await cut.InvokeAsync(() => cut.Find("button.form-select").Click());
-        await cut.InvokeAsync(() => cut.FindAll(".country-dropdown-item").First(item => item.TextContent.Contains("Brazil", StringComparison.Ordinal)).Click());
+        await cut.InvokeAsync(() => cut.FindAll(".country-selector__item").First(item => item.TextContent.Contains("Brazil", StringComparison.Ordinal)).Click());
         await cut.InvokeAsync(async () => await cut.Find("form").SubmitAsync());
 
         // Assert

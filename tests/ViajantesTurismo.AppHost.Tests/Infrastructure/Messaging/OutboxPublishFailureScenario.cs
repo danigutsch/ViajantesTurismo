@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SharedKernel.Testing.Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -37,7 +38,7 @@ internal static class OutboxPublishFailureScenario
         });
         builder.Services.AddSingleton(TimeProvider.System);
         register(builder);
-        builder.Services.AddKeyedSingleton<IEventEnvelopePublisher>(typeof(TContext), new FailingEventEnvelopePublisher(exceptionMessage));
+        builder.Services.AddKeyedSingleton<IEventEnvelopePublisher>(typeof(TContext), new RecordingEventEnvelopePublisher { Failure = new InvalidOperationException(exceptionMessage) });
         await using var services = builder.Services.BuildServiceProvider();
         await Migrate<TContext>(services, ct);
         await using var dataSource = NpgsqlDataSource.Create(connectionString);

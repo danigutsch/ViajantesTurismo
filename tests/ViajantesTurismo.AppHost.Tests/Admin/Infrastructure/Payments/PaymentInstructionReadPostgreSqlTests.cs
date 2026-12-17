@@ -13,7 +13,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class PaymentInstructionReadPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class PaymentInstructionReadPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task Retained_revision_reads_preserve_masking_and_reviews_without_loading_the_write_aggregate()

@@ -52,7 +52,7 @@ public sealed class DispositionHistoryFileTests
         var name = DispositionHistoryFile.FileName(export);
 
         // Assert
-        text.ShouldStartWith("{\"format\":\"viajantes-turismo.document-disposition-history\",\"formatVersion\":2,", StringComparison.Ordinal);
+        text.ShouldStartWith("{\"format\":\"viajantes-turismo.document-disposition-history\",\"formatVersion\":3,", StringComparison.Ordinal);
         text.ShouldContain(
             $"\"entryCount\":{export.EntryCount},\"contentSha256\":\"{export.ContentSha256}\",\"keyId\":\"test-2026-11\",\"authenticationTag\":\"{export.AuthenticationTag}\"",
             StringComparison.Ordinal);

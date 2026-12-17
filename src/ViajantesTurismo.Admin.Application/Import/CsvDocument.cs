@@ -22,6 +22,9 @@ public sealed class CsvDocument : IImportDocument
     /// <inheritdoc/>
     public IReadOnlyList<string> Headers => document.Headers;
 
+    /// <summary>Gets the parsed tabular document.</summary>
+    internal SharedKernel.Tabular.CsvDocument Tabular => document;
+
     /// <inheritdoc/>
     public IReadOnlyList<IImportRow> Rows => rows;
 

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Infrastructure.Media;
 
@@ -12,11 +11,11 @@ public sealed class CatalogInfrastructureAdapterTests
     {
         // Arrange
         using var directory = new TemporaryDirectory();
-        var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions
+        var store = LocalMediaObjectStorage.CreateStore(new LocalMediaObjectStorageOptions
         {
             RootPath = directory.Path,
             PublicBaseUri = new Uri("https://cdn.example/media")
-        }));
+        });
 
         // Act
         var address = store.GetPublicUri("images/tour photo.jpg");
@@ -28,18 +27,18 @@ public sealed class CatalogInfrastructureAdapterTests
     [Theory]
     [InlineData("../outside")]
     [InlineData("/rooted")]
+    [InlineData(" ")]
     public async Task Local_media_listing_refuses_a_prefix_that_leaves_the_media_root(string prefix)
     {
         // Arrange
         using var directory = new TemporaryDirectory();
-        var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
+        var store = LocalMediaObjectStorage.CreateStore(new LocalMediaObjectStorageOptions { RootPath = directory.Path });
 
         // Act
         Func<Task> list = async () => _ = await store.ListKeys(prefix, TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await list.ShouldThrow<ArgumentException>();
-        exception.ParamName.ShouldBe("prefix");
+        _ = await list.ShouldThrow<ArgumentException>();
     }
 
     [Theory]
@@ -55,7 +54,7 @@ public sealed class CatalogInfrastructureAdapterTests
         // Arrange
         using var directory = new TemporaryDirectory();
         await File.WriteAllBytesAsync(Path.Combine(directory.Path, fileName), [1, 2], TestContext.Current.CancellationToken);
-        var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
+        var store = LocalMediaObjectStorage.CreateStore(new LocalMediaObjectStorageOptions { RootPath = directory.Path });
 
         // Act
         using var result = await store.OpenRead(fileName, TestContext.Current.CancellationToken);

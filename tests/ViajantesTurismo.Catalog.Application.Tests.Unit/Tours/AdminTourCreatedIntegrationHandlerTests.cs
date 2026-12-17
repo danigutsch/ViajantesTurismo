@@ -1,8 +1,9 @@
+using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.EventSourcing;
 using SharedKernel.Idempotency;
 using SharedKernel.Testing;
+using SharedKernel.Testing.Idempotency;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
-using ViajantesTurismo.Catalog.Application.IntegrationEvents;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.Tours;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
@@ -18,7 +19,7 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         // Arrange
         var now = new DateTimeOffset(2030, 2, 3, 14, 0, 0, TimeSpan.Zero);
         var clock = new FakeTimeProvider(now);
-        var store = new CapturingIdempotencyStore();
+        var store = new InMemoryIdempotencyStore();
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(new CapturingEventStore
             {
@@ -26,24 +27,24 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
             }),
             store,
             clock,
-            NoOpCatalogInboxDuplicateRecorder.Instance);
+            NoOpIntegrationEventDuplicateRecorder.Instance, CatalogIdempotencyOptions.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(Guid.CreateVersion7(), now, Guid.CreateVersion7(), "boundary", "Boundary");
         // Act
         await handler.Handle(integrationEvent, TestContext.Current.CancellationToken);
         // Assert
-        store.StartedAt.ShouldBe(now);
-        store.CompletedAt.ShouldBe(now.AddMinutes(1));
+        store.Calls.ShouldHaveSingleItem(call => call.Kind is IdempotencyStoreOperation.TryStart).At.ShouldBe(now);
+        store.Entries.ShouldHaveSingleItem().CompletedAt.ShouldBe(now.AddMinutes(1));
     }
 
     [Fact]
     public async Task Handle_creates_a_draft_catalog_tour_stream()
     {
-        var idempotencyStore = new CapturingIdempotencyStore();
+        var idempotencyStore = new InMemoryIdempotencyStore();
         var eventStore = new CapturingEventStore();
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
-            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpIntegrationEventDuplicateRecorder.Instance, CatalogIdempotencyOptions.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -61,18 +62,18 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         typedEvent.Identifier.ShouldBe(integrationEvent.Identifier);
         typedEvent.Title.ShouldBe(integrationEvent.Name);
         typedEvent.SourceEventId.ShouldBe(integrationEvent.EventId);
-        idempotencyStore.CompletedState.ShouldBe(IdempotencyEntryState.Completed);
+        idempotencyStore.Entries.ShouldHaveSingleItem().State.ShouldBe(IdempotencyEntryState.Completed);
     }
 
     [Fact]
     public async Task Handle_sanitizes_catalog_tour_identifier_and_title()
     {
-        var idempotencyStore = new CapturingIdempotencyStore();
+        var idempotencyStore = new InMemoryIdempotencyStore();
         var eventStore = new CapturingEventStore();
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
-            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpIntegrationEventDuplicateRecorder.Instance, CatalogIdempotencyOptions.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -118,12 +119,12 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
     [Fact]
     public async Task Handle_ignores_duplicate_event_delivery()
     {
-        var idempotencyStore = new CapturingIdempotencyStore();
+        var idempotencyStore = new InMemoryIdempotencyStore();
         var eventStore = new CapturingEventStore();
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
-            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpIntegrationEventDuplicateRecorder.Instance, CatalogIdempotencyOptions.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -137,7 +138,7 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         var draftCreated = eventStore.Events.ShouldHaveSingleItem();
         var typedEvent = draftCreated.ShouldBeOfType<CatalogTourDraftCreated>();
         typedEvent.SourceEventId.ShouldBe(integrationEvent.EventId);
-        idempotencyStore.CompletedState.ShouldBe(IdempotencyEntryState.Completed);
+        idempotencyStore.Entries.ShouldHaveSingleItem().State.ShouldBe(IdempotencyEntryState.Completed);
     }
 
     [Fact]
@@ -145,14 +146,13 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
     public async Task Handle_surfaces_an_existing_started_entry_for_transport_retry()
     {
         // Arrange
-        var idempotencyStore = new CapturingIdempotencyStore(
-            started: false,
-            existingState: IdempotencyEntryState.Started);
+        var idempotencyStore = new InMemoryIdempotencyStore();
+        idempotencyStore.ConflictNext(IdempotencyEntryState.Started);
         var eventStore = new CapturingEventStore();
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
-            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpIntegrationEventDuplicateRecorder.Instance, CatalogIdempotencyOptions.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -167,7 +167,7 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         var exception = await handle.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain("already being processed", StringComparison.Ordinal);
         eventStore.Events.ShouldBeEmpty();
-        idempotencyStore.CompletedState.ShouldBeNull();
+        idempotencyStore.CompletedCount.ShouldBe(0);
     }
 
     [Fact]
@@ -175,12 +175,12 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
     public async Task Handle_runs_again_when_a_failed_event_is_delivered_again()
     {
         // Arrange
-        var idempotencyStore = new CapturingIdempotencyStore();
+        var idempotencyStore = new InMemoryIdempotencyStore();
         var eventStore = new CapturingEventStore(appendFailures: 1);
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
-            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpIntegrationEventDuplicateRecorder.Instance, CatalogIdempotencyOptions.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -196,7 +196,7 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         // Assert
         eventStore.AppendAttempts.ShouldBe(2);
         eventStore.Events.ShouldHaveSingleItem();
-        idempotencyStore.CompletedState.ShouldBe(IdempotencyEntryState.Completed);
+        idempotencyStore.Entries.ShouldHaveSingleItem().State.ShouldBe(IdempotencyEntryState.Completed);
     }
 
     [Fact]
@@ -204,12 +204,13 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
     public async Task Handle_completes_retry_when_append_succeeded_before_idempotency_completion_failed()
     {
         // Arrange
-        var idempotencyStore = new CapturingIdempotencyStore(completeFailures: 1);
+        var idempotencyStore = new InMemoryIdempotencyStore();
+        idempotencyStore.FailNext(IdempotencyStoreOperation.Complete, new InvalidOperationException("complete failed"));
         var eventStore = new CapturingEventStore();
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
-            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpIntegrationEventDuplicateRecorder.Instance, CatalogIdempotencyOptions.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -226,7 +227,7 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         eventStore.AppendAttempts.ShouldBe(2);
         var draftCreated = eventStore.Events.ShouldHaveSingleItem().ShouldBeOfType<CatalogTourDraftCreated>();
         draftCreated.SourceEventId.ShouldBe(integrationEvent.EventId);
-        idempotencyStore.CompletedState.ShouldBe(IdempotencyEntryState.Completed);
+        idempotencyStore.Entries.ShouldHaveSingleItem().State.ShouldBe(IdempotencyEntryState.Completed);
     }
 
     [Fact]

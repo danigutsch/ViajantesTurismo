@@ -82,7 +82,7 @@ internal sealed class DocumentHoldQuery(AdminWriteDbContext dbContext, DocumentW
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Hold>> Search(DocumentHoldSearch search, int skip, int take, CancellationToken ct)
+    public async Task<IReadOnlyList<Hold>> Search(HoldSearch search, int skip, int take, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(search);
 

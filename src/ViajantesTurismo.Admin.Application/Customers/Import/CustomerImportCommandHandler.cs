@@ -48,7 +48,7 @@ public sealed class CustomerImportCommandHandler(
             document = documentResult.Value;
         }
 
-        var duplicateLineNumbers = new HashSet<int>(DuplicateDetector.FindDuplicateEmailLineNumbers(document));
+        var duplicateRowIndexes = new HashSet<int>(DuplicateDetector.FindDuplicateEmailRows(document).Select(duplicate => duplicate.RowIndex));
 
         var decisions = new CustomerImportDecisions(document, command.ConflictResolutions);
 
@@ -59,8 +59,7 @@ public sealed class CustomerImportCommandHandler(
         foreach (var (row, rowIndex) in document.Rows.Select((row, index) => (row, index)))
         {
             ct.ThrowIfCancellationRequested();
-            var lineNumber = rowIndex + 2;
-            if (duplicateLineNumbers.Contains(lineNumber))
+            if (duplicateRowIndexes.Contains(rowIndex))
             {
                 errorCount++;
                 continue;

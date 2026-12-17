@@ -56,7 +56,7 @@ of appending duplicate variants.
 ## Shared intake order
 
 The Catalog media upload and the Branding logo upload share the intake order: bounded read through
-`SeekableContent`, a small signature peek, malware scan, decode with pixel limits, then hash and store (the logo is first
+`SeekableContent`, malware scan, sanitization, decode with pixel limits, then hash and store (the logo is first
 re-encoded to at most 40 KiB). Decode limits come from `ImageProcessingLimits`: the Catalog values are options
 (`MediaUploadValidationOptions`); the Branding values are 2048 x 2048 pixels and 4,000,000 pixels. A Catalog photo must be
 at least 320 pixels wide, the width of the smallest public size, because a narrower one could never be shown. The
@@ -66,8 +66,8 @@ Catalog flow does not. See
 [API I/O and streaming contracts](API_IO_AND_STREAMING.md#branding-logo-flow), and [Branding](branding.md#logo).
 
 The stored content type is derived from the validated type, not copied from the client: the validator matches the declared
-type, the extension, and the file signature, and the intake stores the canonical lower-case type. The shared decode probe does
-not expose the decoded format, so the signature class stands in for it. Compensation deletes use a separate 10-second token so a
+type and the extension, the intake refuses content whose detected format differs from the declared type, and the intake stores
+the canonical lower-case type. Compensation deletes use a separate 10-second token so a
 cancelled request still removes its stored original; see
 [Catalog media intake flow](API_IO_AND_STREAMING.md#catalog-media-intake-flow).
 
@@ -92,7 +92,7 @@ Gallery order and cover status come from the server. Different original bytes or
 editorial inputs create separate images. An edit to the original's gallery ownership or editorial attributes invalidates its
 prior fingerprint.
 
-Each upload that passes the size, type, and signature checks reaches the configured malware scanner. Its verdict allows a
+Each upload that passes the size and type checks reaches the configured malware scanner. Its verdict allows a
 lookup before sanitizing, decoding, or writing a new original. The existing image must meet the current decoded-size limits.
 Equal fingerprints represent the same upload identity, and a unique index allows one image for each. When two identical
 uploads run at the same time, one is stored and the other fails as described below. Its retry returns the stored image.

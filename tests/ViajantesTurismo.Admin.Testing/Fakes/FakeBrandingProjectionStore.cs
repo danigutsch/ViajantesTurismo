@@ -1,4 +1,4 @@
-using ViajantesTurismo.Admin.Application.Branding;
+using SharedKernel.Branding.Projection;
 
 namespace ViajantesTurismo.Admin.Testing.Fakes;
 

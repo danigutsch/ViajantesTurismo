@@ -15,8 +15,8 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, ViajantesTurismo.Admin.Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class DocumentGenerationTransactionPostgreSqlTests(PostgreSqlTestServerFixture fixture)
-    : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class DocumentGenerationTransactionPostgreSqlTests(AppHostPostgreSqlFixture fixture)
+    : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Theory]
     [InlineData(DocumentAuditOperation.Generate, DocumentAuditReasonCode.BookingNotFound)]

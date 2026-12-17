@@ -77,16 +77,22 @@ public sealed class PerformanceTestingResourceTests
     }
 
     [Fact]
-    public void The_file_upload_scenario_alone_remains_in_the_k6_tool_configuration()
+    public void The_k6_tool_configuration_names_the_client_secret_by_its_host_variable_and_never_by_value()
     {
         // Arrange
         var text = File.ReadAllText(Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), ".config", "sharedkernel-k6.json"));
 
         // Act
         var json = System.Text.Json.Nodes.JsonNode.Parse(text)!;
-        var scenarios = json["scenarios"]!.AsArray().Select(static scenario => scenario!["name"]!.GetValue<string>()).ToArray();
+        var scenarios = json["scenarios"]!.AsArray().ToDictionary(
+            static scenario => scenario!["name"]!.GetValue<string>(), static scenario => scenario!);
 
         // Assert
-        scenarios.ShouldBe(["file-upload-scan"]);
+        scenarios.Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["admin-smoke", "file-upload-scan"]);
+        var adminSmoke = scenarios["admin-smoke"];
+        adminSmoke["secretEnvironment"]!["SK_K6_CLIENT_SECRET"]!.GetValue<string>().ShouldBe("VT_K6_CLIENT_SECRET");
+        adminSmoke["environment"]!.AsArray().Select(static name => name!.GetValue<string>())
+            .ShouldNotContain("SK_K6_CLIENT_SECRET");
+        scenarios["file-upload-scan"]["secretEnvironment"].ShouldBeNull();
     }
 }

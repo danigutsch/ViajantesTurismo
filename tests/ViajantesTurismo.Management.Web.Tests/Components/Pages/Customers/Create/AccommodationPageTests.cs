@@ -183,7 +183,7 @@ public sealed class AccommodationPageTests : BunitContext
     }
 
     [Fact]
-    public async Task Invalid_companion_value_does_not_advance_the_wizard()
+    public async Task A_forged_companion_value_is_ignored()
     {
         // Arrange
         _state.SetAccommodationPreferences(new AccommodationPreferencesFormModel
@@ -198,9 +198,8 @@ public sealed class AccommodationPageTests : BunitContext
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        var errors = cut.FindAll(".validation-message").Select(element => element.TextContent);
-        errors.ShouldContain("Select a valid companion.");
-        _state.CurrentStep.ShouldBe(6);
+        cut.FindAll(".validation-message").All(message => message.TextContent.Length == 0).ShouldBeTrue();
+        _state.AccommodationPreferences.ShouldNotBeNull().CompanionId.ShouldBeNull();
     }
 
     [Fact]

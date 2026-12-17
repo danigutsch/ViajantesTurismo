@@ -1,3 +1,4 @@
+using SharedKernel.InputNormalization;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Staff;
@@ -283,7 +284,7 @@ public sealed partial class BookingFinancialHistory
             : state.Quotes.Any(item => item.Id == quoteId && item.ForRefund == forRefund && item.SettlementCurrency == settlementCurrency && item.Approval is not null);
 
     private static bool ExactCents(decimal amount) => amount >= 0 && decimal.Round(amount, 2) == amount;
-    private static bool ValidReference(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 128 && value == value.Trim() && !value.Any(char.IsControl);
+    private static bool ValidReference(string? value) => BoundedIdentifier.IsValid(value, 128);
     private static bool ValidSelections(IReadOnlyList<InstallmentAllocation> selections) => selections.All(item => item is not null)
         && selections.Select(item => item.TargetId).Distinct().Count() == selections.Count;
 }

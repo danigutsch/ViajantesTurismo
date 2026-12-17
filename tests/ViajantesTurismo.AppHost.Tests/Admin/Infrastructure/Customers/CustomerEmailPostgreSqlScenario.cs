@@ -1,3 +1,4 @@
+using ViajantesTurismo.Admin.Infrastructure.Branding;
 using PostgreSqlTestDatabase = SharedKernel.Npgsql.Testing.PostgreSqlTestDatabaseLease;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -38,7 +39,7 @@ internal sealed class CustomerEmailPostgreSqlScenario : IAsyncDisposable
 
     /// <summary>Creates a scenario over a new fixture-issued database.</summary>
     public static async ValueTask<CustomerEmailPostgreSqlScenario> Create(
-        PostgreSqlTestServerFixture fixture,
+        AppHostPostgreSqlFixture fixture,
         CancellationToken ct)
     {
         var database = await fixture.CreateDatabase(ct);
@@ -192,6 +193,7 @@ internal sealed class CustomerEmailPostgreSqlScenario : IAsyncDisposable
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
         services.AddDocumentPersistence();
+        services.AddBrandingProjectionPersistence();
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);

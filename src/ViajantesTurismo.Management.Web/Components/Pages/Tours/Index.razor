@@ -1,26 +1,28 @@
 @page "/tours"
 @using Microsoft.AspNetCore.Components.QuickGrid
+@using SharedKernel.Blazor.QuickGrid
 @using ViajantesTurismo.Admin.Contracts.Application
 @using ViajantesTurismo.Management.Web.Helpers
 
 @inject IToursApiClient ToursApi
+@inject IUiFailureReporter Failures
 
 <PageTitle>Tours</PageTitle>
 
 <h1><i class="bi bi-list-nested"></i> Tours</h1>
 
-@if (_errorMessage is not null)
+@if (_source.ErrorMessage is not null)
 {
-    <div class="alert alert-danger" role="alert">@_errorMessage</div>
+    <div class="alert alert-danger" role="alert">@_source.ErrorMessage</div>
 }
-else if (_total is null)
+else if (_source.Total is null)
 {
     <p><em>Loading...</em></p>
 }
 else
 {
     <div class="table-responsive-wrapper">
-    <QuickGrid TGridItem="GetTourListItemDto" ItemsProvider="@_loadTours" Class="table table-hover" Pagination="@_pagination">
+    <QuickGrid TGridItem="GetTourListItemDto" ItemsProvider="@_source.ItemsProvider" Class="table table-hover" Pagination="@_source.Pagination">
         <PropertyColumn Property="@(t => t.Identifier)" Title="Identifier" Sortable="true" />
         <PropertyColumn Property="@(t => t.Name)" Title="Name" Sortable="true" />
         <PropertyColumn Property="@(t => t.StartDate)" Title="Start Date" Format="@DateFormatter.DateFormat"
@@ -83,78 +85,41 @@ else
     </QuickGrid>
     </div>
 
-    @if (_total > ContractConstants.TourListPageSize)
+    @if (_source.HasMultiplePages)
     {
-        <Paginator State="@_pagination" />
+        <Paginator State="@_source.Pagination" />
     }
 
     <div class="mt-3">
-        <p class="text-muted">Total tours: @_total</p>
+        <p class="text-muted">Total tours: @_source.Total</p>
     </div>
 }
 
 @code {
-    private GridItemsProvider<GetTourListItemDto>? _loadTours;
-    private GetTourPageDto? _initialPage;
-    private int? _total;
-    private string? _errorMessage;
-    private readonly PaginationState _pagination = new() { ItemsPerPage = ContractConstants.TourListPageSize };
+    private PagedGridSource<GetTourListItemDto, TourPageSort> _source = null!;
 
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
-        _loadTours = LoadTours;
-        _initialPage = await FetchTours(1, TourPageSort.Default, descending: false, CancellationToken.None);
-    }
-
-    private async ValueTask<GridItemsProviderResult<GetTourListItemDto>> LoadTours(
-        GridItemsProviderRequest<GetTourListItemDto> request)
-    {
-        var sort = request.GetSortByProperties().FirstOrDefault().PropertyName switch
-        {
-            nameof(GetTourListItemDto.Identifier) => TourPageSort.Identifier,
-            nameof(GetTourListItemDto.Name) => TourPageSort.Name,
-            nameof(GetTourListItemDto.StartDate) => TourPageSort.StartDate,
-            nameof(GetTourListItemDto.EndDate) => TourPageSort.EndDate,
-            nameof(GetTourListItemDto.Price) => TourPageSort.Price,
-            nameof(GetTourListItemDto.CurrentCustomerCount) => TourPageSort.CurrentCustomerCount,
-            _ => TourPageSort.Default
-        };
-        var pageNumber = (request.StartIndex / ContractConstants.TourListPageSize) + 1;
-        var descending = request.SortByColumn is not null && !request.SortByAscending;
-        var first = _initialPage;
-        _initialPage = null;
-        if (first is not null && pageNumber == 1 && sort == TourPageSort.Default && !descending)
-        {
-            return GridItemsProviderResult.From(first.Items.ToArray(), first.Total);
-        }
-
-        var previousTotal = _total;
-        var page = await FetchTours(pageNumber, sort, descending, request.CancellationToken);
-        if (_total != previousTotal)
-        {
-            await InvokeAsync(StateHasChanged);
-        }
-
-        return page is not null
-            ? GridItemsProviderResult.From(page.Items.ToArray(), page.Total)
-            : GridItemsProviderResult.From(Array.Empty<GetTourListItemDto>(), 0);
-    }
-
-    private async Task<GetTourPageDto?> FetchTours(int page, TourPageSort sort, bool descending, CancellationToken ct)
-    {
-        _errorMessage = null;
-        var outcome = await ToursApi.GetTourPage(page, sort, descending, ct);
-        ct.ThrowIfCancellationRequested();
-        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } tours })
-        {
-            _total = tours.Total;
-            return tours;
-        }
-
-        _total = null;
-        _errorMessage = new HttpOutcomeMessages("Tours could not be loaded. Try again later.").For(outcome.Kind);
-        return null;
+        _source = new PagedGridSource<GetTourListItemDto, TourPageSort>(
+            async request => (await ToursApi.GetTourPage(request.PageNumber, request.Sort, request.Descending, request.CancellationToken))
+                .Select(page => new ListSlice<GetTourListItemDto>(page.Items, page.Total)),
+            property => property switch
+            {
+                nameof(GetTourListItemDto.Identifier) => TourPageSort.Identifier,
+                nameof(GetTourListItemDto.Name) => TourPageSort.Name,
+                nameof(GetTourListItemDto.StartDate) => TourPageSort.StartDate,
+                nameof(GetTourListItemDto.EndDate) => TourPageSort.EndDate,
+                nameof(GetTourListItemDto.Price) => TourPageSort.Price,
+                nameof(GetTourListItemDto.CurrentCustomerCount) => TourPageSort.CurrentCustomerCount,
+                _ => TourPageSort.Default
+            },
+            TourPageSort.Default,
+            ContractConstants.TourListPageSize,
+            new HttpOutcomeMessages("Tours could not be loaded. Try again later."),
+            () => InvokeAsync(StateHasChanged),
+            exception => Failures.Report(exception, "tours.index.load"));
+        await _source.Prefetch(CancellationToken.None);
     }
 
     private static string FormatPrice(decimal price, string currency) => Money.Restore(price, Currency.Restore(currency)).ToString("C", CultureInfo.CurrentUICulture);
@@ -162,4 +127,5 @@ else
     private static string GetTourDetailsUrl(Guid tourId) => $"/tours/{tourId}";
 
     private static string GetTourEditUrl(Guid tourId) => $"/edittour/{tourId}";
+
 }

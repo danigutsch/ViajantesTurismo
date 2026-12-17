@@ -2,9 +2,9 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.AspNetCore.Authentication.Bff;
+using SharedKernel.AspNetCore.Authentication.Bff.Npgsql;
 using ViajantesTurismo.Management.Security;
 using ViajantesTurismo.Resources;
 using System.Security.Cryptography.X509Certificates;
@@ -18,7 +18,7 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
 {
     private const string AdvisoryLockDataSourceName = "management-advisory-lock";
     private const string TokenCacheDataSourceName = "management-token-cache";
-    private const int TokenCacheTimeoutSeconds = 5;
+    private const string LockKeyPurpose = "ViajantesTurismo.Management.Web.UserSession:";
 
     /// <summary>
     /// Registers cookie, OIDC, data protection and token exchange services for the Management Web BFF.
@@ -35,8 +35,14 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
         var settings = ManagementAuthenticationSettings.Read(configuration, environment);
 
         services.AddManagementSecurityPersistence(settings.ConnectionString);
-        services.AddSingleton(_ => CreateAdvisoryLockDataSource(settings.ConnectionString));
-        services.AddKeyedSingleton(TokenCacheDataSourceName, (_, _) => CreateTokenCacheDataSource(settings.ConnectionString));
+        services.AddPostgreSqlBffCoordination(settings.ConnectionString, options =>
+        {
+            options.LockKeyPurpose = LockKeyPurpose;
+            options.Schema = ManagementSecurityDefaults.SchemaName;
+            options.Table = ManagementSecurityDefaults.TicketTableName;
+            options.AdvisoryLockDataSourceName = AdvisoryLockDataSourceName;
+            options.TokenCacheDataSourceName = TokenCacheDataSourceName;
+        });
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddManagementDataProtection(settings);
@@ -56,9 +62,6 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
         });
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(ManagementAuthorization.StaffPolicy);
-        services.AddSingleton<IUserSessionLock, PostgreSqlUserSessionLock>();
-        services.AddSingleton<IUserTokenCacheConcurrency>(provider => new PostgreSqlUserTokenCacheConcurrency(
-            provider.GetRequiredKeyedService<NpgsqlDataSource>(TokenCacheDataSourceName)));
         services.AddUserTokenManagement(options =>
         {
             options.CacheKeyPrefix = ManagementAuthenticationDefaults.UserTokenStoreKeyPrefix;
@@ -118,30 +121,5 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
         options.Scope.Add(ApiAudienceNames.Admin);
         options.Scope.Add(ApiAudienceNames.Catalog);
         options.Scope.Add(ApiAudienceNames.Branding);
-    }
-
-    private static NpgsqlDataSource CreateAdvisoryLockDataSource(string connectionString)
-    {
-        var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString)
-        {
-            Name = AdvisoryLockDataSourceName
-        };
-
-        return dataSourceBuilder.Build();
-    }
-
-    private static NpgsqlDataSource CreateTokenCacheDataSource(string connectionString)
-    {
-        // Refresh can hold an advisory connection while replacing a cache entry.
-        var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString)
-        {
-            Name = TokenCacheDataSourceName
-        };
-        dataSourceBuilder.ConnectionStringBuilder.Timeout = TokenCacheTimeoutSeconds;
-        dataSourceBuilder.ConnectionStringBuilder.CommandTimeout = TokenCacheTimeoutSeconds;
-        dataSourceBuilder.ConnectionStringBuilder.CancellationTimeout = 1000;
-        dataSourceBuilder.ConnectionStringBuilder.IncludeErrorDetail = false;
-        dataSourceBuilder.ConnectionStringBuilder.LogParameters = false;
-        return dataSourceBuilder.Build();
     }
 }

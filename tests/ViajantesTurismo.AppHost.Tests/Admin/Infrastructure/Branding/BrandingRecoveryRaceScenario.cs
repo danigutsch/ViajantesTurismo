@@ -1,3 +1,4 @@
+using SharedKernel.Branding.Projection;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using ViajantesTurismo.Admin.Application.Branding;
@@ -14,12 +15,13 @@ internal static class BrandingRecoveryRaceScenario
     public const string Recovery = "branding_projection.recovery";
 
     /// <summary>Creates the scenario with the stored projection.</summary>
-    public static async Task<CommandRaceScenario> Create(PostgreSqlTestServerFixture fixture, CancellationToken ct) =>
+    public static async Task<CommandRaceScenario> Create(AppHostPostgreSqlFixture fixture, CancellationToken ct) =>
         await CommandRaceScenario.Create(fixture, ct, static services =>
         {
-            services.AddScoped<IBrandingProjectionStore, EfBrandingProjectionStore>();
+            services.AddBrandingProjectionPersistence();
             services.AddScoped<IBrandingRecoveryActionStore, EfBrandingRecoveryActionStore>();
-            services.AddAdminBrandingProjectionRecovery();
+            services.AddBrandingProjectionRecovery();
+            services.AddScoped<BrandingProjectionRecoveryReader>();
         });
 
     /// <summary>A confirmed request to start the recovery.</summary>

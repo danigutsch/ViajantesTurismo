@@ -98,7 +98,7 @@ else if (_placement is { } placement)
             <dd><a href="@($"operations/messaging/outbox?view=retained&eventId={retirementEventId:D}")">Look up the retirement event</a></dd>
         }
         <dt>Updated age</dt>
-        <dd><OperationsAge Timestamp="@(placement.TerminalAt ?? placement.AcceptedAt)" ObservedAt="@_loadedAt" /></dd>
+        <dd><ElapsedAge Timestamp="@(placement.TerminalAt ?? placement.AcceptedAt)" ObservedAt="@_loadedAt" /></dd>
     </dl>
     <GalleryWakeDeliveryDetails HeadingId="gallery-original-wake-heading" Heading="Original wake delivery"
                                 Wake="placement.OriginalWake" ObservedAt="_loadedAt"

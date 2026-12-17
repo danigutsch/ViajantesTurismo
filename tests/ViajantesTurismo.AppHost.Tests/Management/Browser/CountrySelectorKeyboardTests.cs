@@ -1,7 +1,5 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using SharedKernel.Testing;
-using ViajantesTurismo.Management.Web.Services;
 
 namespace ViajantesTurismo.AppHost.Tests.Management.Browser;
 
@@ -14,7 +12,6 @@ public sealed class CountrySelectorKeyboardTests : ManagementWebBrowserTestBase
     /// <summary>Provides a fixed set of reference countries to the real form.</summary>
     public CountrySelectorKeyboardTests()
     {
-        Registrations.AddSingleton<ICountryService, FakeCountryBrowserService>();
     }
 
     [Theory]

@@ -1,5 +1,4 @@
 using SharedKernel.Results;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Behavior;
 
@@ -46,7 +45,7 @@ public sealed class TourRetirementTests
         var different = tour.Retire(Guid.CreateVersion7(), "another", RetiredAt.AddDays(1));
 
         // Assert
-        repeated.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        repeated.ErrorDetails.ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
         different.ErrorDetails.ShouldBe(TourErrors.TourIsRetired().ErrorDetails);
         tour.RetirementId.ShouldBe(first);
         tour.RetiredAt.ShouldBe(RetiredAt.ToUniversalTime());

@@ -23,6 +23,7 @@ using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Infrastructure.Branding;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Resources;
@@ -53,7 +54,9 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         var services = builder.Services;
         services.AddMediator();
         services.AddUniqueViolationHandling(AdminUniqueRules.Map);
-        services.AddSingleton<ViajantesTurismo.Admin.Application.Branding.IBrandingProjectionStore, PaymentTestBrandingProjection>();
+        // The Branding projection tables belong to the Admin model that the migrations describe; only the store is replaced.
+        services.AddBrandingProjectionPersistence();
+        services.Replace(ServiceDescriptor.Singleton<SharedKernel.Branding.Projection.IBrandingProjectionStore, PaymentTestBrandingProjection>());
         services.AddSingleton(clock);
         services.AddSingleton(protection);
         services.AddSingleton(new PaymentBusinessCalendar(clock, TimeZoneInfo.Utc));
@@ -79,7 +82,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         services.AddScoped<IPaymentHistoryStore>(provider => provider.GetRequiredService<PaymentHistoryStore>());
         services.AddTourPersistence();
         services.AddDocumentPersistence();
-        services.AddDocumentWorkflowReader<AdminReadDbContext>();
+        services.AddDocumentWorkflowReader<AdminReadDbContext>(DocumentArtifactBodyStorage.Configure);
         services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
         services.AddScoped<IDocumentQueryService, DocumentQueryService>();
         services.Replace(ServiceDescriptor.Singleton<IDocumentSourceVersionReader, UnexpectedContractSourceVersionReader>());

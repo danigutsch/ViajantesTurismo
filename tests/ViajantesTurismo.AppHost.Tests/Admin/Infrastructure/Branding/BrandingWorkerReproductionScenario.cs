@@ -1,4 +1,5 @@
 extern alias AdminWorker;
+using SharedKernel.Branding.Projection;
 
 using System.Diagnostics;
 using System.Text.Json;
@@ -10,10 +11,8 @@ using Npgsql;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
 using SharedKernel.ServiceDefaults;
-using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Infrastructure;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents;
-using ViajantesTurismo.Branding.Contracts.IntegrationEvents.Branding;
+using SharedKernel.Branding.IntegrationEvents;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.ServiceDefaults;
 using ViajantesTurismo.AppHost.Tests.Catalog.Infrastructure.Branding;
@@ -78,7 +77,7 @@ internal sealed class BrandingWorkerReproductionScenario : IAsyncDisposable
     }
 
     /// <summary>Reproduces a fenced delivery, its authorized retry and a repeat delivery from fresh records.</summary>
-    public static async Task<BrandingWorkerReproductionRun> Run(PostgreSqlTestServerFixture fixture, CancellationToken ct)
+    public static async Task<BrandingWorkerReproductionRun> Run(AppHostPostgreSqlFixture fixture, CancellationToken ct)
     {
         var startedUtc = TimeProvider.System.GetUtcNow();
         var started = Stopwatch.GetTimestamp();
@@ -132,7 +131,7 @@ internal sealed class BrandingWorkerReproductionScenario : IAsyncDisposable
     /// the worker has deferred it.
     /// </summary>
     public static async Task<BrandingWorkerDelivery> DeferFencedDeliveryAtLastAttempt(
-        PostgreSqlTestServerFixture fixture, CancellationToken ct)
+        AppHostPostgreSqlFixture fixture, CancellationToken ct)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(45));
@@ -157,7 +156,7 @@ internal sealed class BrandingWorkerReproductionScenario : IAsyncDisposable
     /// and returns its delivery state once the worker has failed it.
     /// </summary>
     public static async Task<BrandingWorkerDelivery> FailUnreadableDeliveryAtLastAttempt(
-        PostgreSqlTestServerFixture fixture, CancellationToken ct)
+        AppHostPostgreSqlFixture fixture, CancellationToken ct)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(45));
@@ -215,7 +214,7 @@ internal sealed class BrandingWorkerReproductionScenario : IAsyncDisposable
         BrandingSettingsChangedIntegrationEvent integrationEvent, int consumeAttempts, CancellationToken ct)
     {
         var payload = JsonSerializer.Serialize(
-            integrationEvent, BrandingIntegrationEventJsonContext.Default.BrandingSettingsChangedIntegrationEvent);
+            integrationEvent, BrandingEventJson.TypeInfo);
         await Insert(integrationEvent, payload, consumeAttempts, ct);
     }
 

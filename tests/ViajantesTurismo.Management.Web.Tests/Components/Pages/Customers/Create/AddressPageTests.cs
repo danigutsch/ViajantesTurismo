@@ -1,7 +1,6 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Customers.Create;
 using ViajantesTurismo.Management.Web.Components.Pages.Customers;
-using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Customers.Create;
 
@@ -13,7 +12,6 @@ public sealed class AddressPageTests : BunitContext
     public AddressPageTests()
     {
         Services.AddSingleton(_state);
-        Services.AddSingleton<ICountryService>(new FakeCountryService());
     }
 
     [Fact]
@@ -61,7 +59,7 @@ public sealed class AddressPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("#city").Change("São Paulo"));
         await cut.InvokeAsync(() => cut.Find("#state").Change("SP"));
         await cut.InvokeAsync(() => cut.Find("#country").Click());
-        await cut.InvokeAsync(() => cut.FindAll(".country-dropdown-item").First(item => item.TextContent.Contains("Brazil", StringComparison.Ordinal)).Click());
+        await cut.InvokeAsync(() => cut.FindAll(".country-selector__item").First(item => item.TextContent.Contains("Brazil", StringComparison.Ordinal)).Click());
         await cut.InvokeAsync(async () => await cut.Find("form").SubmitAsync());
 
         // Assert

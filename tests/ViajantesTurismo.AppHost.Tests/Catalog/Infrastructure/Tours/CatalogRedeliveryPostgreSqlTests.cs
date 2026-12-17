@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.EventSourcing;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Catalog.Application.Media;
@@ -28,7 +29,7 @@ public sealed class CatalogRedeliveryPostgreSqlTests(HostedTestFixture shared)
         var retirement = new AdminTourRetiredIntegrationEvent(
             Guid.CreateVersion7(), TimeProvider.System.GetUtcNow(), tour.AdminTourId, Guid.CreateVersion7());
         await using var worker = await CatalogTransportWorker.Start(database, ct);
-        await using var gate = await TableInsertLock.Take(database.ConnectionString, EventTable, ct);
+        await using var gate = await TableInsertLock.Take(database.DataSource, [EventTable], ct);
 
         // Act
         var edit = editor.Writer.UpdatePresentation(tour.Id, update, 1, ct).AsTask();
@@ -57,7 +58,7 @@ public sealed class CatalogRedeliveryPostgreSqlTests(HostedTestFixture shared)
 
     [Theory]
     [InlineData(EventTable)]
-    [InlineData("\"CatalogTourRetirements\"")]
+    [InlineData("CatalogTourRetirements")]
     public async Task Of_two_deliveries_of_one_retirement_at_the_same_time_the_late_one_fails_and_its_repeat_changes_nothing(string table)
     {
         // Arrange
@@ -72,7 +73,7 @@ public sealed class CatalogRedeliveryPostgreSqlTests(HostedTestFixture shared)
         {
             EventId = Guid.CreateVersion7()
         };
-        await using var gate = await TableInsertLock.Take(database.ConnectionString, table, ct);
+        await using var gate = await TableInsertLock.Take(database.DataSource, [table], ct);
 
         // Act
         var firstDelivery = Record.ExceptionAsync(async () => await first.Deliver(retirement, ct)).AsTask();
@@ -109,7 +110,7 @@ public sealed class CatalogRedeliveryPostgreSqlTests(HostedTestFixture shared)
         var queued = await inbox.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 1, 0, canPublish: false, ct);
         var intent = await inbox.Intents.GetIntent(tour.Id, queued.Value, ct);
         var wake = await inbox.GetWake(intent.ShouldNotBeNull().Id, ct);
-        await using var gate = await TableInsertLock.Take(database.ConnectionString, "\"CatalogTourReadModels\"", ct);
+        await using var gate = await TableInsertLock.Take(database.DataSource, ["CatalogTourReadModels"], ct);
 
         // Act
         var delivery = Record.ExceptionAsync(async () => await inbox.Handler.Handle(wake, ct)).AsTask();

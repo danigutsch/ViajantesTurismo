@@ -256,13 +256,13 @@ public sealed class EditPageSaveFailureTests : BunitContext
         var cancelButton = cut.FindAll(".card.border-danger button")
             .ShouldHaveSingleItem(button => button.TextContent.Contains("Cancel Booking", StringComparison.Ordinal));
         var cancelClick = Task.Run(async () => await cancelButton.ClickAsync(new MouseEventArgs()), Xunit.TestContext.Current.CancellationToken);
-        await cut.WaitForAssertionAsync(() => cut.Find(".modal.show"));
+        await cut.WaitForAssertionAsync(() => cut.Find(".confirm-dialog"));
         await cut.Find("#notes").ChangeAsync(new ChangeEventArgs { Value = "Updated notes" });
         var submit = cut.Find("form").SubmitAsync();
         await cut.WaitForAssertionAsync(() => fakeBookingsApi.UpdateBookingNotesCallCount.ShouldBe(1));
 
         // Act
-        var confirmButton = cut.FindAll(".modal.show button")
+        var confirmButton = cut.FindAll(".confirm-dialog button")
             .ShouldHaveSingleItem(button => button.TextContent.Contains("Yes, Cancel", StringComparison.Ordinal));
         await confirmButton.ClickAsync(new MouseEventArgs());
         await cancelClick;

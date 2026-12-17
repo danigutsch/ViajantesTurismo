@@ -3,7 +3,7 @@
 Alerts are optional. An alert exists only when a condition is actionable: someone would do something
 specific when it fires. Rules are provisioned as code from
 `observability/grafana/provisioning/alerting/` and evaluated by Grafana, because the local Grafana
-container mounts the whole `provisioning` folder while Prometheus mounts only `prometheus.yml`. The
+container mounts the whole staged `provisioning` folder while Prometheus mounts only its configuration file. The
 contact point is a local-only sink, so no alert notifies anyone today; production routing and portable
 Prometheus rule files are tracked as a follow-up under the observability epic.
 
@@ -134,8 +134,8 @@ this holds, so a silent Collector looks the same as a healthy one.
 **First checks.** The Prometheus targets page, the `collector-gateway` dashboard, and whether the
 Collector container is running and still exposes `service.telemetry.metrics` on 0.0.0.0:8888.
 
-**Rollback.** Restore `observability/otel-collector/config.yaml` and `observability/prometheus/prometheus.yml`
-to the last known good version and restart the Collector.
+**Rollback.** Restore `observability/otel-collector/config.yaml` to the last known good version, remove any
+`observability/prometheus/prometheus.yml` override so the shipped default applies, and restart the Collector.
 
 ## HTTP 5xx ratio
 

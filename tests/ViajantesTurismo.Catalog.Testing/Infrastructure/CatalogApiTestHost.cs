@@ -1,4 +1,6 @@
+using SharedKernel.ContentRights;
 using SharedKernel.ObjectStorage;
+using SharedKernel.Testing.Messaging;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.OutputCaching;
@@ -272,14 +274,14 @@ internal static class CatalogApiTestHost
                 var images = mediaStore ?? new TestPublicMediaImageStore();
                 var credits = photoCredits ?? new TestPhotoCreditStore();
                 services.Replace(ServiceDescriptor.Singleton<IPublicMediaImageStore>(images));
-                services.Replace(ServiceDescriptor.Singleton<IPhotoCreditStore>(credits));
+                services.Replace(ServiceDescriptor.Singleton<IContentCreditStore>(credits));
                 services.Replace(ServiceDescriptor.Singleton<ICatalogGalleryReadStore>(new TestCatalogGalleryReadStore(configuredTourStore, images, credits)));
                 services.Replace(ServiceDescriptor.Singleton<ICatalogGalleryPhotoOptionsQuery>(new TestCatalogGalleryPhotoOptionsQuery(configuredTourStore, images)));
                 services.Replace(ServiceDescriptor.Singleton(
                     galleryPlacementIntents ?? new UnsupportedCatalogGalleryPlacementIntentStore()));
                 services.Replace(ServiceDescriptor.Singleton<IMediaImageUploadStore>(new DelegatingMediaImageUploadStore(images)));
                 services.Replace(ServiceDescriptor.Singleton<IObjectStore>(objectStore ?? MediaObjectStoreTestFactory.Create()));
-                services.Replace(ServiceDescriptor.Singleton<IIntegrationEventOutbox, TestIntegrationEventOutbox>());
+                services.Replace(ServiceDescriptor.Singleton<IIntegrationEventOutbox, CapturingIntegrationEventOutbox>());
                 services.Replace(ServiceDescriptor.Singleton<IGalleryOperationsAccessAudit>(new TestGalleryOperationsAccessAudit()));
                 if (imageTextGenerator is not null)
                 {

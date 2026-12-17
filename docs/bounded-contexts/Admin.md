@@ -200,7 +200,7 @@ Inventory of where country and currency data is used, and where each concern bel
 | --- | --- | --- |
 | `Management.Web` `wwwroot/data/countries.json` | ISO 3166 alpha-2 code keyed list with names and metadata | Static data file |
 | `Management.Web` `CountryService`, `ICountryService` | Loads the list once, falls back to ten common countries, maps demonyms to names | Lookup, singleton |
-| `Management.Web` `CountrySelector` | Nationality and identification-country pickers on customer create and edit pages | UI |
+| `Management.Web` `CountryPicker` | Nationality and identification-country pickers on customer create and edit pages | UI |
 | `Management.Web` customer import | Header matching for a `Country` column | Import mapping |
 | `Admin.Domain` `AddressDefinition` | SharedKernel `CountryCode`, an officially assigned ISO 3166-1 alpha-2 code | Domain validation |
 | `Admin.Domain` `PersonalInfo`, `IdentificationInfo` | Nationality: free text, required, sanitized, 128 characters at most | Domain validation |

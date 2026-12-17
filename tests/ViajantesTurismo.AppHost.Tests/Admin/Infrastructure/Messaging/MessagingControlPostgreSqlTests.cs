@@ -8,7 +8,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Messaging;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class MessagingControlPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task Body_reads_return_the_stored_outbox_and_unfinished_delivery_bodies_and_audit_each_request_once()

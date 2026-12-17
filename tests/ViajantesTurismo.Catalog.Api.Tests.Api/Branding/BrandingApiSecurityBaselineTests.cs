@@ -1,5 +1,3 @@
-using ViajantesTurismo.Branding.AspNetCore;
-
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Branding;
 
 [Trait(SharedKernel.Testing.TestTraitNames.CategoryName, SharedKernel.Testing.TestTraitValues.SecurityCategory)]
@@ -12,9 +10,10 @@ public sealed class BrandingApiSecurityBaselineTests
         // Arrange
         await using var factory = BrandingApiTestHost.Create();
         using var client = factory.CreateClient();
+        var permitLimit = BrandingApiTestHost.PublicReadPermitLimit(factory);
 
         // Act
-        for (var requestNumber = 0; requestNumber < BrandingSecurityBaseline.PublicReadPermitLimit; requestNumber++)
+        for (var requestNumber = 0; requestNumber < permitLimit; requestNumber++)
         {
             using var allowedResponse = await client.GetAsync(new Uri("/api/v1/public/branding", UriKind.Relative), TestContext.Current.CancellationToken);
             allowedResponse.StatusCode.ShouldBe(HttpStatusCode.OK);

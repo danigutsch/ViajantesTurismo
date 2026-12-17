@@ -1,4 +1,5 @@
 using SharedKernel.Testing;
+using SharedKernel.Testing.Messaging;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -13,7 +14,6 @@ using SharedKernel.Testing.ObjectStorage;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.AppHost.Tests.Catalog.Media.Infrastructure;
-using ViajantesTurismo.Catalog.Infrastructure.Media;
 
 namespace ViajantesTurismo.AppHost.Tests.Catalog.Media;
 
@@ -67,10 +67,10 @@ public sealed class MediaInfrastructureContainerTests(MediaInfrastructureContain
         var validationOptions = new MediaUploadValidationOptions();
         var intake = new MediaImageUploadIntake(
             new MediaUploadValidator(validationOptions),
-            new MalwareScannerMediaUploadScanner(scannerScope.Scanner),
+            scannerScope.Scanner,
             objectStore,
             new UnexpectedMediaImageUploadStore(),
-            new UnexpectedIntegrationEventOutbox(),
+            new CapturingIntegrationEventOutbox { OnEnqueue = _ => throw new InvalidOperationException("An outbox event is not expected when scanning fails.") },
             Options.Create(validationOptions),
             NullLogger<MediaImageUploadIntake>.Instance, TimeProvider.System);
         var content = new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 };

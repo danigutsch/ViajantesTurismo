@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SharedKernel.Testing.Messaging;
 using Npgsql;
 using SharedKernel.EventSourcing;
 using SharedKernel.EventSourcing.Npgsql;
@@ -30,7 +31,7 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
         context.Database.SetConnectionString(database.ConnectionString);
         await context.Database.MigrateAsync(ct);
         await using var dataSource = NpgsqlDataSource.Create(database.ConnectionString);
-        await using var events = new PostgreSqlEventStore(dataSource, new CatalogEventSerializer());
+        await using var events = new PostgreSqlEventStore(dataSource, CatalogEventSerializer.Create());
         await using var checkpoints = new PostgreSqlProjectionCheckpointStore(dataSource);
 
         var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes", "Andes", Guid.CreateVersion7());
@@ -40,7 +41,7 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
         await events.Append(stream, ExpectedStreamRevision.NoStream, tour.GetUncommittedEvents(), ct);
         var store = new EfCatalogTourReadModelStore(context);
         var projection = new CatalogTourReadModelProjection(store);
-        var initial = new CatalogProjectionRunner(events, checkpoints, [projection]);
+        var initial = new ProjectionRunner(events, checkpoints, [projection], CatalogProjectionRunnerOptions.Instance);
         var initializedCount = await initial.Project(ct);
         initializedCount.ShouldBe(3);
         var seeded = await store.GetTour(tour.Id, ct);
@@ -51,7 +52,7 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
         await images.Upsert(second, GalleryEditPermit.Unrestricted, ct);
         var writer = new CatalogTourPresentationService(
             events, store, projection, images,
-            new EfCatalogGalleryPlacementIntentStore(context, new TestIntegrationEventOutbox(), TimeProvider.System));
+            new EfCatalogGalleryPlacementIntentStore(context, new CapturingIntegrationEventOutbox(), TimeProvider.System));
         await context.Database.ExecuteSqlRawAsync(
             """ALTER TABLE "CatalogTourReadModels" ADD CONSTRAINT "TestRejectGallery" CHECK (cardinality("GalleryPhotoIds") = 0)""", ct);
 
@@ -72,13 +73,13 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
         await recoveredContext.Database.ExecuteSqlRawAsync("""ALTER TABLE "CatalogTourReadModels" DROP CONSTRAINT "TestRejectGallery" """, ct);
         var recoveredStore = new EfCatalogTourReadModelStore(recoveredContext);
         var recoveredProjection = new CatalogTourReadModelProjection(recoveredStore);
-        var recovery = new CatalogProjectionRunner(events, checkpoints, [recoveredProjection]);
+        var recovery = new ProjectionRunner(events, checkpoints, [recoveredProjection], CatalogProjectionRunnerOptions.Instance);
         var recoveredCount = await recovery.Project(ct);
         var repeatedCount = await recovery.Project(ct);
         var recovered = await recoveredStore.GetTour(tour.Id, ct);
         var recoveredWriter = new CatalogTourPresentationService(
             events, recoveredStore, recoveredProjection, new EfPublicMediaImageStore(recoveredContext),
-            new EfCatalogGalleryPlacementIntentStore(recoveredContext, new TestIntegrationEventOutbox(), TimeProvider.System));
+            new EfCatalogGalleryPlacementIntentStore(recoveredContext, new CapturingIntegrationEventOutbox(), TimeProvider.System));
         await recoveredWriter.ApplyGalleryIntents(tour.Id, queued.Value, ct);
         var nextAfterReplay = await recoveredWriter.QueueGallery(tour.Id, [first.Id], first.Id, 4, queued.Value, canPublish: true, ct);
         Func<Task> oldRevision = async () => await recoveredWriter.QueueGallery(tour.Id, [first.Id], first.Id, 3, queued.Value, canPublish: true, ct);

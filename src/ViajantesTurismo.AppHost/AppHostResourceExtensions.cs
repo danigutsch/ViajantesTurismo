@@ -25,10 +25,7 @@ internal static class AppHostResourceExtensions
     /// <summary>Configuration key for Public Web canonical sitemap URLs.</summary>
     private const string PublicWebSitemapCanonicalOriginEnvironmentVariable = "PublicWeb__Sitemap__CanonicalOrigin";
     private const string PublicWebReplicasConfigurationKey = "Aspire:Replicas:PublicWeb";
-    private const string KeycloakImageRegistry = "quay.io";
-    private const string KeycloakImageName = "keycloak/keycloak";
-    private const string KeycloakImageTag = "26.7.0";
-    private const string OidcProviderImageDigest = "2eb3cd316835c990e69e26ade292ffa78f6fb0db7d5fc6377463c162e1979ac0";
+    private const string KeycloakRealm = "viajantes";
     private const string AuthenticationAuthorityEnvironmentVariable = "Authentication__Authority";
     private const string AuthenticationIssuerEnvironmentVariable = "Authentication__Issuer";
     private const string AuthenticationAllowHttpDevelopmentAuthorityEnvironmentVariable = "Authentication__AllowHttpDevelopmentAuthority";
@@ -42,20 +39,16 @@ internal static class AppHostResourceExtensions
     /// </summary>
     internal const string ManagementWebSignInPermitsPerMinuteKey = "AppHost:ManagementWeb:SignInPermitsPerMinute";
     private const string ManagementWebSignInPermitsPerMinuteEnvironmentVariable = "Security__RateLimiting__SignIn__PermitsPerMinute";
-    private const string KeycloakBootstrapAdminUsernameEnvironmentVariable = "KC_BOOTSTRAP_ADMIN_USERNAME";
-    private const string KeycloakBootstrapAdminPasswordEnvironmentVariable = "KC_BOOTSTRAP_ADMIN_PASSWORD";
     private const string KeycloakManagementClientSecretEnvironmentVariable = "MANAGEMENT_WEB_CLIENT_SECRET";
     private const string KeycloakConformanceUserPasswordEnvironmentVariable = "LOCAL_CONFORMANCE_PASSWORD";
     private const string KeycloakOperatorConformanceUserPasswordEnvironmentVariable = "LOCAL_OPERATOR_CONFORMANCE_PASSWORD";
     private const string KeycloakK6ClientSecretEnvironmentVariable = "LOCAL_K6_CLIENT_SECRET";
-    private const string KeycloakRealmImportDirectory = "/opt/keycloak/data/import";
 
     /// <summary>
     /// Configuration key for the host directory that holds the Keycloak realm import files; by default the
     /// <c>Keycloak</c> folder copied next to the AppHost.
     /// </summary>
     public const string RealmImportDirectoryConfigurationKey = "AppHost:IdentityProvider:RealmImportDirectory";
-    private const string KeycloakBootstrapAdminUsername = "admin";
     private const string LocalHttpAuthorityAllowed = "true";
     private const string DatabaseObservabilityEnabledEnvironmentVariable = "DatabaseObservability__PostgreSqlIndexHealth__Enabled";
     private const string AdminIndexHealthConnectionStringEnvironmentVariable = "ConnectionStrings__admin-index-health";
@@ -180,7 +173,7 @@ internal static class AppHostResourceExtensions
     /// <param name="builder">The distributed application builder.</param>
     /// <param name="managementWebClientSecret">The confidential Management Web client secret.</param>
     /// <returns>The configured local identity-provider resource, or <see langword="null"/> during publish.</returns>
-    public static IResourceBuilder<ContainerResource>? AddRunModeIdentityProvider(
+    public static IResourceBuilder<KeycloakResource>? AddRunModeIdentityProvider(
         this IDistributedApplicationBuilder builder,
         IResourceBuilder<ParameterResource> managementWebClientSecret)
     {
@@ -211,7 +204,7 @@ internal static class AppHostResourceExtensions
             .Single(static parameter => string.Equals(parameter.Name, ResourceNames.IdentityProviderK6ClientSecret, StringComparison.Ordinal)));
     }
 
-    private static IResourceBuilder<ContainerResource> AddIdentityProvider(
+    private static IResourceBuilder<KeycloakResource> AddIdentityProvider(
         IDistributedApplicationBuilder builder,
         IResourceBuilder<ParameterResource> managementWebClientSecret,
         IResourceBuilder<ParameterResource> conformanceUserPassword,
@@ -222,25 +215,14 @@ internal static class AppHostResourceExtensions
         ArgumentNullException.ThrowIfNull(operatorConformanceUserPassword);
         ArgumentNullException.ThrowIfNull(k6ClientSecret);
 
-        var bootstrapAdminPassword = builder.AddGeneratedSecret(ResourceNames.IdentityProviderAdminPassword);
         var realmImportPath = builder.Configuration[RealmImportDirectoryConfigurationKey]
             ?? Path.Combine(AppContext.BaseDirectory, "Keycloak");
 
-        return builder.AddContainer(ResourceNames.IdentityProvider, KeycloakImageName)
-            .WithImageRegistry(KeycloakImageRegistry)
-            .WithImageTag(KeycloakImageTag)
-            .WithImageSHA256(OidcProviderImageDigest)
-            .WithExternalHttpEndpoints()
-            .WithHttpEndpoint(targetPort: 8080, name: "http")
-            .WithBindMount(realmImportPath, KeycloakRealmImportDirectory, isReadOnly: true)
-            .WithEnvironment(KeycloakBootstrapAdminUsernameEnvironmentVariable, KeycloakBootstrapAdminUsername)
-            .WithEnvironment(KeycloakBootstrapAdminPasswordEnvironmentVariable, bootstrapAdminPassword)
+        return builder.AddKeycloak(ResourceNames.IdentityProvider, KeycloakRealm, realmImportPath)
             .WithEnvironment(KeycloakManagementClientSecretEnvironmentVariable, managementWebClientSecret)
             .WithEnvironment(KeycloakConformanceUserPasswordEnvironmentVariable, conformanceUserPassword)
             .WithEnvironment(KeycloakOperatorConformanceUserPasswordEnvironmentVariable, operatorConformanceUserPassword)
-            .WithEnvironment(KeycloakK6ClientSecretEnvironmentVariable, k6ClientSecret)
-            .WithHttpHealthCheck("/realms/viajantes/.well-known/openid-configuration")
-            .WithArgs("start-dev", "--import-realm");
+            .WithEnvironment(KeycloakK6ClientSecretEnvironmentVariable, k6ClientSecret);
     }
 
     /// <summary>
@@ -328,7 +310,7 @@ internal static class AppHostResourceExtensions
         IResourceBuilder<IResourceWithConnectionString> adminDatabase,
         IResourceBuilder<DotnetProjectResource> databaseInitializer,
         IResourceBuilder<ClamAvResource>? clamAv,
-        IResourceBuilder<ContainerResource>? identityProvider)
+        IResourceBuilder<KeycloakResource>? identityProvider)
     {
         return builder.AddDevelopmentAspNetCoreProject(
                 ResourceNames.Api,
@@ -364,7 +346,7 @@ internal static class AppHostResourceExtensions
         IResourceBuilder<DotnetProjectResource> databaseInitializer,
         IResourceBuilder<ClamAvResource>? clamAv,
         IResourceBuilder<SeaweedFsResource>? seaweedFs,
-        IResourceBuilder<ContainerResource>? identityProvider,
+        IResourceBuilder<KeycloakResource>? identityProvider,
         IResourceBuilder<IResourceWithConnectionString>? cache)
     {
         var catalogApi = builder.AddDevelopmentAspNetCoreProject(
@@ -468,7 +450,7 @@ internal static class AppHostResourceExtensions
         IResourceBuilder<IResourceWithConnectionString> cache,
         IResourceBuilder<IResourceWithConnectionString> securityDatabase,
         IResourceBuilder<DotnetProjectResource> databaseInitializer,
-        IResourceBuilder<ContainerResource>? identityProvider,
+        IResourceBuilder<KeycloakResource>? identityProvider,
         IResourceBuilder<ParameterResource>? managementWebClientSecret,
         IResourceBuilder<DotnetProjectResource> adminApi,
         IResourceBuilder<DotnetProjectResource> catalogApi)
@@ -505,18 +487,14 @@ internal static class AppHostResourceExtensions
 
     private static IResourceBuilder<TResource> WithDevelopmentOidcAuthority<TResource>(
         this IResourceBuilder<TResource> resource,
-        IResourceBuilder<ContainerResource> identityProvider)
+        IResourceBuilder<KeycloakResource> identityProvider)
         where TResource : IResourceWithEnvironment
     {
         ArgumentNullException.ThrowIfNull(identityProvider);
 
         return resource
-            .WithEnvironment(
-                AuthenticationAuthorityEnvironmentVariable,
-                $"{identityProvider.GetEndpoint("http")}/realms/viajantes")
-            .WithEnvironment(
-                AuthenticationIssuerEnvironmentVariable,
-                $"{identityProvider.GetEndpoint("http")}/realms/viajantes")
+            .WithEnvironment(AuthenticationAuthorityEnvironmentVariable, identityProvider.Resource.Authority)
+            .WithEnvironment(AuthenticationIssuerEnvironmentVariable, identityProvider.Resource.Authority)
             .WithEnvironment(AuthenticationAllowHttpDevelopmentAuthorityEnvironmentVariable, LocalHttpAuthorityAllowed);
     }
 
@@ -526,7 +504,7 @@ internal static class AppHostResourceExtensions
     /// </summary>
     private static IResourceBuilder<TResource> WithLocalIdentityProvider<TResource>(
         this IResourceBuilder<TResource> resource,
-        IResourceBuilder<ContainerResource>? identityProvider)
+        IResourceBuilder<KeycloakResource>? identityProvider)
         where TResource : IResourceWithEnvironment, IResourceWithWaitSupport
     {
         if (identityProvider is not null)

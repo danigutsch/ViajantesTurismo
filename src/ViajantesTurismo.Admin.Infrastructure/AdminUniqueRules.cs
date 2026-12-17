@@ -1,7 +1,6 @@
 using SharedKernel.DispositionHold.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Tours;
 
@@ -28,10 +27,10 @@ internal static class AdminUniqueRules
     {
         ArgumentNullException.ThrowIfNull(map);
 
-        AddConflict(map, CallerSentId, CreationErrors.AlreadyCreated());
+        AddConflict(map, CallerSentId, CreationResults.AlreadyCreated());
         AddConflict(map, LostRace, ConcurrencyConflictResults.Stale());
         AddConflict(map, RetirementId, TourErrors.RetirementIdAlreadyUsed());
-        AddConflict(map, DispositionHoldUniqueRules.HoldId, CreationErrors.AlreadyCreated());
+        AddConflict(map, DispositionHoldUniqueRules.HoldId, CreationResults.AlreadyCreated());
         AddConflict(map, CustomerSchema.EmailUniqueRule, CustomerErrors.EmailAlreadyExists());
     }
 

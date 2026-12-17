@@ -1,9 +1,5 @@
 using JetBrains.Annotations;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Trace;
 using SharedKernel.Observability;
 using SharedKernel.ServiceDefaults;
 
@@ -20,13 +16,6 @@ public static class ViajantesTurismoServiceDefaults
 {
     /// <summary>The name pattern of every ViajantesTurismo meter and activity source.</summary>
     private const string NamePattern = "ViajantesTurismo.*";
-
-    /// <summary>The native Npgsql meter: connection-pool and command metrics.</summary>
-    private const string NpgsqlMeterName = "Npgsql";
-
-    /// <summary>Approved dimensions on exported native Npgsql metrics.</summary>
-    private static readonly string[] NpgsqlMetricTagKeys =
-        ["db.client.connection.pool.name", "db.client.connection.state", "db.system.name"];
 
     /// <summary>Business attribute names that may carry personal data, compared without case.</summary>
     private static readonly string[] SensitiveAttributeNames =
@@ -62,8 +51,7 @@ public static class ViajantesTurismoServiceDefaults
 
     /// <summary>
     /// Adds what the SharedKernel service defaults leave to the application: the payment and financial attribute prefixes, the
-    /// ViajantesTurismo meters and activity sources, the Npgsql meter, gRPC client and EF Core tracing and the version log line. It also
-    /// keeps OpenTelemetry the only logging provider, so formatted messages never reach the console or another default provider.
+    /// ViajantesTurismo meters and activity sources, the database and RPC telemetry of SharedKernel, and the version log line.
     /// </summary>
     /// <typeparam name="TBuilder">The host builder type.</typeparam>
     /// <param name="builder">The host builder, after <c>AddApplicationDefaults</c>.</param>
@@ -72,20 +60,9 @@ public static class ViajantesTurismoServiceDefaults
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.Logging.ClearProviders();
-        builder.Logging.AddOpenTelemetry();
+        _ = builder.AddInfrastructureTelemetry(NamePattern);
         builder.AddTelemetryPrivacy(static name => SensitiveAttributePrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)));
         builder.AddApplicationVersionLogging();
-        builder.Services.AddOpenTelemetry()
-            .WithMetrics(static metrics => metrics
-                .AddMeter(NamePattern, NpgsqlMeterName)
-                .AddView(static instrument => instrument.Meter.Name == NpgsqlMeterName
-                    ? new MetricStreamConfiguration { TagKeys = NpgsqlMetricTagKeys }
-                    : null))
-            .WithTracing(static tracing => tracing
-                .AddSource(NamePattern)
-                .AddGrpcClientInstrumentation()
-                .AddEntityFrameworkCoreInstrumentation());
 
         return builder;
     }

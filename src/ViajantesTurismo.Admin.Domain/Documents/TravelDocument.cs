@@ -154,6 +154,20 @@ public sealed class TravelDocument : IAggregateRoot<Guid>
         Version = version;
     }
 
+    /// <summary>Returns the sealed bytes of the revisions finalized in this unit of work that persistence has not stored yet.</summary>
+    /// <returns>The bytes with the revisions that sealed them.</returns>
+    public IReadOnlyList<PendingDocumentArtifact> PendingArtifacts() =>
+        [.. _revisions.Select(static revision => revision.PendingArtifact()).OfType<PendingDocumentArtifact>()];
+
+    /// <summary>Records that persistence stored the sealed bytes of every pending artifact, so none is stored twice.</summary>
+    public void ArtifactsStored()
+    {
+        foreach (var revision in _revisions)
+        {
+            revision.ArtifactStored();
+        }
+    }
+
     /// <summary>Returns the travel facts of a revision.</summary>
     /// <param name="revisionId">The revision.</param>
     /// <returns>The facts, or null when the document has no such revision.</returns>
@@ -464,7 +478,7 @@ public sealed class TravelDocument : IAggregateRoot<Guid>
 
         var context = DocumentAuditContext.RestoreReplay(finalization.RevisionId).At(finalization.FinalizedAt);
         if (revision is null || artifact is null ||
-            !string.Equals(DocumentArtifactBody.ComputeSha256(artifact.Content), finalization.ContentSha256, StringComparison.Ordinal))
+            !string.Equals(DocumentArtifactDigest.ComputeSha256(artifact.Content), finalization.ContentSha256, StringComparison.Ordinal))
         {
             if (Lineage.RegenerationRequiredRevisionId != finalization.RevisionId)
             {
@@ -614,7 +628,7 @@ public sealed class TravelDocument : IAggregateRoot<Guid>
             revision.Id.ToString("N"),
             $"document-{revision.Id:N}-r{revision.Number}.html",
             content.Length,
-            DocumentArtifactBody.ComputeSha256(content),
+            DocumentArtifactDigest.ComputeSha256(content),
             ArtifactMediaType,
             artifact.RendererVersion,
             ArtifactRetentionPolicyId);

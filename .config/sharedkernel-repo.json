@@ -26,7 +26,6 @@
     "src/ViajantesTurismo.Admin.Infrastructure/ViajantesTurismo.Admin.Infrastructure.csproj",
     "src/ViajantesTurismo.Branding.AspNetCore/ViajantesTurismo.Branding.AspNetCore.csproj",
     "src/ViajantesTurismo.Branding.Contracts.Http/ViajantesTurismo.Branding.Contracts.Http.csproj",
-    "src/ViajantesTurismo.Branding.Contracts.IntegrationEvents/ViajantesTurismo.Branding.Contracts.IntegrationEvents.csproj",
     "src/ViajantesTurismo.Catalog.Application/ViajantesTurismo.Catalog.Application.csproj",
     "src/ViajantesTurismo.Catalog.Contracts.Application/ViajantesTurismo.Catalog.Contracts.Application.csproj",
     "src/ViajantesTurismo.Catalog.Contracts.Http/ViajantesTurismo.Catalog.Contracts.Http.csproj",
@@ -46,8 +45,8 @@
     "approval": {
       "file": ".config/sharedkernel-candidate.json",
       "values": {
-        "packageVersion": "0.1.0-alpha.1462.1",
-        "libraryRevision": "77948fed6f8356c0362ac6311b641150f2c785fe",
+        "packageVersion": "0.1.0-alpha.1498.1",
+        "libraryRevision": "a181a6aaf9a214db7d3b77dae43691d9f6ec0f15",
         "libraryDirty": false
       }
     },
@@ -143,5 +142,23 @@
     "forbiddenTags": ["@skip"],
     "featureNameMaxLength": 250,
     "scenarioNameMaxLength": 150
+  },
+  "lockRuntimeIdentifiers": [
+    {
+      "project": "src/ViajantesTurismo.DatabaseInitializer/ViajantesTurismo.DatabaseInitializer.csproj",
+      "runtimeIdentifiers": ["linux-x64"]
+    }
+  ],
+  "analyzerPolicy": {
+    "protectedRules": ["SKASPNET002", "SKASPNET003"],
+    "sources": ["src/*.cs"],
+    "analyzerPackages": ["PandaBear.SharedKernel.AspNetCore.Analyzers"],
+    "catalogs": [
+      {"fileName": "ServiceBoundaries.txt", "projects": ["src/*.csproj"]}
+    ],
+    "exclude": [
+      {"path": "src/*/Migrations/*.cs", "reason": "EF Core generates the migrations and model snapshots with the generated-code markers."}
+    ],
+    "allowedGeneratedSections": ["**/Migrations/*.cs"]
   }
 }

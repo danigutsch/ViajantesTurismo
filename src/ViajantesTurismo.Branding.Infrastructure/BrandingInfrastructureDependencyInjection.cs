@@ -2,9 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
-using SharedKernel.Branding;
+using SharedKernel.Branding.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
-using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Npgsql;
 using ViajantesTurismo.Resources;
@@ -54,7 +53,7 @@ public static class BrandingInfrastructureDependencyInjection
         if (addOutboxRelay)
         {
             builder.Services.AddIntegrationEvents<BrandingDbContext>().WithPostgreSqlOutboxRelay();
-            builder.Services.AddHostedService<BrandingLogoReclamationHostedService>();
+            builder.Services.AddBrandingLogoReclamation<BrandingDbContext>(BrandingDefaults.CreateStoreOptions());
         }
 
         return builder;
@@ -64,28 +63,14 @@ public static class BrandingInfrastructureDependencyInjection
     /// Registers the Branding store with every service that contributes to the <see cref="BrandingDbContext"/> model.
     /// EF Core caches one model per context type, so the host and the deployment bootstrap must build the same one.
     /// </summary>
-    private static void AddBrandingStore(IServiceCollection services)
+    internal static IServiceCollection AddBrandingStore(IServiceCollection services)
     {
-        services.AddScoped<EfBrandingSettingsStore>();
-        services.AddScoped<IBrandingSettingsStore>(provider => provider.GetRequiredService<EfBrandingSettingsStore>());
-        services.AddScoped<IBrandingSettingsRevisionStore>(provider => provider.GetRequiredService<EfBrandingSettingsStore>());
-        services.AddScoped<IBrandingSourceRecovery>(provider => provider.GetRequiredService<EfBrandingSettingsStore>());
-        services.AddKeyedSingleton<IIntegrationEventSerializer, BrandingIntegrationEventSerializer>(typeof(BrandingDbContext));
+        services.AddBrandingStore<BrandingDbContext>(BrandingDefaults.CreateStoreOptions());
         services.AddIntegrationEvents<BrandingDbContext>()
             .WithStorage(ConfigureBrandingIntegrationEventStorage)
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Admin);
-    }
-
-    /// <summary>Starts the default Branding settings at revision 1 after migrations when no settings row exists.</summary>
-    /// <param name="services">A scoped service provider with Branding infrastructure registered.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns>A task that completes when revisions have started.</returns>
-    public static async Task BootstrapBrandingRevisions(this IServiceProvider services, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        await services.GetRequiredService<EfBrandingSettingsStore>().Bootstrap(ct).ConfigureAwait(false);
+        return services;
     }
 
     /// <summary>Configures integration event outbox and transport schemas for Branding.</summary>

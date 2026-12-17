@@ -44,6 +44,27 @@ public sealed class BookingsIndexReloadTests : BunitContext
     }
 
     [Fact]
+    public async Task Sorting_refreshes_the_status_counts_when_only_a_status_changed_meanwhile()
+    {
+        // Arrange
+        var booking = BuildBookingDto();
+        bookingsApi.AddBooking(booking);
+        var cut = Render<Index>();
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Confirmed: 0", StringComparison.Ordinal));
+        await bookingsApi.ConfirmBooking(booking.Id, Xunit.TestContext.Current.CancellationToken);
+        var grid = cut.FindComponent<QuickGrid<GetBookingDto>>().Instance;
+        var column = cut.FindComponents<TemplateColumn<GetBookingDto>>()
+            .ShouldHaveSingleItem(candidate => candidate.Instance.Title == "Tour").Instance;
+
+        // Act
+        await cut.InvokeAsync(() => grid.SortByColumnAsync(column, SortDirection.Descending));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Confirmed: 1", StringComparison.Ordinal));
+        bookingsApi.PageRequests.Count.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task A_refused_reload_replaces_the_list_with_an_error()
     {
         // Arrange

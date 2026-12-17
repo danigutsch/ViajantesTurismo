@@ -14,7 +14,7 @@ public sealed partial class MediaObjectReconciliationService(
 {
     private const string DefaultPrefix = "media/";
 
-    private readonly TimeProvider timeProvider = timeProvider ?? TimeProvider.System;
+    private readonly ObjectOrphanSweeper sweeper = new(objectStore, timeProvider ?? TimeProvider.System);
 
     /// <summary>
     /// Builds a reconciliation report and optionally deletes confirmed orphan objects.
@@ -36,40 +36,21 @@ public sealed partial class MediaObjectReconciliationService(
     /// <returns>The reconciliation report.</returns>
     public async ValueTask<MediaObjectReconciliationReport> Reconcile(bool deleteOrphans, TimeSpan orphanGracePeriod, CancellationToken ct)
     {
-        if (orphanGracePeriod < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(orphanGracePeriod), orphanGracePeriod, "Orphan grace period cannot be negative.");
-        }
-
         var referencedKeys = await imageStore.ListReferencedObjectKeys(ct).ConfigureAwait(false);
-        var storedObjects = await objectStore.ListObjects(DefaultPrefix, ct).ConfigureAwait(false);
-        var report = ObjectInventoryReport.Compare(storedObjects, referencedKeys);
-        var missing = report.MissingObjectKeys;
-        var orphans = report.OrphanObjects.Select(item => item.ObjectKey).ToArray();
-        var deleted = new List<string>();
-        var failed = new List<string>();
-        if (deleteOrphans)
+        var sweep = await sweeper.Sweep(DefaultPrefix, referencedKeys, deleteOrphans, orphanGracePeriod, ct).ConfigureAwait(false);
+        var missing = sweep.MissingObjectKeys;
+        var orphans = sweep.OrphanObjectKeys;
+        var deleted = sweep.DeletedOrphanObjectKeys;
+        foreach (var failure in sweep.DeleteFailures)
         {
-            var deleteBefore = timeProvider.GetUtcNow() - orphanGracePeriod;
-            foreach (var orphan in report.OrphanObjects.Where(item => item.LastModifiedAt <= deleteBefore).Select(item => item.ObjectKey))
-            {
-                try
-                {
-                    await objectStore.Delete(orphan, ct).ConfigureAwait(false);
-                    deleted.Add(orphan);
-                }
-                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
-                {
-                    RecordDeleteFailure(orphan, failed, exception);
-                }
-            }
+            RecordDeleteFailure(failure);
         }
 
-        CatalogTelemetry.MediaObjectReconciliationObjects.Add(orphans.Length, CreateTags(CatalogTelemetry.OutcomeSuccess, "orphan"));
+        CatalogTelemetry.MediaObjectReconciliationObjects.Add(orphans.Count, CreateTags(CatalogTelemetry.OutcomeSuccess, "orphan"));
         CatalogTelemetry.MediaObjectReconciliationObjects.Add(deleted.Count, CreateTags(CatalogTelemetry.OutcomeSuccess, "delete"));
         CatalogTelemetry.MediaObjectReconciliationObjects.Add(missing.Count, CreateTags(CatalogTelemetry.OutcomeSuccess, "missing"));
 
-        return new MediaObjectReconciliationReport(missing, orphans, deleted, failed);
+        return new MediaObjectReconciliationReport(missing, orphans, deleted, [.. sweep.DeleteFailures.Select(static failure => failure.ObjectKey)]);
     }
 
     private static KeyValuePair<string, object?>[] CreateTags(string outcome, string operation) =>
@@ -78,12 +59,11 @@ public sealed partial class MediaObjectReconciliationService(
         new(CatalogTelemetry.TagMediaObjectReconciliationOperation, operation)
     ];
 
-    private void RecordDeleteFailure(string orphan, List<string> failed, Exception exception)
+    private void RecordDeleteFailure(ObjectDeleteFailure failure)
     {
-        failed.Add(orphan);
         if (logger is not null)
         {
-            LogDeleteFailed(logger, exception.GetType().Name);
+            LogDeleteFailed(logger, failure.FailureType);
         }
 
         CatalogTelemetry.MediaObjectReconciliationObjects.Add(1, CreateTags(CatalogTelemetry.OutcomeError, "delete"));

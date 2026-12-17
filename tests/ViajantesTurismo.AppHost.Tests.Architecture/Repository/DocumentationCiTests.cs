@@ -55,9 +55,8 @@ public sealed class DocumentationCiTests
 
         // Assert
         detection.ShouldNotContain("setup-ci-prerequisites", StringComparison.Ordinal);
-        detection.ShouldContain("pull_request) BASE_SHA=\"$(git rev-parse HEAD^1)\" ;;", StringComparison.Ordinal);
-        detection.ShouldContain("push) BASE_SHA=\"$PUSH_BEFORE\" ;;", StringComparison.Ordinal);
-        detection.ShouldContain("merge_group) BASE_SHA=\"$MERGE_GROUP_BASE\" ;;", StringComparison.Ordinal);
+        detection.ShouldContain("resolve-base --event \"$EVENT_NAME\" --push-before \"$PUSH_BEFORE\"", StringComparison.Ordinal);
+        detection.ShouldContain("--merge-group-base \"$MERGE_GROUP_BASE\" --github-output \"$GITHUB_OUTPUT\"", StringComparison.Ordinal);
         detection.ShouldContain("PUSH_BEFORE: ${{ github.event.before }}", StringComparison.Ordinal);
         detection.ShouldContain("MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}", StringComparison.Ordinal);
         detection.ShouldContain("select --base \"$BASE_SHA\" --github-output \"$GITHUB_OUTPUT\"", StringComparison.Ordinal);
@@ -67,7 +66,7 @@ public sealed class DocumentationCiTests
         lint.ShouldContain("- name: Set up CI prerequisites\n        uses: ./.github/actions/setup-ci-prerequisites", StringComparison.Ordinal);
         lint.ShouldContain("sudo apt-get install --yes shellcheck", StringComparison.Ordinal);
         lint.ShouldContain("run: shellcheck -- .devcontainer/*.sh scripts/*.sh setup-dev.sh", StringComparison.Ordinal);
-        foreach (var check in (string[])["verify-text-encoding", "verify-line-endings", "verify-json", "verify-links", "verify-references", "verify-gherkin", "verify"])
+        foreach (var check in (string[])["verify-text-encoding", "verify-line-endings", "verify-json", "verify-links", "verify-references", "verify-gherkin", "verify-analyzer-policy", "verify"])
         {
             lint.ShouldContain($"dotnet repo {check} --root .", StringComparison.Ordinal);
         }

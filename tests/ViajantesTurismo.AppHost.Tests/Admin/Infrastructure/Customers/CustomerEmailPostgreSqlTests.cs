@@ -7,7 +7,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Customers;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class CustomerEmailPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IAsyncLifetime, IClassFixture<PostgreSqlTestServerFixture>
+public sealed class CustomerEmailPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IAsyncLifetime, IClassFixture<AppHostPostgreSqlFixture>
 {
     private const string ImportHeaders =
         "FirstName,LastName,Gender,BirthDate,Nationality,Occupation,NationalId,IdNationality," +

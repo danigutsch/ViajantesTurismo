@@ -9,8 +9,8 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class DocumentMaintenanceHistoryPostgreSqlTests(PostgreSqlTestServerFixture fixture)
-    : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class DocumentMaintenanceHistoryPostgreSqlTests(AppHostPostgreSqlFixture fixture)
+    : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task Maintenance_history_reads_recent_counts_for_each_kind_independently()

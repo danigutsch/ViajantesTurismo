@@ -1,7 +1,7 @@
+using SharedKernel.Branding.Projection;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.DocumentWorkflow;
 using SharedKernel.Idempotency;
-using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Application.Staff;

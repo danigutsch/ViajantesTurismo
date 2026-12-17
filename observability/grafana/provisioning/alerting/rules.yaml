@@ -255,7 +255,7 @@ groups:
               to: 0
             datasourceUid: Prometheus
             model:
-              expr: "(sum((catalog_integration_event_total{catalog_outcome=\"error\"} unless catalog_integration_event_total{catalog_outcome=\"error\"} offset 5m) or increase(catalog_integration_event_total{catalog_outcome=\"error\"}[5m])) or vector(0)) / clamp_min(sum((catalog_integration_event_total unless catalog_integration_event_total offset 5m) or increase(catalog_integration_event_total[5m])), 1)"
+              expr: "(sum((sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome=\"error\"} unless sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome=\"error\"} offset 5m) or increase(sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome=\"error\"}[5m])) or vector(0)) / clamp_min(sum((sharedkernel_integration_events_handled_total unless sharedkernel_integration_events_handled_total offset 5m) or increase(sharedkernel_integration_events_handled_total[5m])), 1)"
               instant: true
               refId: A
           - refId: B
@@ -294,7 +294,7 @@ groups:
               to: 0
             datasourceUid: Prometheus
             model:
-              expr: "(sum(increase(branding_cache_invalidations_total{outcome=\"failed\"}[10m])) or vector(0)) + (sum(branding_cache_invalidations_total{outcome=\"failed\"} unless branding_cache_invalidations_total{outcome=\"failed\"} offset 10m) or vector(0))"
+              expr: "(sum(increase(sharedkernel_branding_cache_invalidations_total{sharedkernel_branding_outcome=\"failed\"}[10m])) or vector(0)) + (sum(sharedkernel_branding_cache_invalidations_total{sharedkernel_branding_outcome=\"failed\"} unless sharedkernel_branding_cache_invalidations_total{sharedkernel_branding_outcome=\"failed\"} offset 10m) or vector(0))"
               instant: true
               refId: A
           - refId: B

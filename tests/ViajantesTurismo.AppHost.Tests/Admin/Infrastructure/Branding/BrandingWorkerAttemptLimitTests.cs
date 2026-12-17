@@ -1,13 +1,13 @@
+using SharedKernel.Branding.Projection;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Branding;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class BrandingWorkerAttemptLimitTests(PostgreSqlTestServerFixture fixture)
-    : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class BrandingWorkerAttemptLimitTests(AppHostPostgreSqlFixture fixture)
+    : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task A_fenced_delivery_on_its_last_attempt_is_deferred_without_using_it()

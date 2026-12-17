@@ -7,7 +7,6 @@ using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Tours.DeleteTour;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Infrastructure;
 
@@ -21,9 +20,9 @@ public sealed class AdminUniqueViolationBehaviorTests
 
     public static TheoryData<string, ResultError?> MappedRules => new()
     {
-        { AdminUniqueRules.CallerSentId, CreationErrors.AlreadyCreated().ErrorDetails },
+        { AdminUniqueRules.CallerSentId, CreationResults.AlreadyCreated().ErrorDetails },
         { AdminUniqueRules.LostRace, ConcurrencyConflictResults.Stale().ErrorDetails },
-        { DispositionHoldUniqueRules.HoldId, CreationErrors.AlreadyCreated().ErrorDetails },
+        { DispositionHoldUniqueRules.HoldId, CreationResults.AlreadyCreated().ErrorDetails },
         { CustomerSchema.EmailUniqueRule, CustomerErrors.EmailAlreadyExists().ErrorDetails }
     };
 
@@ -65,8 +64,7 @@ public sealed class AdminUniqueViolationBehaviorTests
     public void Every_key_and_index_that_only_a_lost_race_can_violate_has_the_rule()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<AdminWriteDbContext>().UseNpgsql("Host=localhost;Database=lost-races").Options;
-        using var context = new AdminWriteDbContext(options);
+        using var context = AdminWriteDbContextTestFactory.CreateWithBrandingProjection("Host=localhost;Database=lost-races");
 
         // Act
         var tables = context.GetService<IDesignTimeModel>().Model.GetEntityTypes().ToArray();
@@ -79,7 +77,7 @@ public sealed class AdminUniqueViolationBehaviorTests
 
         // Assert
         keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(
-            ["BookingPaymentHistories", "DocumentArtifactBodies", "TourSettings", "control_audit", "directory", "inbox_messages", "messaging_control_audit",
+            ["BookingPaymentHistories", "TourSettings", "control_audit", "directory", "inbox_messages", "messaging_control_audit",
             "recovery", "recovery_actions", "settings"]);
         indexes.Order(StringComparer.Ordinal).ToArray().ShouldBe(
             ["IX_PaymentAudits_Sequence", "IX_Tours_Identifier", "IX_members_SubjectId", "IX_messaging_control_audit_EventId_ReleasedFailureAt", "IX_release_requests_HoldId"]);

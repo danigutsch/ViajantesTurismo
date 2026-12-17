@@ -1,5 +1,5 @@
+using SharedKernel.ContentRights;
 using SharedKernel.Testing;
-using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
@@ -28,10 +28,10 @@ public sealed class CatalogGalleryPhotoCreditReadPostgreSqlTests(HostedTestFixtu
         var published = await scenario.Writer.Publish(tour.Id, 3, ct);
         published.IsSuccess.ShouldBeTrue();
         await scenario.Runner.Project(ct);
-        await scenario.ReviewPhotoCredit(cover.Id, "Cover Author", PhotoCreditStatus.Published, ct);
-        await scenario.ReviewPhotoCredit(second.Id, "Second Author", PhotoCreditStatus.Published, ct);
-        await scenario.ReviewPhotoCredit(approved.Id, "Approved Author", PhotoCreditStatus.Approved, ct);
-        await scenario.ReviewPhotoCredit(recorded.Id, "Recorded Author", PhotoCreditStatus.Recorded, ct);
+        await scenario.ReviewPhotoCredit(cover.Id, "Cover Author", ContentCreditStatus.Published, ct);
+        await scenario.ReviewPhotoCredit(second.Id, "Second Author", ContentCreditStatus.Published, ct);
+        await scenario.ReviewPhotoCredit(approved.Id, "Approved Author", ContentCreditStatus.Approved, ct);
+        await scenario.ReviewPhotoCredit(recorded.Id, "Recorded Author", ContentCreditStatus.Recorded, ct);
         var culture = PublicContentCultures.Supported.Default;
 
         // Act

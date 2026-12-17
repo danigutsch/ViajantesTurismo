@@ -103,7 +103,7 @@
       "includedIdentifierFragments": ["IntegrationEventContracts", "IntegrationEventTransport", "IntegrationEventWorker"],
       "includedIdentifiers": [
         "AddAdminRuntimeBackgroundServices",
-        "CatalogProjectionHostedService"
+        "AddProjectionRunner"
       ],
       "invocationRequirements": [
         {

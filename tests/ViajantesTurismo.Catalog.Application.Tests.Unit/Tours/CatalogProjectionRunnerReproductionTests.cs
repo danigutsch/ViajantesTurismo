@@ -1,3 +1,4 @@
+using ViajantesTurismo.Catalog.Infrastructure.Tours;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using SharedKernel.EventSourcing;
@@ -58,7 +59,7 @@ public sealed class CatalogProjectionRunnerReproductionTests
         var projection = new CatalogTourReadModelProjection(readModelStore);
         var initialCheckpoint = new ProjectionCheckpoint(projection.Name, InitialPosition);
         var checkpointStore = new CapturingProjectionCheckpointStore { CurrentCheckpoint = initialCheckpoint };
-        var runner = new CatalogProjectionRunner(eventStore, checkpointStore, [projection]);
+        var runner = new ProjectionRunner(eventStore, checkpointStore, [projection], CatalogProjectionRunnerOptions.Instance);
 
         // Act
         Func<Task> projectWithFailure = async () => await runner.Project(cancellation);
@@ -96,7 +97,7 @@ public sealed class CatalogProjectionRunnerReproductionTests
         eventStore.LoadedAfterPosition.ShouldBe(EventPosition);
 
         var spans = activities.Where(activity => activity.TraceId == attempt.TraceId && activity.ParentSpanId == attempt.SpanId
-            && string.Equals(activity.OperationName, CatalogTelemetry.ActivityProjectionProcess, StringComparison.Ordinal)).ToArray();
+            && string.Equals(activity.OperationName, ProjectionTelemetry.ActivityProjectionProcess, StringComparison.Ordinal)).ToArray();
         spans.ShouldMatchCollection(
             failedSpan => failedSpan.Status.ShouldBe(ActivityStatusCode.Error),
             retriedSpan => retriedSpan.Status.ShouldBe(ActivityStatusCode.Ok),

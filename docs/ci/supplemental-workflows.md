@@ -72,6 +72,7 @@ secret scanning using the pinned `gitleaks` release binary.
 | --- | --- |
 | Workflow file | `.github/workflows/secret-scan.yml` |
 | Primary job name | `Secret Scan` |
+| Reported check | `Secret Scan / Secret scan` |
 | Runner | Repository CI baseline |
 | Merge gate | Required |
 

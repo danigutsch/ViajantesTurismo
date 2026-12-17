@@ -1,7 +1,7 @@
 using SharedKernel.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
-using ViajantesTurismo.Branding.Contracts.Http;
+using SharedKernel.Branding;
 
 namespace ViajantesTurismo.AppHost.Tests.Management.Browser;
 

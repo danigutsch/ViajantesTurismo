@@ -53,7 +53,7 @@ internal sealed class ManagementAuthenticationTestHost : IAsyncDisposable
     /// <summary>Resolves the registered advisory lock data source so its pool metrics are reported.</summary>
     public void ResolveAdvisoryLockDataSource()
     {
-        _ = _provider.GetRequiredService<Npgsql.NpgsqlDataSource>();
+        _ = _provider.GetRequiredKeyedService<Npgsql.NpgsqlDataSource>("management-advisory-lock");
     }
 
     /// <summary>Builds a host from the configuration and environment.</summary>

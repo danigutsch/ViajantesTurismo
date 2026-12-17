@@ -1,10 +1,8 @@
 @implements IAsyncDisposable
 @using ViajantesTurismo.Admin.Contracts.Application
 @using ViajantesTurismo.Management.Web.Helpers
-@using ViajantesTurismo.Management.Web.Services
 @inject ICustomersApiClient CustomersApi
 @inject NavigationManager Navigation
-@inject ICountryService CountryService
 @inject TimeProvider TimeProvider
 
 @if (_loading)
@@ -32,7 +30,7 @@ else
         </div>
     }
 
-    <ChangedRecordNotice Show="_edit?.ChangedByOthers == true" RecordName="customer" RecordHref="@($"/customers/{Id}")" />
+    <ChangedRecordNotice class="alert alert-danger" Show="_edit?.ChangedByOthers == true" RecordName="customer" RecordHref="@($"/customers/{Id}")" />
 
     @if (!string.IsNullOrEmpty(_errorMessage))
     {
@@ -78,18 +76,7 @@ else
 
                         <div class="mb-3">
                             <FormField Label="Nationality" InputId="nationality" For="() => _model.PersonalInfo.Nationality">
-                                @if (_countries == null)
-                                {
-                                    <div class="form-control">
-                                        <span class="spinner-border spinner-border-sm me-2"></span>
-                                        Loading countries...
-                                    </div>
-                                }
-                                else
-                                {
-                                    <CountrySelector id="nationality" @bind-Value="_model.PersonalInfo.Nationality"
-                                                     Countries="_countries" @attributes="context"/>
-                                }
+                                <CountryPicker id="nationality" @bind-Value="_model.PersonalInfo.Nationality" @attributes="context"/>
                             </FormField>
                         </div>
 
@@ -155,19 +142,8 @@ else
 
                         <div class="mb-3">
                             <FormField Label="ID Nationality" InputId="idNationality" For="() => _model.IdentificationInfo.IdNationality">
-                                @if (_countries == null)
-                                {
-                                    <div class="form-control">
-                                        <span class="spinner-border spinner-border-sm me-2"></span>
-                                        Loading countries...
-                                    </div>
-                                }
-                                else
-                                {
-                                    <CountrySelector id="idNationality"
-                                                     @bind-Value="_model.IdentificationInfo.IdNationality"
-                                                     Countries="_countries" @attributes="context"/>
-                                }
+                                <CountryPicker id="idNationality"
+                                                     @bind-Value="_model.IdentificationInfo.IdNationality" @attributes="context"/>
                             </FormField>
                         </div>
                     </div>
@@ -219,18 +195,8 @@ else
 
                         <div class="mb-3">
                             <FormField Label="Country" InputId="country" For="() => _model.Address.Country">
-                                @if (_countries == null)
-                                {
-                                    <div class="form-control" role="status" aria-live="polite" aria-busy="true">
-                                        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                                        Loading countries...
-                                    </div>
-                                }
-                                else
-                                {
-                                    <CountrySelector id="country" @bind-Value="_model.Address.Country" Countries="_countries"
+                                <CountryPicker id="country" @bind-Value="_model.Address.Country"
                                                      BindCode="true" @attributes="context"/>
-                                }
                             </FormField>
                         </div>
                     </div>
@@ -409,9 +375,8 @@ else
     private bool _notFound;
     private bool _isSubmitting;
     private bool _success;
-    private readonly PendingRedirect _redirect = new();
+    private readonly PendingRedirect _redirect = SaveRedirects.Create();
     private string? _errorMessage;
-    private IReadOnlyList<CountryInfo>? _countries;
 
     private string? CompanionSearchUnavailableMessage => _model.AccommodationPreferences.CompanionId.HasValue
         ? "Companion search is unavailable. You can keep or remove the selected companion."
@@ -449,8 +414,6 @@ else
             EmergencyContact = EmergencyContactFormModel.FromDto(customer.EmergencyContact),
             MedicalInfo = MedicalInfoFormModel.FromDto(customer.MedicalInfo)
         };
-
-        _countries = await CountryService.GetCountries(CancellationToken.None);
         _loading = false;
     }
 

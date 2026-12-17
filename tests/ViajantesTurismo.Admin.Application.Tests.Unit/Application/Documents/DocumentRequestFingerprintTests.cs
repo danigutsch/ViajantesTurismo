@@ -10,10 +10,14 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
 public sealed class DocumentRequestFingerprintTests
 {
     [Theory]
-    [InlineData("abc", "1", "E00F2689192B0CB46E6AEF0203A77E3C8CE549DB5640C011D3D864ED0CAF6799")]
-    [InlineData("🚌", "é", "0E25966EA49FD26AC1275DEFD6D3870F09DE6BEAE3EA7C93955B968DA09747B9")]
-    public void A_fingerprint_frames_the_template_and_its_version(string templateId, string version, string expected)
+    [InlineData("abc", "1")]
+    [InlineData("🚌", "é")]
+    [InlineData("a\nb", "c")]
+    public void A_fingerprint_frames_the_template_and_its_version(string templateId, string version)
     {
+        // Arrange
+        var expected = SharedKernel.Integrity.FramedHash.Sha256Hex(templateId, version);
+
         // Act
         var actual = DocumentCommandIdempotency.CreateRequestFingerprint(templateId, version);
 

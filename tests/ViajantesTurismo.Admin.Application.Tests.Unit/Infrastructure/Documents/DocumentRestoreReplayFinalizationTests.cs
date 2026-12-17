@@ -21,7 +21,7 @@ public sealed class DocumentRestoreReplayFinalizationTests
         var stored = await scenario.AddDraftRevision(ct);
         var draft = stored.Latest();
         var artifact = DocumentFinalizationReproduction.Render(stored, draft.Id, ct).ShouldNotBeNull().Content;
-        var digest = DocumentArtifactBody.ComputeSha256(artifact);
+        var digest = DocumentArtifactDigest.ComputeSha256(artifact);
         var recorded = new DocumentFinalizationRecord(draft.Id, stored.Id, digest, FinalizedAt);
 
         // Act
@@ -47,7 +47,7 @@ public sealed class DocumentRestoreReplayFinalizationTests
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
         var stored = await scenario.AddDraftRevision(ct);
         var draft = stored.Latest();
-        var otherDigest = DocumentArtifactBody.ComputeSha256("content the source sealed"u8);
+        var otherDigest = DocumentArtifactDigest.ComputeSha256("content the source sealed"u8);
         var recorded = new DocumentFinalizationRecord(draft.Id, stored.Id, otherDigest, FinalizedAt);
 
         // Act
@@ -72,7 +72,7 @@ public sealed class DocumentRestoreReplayFinalizationTests
         var stored = await scenario.AddRegeneratedRevision(ct);
         var (first, second) = (stored.Lineage.Revisions[0], stored.Latest());
         var artifact = DocumentFinalizationReproduction.Render(stored, first.Id, ct).ShouldNotBeNull().Content;
-        var recorded = new DocumentFinalizationRecord(first.Id, stored.Id, DocumentArtifactBody.ComputeSha256(artifact), FinalizedAt);
+        var recorded = new DocumentFinalizationRecord(first.Id, stored.Id, DocumentArtifactDigest.ComputeSha256(artifact), FinalizedAt);
         var finalized = await scenario.Target.RestoreFinalization(recorded, ct);
 
         // Act
@@ -93,7 +93,7 @@ public sealed class DocumentRestoreReplayFinalizationTests
         // Arrange
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
         var recorded = new DocumentFinalizationRecord(
-            Guid.CreateVersion7(), Guid.CreateVersion7(), DocumentArtifactBody.ComputeSha256("content the source sealed"u8), FinalizedAt);
+            Guid.CreateVersion7(), Guid.CreateVersion7(), DocumentArtifactDigest.ComputeSha256("content the source sealed"u8), FinalizedAt);
 
         // Act
         var outcome = await scenario.Target.RestoreFinalization(recorded, TestContext.Current.CancellationToken);
@@ -110,7 +110,7 @@ public sealed class DocumentRestoreReplayFinalizationTests
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
         var revisionId = await scenario.AddFinalizedRevision(ct);
         var lineageId = (await scenario.SaveAndReadDocument(revisionId, ct)).Id;
-        var recorded = new DocumentFinalizationRecord(revisionId, lineageId, DocumentArtifactBody.ComputeSha256("artifact"u8), FinalizedAt);
+        var recorded = new DocumentFinalizationRecord(revisionId, lineageId, DocumentArtifactDigest.ComputeSha256("artifact"u8), FinalizedAt);
 
         // Act
         var outcome = await scenario.Target.RestoreFinalization(recorded, ct);

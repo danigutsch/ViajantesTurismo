@@ -1,4 +1,4 @@
-using ViajantesTurismo.Admin.Domain;
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Resources;
 
@@ -11,7 +11,7 @@ public sealed class ConflictCodeTests
     public void A_repeated_create_carries_the_code_that_the_clients_read()
     {
         // Act
-        var error = CreationErrors.AlreadyCreated().ErrorDetails;
+        var error = CreationResults.AlreadyCreated().ErrorDetails;
 
         // Assert
         error.ShouldNotBeNull().Code.ShouldBe(ApiProblemCodes.AlreadyCreated);

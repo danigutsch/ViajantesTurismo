@@ -15,7 +15,7 @@ Instructions for files under `.github/`.
 - Keep secrets in `${{ secrets.* }}` and non-sensitive config in `${{ vars.* }}`.
 - Keep workflow `run` sections concise and delegate complex logic to SharedKernel tool commands.
 - Run SharedKernel tools with `dotnet tool run <command> --` after `setup-ci-prerequisites` stages the pinned
-  candidate. Jobs that run before staging use `./.github/actions/build-sharedkernel-tool` and
+  candidate. Jobs that run before staging, and the lint job that checks action pins, use `./.github/actions/build-sharedkernel-tool` and
   `dotnet run --project "$SHAREDKERNEL_SOURCE/tools/<tool>" -c Release --no-build -- <command>`.
 - Set `persist-credentials: false` on every checkout. Pass values to commands through `env:`, pass pull request text
   only through `--event "$GITHUB_EVENT_PATH"`, and set `GH_TOKEN` only on steps that call the GitHub API.

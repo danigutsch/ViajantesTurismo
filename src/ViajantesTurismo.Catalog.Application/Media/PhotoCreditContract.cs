@@ -2,7 +2,6 @@ using SharedKernel.BuildingBlocks;
 using SharedKernel.ContentRights;
 using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Contracts.Application;
-using ViajantesTurismo.Catalog.Domain.Media;
 
 namespace ViajantesTurismo.Catalog.Application.Media;
 
@@ -12,7 +11,7 @@ public static class PhotoCreditContract
     /// <summary>Maps recorded credit fields to their contract.</summary>
     /// <param name="fields">The recorded fields.</param>
     /// <returns>The contract fields.</returns>
-    public static CatalogPhotoCreditDto ToDto(PhotoCreditFields fields)
+    public static CatalogPhotoCreditDto ToDto(ContentCreditFields fields)
     {
         ArgumentNullException.ThrowIfNull(fields);
 
@@ -30,18 +29,18 @@ public static class PhotoCreditContract
     /// <summary>Maps a credit to its public contract, only while it is published.</summary>
     /// <param name="credit">The image's credit, if any.</param>
     /// <returns>The public credit, or <see langword="null"/> when the credit is absent or not published.</returns>
-    public static CatalogPhotoCreditDto? ToPublicDto(PhotoCredit? credit) =>
+    public static CatalogPhotoCreditDto? ToPublicDto(ContentCredit? credit) =>
         credit?.GetPublicCredit() is null ? null : ToDto(credit.Fields);
 
     /// <summary>Maps a credit and its audit history to the administrator's review contract.</summary>
     /// <param name="review">The credit review.</param>
     /// <returns>The review contract.</returns>
-    public static CatalogPhotoCreditReviewDto ToReviewDto(PhotoCreditReview review)
+    public static CatalogPhotoCreditReviewDto ToReviewDto(ContentCreditReview review)
     {
         ArgumentNullException.ThrowIfNull(review);
 
         return new CatalogPhotoCreditReviewDto(
-            review.Credit.ImageId,
+            review.Credit.SubjectId,
             ToContract(review.Credit.Status),
             ToDto(review.Credit.Fields),
             [.. review.Audit.Select(record => new CatalogPhotoCreditAuditEntryDto(ToContract(record.Operation), record.ActorId, record.OccurredAt))]);
@@ -50,7 +49,7 @@ public static class PhotoCreditContract
     /// <summary>Maps contract fields to domain fields, validating the addresses.</summary>
     /// <param name="dto">The submitted credit fields.</param>
     /// <returns>The domain fields, or field errors for invalid addresses.</returns>
-    public static Result<PhotoCreditFields> ToFields(CatalogPhotoCreditDto dto)
+    public static Result<ContentCreditFields> ToFields(CatalogPhotoCreditDto dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
@@ -58,8 +57,8 @@ public static class PhotoCreditContract
         var source = Address(errors, dto.SourceUrl, nameof(CatalogPhotoCreditDto.SourceUrl), "Source address");
         var terms = Address(errors, dto.LicenseTermsUrl, nameof(CatalogPhotoCreditDto.LicenseTermsUrl), "Terms address");
         return errors.Count > 0
-            ? Result.Invalid<PhotoCreditFields>("Photo credit is invalid.", errors)
-            : Result.Ok(new PhotoCreditFields(dto.CreatorName, ToDomain(dto.CreatorKind), dto.WorkTitle, source, ToDomain(dto.License), terms));
+            ? Result.Invalid<ContentCreditFields>("Photo credit is invalid.", errors)
+            : Result.Ok(new ContentCreditFields(dto.CreatorName, ToDomain(dto.CreatorKind), dto.WorkTitle, source, ToDomain(dto.License), terms));
     }
 
     private static WebUrl? Address(Dictionary<string, string[]> errors, Uri? address, string field, string label)
@@ -125,19 +124,19 @@ public static class PhotoCreditContract
         _ => ContentLicenseKind.Unknown,
     };
 
-    private static CatalogPhotoCreditStatus ToContract(PhotoCreditStatus status) => status switch
+    private static CatalogPhotoCreditStatus ToContract(ContentCreditStatus status) => status switch
     {
-        PhotoCreditStatus.Approved => CatalogPhotoCreditStatus.Approved,
-        PhotoCreditStatus.Published => CatalogPhotoCreditStatus.Published,
-        PhotoCreditStatus.Withdrawn => CatalogPhotoCreditStatus.Withdrawn,
+        ContentCreditStatus.Approved => CatalogPhotoCreditStatus.Approved,
+        ContentCreditStatus.Published => CatalogPhotoCreditStatus.Published,
+        ContentCreditStatus.Withdrawn => CatalogPhotoCreditStatus.Withdrawn,
         _ => CatalogPhotoCreditStatus.Recorded,
     };
 
-    private static CatalogPhotoCreditOperation ToContract(PhotoCreditOperation operation) => operation switch
+    private static CatalogPhotoCreditOperation ToContract(ContentCreditOperation operation) => operation switch
     {
-        PhotoCreditOperation.Approve => CatalogPhotoCreditOperation.Approve,
-        PhotoCreditOperation.Publish => CatalogPhotoCreditOperation.Publish,
-        PhotoCreditOperation.Withdraw => CatalogPhotoCreditOperation.Withdraw,
+        ContentCreditOperation.Approve => CatalogPhotoCreditOperation.Approve,
+        ContentCreditOperation.Publish => CatalogPhotoCreditOperation.Publish,
+        ContentCreditOperation.Withdraw => CatalogPhotoCreditOperation.Withdraw,
         _ => CatalogPhotoCreditOperation.Record,
     };
 }

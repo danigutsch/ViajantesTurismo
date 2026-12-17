@@ -36,7 +36,7 @@ public sealed class CustomerOptionsPrerenderTests(HostedTestFixture fixture)
         var tours = new FakeToursApiClient();
         tours.AddTour(tour);
         await using var management = await ManagementWebBrowserHost.StartWithClients(
-            ct, bookings: bookings, customers: client, tours: tours, countries: new FakeCountryBrowserService(),
+            ct, bookings: bookings, customers: client, tours: tours,
             clock: TimeProvider.System);
         using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(15) };
 

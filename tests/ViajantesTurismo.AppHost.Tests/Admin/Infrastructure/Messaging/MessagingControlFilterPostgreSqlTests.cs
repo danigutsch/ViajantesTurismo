@@ -6,7 +6,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Messaging;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class MessagingControlFilterPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class MessagingControlFilterPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task An_exact_outbox_lookup_returns_the_event_only_when_every_other_filter_also_matches()

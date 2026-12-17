@@ -3,7 +3,7 @@ using SharedKernel.Testing;
 using SharedKernel.Testing.Http;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
-using ViajantesTurismo.ServiceDefaults;
+using SharedKernel.AspNetCore;
 using ViajantesTurismo.UploadWire.Testing;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Media;

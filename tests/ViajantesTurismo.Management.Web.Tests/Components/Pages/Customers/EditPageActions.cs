@@ -9,7 +9,6 @@ internal static class EditPageActions
     /// <summary>Stores a customer and opens the edit page.</summary>
     public static async Task<IRenderedComponent<Edit>> Open(BunitContext context, CancellationToken ct)
     {
-        context.Services.AddSingleton<ICountryService>(new FakeCountryService());
         var customer = BuildCreateCustomerDto(firstName: "Ana");
         await context.Services.GetRequiredService<ICustomersApiClient>().CreateCustomer(customer, ct);
         return context.Render<Edit>(parameters => parameters.Add(page => page.Id, customer.Id));

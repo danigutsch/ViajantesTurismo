@@ -20,8 +20,8 @@ Branch protection and the active `main` ruleset require these status checks:
 - `Quality Gate` (from `.github/workflows/ci.yml`)
 - `PR Metadata` (from `.github/workflows/pr-metadata.yml`)
 
-`Dependency Review` and `PR Metadata` call shared reusable workflows, so GitHub reports them as
-`Dependency Review / Review` and `PR Metadata / Validate squash header`. The list above names the workflow
+`Dependency Review`, `Secret Scan`, and `PR Metadata` call shared reusable workflows, so GitHub reports them as
+`Dependency Review / Review`, `Secret Scan / Secret scan`, and `PR Metadata / Validate squash header`. The list above names the workflow
 jobs; the ruleset requires the reported names. See [SharedKernel consumption](../sharedkernel/development.md#shared-ci-references-and-the-pin-bump).
 
 Branch protection and ruleset `14460324` require these checks with strict up-to-date checks,
@@ -162,13 +162,9 @@ Two update streams move only with a SharedKernel pin bump, so Dependabot ignores
 - `global.json` must match the SharedKernel `global.json` at the pinned `libraryRevision` (same
   `sdk.version` and `rollForward`). The SharedKernel tool build and `stage-candidate` fail when
   they differ.
-- `danigutsch/PandaBear.SharedKernel` references have two roots. The candidate and scanner action
-  (`setup-security-scanner` in `secret-scan.yml`) equal the pinned `libraryRevision`. The reusable workflows,
-  `setup-dotnet-tool`, and the `source-ref` and `revision` inputs use one shared-workflow SHA that moves together
-  with `libraryRevision` in the pin bump. `SharedKernelConsumerWorkflowTests` enforces both. A documented exception is
-  a third revision: the `Solution Build` job checks out SharedKernel at its own pinned commit (`ref` of the code metrics
-  checkout in `ci.yml`) to build `SharedKernel.CodeMetrics.Tool`. It does not move with the pin bump; update it
-  deliberately when the metrics tool changes.
+- `danigutsch/PandaBear.SharedKernel` references use one SHA, the pinned `libraryRevision`. The reusable workflows
+  (including `secret-scan-reusable.yml`), `setup-dotnet-tool`, and the `source-ref` and `revision` inputs move together
+  with `libraryRevision` in the pin bump. `SharedKernelConsumerWorkflowTests` enforces it.
 
 See the [pin update review workflow](pin-update-review.md) for the pin bump steps.
 

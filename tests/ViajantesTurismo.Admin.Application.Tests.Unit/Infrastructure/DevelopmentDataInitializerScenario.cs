@@ -8,6 +8,7 @@ using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Domain;
+using ViajantesTurismo.Admin.Infrastructure.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 
@@ -36,7 +37,7 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
     public static DevelopmentDataInitializerScenario Create()
     {
         var services = new ServiceCollection();
-        services.AddDocumentWorkflowReader<AdminWriteDbContext>();
+        services.AddDocumentWorkflowReader<AdminWriteDbContext>(DocumentArtifactBodyStorage.Configure);
         services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContext<AdminWriteDbContext>(options =>
         {

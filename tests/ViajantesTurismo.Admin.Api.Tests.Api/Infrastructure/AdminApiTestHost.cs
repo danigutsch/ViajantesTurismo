@@ -13,6 +13,7 @@ using SharedKernel.Mediator;
 using SharedKernel.Mediator.EntityFrameworkCore;
 using SharedKernel.Results;
 using SharedKernel.Testing.AspNetCore;
+using SharedKernel.Testing.Metrics;
 using ViajantesTurismo.Admin.Api.Tests.Api.Documents;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking;
@@ -22,7 +23,6 @@ using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Resources;
-using ViajantesTurismo.Testing;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure;
 
@@ -41,8 +41,8 @@ internal static class AdminApiTestHost
     internal static readonly string DispositionHistorySigningKey = Convert.ToBase64String("test-only-disposition-history-key-0001"u8);
 
     /// <summary>Records measurements from this test host's meter factory.</summary>
-    internal static MeterFactoryRecorder RecordMetrics(WebApplicationFactory<ApiMarker> factory) =>
-        new(factory.Services.GetRequiredService<IMeterFactory>());
+    internal static MeterCollector RecordMetrics(WebApplicationFactory<ApiMarker> factory) =>
+        MeterCollector.Attach(factory.Services.GetRequiredService<IMeterFactory>());
 
     /// <summary>Reads the routed endpoints recognized by this test host.</summary>
     internal static IEnumerable<RouteEndpoint> ReadRoutes(WebApplicationFactory<ApiMarker> factory) =>

@@ -2,7 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using SharedKernel.Testing.Http;
-using ViajantesTurismo.Branding.Contracts.Http;
+using SharedKernel.Branding;
 
 namespace ViajantesTurismo.AppHost.Tests.Management.Browser;
 

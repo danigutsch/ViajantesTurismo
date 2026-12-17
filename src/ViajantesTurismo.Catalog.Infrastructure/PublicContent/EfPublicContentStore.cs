@@ -5,7 +5,6 @@ using SharedKernel.EntityFrameworkCore.Npgsql;
 using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.PublicContent;
 using ViajantesTurismo.Catalog.Contracts.Application;
-using ViajantesTurismo.Catalog.Domain;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 
 namespace ViajantesTurismo.Catalog.Infrastructure.PublicContent;
@@ -75,7 +74,7 @@ internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublic
         dbContext.PublicContent.Add(content);
         return await dbContext.SaveChangesAsResult(
             ViolationParser,
-            static rule => rule == IdRule ? CreationErrors.AlreadyCreated() : PublicContentErrors.KeyAlreadyUsed(),
+            static rule => rule == IdRule ? CreationResults.AlreadyCreated() : PublicContentErrors.KeyAlreadyUsed(),
             ct).ConfigureAwait(false);
     }
 

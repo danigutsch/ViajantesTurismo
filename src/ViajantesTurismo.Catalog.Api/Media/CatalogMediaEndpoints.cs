@@ -16,7 +16,6 @@ using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
-using ViajantesTurismo.ServiceDefaults;
 
 namespace ViajantesTurismo.Catalog.Api.Media;
 

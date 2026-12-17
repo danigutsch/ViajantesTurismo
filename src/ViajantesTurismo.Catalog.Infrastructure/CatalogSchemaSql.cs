@@ -1,12 +1,13 @@
 using Microsoft.EntityFrameworkCore.Migrations;
 using SharedKernel.EntityFrameworkCore;
+using SharedKernel.EventSourcing.Npgsql;
 using ViajantesTurismo.Catalog.Infrastructure.Tours;
 
 namespace ViajantesTurismo.Catalog.Infrastructure;
 
 /// <summary>
-/// Holds the Catalog DDL that the EF Core model cannot express. <c>InitialCatalog</c> calls <see cref="Apply" /> at the end
-/// of <c>Up</c> and <see cref="Revert" /> at the start of <c>Down</c>.
+/// Holds the Catalog DDL that the EF Core model cannot express and the event store DDL of the SharedKernel provider.
+/// <c>InitialCatalog</c> calls <see cref="Apply" /> at the end of <c>Up</c> and <see cref="Revert" /> at the start of <c>Down</c>.
 /// </summary>
 internal static class CatalogSchemaSql
 {
@@ -21,37 +22,6 @@ internal static class CatalogSchemaSql
 
     private const string BrandingPayloadSizeConstraint = "CK_transport_messages_branding_payload_size";
     private const string TransportTable = "transport_messages";
-
-    // The tables that SharedKernel PostgreSqlEventSourcingSchema.Initialize creates. A hosted test compares this copy
-    // with the provider output.
-    private const string EventStore = $"""
-        CREATE SCHEMA "{EventSchema}";
-
-        CREATE TABLE "{EventSchema}".event_streams (
-            stream_id text PRIMARY KEY,
-            stream_revision bigint NOT NULL,
-            created_at_utc timestamp with time zone NOT NULL,
-            updated_at_utc timestamp with time zone NOT NULL
-        );
-
-        CREATE TABLE "{EventSchema}".events (
-            position bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
-            event_id uuid PRIMARY KEY,
-            stream_id text NOT NULL REFERENCES "{EventSchema}".event_streams(stream_id) ON DELETE RESTRICT,
-            stream_revision bigint NOT NULL,
-            event_type text NOT NULL,
-            payload_json jsonb NOT NULL,
-            recorded_at_utc timestamp with time zone NOT NULL,
-            causation_event_id uuid,
-            CONSTRAINT uq_events_stream_revision UNIQUE (stream_id, stream_revision)
-        );
-
-        CREATE TABLE "{EventSchema}".projection_checkpoints (
-            projection_name text PRIMARY KEY,
-            position bigint NOT NULL,
-            updated_at_utc timestamp with time zone NOT NULL
-        );
-        """;
 
     // Gallery status reads locate a committed outcome or retirement without scanning the stream history.
     private const string GalleryStatusIndexes = $"""
@@ -93,19 +63,14 @@ internal static class CatalogSchemaSql
         EXECUTE FUNCTION public."RecordCatalogTourStream"();
         """;
 
-    private const string DropEventStore = $"""
-        DROP TABLE "{EventSchema}".projection_checkpoints;
-        DROP TABLE "{EventSchema}".events;
-        DROP TABLE "{EventSchema}".event_streams;
-        DROP SCHEMA "{EventSchema}";
-        DROP FUNCTION public."RecordCatalogTourStream"();
-        """;
+    // The provider drops the event tables and their schema; the function is not part of the provider schema.
+    private const string DropTourStreamFunction = """DROP FUNCTION public."RecordCatalogTourStream"();""";
 
     /// <summary>Creates the Catalog objects outside the EF Core model after the model tables exist.</summary>
     /// <param name="migrationBuilder">The builder of the migration that creates the Catalog schema.</param>
     internal static void Apply(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql(EventStore);
+        migrationBuilder.Sql(PostgreSqlEventSourcingSchema.CreateSchemaSql(options: null));
         migrationBuilder.Sql(GalleryStatusIndexes);
         migrationBuilder.Sql(TourStreamState);
 
@@ -125,6 +90,7 @@ internal static class CatalogSchemaSql
     /// <param name="migrationBuilder">The builder of the migration that removes the Catalog schema.</param>
     internal static void Revert(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql(DropEventStore);
+        migrationBuilder.Sql(PostgreSqlEventSourcingSchema.DropSchemaSql(options: null));
+        migrationBuilder.Sql(DropTourStreamFunction);
     }
 }

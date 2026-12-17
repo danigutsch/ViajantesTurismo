@@ -1,6 +1,5 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Customers.Create;
-using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Customers.Create;
 
@@ -15,7 +14,6 @@ public sealed class PersonalInfoStepFlowTests : BunitContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton(state);
-        Services.AddSingleton<ICountryService>(new FakeCountryService());
     }
 
     [Fact]

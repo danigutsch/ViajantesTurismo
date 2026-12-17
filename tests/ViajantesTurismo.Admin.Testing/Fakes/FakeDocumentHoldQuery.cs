@@ -69,7 +69,7 @@ public sealed class FakeDocumentHoldQuery(InMemoryDispositionHoldStore store) : 
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<Hold>> Search(DocumentHoldSearch search, int skip, int take, CancellationToken ct)
+    public Task<IReadOnlyList<Hold>> Search(HoldSearch search, int skip, int take, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(search);
 

@@ -1,4 +1,6 @@
+using SharedKernel.MalwareScanning;
 using ImageMagick;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Media;
@@ -38,7 +40,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
             AltText = " Blue  boat "
         };
 
-        await using var gate = await TableInsertLock.Take(scenario.ConnectionString, "\"PublicMediaImages\"", ct);
+        await using var gate = await TableInsertLock.Take(scenario.DataSource, ["PublicMediaImages"], ct);
 
         // Act
         var pending = Task.WhenAll(
@@ -92,7 +94,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
             AltText = "Blue boat at noon"
         };
 
-        await using var gate = await TableInsertLock.Take(scenario.ConnectionString, "\"PublicMediaImages\"", ct);
+        await using var gate = await TableInsertLock.Take(scenario.DataSource, ["PublicMediaImages"], ct);
 
         // Act
         var pending = Task.WhenAll(
@@ -204,9 +206,9 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
     }
 
     [Theory]
-    [InlineData(MediaUploadScanStatus.Rejected, ResultStatus.Invalid)]
-    [InlineData(MediaUploadScanStatus.Failed, ResultStatus.Unavailable)]
-    public async Task Duplicate_upload_honors_the_current_scanner_verdict(MediaUploadScanStatus verdict, ResultStatus status)
+    [InlineData(MalwareScanStatus.Rejected, ResultStatus.Invalid)]
+    [InlineData(MalwareScanStatus.Failed, ResultStatus.Unavailable)]
+    public async Task Duplicate_upload_honors_the_current_scanner_verdict(MalwareScanStatus verdict, ResultStatus status)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;

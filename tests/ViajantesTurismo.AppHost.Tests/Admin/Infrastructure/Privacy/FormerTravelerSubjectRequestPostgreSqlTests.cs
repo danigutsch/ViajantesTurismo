@@ -13,7 +13,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Privacy;
 /// travelers of its booking in place.
 /// </summary>
 [TestScope(TestScope.Integration)]
-public sealed class FormerTravelerSubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class FormerTravelerSubjectRequestPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task An_access_export_for_a_former_companion_lists_the_revisions_generated_while_on_the_booking()

@@ -137,7 +137,7 @@ else if (_tour != null)
             {
                 <div class="border rounded p-3 mb-3">
                     <h5>Create New Booking</h5>
-                    <RepeatedCreateNotice Status="_bookingCreate.Status" RecordName="booking" RecordHref="@($"/bookings/{_bookingFormModel.NewBookingId}")" />
+                    <RepeatedCreateNotice class="alert alert-danger" Status="_bookingCreate.Status" RecordName="booking" RecordHref="@($"/bookings/{_bookingFormModel.NewBookingId}")" />
                     <BookingCreateForm @key="_bookingFormModel" @ref="_bookingCreateFormRef"
                                        Model="_bookingFormModel"
                                        SelectedTour="_tour"

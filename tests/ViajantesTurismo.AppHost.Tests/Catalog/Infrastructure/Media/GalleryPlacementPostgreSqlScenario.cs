@@ -1,3 +1,5 @@
+using Npgsql;
+using SharedKernel.MalwareScanning;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -39,7 +41,7 @@ internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
         services.AddIntegrationEvents<CatalogDbContext>()
             .WithOutbox()
             .WithTransportStorage();
-        CatalogInboxDuplicateRecorder.Register(services);
+        CatalogIntegrationEventInbox.Register(services);
         var serviceProvider = services.BuildServiceProvider();
 
         return new GalleryPlacementPostgreSqlScenario(app, connectionString, serviceProvider);
@@ -47,6 +49,9 @@ internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
 
     /// <summary>Gets the connection string of the scenario database.</summary>
     public string ConnectionString => connectionString;
+
+    /// <summary>Gets the data source of the scenario database.</summary>
+    public NpgsqlDataSource DataSource => app.DataSource;
 
     /// <summary>Creates a Catalog database context on the scenario database.</summary>
     public CatalogDbContext CreateDbContext()
@@ -62,7 +67,7 @@ internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
 
     /// <summary>Runs the upload intake in a fresh Catalog context with the durable outbox.</summary>
     public async ValueTask<Result<MediaImageUploadIntakeResult>> AcceptUpload(
-        MediaImageUploadIntakeRequest request, IMediaUploadScanner scanner, IObjectStore objects, CancellationToken ct,
+        MediaImageUploadIntakeRequest request, IMalwareScanner scanner, IObjectStore objects, CancellationToken ct,
         MediaUploadValidationOptions? validationOptions = null)
     {
         await using var scope = serviceProvider.CreateAsyncScope();

@@ -47,6 +47,16 @@
 		<PackageReference Include="PandaBear.SharedKernel.Style.CodeFixes" PrivateAssets="all" />
 	</ItemGroup>
 
+	<!-- Production projects record the inputs of the compiler for the governed-constant check in Architecture tests. -->
+	<PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and $([System.String]::Copy('$(MSBuildProjectDirectory)').StartsWith('$(MSBuildThisFileDirectory)src'))">
+		<RecordGovernedLiteralInputs>true</RecordGovernedLiteralInputs>
+		<GovernedLiteralInputsRoot>$(MSBuildThisFileDirectory)TestResults/governed-literals</GovernedLiteralInputsRoot>
+	</PropertyGroup>
+
+	<ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and $([System.String]::Copy('$(MSBuildProjectDirectory)').StartsWith('$(MSBuildThisFileDirectory)src'))">
+		<PackageReference Include="PandaBear.SharedKernel.GovernedLiterals.Build" PrivateAssets="all" />
+	</ItemGroup>
+
 	<ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
 		<AdditionalFiles Include="$(MSBuildThisFileDirectory)CodeMetricsConfig.txt" Link="CodeMetricsConfig.txt" />
 	</ItemGroup>

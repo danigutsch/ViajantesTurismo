@@ -1,5 +1,5 @@
 @page "/bookings"
-@using Microsoft.AspNetCore.Components.QuickGrid
+@using SharedKernel.Blazor.QuickGrid
 @using ViajantesTurismo.Admin.Contracts.Application
 @using ViajantesTurismo.Management.Web.Helpers
 
@@ -13,9 +13,9 @@
         <h1><i class="bi bi-calendar-check"></i> All Bookings</h1>
     </div>
 
-    @if (_errorMessage is not null)
+    @if (_source.ErrorMessage is not null)
     {
-        <div class="alert alert-danger" role="alert">@_errorMessage</div>
+        <div class="alert alert-danger" role="alert">@_source.ErrorMessage</div>
     }
     else if (_counts is null)
     {
@@ -30,78 +30,46 @@
                         <h5 class="mb-0">Bookings Overview</h5>
                     </div>
                     <div class="col-md-6 text-end">
-                        <span class="badge bg-secondary me-2">Total: @_counts.Total</span>
-                        <span class="badge bg-warning text-dark me-2">Pending: @_counts.Pending</span>
-                        <span class="badge bg-success me-2">Confirmed: @_counts.Confirmed</span>
-                        <span class="badge bg-info me-2">Completed: @_counts.Completed</span>
-                        <span class="badge bg-danger">Cancelled: @_counts.Cancelled</span>
+                        <BookingOverview @ref="_overview" Counts="_counts"/>
                     </div>
                 </div>
             </div>
             <div class="card-body">
-                <BookingsList ItemsProvider="_loadBookings" TotalBookings="_counts.Total" />
+                <BookingsList Source="_source" />
             </div>
         </div>
     }
 </div>
 
 @code {
-    private GridItemsProvider<GetBookingDto>? _loadBookings;
-    private GetBookingPageDto? _initialPage;
+    private PagedGridSource<GetBookingDto, BookingPageSort> _source = null!;
     private BookingOverviewCountsDto? _counts;
-    private string? _errorMessage;
+    private BookingOverview? _overview;
 
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
-        _loadBookings = LoadBookings;
-        _initialPage = await FetchBookings(1, BookingPageSort.Default, descending: false, CancellationToken.None);
-    }
-
-    private async ValueTask<GridItemsProviderResult<GetBookingDto>> LoadBookings(GridItemsProviderRequest<GetBookingDto> request)
-    {
-        var (pageNumber, sort, descending) = BookingsList.GetPageRequest(request);
-        var initialPage = _initialPage;
-        _initialPage = null;
-        if (initialPage is not null && pageNumber == 1 && sort == BookingPageSort.Default && !descending)
-        {
-            return GridItemsProviderResult.From(initialPage.Items.ToArray(), initialPage.Counts.Total);
-        }
-
-        var previousCounts = _counts;
-        var page = await FetchBookings(pageNumber, sort, descending, request.CancellationToken);
-        if (_counts != previousCounts)
-        {
-            await InvokeAsync(StateHasChanged);
-        }
-
-        return page is not null
-            ? GridItemsProviderResult.From(page.Items.ToArray(), page.Counts.Total)
-            : GridItemsProviderResult.From(Array.Empty<GetBookingDto>(), 0);
-    }
-
-    private async ValueTask<GetBookingPageDto?> FetchBookings(int pageNumber, BookingPageSort sort, bool descending, CancellationToken ct)
-    {
-        try
-        {
-            var outcome = await BookingsApi.GetBookingPage(pageNumber, sort, descending, ct);
-            ct.ThrowIfCancellationRequested();
-            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } page })
+        _source = new PagedGridSource<GetBookingDto, BookingPageSort>(
+            async request =>
             {
-                _counts = page.Counts;
-                _errorMessage = null;
-                return page;
-            }
+                var outcome = await BookingsApi.GetBookingPage(request.PageNumber, request.Sort, request.Descending, request.CancellationToken);
+                if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } page })
+                {
+                    _counts = page.Counts;
+                    if (_overview is not null)
+                    {
+                        await _overview.Show(page.Counts);
+                    }
+                }
 
-            _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("load bookings")).For(outcome.Kind);
-        }
-        catch (Exception exception) when (!ct.IsCancellationRequested)
-        {
-            Failures.Report(exception, "bookings.index.load");
-            _errorMessage = UserFacingErrorMessage.ForOperation("load bookings");
-        }
-
-        _counts = null;
-        return null;
+                return outcome.Select(page => new ListSlice<GetBookingDto>(page.Items, page.Counts.Total));
+            },
+            BookingsList.GetSort,
+            BookingPageSort.Default,
+            ContractConstants.BookingListPageSize,
+            new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("load bookings")),
+            () => InvokeAsync(StateHasChanged),
+            exception => Failures.Report(exception, "bookings.index.load"));
+        await _source.Prefetch(CancellationToken.None);
     }
 }

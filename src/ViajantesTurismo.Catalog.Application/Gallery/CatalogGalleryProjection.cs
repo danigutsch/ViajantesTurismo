@@ -1,3 +1,4 @@
+using SharedKernel.ContentRights;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Galleries;
 using ViajantesTurismo.Catalog.Domain;
@@ -43,7 +44,7 @@ public static class CatalogGalleryProjection
     }
 
     /// <summary>Maps a photo's reviewed accessibility and renditions with its public display order, cover flag and published credit.</summary>
-    public static CatalogTourImageDto? MapPhoto(PublicMediaImage image, ContentCulture culture, int order, bool isCover, PhotoCredit? credit)
+    public static CatalogTourImageDto? MapPhoto(PublicMediaImage image, ContentCulture culture, int order, bool isCover, ContentCredit? credit)
     {
         ArgumentNullException.ThrowIfNull(image);
 
@@ -55,7 +56,7 @@ public static class CatalogGalleryProjection
         return MapImage(image, order, isCover, text.AltText ?? string.Empty, text.IsDecorative, text.Caption) with
         {
             TextLanguage = text.Language != culture ? text.Language.Value : null,
-            Credit = credit?.ImageId == image.Id ? PhotoCreditContract.ToPublicDto(credit) : null
+            Credit = credit?.SubjectId == image.Id ? PhotoCreditContract.ToPublicDto(credit) : null
         };
     }
 

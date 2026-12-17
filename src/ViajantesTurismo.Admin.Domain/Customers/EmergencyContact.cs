@@ -2,7 +2,6 @@ using JetBrains.Annotations;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
 using static ViajantesTurismo.Admin.Domain.Customers.CustomerErrors;
-using SharedKernel.InputNormalization;
 
 namespace ViajantesTurismo.Admin.Domain.Customers;
 
@@ -50,26 +49,9 @@ public sealed class EmergencyContact
     /// <returns>A <see cref="Result{EmergencyContact}"/> containing the emergency contact or validation errors.</returns>
     public static Result<EmergencyContact> Create(string? name, string? mobile)
     {
-        var sanitizedName = StringSanitizer.Sanitize(name);
-        var sanitizedMobile = StringSanitizer.Sanitize(mobile);
-
         var errors = new ValidationErrors();
-
-        if (string.IsNullOrWhiteSpace(sanitizedName))
-        {
-            errors.Add(EmptyEmergencyContactName());
-        }
-        else if (sanitizedName.Length > AdminDomainLimits.MaxNameLength)
-        {
-            errors.Add(EmergencyContactNameTooLong());
-        }
-
-        var phoneNumber = CustomerPhoneNumbers.Create(
-            errors,
-            sanitizedMobile,
-            EmptyEmergencyContactMobile,
-            EmergencyContactMobileTooLong,
-            InvalidEmergencyContactPhoneFormat);
+        var sanitizedName = SanitizedText.Required(errors, name, "Name", "Emergency contact name", AdminDomainLimits.MaxNameLength);
+        var phoneNumber = CustomerPhoneNumbers.Create(errors, mobile, "Emergency contact mobile", InvalidEmergencyContactPhoneFormat);
 
         if (errors.HasErrors)
         {

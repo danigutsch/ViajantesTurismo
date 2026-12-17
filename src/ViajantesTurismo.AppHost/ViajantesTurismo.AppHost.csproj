@@ -36,6 +36,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting" />
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.Grafana" />
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.K6" />
+        <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.Keycloak" />
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.ClamAv" />
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.SeaweedFs" />

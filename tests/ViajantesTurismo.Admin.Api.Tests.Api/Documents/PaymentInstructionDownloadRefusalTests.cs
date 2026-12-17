@@ -22,7 +22,7 @@ public sealed class PaymentInstructionDownloadRefusalTests
     [Theory]
     [InlineData(ResultStatus.Invalid, HttpStatusCode.BadRequest)]
     [InlineData(ResultStatus.Unavailable, HttpStatusCode.ServiceUnavailable)]
-    [InlineData(ResultStatus.Forbidden, HttpStatusCode.InternalServerError)]
+    [InlineData(ResultStatus.Forbidden, HttpStatusCode.Forbidden)]
     public async Task A_refused_payment_instruction_download_keeps_its_own_status_and_is_audited_as_rejected(
         ResultStatus refusal,
         HttpStatusCode expectedStatus)

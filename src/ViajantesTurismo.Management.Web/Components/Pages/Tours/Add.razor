@@ -2,6 +2,7 @@
 @page "/addtour"
 @using System.ComponentModel.DataAnnotations
 @using SharedKernel.AspNetCore.Authentication.Bff
+@using SharedKernel.Blazor
 @using SharedKernel.HttpClients
 @using ViajantesTurismo.Admin.Contracts.Application
 @using ViajantesTurismo.Management.Web.Helpers
@@ -34,7 +35,7 @@
     </div>
 }
 
-<RepeatedCreateNotice Status="_create.Status" RecordName="tour" RecordHref="@($"/tours/{_tourId}")" CanSave="true" />
+<RepeatedCreateNotice class="alert alert-danger" Status="_create.Status" RecordName="tour" RecordHref="@($"/tours/{_tourId}")" CanSave="true" />
 
 <EditForm Context="form" EditContext="@_editContext" OnValidSubmit="@HandleSubmit" FormName="addTour">
     <DataAnnotationsValidator/>
@@ -136,8 +137,8 @@ Bike rental" @attributes="context"/>
         </div>
     </div>
 
-    <button type="submit" class="btn btn-primary" disabled="@_isSubmitting">
-        @if (_isSubmitting)
+    <button type="submit" class="btn btn-primary" disabled="@IsSubmitting">
+        @if (IsSubmitting)
         {
             <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
             <text>@(_create.HasEarlierVersion ? "Saving..." : "Creating...")</text>
@@ -156,11 +157,10 @@ Bike rental" @attributes="context"/>
     private Guid _tourId = Guid.CreateVersion7();
     private RepeatedCreate<CreateTourDto> _create = new();
     private EditContext _editContext;
-    private ServerValidationBinder _binder;
+    private ServerFormSubmission _submission;
     private static readonly ServerValidationOptions ServerValidation = new(
         typeof(TourFormModel).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Select(property => property.Name),
         UserFacingErrorMessage.InvalidFieldValue);
-    private bool _isSubmitting;
     private bool _success;
     private string? _errorMessage;
     private string? _createdTourUrl;
@@ -169,11 +169,22 @@ Bike rental" @attributes="context"/>
     public Add()
     {
         _editContext = new EditContext(_model);
-        _binder = new ServerValidationBinder(_editContext, ServerValidation);
+        _submission = CreateSubmission();
     }
 
     /// <inheritdoc />
-    public void Dispose() => _binder.Dispose();
+    public void Dispose() => _submission.Dispose();
+
+    private bool IsSubmitting => _submission.IsSaving;
+
+    private ServerFormSubmission CreateSubmission() => new(
+        _editContext,
+        ServerValidation,
+        field => char.ToLowerInvariant(field[0]) + field[1..],
+        UserFacingErrorMessage.ForOperation("create the tour"))
+    {
+        ExceptionReported = exception => Failures.Report(exception, "tours.create"),
+    };
 
     protected override void OnInitialized()
     {
@@ -209,46 +220,29 @@ Bike rental" @attributes="context"/>
 
     private async Task HandleSubmit()
     {
-        _isSubmitting = true;
         _success = false;
         _errorMessage = null;
         var operation = _create.HasEarlierVersion ? "save your changes" : "create the tour";
+        HttpOutcome? outcome = null;
 
-        try
+        var saved = await _submission.Submit(async () => outcome = await _create.Submit(CreateTour(), new TourRecord(ToursApi), CancellationToken.None));
+        if (outcome?.AlreadyExisted() == true)
         {
-            var outcome = await _create.Submit(CreateTour(), new TourRecord(ToursApi), CancellationToken.None);
-            if (outcome.AlreadyExisted())
-            {
-                return;
-            }
-
-            if (outcome.Kind == HttpOutcomeKind.ValidationProblem && outcome.ValidationErrors is not null)
-            {
-                var result = _binder.Apply(outcome);
-                _errorMessage = result is { HasUnplacedErrors: false, Issues.Count: > 0 }
-                    ? "Please correct the highlighted fields."
-                    : UserFacingErrorMessage.ForOperation(operation);
-                return;
-            }
-
-            if (outcome.Kind != HttpOutcomeKind.Succeeded)
-            {
-                _errorMessage = UserFacingErrorMessage.ForOperation(operation);
-                return;
-            }
-
-            _createdTourUrl = GetTourLocation(outcome.Location);
-            _success = true;
+            // The notice of the repeated create says what happened.
+            _submission.ClearError();
+            return;
         }
-        catch (Exception exception)
+
+        if (!saved)
         {
-            Failures.Report(exception, "tours.create");
-            _errorMessage = UserFacingErrorMessage.ForOperation(operation);
+            _errorMessage = _submission.Error is not null
+                ? UserFacingErrorMessage.ForOperation(operation)
+                : _submission.Summary.Count > 0 ? "Please correct the highlighted fields." : null;
+            return;
         }
-        finally
-        {
-            _isSubmitting = false;
-        }
+
+        _createdTourUrl = GetTourLocation(outcome?.Location);
+        _success = true;
     }
 
     private CreateTourDto CreateTour() => new()
@@ -276,9 +270,9 @@ Bike rental" @attributes="context"/>
         _tourId = Guid.CreateVersion7();
         _create = new RepeatedCreate<CreateTourDto>();
         SetDefaultSchedule();
-        _binder.Dispose();
+        _submission.Dispose();
         _editContext = new EditContext(_model);
-        _binder = new ServerValidationBinder(_editContext, ServerValidation);
+        _submission = CreateSubmission();
         _success = false;
         _createdTourUrl = null;
         _errorMessage = null;

@@ -1,4 +1,5 @@
 using SharedKernel.DispositionHold;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Bookings.CreateBooking;
 using ViajantesTurismo.Admin.Application.Customers.CreateCustomer;
@@ -41,7 +42,7 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
     }
 
     /// <summary>Creates a migrated database with one stored customer and one stored document.</summary>
-    public static async Task<RepeatedCreateScenario> Create(PostgreSqlTestServerFixture fixture, CancellationToken ct)
+    public static async Task<RepeatedCreateScenario> Create(AppHostPostgreSqlFixture fixture, CancellationToken ct)
     {
         var database = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         var (_, customerId, _) = await database.SeedConfirmedDoubleBooking(TimeProvider.System.GetUtcNow().UtcDateTime, ct);
@@ -64,8 +65,7 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
     /// <summary>Sends two creates with one identifier, both past their existence check before either inserts.</summary>
     public async Task<ResultError?[]> RaceCreates(string record, Guid id, CancellationToken ct)
     {
-        await using var inserts = await TableInsertLock.Take(
-            database.ConnectionString, """ "Tours", "Customers", privacy.subject_requests, disposition_hold.holds """, ct);
+        await using var inserts = await TableInsertLock.Take(database.DataSource, ["Tours", "Customers", "privacy.subject_requests", "disposition_hold.holds"], ct);
         var first = CreateRecord(record, id, ct);
         var second = CreateRecord(record, id, ct);
         await inserts.WaitForWaiters(2, ct);

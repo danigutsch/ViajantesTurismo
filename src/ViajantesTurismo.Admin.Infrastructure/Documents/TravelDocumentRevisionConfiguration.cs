@@ -8,9 +8,7 @@ namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 /// <summary>Configures the travel facts of document revisions.</summary>
 internal sealed class TravelDocumentRevisionConfiguration : IEntityTypeConfiguration<TravelDocumentRevision>
 {
-    private const string ArtifactBodyNavigation = "_artifactBody";
-
-    /// <summary>Maps the travelers, the branding revision, the review flags and the artifact body of a revision.</summary>
+    /// <summary>Maps the travelers, the branding revision, and the review flags of a revision.</summary>
     public void Configure(EntityTypeBuilder<TravelDocumentRevision> entity)
     {
         entity.ToTable(TravelDocumentSchema.RevisionsTable);
@@ -24,10 +22,5 @@ internal sealed class TravelDocumentRevisionConfiguration : IEntityTypeConfigura
             .HasConversion<string>()
             .HasMaxLength(DocumentLimits.MaxManualReviewReasonsLength)
             .IsRequired();
-        entity.HasOne<DocumentArtifactBody>(ArtifactBodyNavigation)
-            .WithOne()
-            .HasForeignKey<DocumentArtifactBody>(body => body.DocumentId)
-            .OnDelete(DeleteBehavior.Cascade);
-        entity.Navigation(ArtifactBodyNavigation).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

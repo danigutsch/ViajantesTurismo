@@ -3,8 +3,4 @@
         <IsPackable>false</IsPackable>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
     </PropertyGroup>
-
-    <ItemGroup>
-        <PackageReference Include="PandaBear.SharedKernel.MalwareScanning" />
-    </ItemGroup>
 </Project>

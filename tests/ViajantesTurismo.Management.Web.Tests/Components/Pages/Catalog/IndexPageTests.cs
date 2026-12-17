@@ -16,6 +16,7 @@ public sealed class IndexPageTests : BunitContext
         authorization.SetAuthorized("sole-admin");
         authorization.SetRoles("Admin");
         Services.AddSingleton<ICatalogToursApiClient>(catalogApi);
+        Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new Infrastructure.RecordingUiFailureReporter());
     }
 
     [Fact]

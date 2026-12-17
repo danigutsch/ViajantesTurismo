@@ -75,9 +75,9 @@ public sealed class PaymentInstructionCommandEndpointTests
         sender.Calls.ShouldBe(1);
         var assertionTarget = response.Headers.CacheControl?.NoStore;
         assertionTarget.ShouldNotBeNull().ShouldBeTrue();
-        var (count, tags) = metrics.Counters("admin.document.operation").ShouldHaveSingleItem();
+        var (_, count, tags) = metrics.MeasurementsOf("admin.document.operation").ShouldHaveSingleItem();
         count.ShouldBe(1L);
-        tags.ShouldBe(
+        tags.ToArray().ShouldBe(
         [
             new KeyValuePair<string, object?>("document.operation", regenerate ? "regenerate" : "generate"),
             new KeyValuePair<string, object?>("document.outcome", outcome),

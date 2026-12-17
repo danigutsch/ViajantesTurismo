@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.DispositionHold;
+using SharedKernel.Idempotency;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Customers;
@@ -20,7 +22,8 @@ internal sealed class DocumentRestoreReplayTarget(
     ICustomerStore customers,
     ITourStore tours,
     DocumentStore documents,
-    TimeProvider timeProvider) : IDocumentRestoreReplayTarget
+    TimeProvider timeProvider,
+    [FromKeyedServices(typeof(AdminWriteDbContext))] IIdempotencyRetentionStore idempotency) : IDocumentRestoreReplayTarget
 {
     private readonly Dictionary<Guid, TravelDocument> _changedDocuments = [];
 
@@ -196,8 +199,8 @@ internal sealed class DocumentRestoreReplayTarget(
         ArgumentException.ThrowIfNullOrWhiteSpace(scope);
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
-        var removed = await dbContext.Database.ExecuteSqlRawAsync(IdempotencyEntryTable.DeleteByScopeAndKey(dbContext), [scope, key], ct);
-        return removed == 0 ? DocumentReplayOutcome.AlreadyApplied : DocumentReplayOutcome.Applied;
+        var removed = await idempotency.Remove(new IdempotencyOperation(IdempotencyScope.From(scope), IdempotencyKey.From(key)), ct);
+        return removed ? DocumentReplayOutcome.Applied : DocumentReplayOutcome.AlreadyApplied;
     }
 
     /// <inheritdoc />

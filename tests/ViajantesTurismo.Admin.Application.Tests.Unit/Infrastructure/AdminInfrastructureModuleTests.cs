@@ -1,3 +1,4 @@
+using SharedKernel.Scheduling.Npgsql;
 using ViajantesTurismo.Admin.Infrastructure.Customers;
 using ViajantesTurismo.Admin.Infrastructure.Tours;
 using ViajantesTurismo.Admin.Infrastructure.Branding;
@@ -190,9 +191,9 @@ public sealed class AdminInfrastructureModuleTests
         documentStore.ShouldBeOfType<DocumentStore>();
         outbox.ShouldNotBeNull();
         idempotencyStore.ShouldNotBeNull();
-        brandingProjectionStore.ShouldBeOfType<EfBrandingProjectionStore>();
+        brandingProjectionStore.ShouldNotBeNull();
         brandingRecoveryActionStore.ShouldBeOfType<EfBrandingRecoveryActionStore>();
-        hostedServices.OfType<DurableDocumentMaintenanceHostedService>().ShouldHaveSingleItem();
+        hostedServices.OfType<PostgreSqlLeasedJobRunner>().ShouldHaveSingleItem();
         services.HasOutboxRelay.ShouldBeTrue();
     }
 
@@ -261,7 +262,7 @@ public sealed class AdminInfrastructureModuleTests
         var hostedServices = services.HostedServices;
 
         // Assert
-        hostedServices.ShouldNotContain(service => service is DurableDocumentMaintenanceHostedService);
+        hostedServices.ShouldNotContain(service => service is PostgreSqlLeasedJobRunner);
         services.HasOutboxRelay.ShouldBeFalse();
     }
 

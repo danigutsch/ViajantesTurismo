@@ -45,7 +45,6 @@ app.UseAntiforgery();
 app.UseDefaultPublicCaching(PublicWebHttpCache.PublishedContentFreshness);
 app.UsePublicWebSecurityHeaders();
 app.UseHttpMaintenance(maintenanceEnabled, browser: true);
-app.UsePermanentRedirects(PublicCultureRedirects.Resolve);
 app.UseCulturePathRedirect(PublicSiteCultures.Supported, excludedPrefixes: PublicSiteCultures.UnlocalizedPrefixes);
 app.UseRequestLocalization(options =>
 {

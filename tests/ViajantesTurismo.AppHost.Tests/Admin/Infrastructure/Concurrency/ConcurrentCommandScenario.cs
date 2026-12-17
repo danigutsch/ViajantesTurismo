@@ -1,5 +1,6 @@
 using Npgsql;
 using SharedKernel.Mediator;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking;
 using ViajantesTurismo.Admin.Application.Bookings.CreateBooking;
@@ -41,7 +42,7 @@ internal sealed class ConcurrentCommandScenario : IAsyncDisposable
     public Guid SecondBookingId { get; } = Guid.CreateVersion7();
 
     /// <summary>Creates a database with one customer and one tour that has one place and two pending bookings.</summary>
-    public static async Task<ConcurrentCommandScenario> Create(PostgreSqlTestServerFixture fixture, CancellationToken ct)
+    public static async Task<ConcurrentCommandScenario> Create(AppHostPostgreSqlFixture fixture, CancellationToken ct)
     {
         var database = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         _ = await database.SeedConfirmedDoubleBooking(TimeProvider.System.GetUtcNow().UtcDateTime, ct);
@@ -89,8 +90,7 @@ internal sealed class ConcurrentCommandScenario : IAsyncDisposable
     public async Task<ResultError?[]> Race(
         Func<CancellationToken, Task<ResultError?>> first, Func<CancellationToken, Task<ResultError?>> second, CancellationToken ct)
     {
-        await using var writes = await TableInsertLock.Take(
-            database.ConnectionString, """ "Tours", "Booking", "Customers", "CustomerPersonalInfo" """, ct);
+        await using var writes = await TableInsertLock.Take(database.DataSource, ["Tours", "Booking", "Customers", "CustomerPersonalInfo"], ct);
         var firstRun = first(ct);
         var secondRun = second(ct);
         await writes.WaitForWaiters(2, ct);

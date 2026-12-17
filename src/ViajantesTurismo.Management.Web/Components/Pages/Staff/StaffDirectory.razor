@@ -33,7 +33,7 @@ else
         <p role="alert" class="@(_failed ? "text-danger" : "text-success")">@_message</p>
     }
 
-    <RepeatedCreateNotice Status="_create.Status" RecordName="staff member" RecordHref="@($"/staff#staff-member-{_form.MemberId}")" OpensNewTab="false" />
+    <RepeatedCreateNotice class="alert alert-danger" Status="_create.Status" RecordName="staff member" RecordHref="@($"/staff#staff-member-{_form.MemberId}")" OpensNewTab="false" />
 
     <table class="table">
         <caption>Staff members</caption>

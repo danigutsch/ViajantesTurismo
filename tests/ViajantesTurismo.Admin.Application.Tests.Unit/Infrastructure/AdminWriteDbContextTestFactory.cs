@@ -10,8 +10,10 @@ using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure;
+using ViajantesTurismo.Admin.Infrastructure.Branding;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Infrastructure.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 
@@ -32,7 +34,7 @@ internal static class AdminWriteDbContextTestFactory
         {
             services.AddSingleton(enqueuingDispatcher.TimeProvider);
         }
-        services.AddDocumentWorkflowReader<AdminWriteDbContext>();
+        services.AddDocumentWorkflowReader<AdminWriteDbContext>(DocumentArtifactBodyStorage.Configure);
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContextPool<AdminWriteDbContext>(
@@ -75,7 +77,7 @@ internal static class AdminWriteDbContextTestFactory
         services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, TourRetirementAuditRecord>();
         services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, StaffDirectoryAuditRecord>();
         services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, SubjectRequestAuditRecord>();
-        services.AddDocumentWorkflowReader<AdminWriteDbContext>();
+        services.AddDocumentWorkflowReader<AdminWriteDbContext>(DocumentArtifactBodyStorage.Configure);
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContextPool<AdminWriteDbContext>(
@@ -104,4 +106,17 @@ internal static class AdminWriteDbContextTestFactory
         }
     }
 
+    /// <summary>Builds a relational context over a connection string that is never opened, with the Branding projection tables of SharedKernel in its model.</summary>
+    public static AdminWriteDbContext CreateWithBrandingProjection(string connectionString)
+    {
+        var services = new ServiceCollection();
+        services.AddBrandingProjectionPersistence();
+        using var provider = services.BuildServiceProvider();
+        var options = new DbContextOptionsBuilder<AdminWriteDbContext>()
+            .UseNpgsql(connectionString)
+            // The model differs from the shared one of the other tests, so it must not come from the cache of the shared service provider.
+            .EnableServiceProviderCaching(false)
+            .Options;
+        return new AdminWriteDbContext(options, provider.GetServices<IDbContextConfiguration<AdminWriteDbContext>>());
+    }
 }

@@ -200,7 +200,7 @@ public sealed class DispositionHistoryApiClientTests
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.TimedOut);
         outcome.Value.ShouldBeNull();
-        await cancelledExport.ShouldThrow<TaskCanceledException>();
+        await cancelledExport.ShouldThrow<OperationCanceledException>();
     }
 
     [Fact]
@@ -256,13 +256,13 @@ public sealed class DispositionHistoryApiClientTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.BadRequest, HttpOutcomeKind.ValidationProblem)]
-    [InlineData(HttpStatusCode.Unauthorized, HttpOutcomeKind.Unauthorized)]
-    [InlineData(HttpStatusCode.NotFound, HttpOutcomeKind.NotFound)]
-    public async Task Export_reports_a_refusal_without_reading_its_body(HttpStatusCode status, HttpOutcomeKind expected)
+    [InlineData(HttpStatusCode.BadRequest, HttpOutcomeKind.ValidationProblem, """{"errors":{"since":["The value is not a valid instant."]}}""")]
+    [InlineData(HttpStatusCode.Unauthorized, HttpOutcomeKind.Unauthorized, """{"detail":"refused"}""")]
+    [InlineData(HttpStatusCode.NotFound, HttpOutcomeKind.NotFound, """{"detail":"refused"}""")]
+    public async Task Export_reports_a_refusal_by_its_status(HttpStatusCode status, HttpOutcomeKind expected, string body)
     {
         // Arrange
-        using var http = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse("""{"detail":"refused"}""", status));
+        using var http = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body, status));
         var client = new DispositionHistoryApiClient(http);
 
         // Act

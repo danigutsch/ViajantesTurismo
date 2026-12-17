@@ -36,11 +36,11 @@ public sealed class ListDocumentHoldOverviewQueryHandler(IDocumentHoldQuery hold
             }
 
             scope = DocumentHoldScopes.ForLineage(lineageId.Value);
-            var restraining = new DocumentHoldSearch(null, null, null, now) { Scope = scope, RestrainingOnly = true };
+            var restraining = new HoldSearch(null, null, null, now) { Scope = scope, RestrainingOnly = true };
             isLineageRestrained = (await holdQuery.Search(restraining, 0, 1, ct)).Count != 0;
         }
 
-        var search = new DocumentHoldSearch(query.State, query.Basis, query.ReleasedSince, now) { Scope = scope };
+        var search = new HoldSearch(query.State, query.Basis, query.ReleasedSince, now) { Scope = scope };
         var skip = (query.Page - DocumentHoldOverviewPaging.FirstPage) * query.PageSize;
         var holds = await holdQuery.Search(search, skip, query.PageSize + 1, ct);
 

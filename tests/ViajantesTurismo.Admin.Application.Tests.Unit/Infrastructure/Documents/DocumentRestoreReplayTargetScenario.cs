@@ -1,6 +1,7 @@
 using ViajantesTurismo.Admin.Testing.Builders;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
+using SharedKernel.Testing.Idempotency;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -28,8 +29,11 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
     {
         scope = DocumentAuditTrailSinkTestData.CreateContext();
         documents = DocumentStoreTestData.CreateStore(scope.DbContext);
-        Target = new DocumentRestoreReplayTarget(scope.DbContext, holds, customers, tours, documents, new FakeTimeProvider(Now));
+        Target = new DocumentRestoreReplayTarget(scope.DbContext, holds, customers, tours, documents, new FakeTimeProvider(Now), Idempotency);
     }
+
+    /// <summary>Gets the idempotency store the replay target removes entries from.</summary>
+    public InMemoryIdempotencyStore Idempotency { get; } = new();
 
     /// <summary>Gets the fixed UTC time the scenario's holds and revisions use.</summary>
     public static DateTimeOffset Now { get; } = new(2026, 11, 29, 12, 0, 0, TimeSpan.Zero);

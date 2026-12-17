@@ -101,7 +101,12 @@ readable orchestration map.
 VT_ASPIRE_ENABLE_PERFORMANCE_TESTS=1 dotnet tool run aspire run
 ```
 
-`dotnet loadtest` runner behavior (`file-upload-scan`):
+`dotnet loadtest run --scenario admin-smoke --container` runs the same scenario against a running Admin API. The
+scenario reads `VT_API_BASE_URL` (the target), `SK_K6_TOKEN_URL`, `SK_K6_TOKEN_HOST` and `SK_K6_CLIENT_ID` from the host
+environment and `SK_K6_CLIENT_SECRET` from the host variable `VT_K6_CLIENT_SECRET` (`secretEnvironment`); the tool puts the
+secret in a private env file of the container run and never on a command line.
+
+`dotnet loadtest` runner behavior (`file-upload-scan`, and the shared checks for `admin-smoke`):
 
 - uses local `k6` with a minimal environment by default, and Docker only with `--container`
 - exports summary JSON to a new run directory under the ignored `tests/performance/results/` folder

@@ -517,8 +517,8 @@ A refused export returns the browser to the page with a reason code in the `expo
 
 **The file.** It is one JSON object with these members:
 
-- `format` (`viajantes-turismo.document-disposition-history`) and `formatVersion` (`2`). Version 1 had
-  no authentication tag and is refused.
+- `format` (`viajantes-turismo.document-disposition-history`) and `formatVersion` (`3`). Every other version
+  is refused.
 - `exportedAt` and `since`.
 - `watermark`: identifier, `completeThrough`, recorder and recording time.
 - `entryCount` and `contentSha256`.

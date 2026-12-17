@@ -1,5 +1,6 @@
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Idempotency;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -11,11 +12,11 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 /// <summary>Runs two payment commands through the real mediator, transaction and stores on PostgreSQL, both past their reads before either writes.</summary>
 internal sealed class PaymentRaceScenario : IAsyncDisposable
 {
-    private const string Operations = "messaging.idempotency_keys";
-    private const string Accounts = "\"PaymentAccounts\"";
-    private const string Tours = "\"Tours\", \"BookingPaymentHistories\"";
-    private const string Instructions =
-        "document_workflow.lineages, document_workflow.revisions, \"TravelDocuments\", \"TravelDocumentRevisions\", \"PaymentAudits\"";
+    private static readonly string[] Operations = ["messaging.idempotency_keys"];
+    private static readonly string[] Accounts = ["PaymentAccounts"];
+    private static readonly string[] Tours = ["Tours", "BookingPaymentHistories"];
+    private static readonly string[] Instructions =
+        ["document_workflow.lineages", "document_workflow.revisions", "TravelDocuments", "TravelDocumentRevisions", "PaymentAudits"];
 
     private readonly PostgreSqlPaymentScenario database;
     private readonly PaymentInstructionDraftScenario instructions;
@@ -31,7 +32,7 @@ internal sealed class PaymentRaceScenario : IAsyncDisposable
     }
 
     /// <summary>Stores a booking with an approved schedule and a verified recipient account.</summary>
-    public static async Task<PaymentRaceScenario> Create(PostgreSqlTestServerFixture fixture, CancellationToken ct)
+    public static async Task<PaymentRaceScenario> Create(AppHostPostgreSqlFixture fixture, CancellationToken ct)
     {
         var database = await PostgreSqlPaymentScenario.Create(fixture, ct);
         var scenario = new PaymentRaceScenario(database);
@@ -152,9 +153,9 @@ internal sealed class PaymentRaceScenario : IAsyncDisposable
         await database.Overtake(
             async () => (await second.Send(Retire(instructions.AccountId, instructions.AccountVersion), ct)).ErrorDetails, overtaken, ct);
 
-    private async Task<Result<Guid>[]> Race(string heldTables, Func<Task<Result<Guid>>> one, Func<Task<Result<Guid>>> other, CancellationToken ct)
+    private async Task<Result<Guid>[]> Race(IReadOnlyCollection<string> heldTables, Func<Task<Result<Guid>>> one, Func<Task<Result<Guid>>> other, CancellationToken ct)
     {
-        await using var writes = await TableInsertLock.Take(database.ConnectionString, heldTables, ct);
+        await using var writes = await TableInsertLock.Take(database.DataSource, heldTables, ct);
         var firstAnswer = one();
         var secondAnswer = other();
         await writes.WaitForWaiters(2, ct);

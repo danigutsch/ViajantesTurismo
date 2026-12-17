@@ -12,7 +12,8 @@ public sealed class BrandingDbContextDiagnosticsTests
         using var scope = BrandingInfrastructureRegistrationScope.Create(addOutboxRelay: runtimeHost);
 
         // Act
-        var registered = scope.HostedServiceNames().Contains("BrandingLogoReclamationHostedService", StringComparer.Ordinal);
+        var registered = scope.HostedServiceNames()
+            .Any(name => name.StartsWith("BrandingLogoReclamationHostedService", StringComparison.Ordinal));
 
         // Assert
         registered.ShouldBe(runtimeHost);

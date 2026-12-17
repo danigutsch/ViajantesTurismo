@@ -13,7 +13,7 @@ internal static class SubjectErasurePage
     {
         var handled = page.Find($"section[aria-label='Requests'] button:contains('{action}')").ClickAsync();
         await page.WaitForElementAsync("[role='dialog']");
-        await page.Find("[role='dialog'] .btn-danger").ClickAsync();
+        await page.Find("[role='dialog'] .confirm-dialog__confirm--danger").ClickAsync();
         await handled;
     }
 }

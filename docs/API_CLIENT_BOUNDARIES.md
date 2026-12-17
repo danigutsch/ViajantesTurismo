@@ -125,7 +125,8 @@ with the problem code `already_created`.
 - Every other `409` stays `HttpOutcomeKind.Conflict` without a location, and the page shows its own message.
 
 A repeat does not prove that the latest values are stored: the person can edit the form after a lost reply. Every create
-form therefore submits through `RepeatedCreate<TRequest>` of Management Web, and shows `RepeatedCreateNotice`.
+form therefore submits through `RepeatedCreate<TRequest>` of `SharedKernel.HttpClients`, and shows the `RepeatedCreateNotice`
+of `SharedKernel.Blazor`.
 
 The public content editor creates and updates with the same `PUT`. A create sends no entity tag, so a repeat finds a stored
 entry and answers `428`, or `already_created` when two requests run at the same moment. The client returns both as the
@@ -160,13 +161,13 @@ requires `If-Match`. See [Edits of tours and customers](bounded-contexts/Admin.m
 [Changes by others](media-accessibility-review.md#changes-by-others) for the answers of the APIs. The contract
 clients take the entity tag as an argument and return a `412` as an unexpected status.
 
-The edit pages save through `RecordEdit<TRequest>` of Management Web. On `412` it reads the record again:
+The edit pages save through `RecordEdit<TRequest>` of `SharedKernel.HttpClients`. On `412` it reads the record again:
 
 | What the API has | What the page does |
 | --- | --- |
 | The values that the form sends | Reports the edit as saved |
 | Details that this page loaded or sent, for example when only a booking was added | Sends the edit once more with the new entity tag, without a message |
-| Other details | Updates nothing, keeps the typed values, and shows `ChangedRecordNotice` with a link to the current record |
+| Other details | Updates nothing, keeps the typed values, and shows the `ChangedRecordNotice` of `SharedKernel.Blazor` with a link to the current record |
 
 The image review page shows the current description instead of a link, because a reviewed image leaves its queue.
 
@@ -182,7 +183,7 @@ ordinary HTTP; the architecture analyzer test project guards that rule.
 | Admin command and query | `BookingsApiClient`, `CustomersApiClient`, `DocumentsApiClient`, `ToursApiClient`, `BookingPaymentsApiClient`, `PaymentAccountsApiClient`, `PaymentInstructionsApiClient`, `SubjectRequestApiClient`, `StaffDirectoryApiClient` | `ViajantesTurismo.Admin.Contracts.Http` | Shared `HttpOutcome` |
 | Admin operations | `BrandingProjectionRecoveryApiClient`, `DispositionHistoryApiClient`, `DocumentMaintenanceApiClient`, `DocumentMaintenanceControlApiClient`, `MessagingControlApiClient`, `MessagingHealthApiClient` | `ViajantesTurismo.Admin.Contracts.Http` | Shared `HttpOutcome` |
 | Catalog management and public | `CatalogToursApiClient`, `CatalogGalleryEditorApiClient`, `CatalogGalleryOperationsApiClient`, `CatalogInboxOperationsApiClient`, `CatalogPhotoCreditsApiClient`, `PublicCatalogApiClient`, `PublicContentApiClient` | `ViajantesTurismo.Catalog.Contracts.Http` | Shared `HttpOutcome` |
-| Branding | `BrandingManagementClient` | `ViajantesTurismo.Branding.Contracts.Http` | Shared `HttpOutcome`, ETag from the outcome |
+| Branding | SharedKernel `BrandingManagementClient` | `PandaBear.SharedKernel.Branding` | Shared `HttpOutcome`, ETag from the outcome |
 | Media and document streams | Streaming members of the Admin and Catalog clients | Same projects as above | Owned async-disposable response; not wrapped in a buffered outcome |
 | Identity provider | Keycloak token exchange in `KeycloakAudienceTokenExchangeHandler` | `ViajantesTurismo.Management.Web` | Not migrated: the identity library owns the token response and error model, and the handler is an HTTP pipeline step, not a contract client |
 | AI text generation | `LiteLlmImageTextGenerator` registered in `ViajantesTurismo.Catalog.Infrastructure` | SharedKernel AI package | Not migrated: the provider client is library-owned and returns domain results, not caller-visible HTTP branches |

@@ -199,7 +199,7 @@ public sealed class CustomerImportWorkflowService(
         }
 
         var document = documentResult.Value;
-        var duplicateEmailLines = new HashSet<int>(DuplicateDetector.FindDuplicateEmailLineNumbers(document));
+        var duplicateEmailRows = new HashSet<int>(DuplicateDetector.FindDuplicateEmailRows(document).Select(duplicate => duplicate.RowIndex));
 
         var decisions = new CustomerImportDecisions(document, conflictResolutions);
 
@@ -208,13 +208,13 @@ public sealed class CustomerImportWorkflowService(
 
         for (var rowIndex = 0; rowIndex < document.Rows.Count; rowIndex++)
         {
-            var lineNumber = rowIndex + 2;
             var row = document.Rows[rowIndex];
+            var lineNumber = row.LineNumber;
 
             row.TryGetByHeader(document.Headers, EmailFieldName, out var rowEmail);
             var normalizedEmail = rowEmail?.Trim();
 
-            if (duplicateEmailLines.Contains(lineNumber))
+            if (duplicateEmailRows.Contains(rowIndex))
             {
                 errorRows.Add(new ImportErrorRowDto(lineNumber, EmailFieldName, "Duplicate email found in file.", normalizedEmail));
                 continue;

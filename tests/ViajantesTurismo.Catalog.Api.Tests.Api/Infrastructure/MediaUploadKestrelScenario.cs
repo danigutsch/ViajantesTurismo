@@ -1,8 +1,9 @@
+using SharedKernel.MalwareScanning;
 using Microsoft.AspNetCore.TestHost;
 using SharedKernel.Testing.ObjectStorage;
 using ViajantesTurismo.Catalog.Contracts.Application;
-using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
+using SharedKernel.Testing.Http;
 using ViajantesTurismo.UploadWire.Testing;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
@@ -106,7 +107,7 @@ internal sealed class MediaUploadKestrelScenario : IAsyncDisposable
             builder.ConfigureTestServices(services =>
             {
                 RequestProbeStartupFilter.Register(services, probe);
-                services.Replace(ServiceDescriptor.Singleton<IMediaUploadScanner>(new RecordingMediaUploadScanner(scans)));
+                services.Replace(ServiceDescriptor.Singleton<IMalwareScanner>(new RecordingMediaUploadScanner(scans)));
             });
             configureHost?.Invoke(builder);
         });

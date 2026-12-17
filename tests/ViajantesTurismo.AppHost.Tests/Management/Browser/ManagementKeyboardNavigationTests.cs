@@ -38,6 +38,7 @@ public sealed class ManagementKeyboardNavigationTests : ManagementWebBrowserTest
         // Assert
         await Expect(main).ToBeFocusedAsync();
         await Expect(title).ToHaveValueAsync("Draft Tour");
-        await Expect(Page).ToHaveURLAsync(new Uri(BaseUri, path).ToString());
+        // The SharedKernel skip link is a fragment link: the page stays and only its fragment names the target.
+        await Expect(Page).ToHaveURLAsync(new Uri(BaseUri, $"{path}#main-content").ToString());
     }
 }

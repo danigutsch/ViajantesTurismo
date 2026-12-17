@@ -30,8 +30,11 @@ Current workload profiles:
 
 Current runner:
 
-- `dotnet loadtest`, configured by `../../.config/sharedkernel-k6.json` with the `file-upload-scan` scenario
-- the `admin-smoke` scenario runs only as the AppHost resource below
+- `dotnet loadtest`, configured by `../../.config/sharedkernel-k6.json` with the `file-upload-scan` and `admin-smoke` scenarios
+- `admin-smoke` needs a running Admin API and identity provider, for example from the AppHost; set `VT_API_BASE_URL`,
+  `SK_K6_TOKEN_URL`, `SK_K6_CLIENT_ID` and the host variable `VT_K6_CLIENT_SECRET`, which the tool hands to k6 as
+  `SK_K6_CLIENT_SECRET` without a command line, and run it with `--container` so the `/k6lib` helper library is mounted
+- the AppHost resource below runs the same scenario without the tool
 
 Current Aspire integration:
 

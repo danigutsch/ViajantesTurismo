@@ -1,7 +1,6 @@
 using SharedKernel.BuildingBlocks;
 using SharedKernel.ContentRights;
 using SharedKernel.Results;
-using ViajantesTurismo.Catalog.Domain.Media;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Media;
 
@@ -9,7 +8,7 @@ namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Media;
 internal static class PhotoCreditTestData
 {
     /// <summary>Creates reviewed credit fields, with an optional override per field.</summary>
-    public static PhotoCreditFields Fields(
+    public static ContentCreditFields Fields(
         string creatorName = "Ana Silva",
         string? workTitle = "Sunrise over Serra",
         string? sourceUrl = "https://archive.example.org/photos/serra",
@@ -18,29 +17,29 @@ internal static class PhotoCreditTestData
         new(creatorName, ContentCreditEntityKind.Person, workTitle, Url(sourceUrl), license, Url(licenseTermsUrl));
 
     /// <summary>Records, approves and publishes a credit for a new image.</summary>
-    public static PhotoCredit Published(PhotoCreditFields fields)
+    public static ContentCredit Published(ContentCreditFields fields)
     {
-        var credit = PhotoCredit.Record(Guid.CreateVersion7(), fields).Value;
+        var credit = ContentCredit.Record(Guid.CreateVersion7(), fields).Value;
         credit.Approve();
         credit.Publish();
         return credit;
     }
 
     /// <summary>Creates a credit that has reached the requested status.</summary>
-    public static PhotoCredit InStatus(PhotoCreditStatus status)
+    public static ContentCredit InStatus(ContentCreditStatus status)
     {
-        var credit = PhotoCredit.Record(Guid.CreateVersion7(), Fields()).Value;
-        if (status is PhotoCreditStatus.Approved or PhotoCreditStatus.Published)
+        var credit = ContentCredit.Record(Guid.CreateVersion7(), Fields()).Value;
+        if (status is ContentCreditStatus.Approved or ContentCreditStatus.Published)
         {
             credit.Approve();
         }
 
-        if (status is PhotoCreditStatus.Published)
+        if (status is ContentCreditStatus.Published)
         {
             credit.Publish();
         }
 
-        if (status is PhotoCreditStatus.Withdrawn)
+        if (status is ContentCreditStatus.Withdrawn)
         {
             credit.Withdraw();
         }
@@ -49,15 +48,15 @@ internal static class PhotoCreditTestData
     }
 
     /// <summary>Creates the audit record of an administrator change to the credit.</summary>
-    public static PhotoCreditAuditRecord Audit(PhotoCredit credit, PhotoCreditOperation operation, DateTimeOffset occurredAt) =>
-        PhotoCreditAuditRecord.Create(credit.ImageId, operation, "sole-admin", occurredAt).Value;
+    public static ContentCreditAuditRecord Audit(ContentCredit credit, ContentCreditOperation operation, DateTimeOffset occurredAt) =>
+        ContentCreditAuditRecord.Create(credit.SubjectId, operation, "sole-admin", occurredAt).Value;
 
     /// <summary>Applies a review transition to the credit.</summary>
-    public static Result Apply(PhotoCredit credit, PhotoCreditOperation operation) => operation switch
+    public static Result Apply(ContentCredit credit, ContentCreditOperation operation) => operation switch
     {
-        PhotoCreditOperation.Approve => credit.Approve(),
-        PhotoCreditOperation.Publish => credit.Publish(),
-        PhotoCreditOperation.Withdraw => credit.Withdraw(),
+        ContentCreditOperation.Approve => credit.Approve(),
+        ContentCreditOperation.Publish => credit.Publish(),
+        ContentCreditOperation.Withdraw => credit.Withdraw(),
         _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Only review transitions apply to an existing credit."),
     };
 

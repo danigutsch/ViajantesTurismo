@@ -1,4 +1,6 @@
 using SharedKernel.InputNormalization;
+using SharedKernel.Tabular;
+
 namespace ViajantesTurismo.Admin.Application.Import;
 
 /// <summary>
@@ -7,64 +9,46 @@ namespace ViajantesTurismo.Admin.Application.Import;
 public static class DuplicateDetector
 {
     /// <summary>
-    /// Returns line numbers for rows that duplicate a previously seen email.
+    /// Returns the rows that duplicate the email of an earlier row.
     /// </summary>
     /// <param name="document">Document containing headers and rows.</param>
-    /// <returns>Line numbers (1-based lines) for duplicate email rows.</returns>
+    /// <returns>The duplicate rows, each with its physical line and its index in the document.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="document"/> is null.</exception>
-    public static IReadOnlyList<int> FindDuplicateEmailLineNumbers(IImportDocument document)
+    public static IReadOnlyList<DuplicateRow> FindDuplicateEmailRows(CsvDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        var seenEmails = new HashSet<string>(StringComparer.Ordinal);
-        var duplicateLineNumbers = new List<int>();
-
-        foreach (var (row, lineNumber) in document.Rows.Select((row, index) => (row, index + 2)))
-        {
-            if (!row.TryGetByHeader(document.Headers, ImportHeaders.Email, out var email) || string.IsNullOrWhiteSpace(email))
-            {
-                continue;
-            }
-
-            if (StringSanitizer.TryNormalizeKey(email, out var normalizedEmail) && !seenEmails.Add(normalizedEmail))
-            {
-                duplicateLineNumbers.Add(lineNumber);
-            }
-        }
-
-        return duplicateLineNumbers;
+        var headers = document.Headers;
+        return DuplicateRowScanner.FindDuplicates(document.Tabular, row =>
+            row.TryGetByHeader(headers, ImportHeaders.Email, out var email) && !string.IsNullOrWhiteSpace(email)
+            && StringSanitizer.TryNormalizeKey(email, out var normalizedEmail)
+                ? normalizedEmail
+                : null);
     }
 
     /// <summary>
-    /// Returns line numbers for rows that duplicate a previously seen name.
+    /// Returns the rows that duplicate the name of an earlier row.
     /// </summary>
-    /// <param name="document">document containing headers and rows.</param>
-    /// <returns>Line numbers (1-based lines) for duplicate name rows.</returns>
+    /// <param name="document">Document containing headers and rows.</param>
+    /// <returns>The duplicate rows, each with its physical line and its index in the document.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="document"/> is null.</exception>
-    public static IReadOnlyList<int> FindDuplicateNameLineNumbers(IImportDocument document)
+    public static IReadOnlyList<DuplicateRow> FindDuplicateNameRows(CsvDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        var seenNames = new HashSet<string>(StringComparer.Ordinal);
-        var duplicateLineNumbers = new List<int>();
-
-        foreach (var (row, lineNumber) in document.Rows.Select((row, index) => (row, index + 2)))
+        var headers = document.Headers;
+        return DuplicateRowScanner.FindDuplicates(document.Tabular, row =>
         {
-            if (!row.TryGetByHeader(document.Headers, ImportHeaders.FirstName, out var firstName)
-                || !row.TryGetByHeader(document.Headers, ImportHeaders.LastName, out var lastName)
+            if (!row.TryGetByHeader(headers, ImportHeaders.FirstName, out var firstName)
+                || !row.TryGetByHeader(headers, ImportHeaders.LastName, out var lastName)
                 || string.IsNullOrWhiteSpace(firstName)
                 || string.IsNullOrWhiteSpace(lastName))
             {
-                continue;
+                return null;
             }
 
             var fullName = $"{firstName} {lastName}";
-            if (StringSanitizer.TrySanitize(fullName, out _) && !seenNames.Add(StringSanitizer.NormalizeKeyRemovingDiacritics(fullName)))
-            {
-                duplicateLineNumbers.Add(lineNumber);
-            }
-        }
-
-        return duplicateLineNumbers;
+            return StringSanitizer.TrySanitize(fullName, out _) ? StringSanitizer.NormalizeKeyRemovingDiacritics(fullName) : null;
+        });
     }
 }

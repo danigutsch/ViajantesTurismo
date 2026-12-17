@@ -32,18 +32,17 @@ public sealed class CustomerImportConflictDetector(ICustomerStore customerStore)
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        var conflictLineNumbers = new HashSet<int>(
-            DuplicateDetector.FindDuplicateEmailLineNumbers(document));
+        var conflictRowIndexes = new HashSet<int>(
+            DuplicateDetector.FindDuplicateEmailRows(document).Select(duplicate => duplicate.RowIndex));
 
-        conflictLineNumbers.UnionWith(DuplicateDetector.FindDuplicateNameLineNumbers(document));
-        conflictLineNumbers.UnionWith(await FindDuplicateEmailLineNumbersAgainstDatabase(document, ct));
+        conflictRowIndexes.UnionWith(DuplicateDetector.FindDuplicateNameRows(document).Select(duplicate => duplicate.RowIndex));
+        conflictRowIndexes.UnionWith(await FindDatabaseEmailRowIndexes(document, ct));
 
         var seenEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var conflicts = new List<ImportConflictDto>();
 
-        foreach (var lineNumber in conflictLineNumbers.Order())
+        foreach (var rowIndex in conflictRowIndexes.Order())
         {
-            var rowIndex = lineNumber - 2;
             var row = document.Rows[rowIndex];
             if (!row.TryGetByHeader(document.Headers, ImportHeaders.Email, out var email) || string.IsNullOrWhiteSpace(email))
             {
@@ -83,13 +82,13 @@ public sealed class CustomerImportConflictDetector(ICustomerStore customerStore)
         return matches;
     }
 
-    private async Task<IReadOnlyList<int>> FindDuplicateEmailLineNumbersAgainstDatabase(
+    private async Task<IReadOnlyList<int>> FindDatabaseEmailRowIndexes(
         CsvDocument document,
         CancellationToken ct)
     {
-        var duplicateLineNumbers = new List<int>();
+        var duplicateRowIndexes = new List<int>();
 
-        foreach (var (row, lineNumber) in document.Rows.Select((row, index) => (row, index + 2)))
+        foreach (var (row, rowIndex) in document.Rows.Select((row, index) => (row, index)))
         {
             if (!row.TryGetByHeader(document.Headers, ImportHeaders.Email, out var email) || string.IsNullOrWhiteSpace(email))
             {
@@ -98,10 +97,10 @@ public sealed class CustomerImportConflictDetector(ICustomerStore customerStore)
 
             if (StringSanitizer.TrySanitize(email, out var sanitizedEmail) && sanitizedEmail is not null && await customerStore.EmailExists(sanitizedEmail, ct))
             {
-                duplicateLineNumbers.Add(lineNumber);
+                duplicateRowIndexes.Add(rowIndex);
             }
         }
 
-        return duplicateLineNumbers;
+        return duplicateRowIndexes;
     }
 }

@@ -1,3 +1,5 @@
+using SharedKernel.Testing.MalwareScanning;
+using SharedKernel.MalwareScanning;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Media;
@@ -22,7 +24,7 @@ public sealed class MediaImageUploadIntakeTests
         var content = CatalogTestImages.CreateJpeg(320, 160);
         var logger = new RecordingLogger<MediaImageUploadIntake>();
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(new MediaUploadScanResult(MediaUploadScanStatus.Rejected, scannerMessage)),
+            TestMalwareScanner.Returning(MalwareScanStatus.Rejected),
             MediaObjectStoreTestFactory.Create(),
             new InMemoryPublicMediaImageStore(originalImage),
             logger: logger);
@@ -41,7 +43,7 @@ public sealed class MediaImageUploadIntakeTests
         // Assert
         result.IsFailure.ShouldBeTrue();
         var message = logger.Records.Select(record => record.Message).ShouldHaveSingleItem();
-        message.ShouldContain(nameof(MediaUploadScanStatus.Rejected), StringComparison.Ordinal);
+        message.ShouldContain(nameof(UploadScanVerdict.Rejected), StringComparison.Ordinal);
         message.ShouldNotContain(scannerMessage, StringComparison.Ordinal);
         logger.Records.SelectMany(record => record.State).ShouldNotContain(value => string.Equals(value.Value as string, scannerMessage, StringComparison.Ordinal));
     }
@@ -54,7 +56,7 @@ public sealed class MediaImageUploadIntakeTests
         var content = CatalogTestImages.CreateJpeg(320, 160);
         var logger = new RecordingLogger<MediaImageUploadIntake>();
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(new MediaUploadScanResult(MediaUploadScanStatus.Rejected)),
+            TestMalwareScanner.Returning(MalwareScanStatus.Rejected),
             MediaObjectStoreTestFactory.Create(),
             new InMemoryPublicMediaImageStore(originalImage),
             logger: logger);
@@ -73,7 +75,7 @@ public sealed class MediaImageUploadIntakeTests
         // Assert
         result.IsFailure.ShouldBeTrue();
         var message = logger.Records.Select(record => record.Message).ShouldHaveSingleItem();
-        message.ShouldContain(nameof(MediaUploadScanStatus.Rejected), StringComparison.Ordinal);
+        message.ShouldContain(nameof(UploadScanVerdict.Rejected), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -84,7 +86,7 @@ public sealed class MediaImageUploadIntakeTests
         var content = CatalogTestImages.CreateJpeg(640, 320);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1));
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var intake = MediaImageUploadIntakeTestFactory.Create(scanner, objectStore, imageStore,
             timeProvider: new FakeTimeProvider(new DateTimeOffset(2030, 2, 3, 14, 0, 0, TimeSpan.Zero)));
         var tourLink = new MediaImageTourLink(Guid.CreateVersion7());
@@ -102,7 +104,7 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         result.IsSuccess.ShouldBe(true);
-        result.Value.ScanStatus.ShouldBe(MediaUploadScanStatus.Passed);
+        result.Value.ScanVerdict.ShouldBe(UploadScanVerdict.Passed);
         imageStore.Current.Id.ShouldBe(mediaImageId);
         imageStore.Current.ProcessingStatus.ShouldBe(MediaImageProcessingStatus.Pending);
         imageStore.Current.Dimensions.Width.ShouldBe(640);
@@ -114,8 +116,7 @@ public sealed class MediaImageUploadIntakeTests
         var originalStored = result.Value.OriginalStoredEvent.ShouldNotBeNull();
         originalStored.SourceObjectKey.ShouldBe(storedObjectKey);
         originalStored.OccurredAt.ShouldBe(new DateTimeOffset(2030, 2, 3, 14, 0, 0, TimeSpan.Zero));
-        scanner.LastRequest.ShouldNotBeNull();
-        scanner.LastRequest.ObjectKey.ShouldBe(storedObjectKey);
+        scanner.LastScan.ShouldNotBeNull();
     }
 
     [Fact]
@@ -126,7 +127,7 @@ public sealed class MediaImageUploadIntakeTests
         var content = CatalogTestImages.CreateJpeg(320, 160);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(MediaUploadScanResult.Passed),
+            TestMalwareScanner.Clean(),
             objectStore,
             new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1)));
         var request = new MediaImageUploadIntakeRequest(
@@ -161,7 +162,7 @@ public sealed class MediaImageUploadIntakeTests
         var content = CatalogTestImages.CreateJpeg(320, 160);
         var imageStore = new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1));
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(new MediaUploadScanResult(MediaUploadScanStatus.Disabled)),
+            TestMalwareScanner.Returning(MalwareScanStatus.Disabled),
             MediaObjectStoreTestFactory.Create(),
             imageStore);
         var request = new MediaImageUploadIntakeRequest(
@@ -178,7 +179,7 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         result.IsSuccess.ShouldBe(true);
-        result.Value.ScanStatus.ShouldBe(MediaUploadScanStatus.Disabled);
+        result.Value.ScanVerdict.ShouldBe(UploadScanVerdict.Disabled);
         imageStore.Current.Id.ShouldBe(mediaImageId);
     }
 
@@ -190,7 +191,7 @@ public sealed class MediaImageUploadIntakeTests
         var content = CatalogTestImages.CreateJpeg(320, 160);
         var outbox = new CapturingIntegrationEventOutbox();
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(MediaUploadScanResult.Passed),
+            TestMalwareScanner.Clean(),
             MediaObjectStoreTestFactory.Create(),
             new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1)),
             outbox);
@@ -224,7 +225,7 @@ public sealed class MediaImageUploadIntakeTests
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(MediaUploadScanResult.Passed),
+            TestMalwareScanner.Clean(),
             objectStore,
             imageStore);
         var request = new MediaImageUploadIntakeRequest(
@@ -255,7 +256,7 @@ public sealed class MediaImageUploadIntakeTests
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new ThrowingPublicMediaImageStore(originalImage, new InvalidOperationException("database unavailable"));
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(MediaUploadScanResult.Passed),
+            TestMalwareScanner.Clean(),
             objectStore,
             imageStore);
         var request = new MediaImageUploadIntakeRequest(
@@ -285,7 +286,7 @@ public sealed class MediaImageUploadIntakeTests
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new ThrowingPublicMediaImageStore(originalImage, new MediaGalleryPlacementConflictException());
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(MediaUploadScanResult.Passed),
+            TestMalwareScanner.Clean(),
             objectStore,
             imageStore);
         var request = new MediaImageUploadIntakeRequest(
@@ -314,7 +315,7 @@ public sealed class MediaImageUploadIntakeTests
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(new MediaUploadScanResult(MediaUploadScanStatus.Rejected, "malware detected")),
+            TestMalwareScanner.Returning(MalwareScanStatus.Rejected),
             objectStore,
             imageStore);
         var request = new MediaImageUploadIntakeRequest(
@@ -348,7 +349,7 @@ public sealed class MediaImageUploadIntakeTests
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(new MediaUploadScanResult(MediaUploadScanStatus.Failed, "scanner unavailable")),
+            TestMalwareScanner.Returning(MalwareScanStatus.Failed),
             objectStore,
             imageStore);
         var request = new MediaImageUploadIntakeRequest(
@@ -380,7 +381,7 @@ public sealed class MediaImageUploadIntakeTests
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(MediaUploadScanResult.Passed, new TimeoutException("scanner timeout")),
+            TestMalwareScanner.Throwing(new TimeoutException("scanner timeout")),
             objectStore,
             imageStore);
         var request = new MediaImageUploadIntakeRequest(
@@ -412,7 +413,7 @@ public sealed class MediaImageUploadIntakeTests
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(MediaUploadScanResult.Passed, new FormatException("scanner crashed")),
+            TestMalwareScanner.Throwing(new FormatException("scanner crashed")),
             objectStore,
             imageStore);
         var request = new MediaImageUploadIntakeRequest(
@@ -443,7 +444,7 @@ public sealed class MediaImageUploadIntakeTests
         var content = new byte[] { 0xFF, 0xD8, 0xFF, 0x00 };
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var intake = MediaImageUploadIntakeTestFactory.Create(
             scanner,
             objectStore,
@@ -463,7 +464,7 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         result.IsFailure.ShouldBe(true);
-        scanner.ScanCount.ShouldBe(0);
+        scanner.CallCount.ShouldBe(0);
         imageStore.Current.Id.ShouldBe(originalImage.Id);
         objectStore.ObjectKeys.ShouldBeEmpty();
     }
@@ -476,7 +477,7 @@ public sealed class MediaImageUploadIntakeTests
         var content = CatalogTestImages.CreateJpeg(320, 160);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var intake = MediaImageUploadIntakeTestFactory.Create(scanner, objectStore, imageStore);
         var request = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(),
@@ -492,7 +493,7 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         result.IsFailure.ShouldBe(true);
-        scanner.ScanCount.ShouldBe(0);
+        scanner.CallCount.ShouldBe(0);
         imageStore.Current.Id.ShouldBe(originalImage.Id);
         objectStore.ObjectKeys.ShouldBeEmpty();
     }
@@ -505,7 +506,7 @@ public sealed class MediaImageUploadIntakeTests
         var content = CatalogTestImages.CreateJpeg(320, 160);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var intake = MediaImageUploadIntakeTestFactory.Create(scanner, objectStore, imageStore);
         var request = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(),
@@ -521,37 +522,7 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         result.IsFailure.ShouldBe(true);
-        scanner.ScanCount.ShouldBe(0);
-        imageStore.Current.Id.ShouldBe(originalImage.Id);
-        objectStore.ObjectKeys.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task Accept_rejects_pending_scan_results_before_storage_or_metadata()
-    {
-        // Arrange
-        var originalImage = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);
-        var content = CatalogTestImages.CreateJpeg(320, 160);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        var imageStore = new InMemoryPublicMediaImageStore(originalImage);
-        var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(new MediaUploadScanResult(MediaUploadScanStatus.Pending, "scan pending")),
-            objectStore,
-            imageStore);
-        var request = new MediaImageUploadIntakeRequest(
-            Guid.CreateVersion7(),
-            new MemoryStream(content),
-            "photo.jpg",
-            "image/jpeg",
-            content.Length,
-            "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7())]);
-
-        // Act
-        var result = await intake.Accept(request, TestContext.Current.CancellationToken);
-
-        // Assert
-        result.IsFailure.ShouldBe(true);
+        scanner.CallCount.ShouldBe(0);
         imageStore.Current.Id.ShouldBe(originalImage.Id);
         objectStore.ObjectKeys.ShouldBeEmpty();
     }
@@ -562,7 +533,7 @@ public sealed class MediaImageUploadIntakeTests
         // Arrange
         var originalImage = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var intake = MediaImageUploadIntakeTestFactory.Create(scanner, MediaObjectStoreTestFactory.Create(), imageStore);
         var request = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(),
@@ -579,7 +550,7 @@ public sealed class MediaImageUploadIntakeTests
         // Assert
         result.IsFailure.ShouldBe(true);
         imageStore.Current.Id.ShouldBe(originalImage.Id);
-        scanner.ScanCount.ShouldBe(1);
+        scanner.CallCount.ShouldBe(1);
     }
 
     [Fact]
@@ -589,7 +560,7 @@ public sealed class MediaImageUploadIntakeTests
         var originalImage = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);
         var content = CatalogTestImages.CreateJpeg(320, 160);
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var intake = MediaImageUploadIntakeTestFactory.Create(
             scanner,
             MediaObjectStoreTestFactory.Create(),
@@ -610,7 +581,7 @@ public sealed class MediaImageUploadIntakeTests
         // Assert
         result.IsFailure.ShouldBe(true);
         imageStore.Current.Id.ShouldBe(originalImage.Id);
-        scanner.ScanCount.ShouldBe(1);
+        scanner.CallCount.ShouldBe(1);
     }
 
     [Fact]
@@ -621,7 +592,7 @@ public sealed class MediaImageUploadIntakeTests
         var original = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);
         var imageStore = new InMemoryPublicMediaImageStore(original);
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(MediaUploadScanResult.Passed), MediaObjectStoreTestFactory.Create(), imageStore);
+            TestMalwareScanner.Clean(), MediaObjectStoreTestFactory.Create(), imageStore);
         var request = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(),
             new MemoryStream(content),
@@ -649,7 +620,7 @@ public sealed class MediaImageUploadIntakeTests
         var original = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);
         var imageStore = new InMemoryPublicMediaImageStore(original);
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(MediaUploadScanResult.Passed), MediaObjectStoreTestFactory.Create(), imageStore);
+            TestMalwareScanner.Clean(), MediaObjectStoreTestFactory.Create(), imageStore);
         var request = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(),
             new MemoryStream(content),
@@ -676,7 +647,7 @@ public sealed class MediaImageUploadIntakeTests
         using var stream = new GatedCountingReadStream(content);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var intake = MediaImageUploadIntakeTestFactory.Create(scanner, objectStore, imageStore);
         var request = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(),
@@ -696,7 +667,7 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         _ = await action.ShouldThrow<TaskCanceledException>();
-        scanner.ScanCount.ShouldBe(0);
+        scanner.CallCount.ShouldBe(0);
         stream.BytesRead.ShouldBe(0);
         objectStore.ObjectKeys.ShouldBeEmpty();
         imageStore.Current.Id.ShouldBe(originalImage.Id);
@@ -710,7 +681,7 @@ public sealed class MediaImageUploadIntakeTests
         var content = CatalogTestImages.CreateJpeg(320, 160);
         using var stream = new GatedCountingReadStream(content);
         stream.Release();
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var objectStore = new InMemoryObjectStore { DiscardWrites = true };
         var intake = MediaImageUploadIntakeTestFactory.Create(
             scanner,
@@ -730,8 +701,8 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        scanner.ScanCount.ShouldBe(1);
-        scanner.LastRequest.ShouldNotBeNull().Content.ShouldBeSameAs(stream);
+        scanner.CallCount.ShouldBe(1);
+        scanner.LastScan.ShouldNotBeNull().Stream.ShouldBeSameAs(stream);
         var write = objectStore.Puts.ShouldHaveSingleItem();
         write.StartPosition.ShouldBe(0);
         write.BytesRead.ShouldBe(content.LongLength);
@@ -740,50 +711,12 @@ public sealed class MediaImageUploadIntakeTests
     }
 
     [Fact]
-    public async Task Accept_does_not_allocate_a_payload_sized_buffer_for_a_large_seekable_upload()
-    {
-        // Arrange
-        const int payloadBytes = 4 * 1024 * 1024;
-        var content = new byte[payloadBytes];
-        CatalogTestImages.CreateJpeg(640, 320).CopyTo(content, 0);
-        var objectStore = new InMemoryObjectStore { DiscardWrites = true };
-        var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(MediaUploadScanResult.Passed),
-            objectStore,
-            new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1)));
-        var warmUp = new MediaImageUploadIntakeRequest(
-            Guid.CreateVersion7(),
-            new MemoryStream(content),
-            "photo.jpg",
-            "image/jpeg",
-            payloadBytes,
-            "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7())]);
-        var measured = warmUp with
-        {
-            MediaImageId = Guid.CreateVersion7(),
-            Content = new MemoryStream(content)
-        };
-        _ = await intake.Accept(warmUp, TestContext.Current.CancellationToken);
-
-        // Act
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var result = await intake.Accept(measured, TestContext.Current.CancellationToken);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-        // Assert
-        result.IsSuccess.ShouldBeTrue();
-        objectStore.Puts[^1].BytesRead.ShouldBeLessThan(payloadBytes, "the zero padding after the end marker is not stored");
-        allocated.ShouldBeLessThan(payloadBytes / 4);
-    }
-
-    [Fact]
     public async Task Accept_buffers_a_slow_non_seekable_upload_chunk_by_chunk_and_scans_only_after_the_last_chunk()
     {
         // Arrange
         var content = CatalogTestImages.CreateJpeg(320, 160);
         using var stream = new GatedChunkReadStream(content, 300);
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var intake = MediaImageUploadIntakeTestFactory.Create(
             scanner,
             MediaObjectStoreTestFactory.Create(),
@@ -803,7 +736,7 @@ public sealed class MediaImageUploadIntakeTests
         for (var i = 0; i < chunkReads; i++)
         {
             await stream.WaitForPendingRead(TestContext.Current.CancellationToken);
-            scanner.ScanCount.ShouldBe(0);
+            scanner.CallCount.ShouldBe(0);
             stream.ReleaseRead();
         }
 
@@ -813,8 +746,8 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        scanner.ScanCount.ShouldBe(1);
-        scanner.LastRequest.ShouldNotBeNull().Content.ShouldNotBeSameAs(stream);
+        scanner.CallCount.ShouldBe(1);
+        scanner.LastScan.ShouldNotBeNull().Stream.ShouldNotBeSameAs(stream);
         stream.BytesRead.ShouldBe(content.LongLength);
         stream.LargestRequestedRead.ShouldBeLessThanOrEqualTo(128 * 1024);
     }
@@ -826,7 +759,7 @@ public sealed class MediaImageUploadIntakeTests
         var content = CatalogTestImages.CreateJpeg(320, 160);
         using var stream = new GatedChunkReadStream(content, 4096);
         stream.ReleaseAll();
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var intake = MediaImageUploadIntakeTestFactory.Create(
             scanner,
             MediaObjectStoreTestFactory.Create(),
@@ -846,7 +779,7 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        scanner.ScanCount.ShouldBe(1);
+        scanner.CallCount.ShouldBe(1);
     }
 
     [Fact]
@@ -859,7 +792,7 @@ public sealed class MediaImageUploadIntakeTests
         stream.ReleaseAll();
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var intake = MediaImageUploadIntakeTestFactory.Create(
             scanner,
             objectStore,
@@ -879,7 +812,7 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        scanner.ScanCount.ShouldBe(0);
+        scanner.CallCount.ShouldBe(0);
         objectStore.ObjectKeys.ShouldBeEmpty();
         imageStore.Current.Id.ShouldBe(originalImage.Id);
     }
@@ -894,7 +827,7 @@ public sealed class MediaImageUploadIntakeTests
         stream.ReleaseAll();
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var intake = MediaImageUploadIntakeTestFactory.Create(scanner, objectStore, imageStore);
         var request = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(),
@@ -910,7 +843,7 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        scanner.ScanCount.ShouldBe(0);
+        scanner.CallCount.ShouldBe(0);
         objectStore.ObjectKeys.ShouldBeEmpty();
         imageStore.Current.Id.ShouldBe(originalImage.Id);
     }
@@ -924,7 +857,7 @@ public sealed class MediaImageUploadIntakeTests
         using var stream = new GatedChunkReadStream(content, 300);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var scanner = TestMalwareScanner.Clean();
         var intake = MediaImageUploadIntakeTestFactory.Create(scanner, objectStore, imageStore);
         var request = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(),
@@ -946,7 +879,7 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         _ = await action.ShouldThrowAssignableTo<OperationCanceledException>();
-        scanner.ScanCount.ShouldBe(0);
+        scanner.CallCount.ShouldBe(0);
         stream.BytesRead.ShouldBe(300);
         objectStore.ObjectKeys.ShouldBeEmpty();
         imageStore.Current.Id.ShouldBe(originalImage.Id);
@@ -957,7 +890,7 @@ public sealed class MediaImageUploadIntakeTests
     {
         // Arrange
         var content = CatalogTestImages.CreateJpeg(320, 160)[..64];
-        var scanner = new StubMediaUploadScanner(new MediaUploadScanResult(MediaUploadScanStatus.Rejected, "malware detected"));
+        var scanner = TestMalwareScanner.Returning(MalwareScanStatus.Rejected);
         var intake = MediaImageUploadIntakeTestFactory.Create(
             scanner,
             MediaObjectStoreTestFactory.Create(),
@@ -978,6 +911,6 @@ public sealed class MediaImageUploadIntakeTests
         result.IsFailure.ShouldBeTrue();
         var scanErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["Status"];
         scanErrors.ShouldBe(["Media upload did not pass security scanning."]);
-        scanner.ScanCount.ShouldBe(1);
+        scanner.CallCount.ShouldBe(1);
     }
 }

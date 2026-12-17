@@ -15,13 +15,13 @@ tests:
         values: '_ _ _ _ _ 1+0x11'
       - series: 'http_server_request_duration_seconds_count{http_response_status_code="503"}'
         values: '_ _ _ _ _ _ _ _ _ 1+0x7'
-      - series: 'catalog_integration_event_total{catalog_outcome="applied"}'
+      - series: 'sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome="applied"}'
         values: '0+0x16'
-      - series: 'catalog_integration_event_total{catalog_outcome="error",catalog_event_type="fixture-first"}'
+      - series: 'sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome="error",sharedkernel_integration_events_type="fixture-first"}'
         values: '_ 1+0x15'
-      - series: 'catalog_integration_event_total{catalog_outcome="error",catalog_event_type="fixture-second"}'
+      - series: 'sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome="error",sharedkernel_integration_events_type="fixture-second"}'
         values: '_ _ _ _ _ 1+0x11'
-      - series: 'catalog_integration_event_total{catalog_outcome="error",catalog_event_type="fixture-third"}'
+      - series: 'sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome="error",sharedkernel_integration_events_type="fixture-third"}'
         values: '_ _ _ _ _ _ _ _ _ 1+0x7'
     promql_expr_test:
       - expr: test:http_5xx_ratio
@@ -59,7 +59,7 @@ tests:
     input_series:
       - series: 'http_server_request_duration_seconds_count{http_response_status_code="500"}'
         values: '_ 1+0x15'
-      - series: 'catalog_integration_event_total{catalog_outcome="error"}'
+      - series: 'sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome="error"}'
         values: '_ 1+0x15'
     alert_rule_test:
       - alertname: Http5xxRatio
@@ -76,9 +76,9 @@ tests:
         values: '0+90x18'
       - series: 'http_server_request_duration_seconds_count{http_response_status_code="500"}'
         values: '0+10x12 120+0x5'
-      - series: 'catalog_integration_event_total{catalog_outcome="applied"}'
+      - series: 'sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome="applied"}'
         values: '0+80x18'
-      - series: 'catalog_integration_event_total{catalog_outcome="error"}'
+      - series: 'sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome="error"}'
         values: '0+20x12 240+0x5'
     promql_expr_test:
       - expr: test:http_5xx_ratio
@@ -112,9 +112,9 @@ tests:
         values: '0+10x8'
       - series: 'http_server_request_duration_seconds_count{http_response_status_code="500"}'
         values: '_ _ _ _ _ _ 1 3 3'
-      - series: 'catalog_integration_event_total{catalog_outcome="applied"}'
+      - series: 'sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome="applied"}'
         values: '0+10x8'
-      - series: 'catalog_integration_event_total{catalog_outcome="error"}'
+      - series: 'sharedkernel_integration_events_handled_total{sharedkernel_integration_events_outcome="error"}'
         values: '_ _ _ _ _ _ 1 3 3'
     promql_expr_test:
       - expr: test:http_5xx_ratio

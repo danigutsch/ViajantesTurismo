@@ -7,8 +7,8 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Messaging;
 /// <summary>Verifies the messaging controls when the named event has nothing to act on.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class MessagingControlMissingTargetPostgreSqlTests(PostgreSqlTestServerFixture fixture)
-    : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class MessagingControlMissingTargetPostgreSqlTests(AppHostPostgreSqlFixture fixture)
+    : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Theory]
     [InlineData(MessagingControlAction.RequeueCatalogDelivery, "No unfinished Catalog delivery matches this event.")]

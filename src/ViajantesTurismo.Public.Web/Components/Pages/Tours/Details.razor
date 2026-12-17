@@ -1,7 +1,7 @@
 @page "/en/group-bike-tours/{Slug}"
 @page "/pt/group-bike-tours/{Slug}"
 @using SharedKernel.BuildingBlocks
-@using System.Text.Json
+@using System.Text.Json.Nodes
 @using Microsoft.AspNetCore.Routing
 @using Microsoft.Extensions.Options
 @using SharedKernel.AspNetCore.Seo
@@ -34,7 +34,7 @@ else
                     Description="@GetMetadataDescription()"
                     Path="@PublicSiteLinks.PagePath(TourPath, _photoWindow.Page)"
                     ImageUrl="@GetSocialImageUrl(coverImage)" />
-    <script type="application/ld+json">@DescribeTour(_tour)</script>
+    <JsonLd Data="DescribeTour(_tour)" />
 
     <article>
         <Hero Heading="@_tour.Title" Subtitle="@_tour.Summary"
@@ -99,18 +99,17 @@ else
 
     private LinkTarget PhotoLink(int page) => LinkTarget.FromString(Culture.Localize(PublicSiteLinks.PagePath(TourPath, page)));
 
-    private MarkupString DescribeTour(TourDetailsDto tour)
+    private JsonObject DescribeTour(TourDetailsDto tour)
     {
         var canonical = new PublicSiteLinks(SitemapOptions.Value).Canonical(Culture.UrlCulture, TourPath);
-        // The default JSON encoder escapes HTML-significant characters in the data block.
-        return (MarkupString)JsonSerializer.Serialize(new Dictionary<string, string>(StringComparer.Ordinal)
+        return new JsonObject
         {
             ["@context"] = "https://schema.org",
             ["@type"] = "TouristTrip",
             ["name"] = tour.Title,
             ["description"] = tour.Summary,
             ["url"] = canonical.AbsoluteUri
-        });
+        };
     }
 
     private string GetDocumentTitle()

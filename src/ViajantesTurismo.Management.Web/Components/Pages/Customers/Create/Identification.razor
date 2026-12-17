@@ -1,9 +1,7 @@
 @page "/customers/create/identification"
-@using ViajantesTurismo.Management.Web.Services
 
 @inject CustomerCreationState State
 @inject NavigationManager Navigation
-@inject ICountryService CountryService
 
 <PageTitle>Create Customer - Identification</PageTitle>
 
@@ -29,17 +27,7 @@
 
                     <div class="col-md-6 mb-3">
                         <FormField Label="ID Nationality" InputId="idNationality" For="() => _model.IdNationality" Required>
-                            @if (_countries == null)
-                            {
-                                <div class="form-control">
-                                    <span class="spinner-border spinner-border-sm me-2"></span>
-                                    Loading countries...
-                                </div>
-                            }
-                            else
-                            {
-                                <CountrySelector id="idNationality" @bind-Value="_model.IdNationality" Countries="_countries" @attributes="context"/>
-                            }
+                            <CountryPicker id="idNationality" @bind-Value="_model.IdNationality" @attributes="context"/>
                         </FormField>
                     </div>
                 </div>
@@ -59,10 +47,9 @@
 
 @code {
     private IdentificationInfoFormModel _model = new();
-    private CountryInfo[]? _countries;
 
     /// <inheritdoc />
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         if (State.IdentificationInfo is not null)
         {
@@ -70,8 +57,6 @@
         }
 
         State.NavigateToStep(2);
-
-        _countries = await CountryService.GetCountries(CancellationToken.None);
     }
 
     private void HandleValidSubmit()

@@ -16,5 +16,7 @@ internal static class DocumentStoreTestData
         new DocumentWorkflowReader<AdminWriteDbContext>(dbContext),
         new DocumentWorkflowStore<AdminWriteDbContext>(
             dbContext, new NpgsqlConstraintViolationParser(), new DocumentLifecycleAuditTrailSink(dbContext)),
+        new DocumentArtifactStore<AdminWriteDbContext>(dbContext),
+        new DocumentArtifactReader<AdminWriteDbContext>(dbContext),
         new FakeDispositionHoldGuard());
 }

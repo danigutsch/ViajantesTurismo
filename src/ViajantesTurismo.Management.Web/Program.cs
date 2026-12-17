@@ -1,7 +1,7 @@
+using SharedKernel.Branding;
 using SharedKernel.AspNetCore;
 using SharedKernel.AspNetCore.Authentication.Bff;
 using SharedKernel.Blazor;
-using ViajantesTurismo.Branding.Contracts.Http;
 using ViajantesTurismo.Management.Web;
 using ViajantesTurismo.Management.Web.Components.Pages.Catalog;
 using ViajantesTurismo.Management.Web.Components.Pages.Customers;
@@ -28,7 +28,6 @@ builder.Services.AddCspNonce();
 builder.Services.AddUiFailureReporting();
 builder.Services.AddCascadingAuthenticationState();
 
-builder.Services.AddCountryService();
 OperationsDashboardThresholds.AddOptions(builder.Services);
 
 builder.Services.AddHttpClient<IToursApiClient, ToursApiClient>(client => client.BaseAddress = new Uri($"https+http://{ResourceNames.Api}"))

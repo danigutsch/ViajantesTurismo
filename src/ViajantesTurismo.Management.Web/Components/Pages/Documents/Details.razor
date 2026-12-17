@@ -160,7 +160,7 @@
                     {
                         <div class="alert alert-danger" role="alert">@_holdErrorMessage</div>
                     }
-                    <RepeatedCreateNotice Status="_placement.Status" RecordName="hold" RecordHref="@($"/documents/{CurrentDocumentId}#document-holds-title")" OpensNewTab="false" />
+                    <RepeatedCreateNotice class="alert alert-danger" Status="_placement.Status" RecordName="hold" RecordHref="@($"/documents/{CurrentDocumentId}#document-holds-title")" OpensNewTab="false" />
                     @if (_holdsLoading)
                     {
                         <p role="status">Loading holds…</p>

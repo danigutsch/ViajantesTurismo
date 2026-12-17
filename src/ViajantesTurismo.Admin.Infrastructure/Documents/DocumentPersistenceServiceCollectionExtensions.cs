@@ -18,7 +18,7 @@ internal static class DocumentPersistenceServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddNpgsqlConstraintViolationParser();
-        services.AddDocumentWorkflowStorage<AdminWriteDbContext>();
+        services.AddDocumentWorkflowStorage<AdminWriteDbContext>(DocumentArtifactBodyStorage.Configure);
         services.TryAddScoped<IAuditTrailSink<DocumentLifecycleAuditEntry>, DocumentLifecycleAuditTrailSink>();
         services.TryAddScoped<DocumentStore>();
         services.TryAddScoped<IDocumentStore>(static provider => provider.GetRequiredService<DocumentStore>());

@@ -16,7 +16,7 @@ public sealed class EditPageTests : BunitContext
     private const string ButtonSelector = "button";
     private const string CancelBookingText = "Cancel Booking";
     private const string DeleteBookingText = "Delete Booking";
-    private const string VisibleModalSelector = ".modal.show";
+    private const string VisibleModalSelector = ".confirm-dialog";
 
     private readonly FakeBookingsApiClient _fakeBookingsApi = new();
     private readonly FakeCustomersApiClient _fakeCustomersApi = new();
@@ -1113,7 +1113,7 @@ public sealed class EditPageTests : BunitContext
             dialog.TextContent.ShouldContain("Yes, Cancel", StringComparison.Ordinal);
             dialog.TextContent.ShouldContain("No", StringComparison.Ordinal);
 
-            var confirmButton = dialog.QuerySelector(".modal-footer .btn-warning");
+            var confirmButton = dialog.QuerySelector(".confirm-dialog__confirm");
             confirmButton.ShouldNotBeNull();
         });
     }
@@ -1213,7 +1213,7 @@ public sealed class EditPageTests : BunitContext
             dialog.TextContent.ShouldContain("Yes, Delete", StringComparison.Ordinal);
             dialog.TextContent.ShouldContain("No", StringComparison.Ordinal);
 
-            var confirmButton = dialog.QuerySelector(".modal-footer .btn-danger");
+            var confirmButton = dialog.QuerySelector(".confirm-dialog__confirm--danger");
             confirmButton.ShouldNotBeNull();
         });
     }
@@ -1390,7 +1390,7 @@ public sealed class EditPageTests : BunitContext
         await cut.InvokeAsync(() => confirmButton.Click());
 
         // Assert
-        await cut.WaitForAssertionAsync(() => cut.Find(".toast-body").TextContent.ShouldContain(
+        await cut.WaitForAssertionAsync(() => cut.Find(".toast__body").TextContent.ShouldContain(
             "We couldn't confirm the booking right now. Please try again.",
             StringComparison.Ordinal));
         cut.FindComponent<BookingStatusBadge>().Instance.Status.ShouldBe(BookingStatusDto.Pending);
@@ -1414,7 +1414,7 @@ public sealed class EditPageTests : BunitContext
         await cut.InvokeAsync(() => confirmButton.Click());
 
         // Assert
-        await cut.WaitForAssertionAsync(() => cut.Find(".toast-body").TextContent.ShouldContain(expected,
+        await cut.WaitForAssertionAsync(() => cut.Find(".toast__body").TextContent.ShouldContain(expected,
             StringComparison.Ordinal));
         _failures.Reports.ShouldBeEmpty();
     }
@@ -1434,7 +1434,7 @@ public sealed class EditPageTests : BunitContext
         await cut.InvokeAsync(() => confirmButton.Click());
 
         // Assert
-        await cut.WaitForAssertionAsync(() => cut.Find(".toast-body").TextContent.ShouldContain(
+        await cut.WaitForAssertionAsync(() => cut.Find(".toast__body").TextContent.ShouldContain(
             "We couldn't confirm the booking right now. Please try again.",
             StringComparison.Ordinal));
         cut.Markup.ShouldNotContain("workflow engine down", StringComparison.Ordinal);

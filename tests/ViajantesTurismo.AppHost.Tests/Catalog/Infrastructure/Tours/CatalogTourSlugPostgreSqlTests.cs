@@ -1,4 +1,5 @@
 using SharedKernel.EventSourcing;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Catalog.Application.Tours;
@@ -48,7 +49,7 @@ public sealed class CatalogTourSlugPostgreSqlTests(HostedTestFixture shared)
         var andes = await first.SeedDraft("andes", "Andes", ct);
         var alps = await first.SeedDraft("alps", "Alps", ct);
         var update = new CatalogTourPresentationUpdate("Summer ride", "summer-ride", "Ride with us.", "", "", "", "");
-        await using var gate = await TableInsertLock.Take(database.ConnectionString, EventTable, ct);
+        await using var gate = await TableInsertLock.Take(database.DataSource, [EventTable], ct);
 
         // Act
         var moveAndes = Record.ExceptionAsync(async () => _ = await first.Writer.UpdatePresentation(andes.Id, update, 1, ct)).AsTask();
@@ -95,7 +96,7 @@ public sealed class CatalogTourSlugPostgreSqlTests(HostedTestFixture shared)
         var now = TimeProvider.System.GetUtcNow();
         var andes = new AdminTourCreatedIntegrationEvent(Guid.CreateVersion7(), now, Guid.CreateVersion7(), "andes", "Andes");
         var other = new AdminTourCreatedIntegrationEvent(Guid.CreateVersion7(), now, Guid.CreateVersion7(), "andes", "Andes again");
-        await using var gate = await TableInsertLock.Take(database.ConnectionString, EventTable, ct);
+        await using var gate = await TableInsertLock.Take(database.DataSource, [EventTable], ct);
 
         // Act
         var deliverFirst = first.Deliver(andes, ct).AsTask();

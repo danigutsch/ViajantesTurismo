@@ -155,4 +155,45 @@ public sealed class DotnetSdkBootstrapTests
         result.StandardOutput.ShouldContain("10.0.304 is already installed", StringComparison.Ordinal);
         scope.FileExists("web.log").ShouldBeFalse();
     }
+
+    [PowerShellTheory]
+    [InlineData(PowerShellPlatform.Windows, "win", ".zip")]
+    [InlineData(PowerShellPlatform.MacOS, "osx", ".tar.gz")]
+    [InlineData(PowerShellPlatform.Linux, "linux", ".tar.gz")]
+    public async Task PowerShell_install_downloads_and_unpacks_the_archive_of_the_platform(PowerShellPlatform platform, string os, string suffix)
+    {
+        // Arrange
+        using var scope = new DotnetSdkBootstrapScope(powershell: true, platform);
+
+        // Act
+        var result = await scope.Run(install: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldBe(0, result.StandardError);
+        scope.FileExists("install/sdk/10.0.303/dotnet.dll").ShouldBeTrue();
+        scope.FileExists("install/sdk/10.0.302/marker").ShouldBeTrue();
+        var requests = await File.ReadAllTextAsync(scope.PathFor("web.log"), TestContext.Current.CancellationToken);
+        requests.ShouldContain($"/Sdk/10.0.303/dotnet-sdk-{os}-", StringComparison.Ordinal);
+        requests.ShouldContain(suffix, StringComparison.Ordinal);
+    }
+
+    [PowerShellTheory]
+    [InlineData(PowerShellPlatform.Windows)]
+    [InlineData(PowerShellPlatform.MacOS)]
+    [InlineData(PowerShellPlatform.Linux)]
+    public async Task PowerShell_install_rejects_a_corrupt_archive_of_the_platform(PowerShellPlatform platform)
+    {
+        // Arrange
+        using var scope = new DotnetSdkBootstrapScope(powershell: true, platform);
+        scope.CorruptArchive();
+        scope.WriteMetadata();
+
+        // Act
+        var result = await scope.Run(install: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldNotBe(0);
+        result.StandardError.ShouldContain("Failed to extract the verified .NET SDK archive", StringComparison.Ordinal);
+        scope.FileExists("install/sdk/10.0.303/dotnet.dll").ShouldBeFalse();
+    }
 }

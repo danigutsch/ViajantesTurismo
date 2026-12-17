@@ -6,7 +6,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Concurrency;
 /// <summary>Proves that of two commands that read the same version of a tour or a customer only one commits.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class ConcurrentCommandPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class ConcurrentCommandPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task Of_two_edits_of_one_tour_only_the_first_to_commit_is_stored()

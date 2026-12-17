@@ -87,13 +87,14 @@ Stop at the first rung that holds.
 Per-feature wire-test checklist (real Kestrel, `tests/ViajantesTurismo.UploadWire.Testing`; no TestServer, no `Task.Delay`):
 
 - `KestrelTestHost.StartFromFactory` (SharedKernel testing package) for a real loopback socket; see `CustomerImportKestrelScenario` for the pattern.
-- `SlowUpload` with `GatedChunkContent` for slow clients; the scan must start only after the last chunk.
+- `SlowUpload` with `GatedChunkContent` (`SharedKernel.Testing.Http`) for slow clients; the scan must start only after the last chunk.
 - `RawHttpUpload` for a client that declares a length, sends a prefix, and aborts.
 - `ScanRecorder` and `RecordedScan` to assert the exact bytes scanned, or that no scan happened.
-- `RequestLifetimeProbe` with `RequestProbeStartupFilter` for token cancellation and read sizes; `WireTimeout.Default` bounds waits.
+- `RequestLifetimeProbe` with `RequestProbeStartupFilter` (`SharedKernel.Testing.AspNetCore`) for token cancellation and read sizes;
+  `WireTimeout.Default` bounds waits.
 - Cover over-limit (`413`), over-file-limit, stalled client (`408`), and persistence not happening. Admin customer import and
   Catalog media upload have such tests; the Branding logo `PUT` has endpoint tests, and
-  `BrandingLogoIntake.Process` has unit tests in `ViajantesTurismo.Branding.Infrastructure.Tests.Integration`.
+  the SharedKernel logo intake has its own tests in the SharedKernel repository.
 - Use `docs/TEST_GUIDELINES.md` for runner details.
 
 ## Diagnostics to expect

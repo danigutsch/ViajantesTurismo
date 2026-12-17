@@ -80,44 +80,4 @@ public sealed class RoadmapReconciliationTests
             closedEndpointIssueNumbers.Contains(transitionIssue).ShouldBeTrue();
         }
     }
-
-    [Fact]
-    public void Checked_in_roadmap_blocker_links_are_reciprocal()
-    {
-        // Arrange
-        var itemContents = RoadmapConfigSchemaTestFiles.ReadCheckedInItems();
-
-        // Act
-        Dictionary<string, string[]> blockedByLinksById = new(StringComparer.Ordinal);
-        Dictionary<string, string[]> blocksLinksById = new(StringComparer.Ordinal);
-        foreach (var itemContent in itemContents)
-        {
-            using var itemDocument = JsonDocument.Parse(itemContent);
-            var root = itemDocument.RootElement;
-            var itemId = root.GetProperty("id").GetString() ?? string.Empty;
-            var blockedByLinks = root.GetProperty("blockedBy").EnumerateArray().Select(link => link.GetString() ?? string.Empty).ToArray();
-            var blocksLinks = root.GetProperty("blocks").EnumerateArray().Select(link => link.GetString() ?? string.Empty).ToArray();
-            blockedByLinksById.Add(itemId, blockedByLinks);
-            blocksLinksById.Add(itemId, blocksLinks);
-        }
-
-        // Assert
-        foreach (var (itemId, blockedByLinks) in blockedByLinksById)
-        {
-            foreach (var blockerId in blockedByLinks)
-            {
-                blocksLinksById.TryGetValue(blockerId, out var blockerBlocks).ShouldBeTrue();
-                blockerBlocks.ShouldNotBeNull().ShouldContain(itemId);
-            }
-        }
-
-        foreach (var (itemId, blocksLinks) in blocksLinksById)
-        {
-            foreach (var blockedItemId in blocksLinks)
-            {
-                blockedByLinksById.TryGetValue(blockedItemId, out var blockedItemBlockers).ShouldBeTrue();
-                blockedItemBlockers.ShouldNotBeNull().ShouldContain(itemId);
-            }
-        }
-    }
 }

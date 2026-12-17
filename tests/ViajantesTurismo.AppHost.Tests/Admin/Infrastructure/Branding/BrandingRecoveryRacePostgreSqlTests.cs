@@ -6,7 +6,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Branding;
 /// <summary>Proves that of two concurrent changes of the Branding recovery only one commits with its audit.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class BrandingRecoveryRacePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class BrandingRecoveryRacePostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task Two_first_starts_begin_one_recovery()
@@ -17,7 +17,7 @@ public sealed class BrandingRecoveryRacePostgreSqlTests(PostgreSqlTestServerFixt
 
         // Act
         var raced = await scenario.Race(
-            BrandingRecoveryRaceScenario.Recovery,
+            [BrandingRecoveryRaceScenario.Recovery],
             BrandingRecoveryRaceScenario.Begin(Guid.CreateVersion7(), "First reason"),
             BrandingRecoveryRaceScenario.Begin(Guid.CreateVersion7(), "Second reason"),
             ct);
@@ -40,7 +40,7 @@ public sealed class BrandingRecoveryRacePostgreSqlTests(PostgreSqlTestServerFixt
 
         // Act
         var raced = await scenario.Race(
-            BrandingRecoveryRaceScenario.Recovery,
+            [BrandingRecoveryRaceScenario.Recovery],
             BrandingRecoveryRaceScenario.Begin(requestId, "One reason"),
             BrandingRecoveryRaceScenario.Begin(requestId, "One reason"),
             ct);
@@ -66,7 +66,7 @@ public sealed class BrandingRecoveryRacePostgreSqlTests(PostgreSqlTestServerFixt
 
         // Act
         var raced = await scenario.Race(
-            BrandingRecoveryRaceScenario.Recovery, BrandingRecoveryRaceScenario.Authorize(first), BrandingRecoveryRaceScenario.Authorize(second), ct);
+            [BrandingRecoveryRaceScenario.Recovery], BrandingRecoveryRaceScenario.Authorize(first), BrandingRecoveryRaceScenario.Authorize(second), ct);
         var (_, eventId, actions) = await BrandingRecoveryRaceScenario.Read(scenario, ct);
 
         // Assert

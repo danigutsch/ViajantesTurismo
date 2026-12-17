@@ -30,24 +30,24 @@ See [Test guidelines](../TEST_GUIDELINES.md) for how tests use these helpers.
 | --- | --- | --- | --- |
 | `AspireTestApplication` | SharedKernel package | 11 | Shared library (already consumed, not copied) |
 | `PostgreSqlPublicSchemaReset` | SharedKernel package | 3 | Shared library (already consumed, not copied) |
-| `PostgreSqlTestDatabasePool` | `PandaBear.SharedKernel.Npgsql.Testing` package | wrapped by `PostgreSqlTestServerFixture` | Shared library (already consumed) |
+| `PostgreSqlTestDatabasePool` | `PandaBear.SharedKernel.Npgsql.Testing` package | wrapped by `AppHostPostgreSqlFixture` | Shared library (already consumed) |
 | `FakeTimeProvider` | `tests/ViajantesTurismo.Admin.Testing/Fakes` | 72 | Project-level reusable. Adds `AutoAdvance` and `ReadCount` beyond a plain fixed clock |
 | `FakeUnitOfWork`, `FakeCustomerStore`, `FakeTourStore` | `Admin.Testing/Fakes` | 81, 40, 41 | Project-level reusable. They implement Admin application ports |
 | `ThrowingUnitOfWork` | `Admin.Testing/Fakes` | 3 | Project-level reusable. Admin port, few callers |
 | `FakeBrandingProjectionStore`, `FakeBrandingRecoveryActionStore` | `Admin.Testing/Fakes` | Admin unit and API suites | Project-level reusable. Admin Branding projection ports |
 | `InMemorySubjectRequestCaseStore`, `InMemorySubjectRecordStore`, `SubjectRequestTestData` | `Admin.Testing` | Admin unit and API suites | Project-level reusable. Data-subject request ports and synthetic cases |
 | `EntityBuilders`, `DtoBuilders`, `BookingTestHelpers` | `Admin.Testing` | 99, 51, 45 | Project-level reusable. Domain-specific sample data |
-| `ApiTestExtensions`, `ToursApiHelper`, `BookingsApiHelper`, `CustomersApiHelper`, `PricingHelper` | `Admin.Testing/Integration/Helpers` | defined in `Admin.Testing`; no other C# file under `tests/` references them today | Project-level reusable by design. Admin API surface only |
+| `ApiTestExtensions`, `ToursApiHelper`, `BookingsApiHelper`, `CustomersApiHelper` | `Admin.Testing/Integration/Helpers` | defined in `Admin.Testing`; no other C# file under `tests/` references them today | Project-level reusable by design. Admin API surface only |
 | `DocumentNoStoreHeaders` | `Admin.Testing` | 10 | Project-level reusable |
 | `HostedTestFixture` | `AppHost.Tests/Infrastructure` | 69 | Project-level reusable inside `AppHost.Tests` |
-| `PostgreSqlTestServerFixture` and `PostgreSqlTestServerFixtureTestQueries` | `AppHost.Tests/Infrastructure` | 88, 3 | Project-level reusable. Depends on `HostedTestFixture`, so it stays in this repository |
+| `AppHostPostgreSqlFixture` and `PostgreSqlTestServerFixtureTestQueries` | `AppHost.Tests/Infrastructure` | 88, 3 | Project-level reusable. Depends on `HostedTestFixture`, so it stays in this repository |
 | `Catalog.Testing` stores and `CatalogApiTestHost` | `tests/ViajantesTurismo.Catalog.Testing/Infrastructure` | shared by Catalog unit, API and behavior suites | Project-level reusable. Catalog ports only |
 | `TestImageTextGenerator` | `PandaBear.SharedKernel.Testing.AI` | Catalog unit and API suites | Shared fixed-result and request-capture fake |
-| `GatedChunkContent`, `SlowUpload`, `RawHttpUpload` and related wire probes | `tests/ViajantesTurismo.UploadWire.Testing` | shared by upload wire tests | Project-level reusable. Upload wire behavior only |
+| `GatedChunkContent`, `SlowUpload`, `RawHttpUpload`, `RequestLifetimeProbe` and related wire probes | `PandaBear.SharedKernel.Testing.Http` and `Testing.AspNetCore` | shared by upload wire tests | Shared. The repository keeps only `ScanRecorder` and `WireTimeout` in `tests/ViajantesTurismo.UploadWire.Testing` |
 
 ## Shared helper choices
 
-- **`PostgreSqlTestServerFixture`.** One definition lives in `tests/ViajantesTurismo.AppHost.Tests/Infrastructure`,
+- **`AppHostPostgreSqlFixture`.** One definition lives in `tests/ViajantesTurismo.AppHost.Tests/Infrastructure`,
   together with `PostgreSqlTestServerFixtureTestQueries`, for the Admin and Management suites. Both fixture test
   classes stay because their traits and assertions differ.
 - **Clocks.** Catalog tests use the repository's `FakeTimeProvider`; there is one fake clock.
@@ -75,8 +75,8 @@ See [Test guidelines](../TEST_GUIDELINES.md) for how tests use these helpers.
 
 ## Rejected consolidations
 
-- **Admin API helpers.** `ToursApiHelper`, `BookingsApiHelper`, `CustomersApiHelper` and
-  `PricingHelper` encode Admin routes and DTO shapes. Moving them into a shared library would leak
+- **Admin API helpers.** `ToursApiHelper`, `BookingsApiHelper` and `CustomersApiHelper` encode Admin routes and DTO shapes.
+  Moving them into a shared library would leak
   application knowledge. They also have no second consumer outside this repository.
 - **UI and Playwright helpers.** Page abstractions and browser helpers follow the markup of one
   application. Only the generic browser plumbing is a library candidate, and SharedKernel already
@@ -87,7 +87,7 @@ See [Test guidelines](../TEST_GUIDELINES.md) for how tests use these helpers.
 - **Broad reset, fixture and container abstractions.** A single base fixture or reset helper across
   Admin, Catalog and Management would couple suites that start different services and have different
   isolation needs. Share only narrow, proven pieces such as the database pool and schema reset.
-- **Moving `PostgreSqlTestServerFixture` to SharedKernel.** It depends on the application-specific
+- **Moving `AppHostPostgreSqlFixture` to SharedKernel.** It depends on the application-specific
   `HostedTestFixture`. Extracting it needs a connection-string abstraction that two callers in one
   project do not justify.
 - **Replacing Admin `FakeTimeProvider` with a generic clock fake.** Callers rely on `ReadCount` and

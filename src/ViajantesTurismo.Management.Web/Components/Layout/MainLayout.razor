@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@using SharedKernel.Blazor.Site
 @implements IDisposable
 @inject NavigationManager Navigation
 @inject TimeProvider Clock
@@ -7,13 +8,12 @@
      inert="@(!RendererInfo.IsInteractive ? "inert" : null)"
      aria-busy="@(!RendererInfo.IsInteractive ? "true" : "false")"
      data-interactive="@RendererInfo.IsInteractive.ToString().ToLowerInvariant()">
-    <a class="skip-link visually-hidden-focusable btn btn-primary"
-       href="@MainContentLink" @onclick="SkipToMainContent" @onclick:preventDefault>Skip to main content</a>
+    <SkipLink Class="skip-link visually-hidden-focusable btn btn-primary">Skip to main content</SkipLink>
     <div class="sidebar">
         <NavMenu />
     </div>
 
-    <main id="main-content" tabindex="-1" @ref="_mainContent">
+    <main id="main-content" tabindex="-1">
         <div class="top-row px-4 d-flex justify-content-between align-items-center">
             <span class="text-muted">
                 <strong>ViajantesTurismo</strong> Admin Portal
@@ -52,14 +52,6 @@
 @code {
     private RecoveryErrorBoundary? _boundary;
     private string _path = string.Empty;
-    private ElementReference _mainContent;
-
-    private string MainContentLink => new Uri(Navigation.Uri).PathAndQuery + "#main-content";
-
-    private async Task SkipToMainContent()
-    {
-        await _mainContent.FocusAsync();
-    }
 
     /// <inheritdoc />
     protected override void OnInitialized()

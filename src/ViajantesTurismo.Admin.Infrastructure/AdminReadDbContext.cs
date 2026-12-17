@@ -54,7 +54,6 @@ internal sealed class AdminReadDbContext(
         modelBuilder.ApplyConfiguration(new BookingConfiguration());
         modelBuilder.ApplyConfiguration(new TravelDocumentConfiguration());
         modelBuilder.ApplyConfiguration(new TravelDocumentRevisionConfiguration());
-        modelBuilder.ApplyConfiguration(new DocumentArtifactBodyConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentAuditPurgeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentRetentionPurgeConfiguration());
         modelBuilder.ApplyConfiguration(new StaffDirectoryConfiguration());

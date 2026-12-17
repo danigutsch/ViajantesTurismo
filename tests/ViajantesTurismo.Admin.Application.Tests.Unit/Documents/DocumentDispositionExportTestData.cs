@@ -1,3 +1,4 @@
+using SharedKernel.Integrity;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 
@@ -7,21 +8,29 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 internal static class DocumentDispositionExportTestData
 {
     /// <summary>Gets the synthetic key that signs test exports.</summary>
-    public static DocumentDispositionHistorySigningKey Key { get; } = CreateKey("test-2026-11", 1);
+    public static HmacSigningKey Key { get; } = CreateKey("test-2026-11", 1);
 
     /// <summary>Gets a second synthetic key with another identifier and other material.</summary>
-    public static DocumentDispositionHistorySigningKey OtherKey { get; } = CreateKey("test-2026-12", 2);
+    public static HmacSigningKey OtherKey { get; } = CreateKey("test-2026-12", 2);
 
     /// <summary>Gets the ring that holds only <see cref="Key" />.</summary>
-    public static DocumentDispositionHistoryKeyRing KeyRing { get; } = DocumentDispositionHistoryKeyRing.Create(Key, []).Value;
+    public static HmacKeyRing KeyRing { get; } = Ring(Key);
 
     /// <summary>Creates a synthetic key whose 32 bytes all equal <paramref name="fill" />.</summary>
-    public static DocumentDispositionHistorySigningKey CreateKey(string keyId, byte fill)
+    public static HmacSigningKey CreateKey(string keyId, byte fill)
     {
-        var material = new byte[DocumentDispositionHistorySigningKey.MinKeyBytes];
+        var material = new byte[HmacSigningKey.MinKeyBytes];
         Array.Fill(material, fill);
-        return DocumentDispositionHistorySigningKey.Create(keyId, material).Value;
+        return HmacSigningKey.TryCreate(keyId, material, out var key)
+            ? key
+            : throw new InvalidOperationException("The synthetic key is invalid.");
     }
+
+    /// <summary>Creates a ring that signs with <paramref name="current" /> and still verifies with <paramref name="earlier" />.</summary>
+    public static HmacKeyRing Ring(HmacSigningKey current, params HmacSigningKey[] earlier) =>
+        HmacKeyRing.TryCreate(current, earlier, out var ring)
+            ? ring
+            : throw new InvalidOperationException("The synthetic key ring is invalid.");
 
     /// <summary>Restates the count, the hash and the tag of a changed export under <see cref="Key" />, as a holder of the key could.</summary>
     public static DocumentDispositionHistoryExport Resign(DocumentDispositionHistoryExport export)

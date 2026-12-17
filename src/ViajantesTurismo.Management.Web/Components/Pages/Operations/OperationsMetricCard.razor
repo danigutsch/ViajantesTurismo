@@ -12,8 +12,8 @@
                 {
                     <dt>Oldest age</dt>
                     <dd>
-                        <OperationsAge Timestamp="@OldestAtUtc" ObservedAt="@ObservedAtUtc"
-                                       MissingText="@(Count == 0 ? "None" : "Unavailable")" />
+                        <ElapsedAge Timestamp="@OldestAtUtc" ObservedAt="@ObservedAtUtc"
+                                       Texts="@AgeTexts.WhenMissing(Count == 0)" />
                     </dd>
                 }
                 @AdditionalMetrics

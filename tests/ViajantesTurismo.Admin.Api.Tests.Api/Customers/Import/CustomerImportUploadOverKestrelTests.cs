@@ -5,7 +5,8 @@ using SharedKernel.MalwareScanning;
 using SharedKernel.Testing;
 using SharedKernel.Testing.MalwareScanning;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.ServiceDefaults;
+using SharedKernel.AspNetCore;
+using SharedKernel.Testing.Http;
 using ViajantesTurismo.UploadWire.Testing;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Customers.Import;
@@ -47,17 +48,17 @@ public sealed class CustomerImportUploadOverKestrelTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var attempts = metrics.Counters("admin.customer_import.attempts");
-        var durations = metrics.Histograms("admin.customer_import.duration");
-        attempts.Length.ShouldBe(1);
-        attempts[0].Value.ShouldBe(1L);
-        attempts[0].Tags.ShouldBe(tags);
-        durations.Length.ShouldBe(1);
+        var attempts = metrics.MeasurementsOf("admin.customer_import.attempts");
+        var durations = metrics.MeasurementsOf("admin.customer_import.duration");
+        attempts.Count.ShouldBe(1);
+        attempts[0].Value.ShouldBe(1d);
+        attempts[0].Tags.ToArray().ShouldBe(tags);
+        durations.Count.ShouldBe(1);
         var duration = durations[0].Value;
         var finite = double.IsFinite(duration);
         finite.ShouldBeTrue();
         duration.ShouldBeGreaterThanOrEqualTo(0d);
-        durations[0].Tags.ShouldBe(tags);
+        durations[0].Tags.ToArray().ShouldBe(tags);
     }
 
     [Theory]
@@ -89,11 +90,11 @@ public sealed class CustomerImportUploadOverKestrelTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        var (count, attemptTags) = metrics.Counters("admin.customer_import.attempts").ShouldHaveSingleItem();
-        var (_, durationTags) = metrics.Histograms("admin.customer_import.duration").ShouldHaveSingleItem();
+        var (_, count, attemptTags) = metrics.MeasurementsOf("admin.customer_import.attempts").ShouldHaveSingleItem();
+        var (_, _, durationTags) = metrics.MeasurementsOf("admin.customer_import.duration").ShouldHaveSingleItem();
         count.ShouldBe(1L);
-        attemptTags.ShouldBe(tags);
-        durationTags.ShouldBe(tags);
+        attemptTags.ToArray().ShouldBe(tags);
+        durationTags.ToArray().ShouldBe(tags);
         scenario.Store.AllCustomers.ShouldBeEmpty();
     }
 
@@ -120,7 +121,7 @@ public sealed class CustomerImportUploadOverKestrelTests
         await scenario.Probe.Finished.WaitAsync(WireTimeout.Default, ct);
 
         // Assert
-        var (count, tags) = metrics.Counters("admin.customer_import.attempts").ShouldHaveSingleItem();
+        var (_, count, tags) = metrics.MeasurementsOf("admin.customer_import.attempts").ShouldHaveSingleItem();
         count.ShouldBe(1L);
         tags.ShouldContain(new KeyValuePair<string, object?>("import.outcome", "canceled"));
         scenario.Store.AllCustomers.ShouldBeEmpty();

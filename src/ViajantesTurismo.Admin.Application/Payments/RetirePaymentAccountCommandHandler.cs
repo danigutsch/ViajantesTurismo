@@ -1,4 +1,4 @@
-using ViajantesTurismo.Admin.Application.Idempotency;
+using SharedKernel.Integrity;
 using System.Text.Json;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
@@ -20,7 +20,7 @@ public sealed class RetirePaymentAccountCommandHandler(PaymentAccountOperations 
         {
             return PaymentAccountErrors.Invalid("Reason").ConvertError<Guid>();
         }
-        var fingerprint = ApplicationRequestFingerprint.Create(command.AccountId.ToString("N"), command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.RetirePaymentAccountDto));
+        var fingerprint = FramedHash.Sha256Hex(command.AccountId.ToString("N"), command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.RetirePaymentAccountDto));
         return await executor.Change(command.AccountId, command.OperationScope, command.IdempotencyKey, fingerprint, account => Task.FromResult(account.Retire(input.ExpectedVersion, command.ActorId, clock.GetUtcNow(), PaymentAccountMappings.Map(input.Reason), input.Confirmed)), ct);
     }
 }

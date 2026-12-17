@@ -2,11 +2,10 @@ using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using SharedKernel.Idempotency;
+using SharedKernel.ContentRights;
 using SharedKernel.Messaging.IntegrationEvents;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Media;
-using ViajantesTurismo.Catalog.Application.IntegrationEvents;
 
 namespace ViajantesTurismo.Catalog.Application.Media;
 
@@ -36,15 +35,10 @@ public static class MediaDependencyInjection
         services.TryAddScoped<CatalogGalleryMutationGuard>();
         services.TryAddScoped<MediaImageUploadIntake>();
         services.TryAddScoped<MediaImageAccessibilityDraftService>();
-        services.TryAddScoped<PhotoCreditReviewService>();
+        services.TryAddScoped<IContentCreditSubjects, PublicMediaImageContentCreditSubjects>();
+        services.TryAddScoped<ContentCreditReviewService>();
         services.TryAddScoped<MediaObjectReconciliationService>();
         services.TryAddScoped<MediaImageOriginalStoredIntegrationHandler>();
-        services.TryAddScoped<IIntegrationEventHandler<MediaImageOriginalStoredIntegrationEvent>>(sp =>
-            new IdempotentIntegrationHandler<MediaImageOriginalStoredIntegrationEvent>(
-                sp.GetRequiredService<MediaImageOriginalStoredIntegrationHandler>(),
-                sp.GetRequiredService<IIdempotencyStore>(),
-                sp.GetRequiredService<TimeProvider>(),
-                sp.GetRequiredService<ICatalogInboxDuplicateRecorder>()));
         JsonTypeInfo<MediaImageOriginalStoredIntegrationEvent> mediaImageOriginalStoredJsonTypeInfo =
             CatalogIntegrationEventJsonContext.Default.MediaImageOriginalStoredIntegrationEvent;
         services.AddIntegrationEventConsumer(

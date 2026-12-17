@@ -103,7 +103,7 @@ publisher resolves the Catalog handler, whose idempotency wrapper writes Catalog
 - current-runtime: `AddCatalogIntegrationEventTransportContext`
 - current-runtime: `AddCatalogIntegrationEventWorkerInfrastructure`
 - current-runtime: `AddAdminTourIntegrationEventContracts`
-- current-runtime: `CatalogProjectionHostedService`
+- current-runtime: `AddProjectionRunner`
 <!-- doc-fact:admin-catalog-runtime:end -->
 
 Tour retirement uses the same outbox in both directions. The retire command commits the tour marker and an
@@ -237,13 +237,13 @@ them, and public reads and the photo lists of Management use it.
 ```mermaid
 sequenceDiagram
     participant Event as AdminTourCreatedIntegrationEvent
-    participant Idem as IdempotentIntegrationHandler
+    participant Idem as IdempotentIntegrationHandler (SharedKernel)
     participant Keys as messaging.idempotency_keys
     participant Handler as AdminTourCreatedIntegrationHandler
     participant Aggregate as CatalogTour.CreateDraft
     participant Store as IEventStore
     participant Management as Management mutation
-    participant Runner as CatalogProjectionRunner
+    participant Runner as ProjectionRunner (SharedKernel)
     participant Projection as CatalogTourReadModelProjection
     participant ReadModel as ICatalogTourReadModelStore
 

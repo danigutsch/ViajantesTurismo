@@ -225,7 +225,6 @@ internal static class DocumentHoldEndpoints
         ResultStatus.NotFound => result.ToNotFound(),
         ResultStatus.Conflict => result.ToConflict(),
         ResultStatus.Invalid => result.ToValidationProblem(),
-        ResultStatus.Unavailable => TypedResults.Problem(result.ErrorDetails?.Detail, statusCode: StatusCodes.Status503ServiceUnavailable),
-        _ => TypedResults.Problem("The hold operation could not be completed.", statusCode: StatusCodes.Status500InternalServerError)
+        _ => result.ToProblem()
     };
 }

@@ -57,13 +57,10 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
         run: |
-          case "$EVENT_NAME" in
-            pull_request) BASE_SHA="$(git rev-parse HEAD^1)" ;;
-            push) BASE_SHA="$PUSH_BEFORE" ;;
-            merge_group) BASE_SHA="$MERGE_GROUP_BASE" ;;
-            *) BASE_SHA="" ;;
-          esac
-          echo "base_sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
+          dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- \
+            resolve-base --event "$EVENT_NAME" --push-before "$PUSH_BEFORE" \
+            --merge-group-base "$MERGE_GROUP_BASE" --github-output "$GITHUB_OUTPUT"
+          BASE_SHA="$(sed -n 's/^base_sha=//p' "$GITHUB_OUTPUT" | tail -n 1)"
           dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- \
             select --base "$BASE_SHA" --github-output "$GITHUB_OUTPUT"
 
@@ -129,7 +126,7 @@ jobs:
         with:
           sharedkernel-library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
           sharedkernel-candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
-          restore-local-tools: ${{ matrix.id == 'fast-validation-2' && 'true' || 'false' }}
+          restore-local-tools: "true"
 
       - name: Download CI selection
         if: ${{ needs.detect-changes.result == 'success' && needs.detect-changes.outputs[format('{0}_required', matrix.id)] == 'true' }}
@@ -137,11 +134,6 @@ jobs:
         with:
           name: ci-selection
           path: TestResults/selection
-
-      # LockFilePolicyTests reads restore assets for exempt projects outside the selected test graph.
-      - name: Restore repository lock-policy inputs
-        if: ${{ needs.detect-changes.result == 'success' && needs.detect-changes.outputs['fast-validation-2_required'] == 'true' && matrix.id == 'fast-validation-2' }}
-        run: dotnet restore ViajantesTurismo.slnx --locked-mode
 
       - name: Stage the pinned WCAG browser engine
         if: ${{ needs.detect-changes.result == 'success' && needs.detect-changes.outputs['hosted-tests_required'] == 'true' && matrix.id == 'hosted-tests' }}
@@ -163,11 +155,11 @@ jobs:
         shell: bash
         env:
           SLICE: ${{ matrix.id }}
+          REQUIRE_HOST_CAPABILITIES: powershell
           VT_TEST_ATTEMPT_DIAGNOSTICS_DIR: ${{ runner.temp }}/vt-test-attempts
           PLAYWRIGHT_DEPENDENCIES: ${{ matrix.id != 'hosted-tests' || vars.CI_UBUNTU_RUNNER != 'ubuntu-26.04' }}
         run: |
-          dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- \
-            run --slice "$SLICE" --coverage --install-playwright \
+          dotnet ci run --slice "$SLICE" --coverage --install-playwright \
             --playwright-dependencies "$PLAYWRIGHT_DEPENDENCIES" --github-summary "$GITHUB_STEP_SUMMARY"
 
       - name: Report the .NET environment
@@ -200,7 +192,7 @@ jobs:
           OUTCOME: ${{ steps.run-test-slice.outcome }}
         run: |
           mkdir -p warning-reports
-          dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- warning-report --tool "Tests $SLICE" --outcome "$OUTCOME" --report "warning-reports/tests-$SLICE-warnings.json"
+          dotnet ci warning-report --tool "Tests $SLICE" --outcome "$OUTCOME" --report "warning-reports/tests-$SLICE-warnings.json"
 
       - name: Upload warning report
         if: ${{ !cancelled() && steps.run-test-slice.outcome != 'skipped' }}
@@ -259,7 +251,7 @@ jobs:
         with:
           sharedkernel-library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
           sharedkernel-candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
-          restore-local-tools: "false"
+          restore-local-tools: "true"
           trust-dev-certificate: "false"
       - name: Restore all solution projects
         id: restore
@@ -270,7 +262,9 @@ jobs:
       - name: Verify restore and audit warnings
         id: verify-restore
         if: ${{ !cancelled() && steps.restore.outcome != 'skipped' }}
-        run: dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- verify-restore-warnings --log TestResults/restore.log --report TestResults/restore-warnings.json --exceptions .github/ci-warning-exceptions.json
+        run: dotnet ci verify-restore-warnings --log TestResults/restore.log --report TestResults/restore-warnings.json --exceptions .github/ci-warning-exceptions.json
+      - name: Verify the lock file policy
+        run: dotnet release verify-lock-coverage
       - name: Build all solution projects
         id: build
         run: dotnet build ViajantesTurismo.slnx -c Release --no-restore
@@ -280,7 +274,7 @@ jobs:
           -c Release --no-build --no-restore -- --filter-class '*GovernedConstantTests' --explicit only
       - name: Write build warning report
         if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
-        run: dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- warning-report --tool Build --outcome "${{ steps.build.outcome }}" --report TestResults/build-warnings.json
+        run: dotnet ci warning-report --tool Build --outcome "${{ steps.build.outcome }}" --report TestResults/build-warnings.json
       - name: Upload warning reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -291,24 +285,9 @@ jobs:
             TestResults/restore-warnings.json
             TestResults/build-warnings.json
           retention-days: 7
-      - name: Checkout code metrics tool
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          repository: danigutsch/PandaBear.SharedKernel
-          ref: 029a329c30ba9d89bf852e70516cf18e7d5617c0
-          path: .local/code-metrics-source
-          persist-credentials: false
-          sparse-checkout: |
-            src
-            tools
-      - name: Build code metrics tool
-        working-directory: .local/code-metrics-source
-        run: |
-          dotnet restore tools/SharedKernel.CodeMetrics.Tool --locked-mode
-          dotnet build tools/SharedKernel.CodeMetrics.Tool -c Release --no-restore
       - name: Check production metrics
         id: metrics
-        run: bash scripts/check-code-metrics.sh .local/code-metrics-source/tools/SharedKernel.CodeMetrics.Tool/bin/Release/net11.0/SharedKernel.CodeMetrics.Tool.dll
+        run: bash scripts/check-code-metrics.sh
       - name: Upload code metrics reports
         if: ${{ !cancelled() && steps.metrics.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -318,7 +297,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Record revision and symbol hashes
-        run: dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- coverage record-symbols
+        run: dotnet ci coverage record-symbols
       - name: Upload build evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -388,11 +367,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Build SharedKernel CI tool
+      - name: Set up CI prerequisites
         if: ${{ needs.detect-changes.outputs.build_required == 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
-        uses: ./.github/actions/build-sharedkernel-tool
+        uses: ./.github/actions/setup-ci-prerequisites
         with:
-          tool: SharedKernel.CI.Tool
+          sharedkernel-library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
+          sharedkernel-candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
+          restore-local-tools: "true"
+          trust-dev-certificate: "false"
 
       - name: Download build evidence
         if: ${{ needs.detect-changes.outputs.build_required == 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
@@ -415,8 +397,7 @@ jobs:
         env:
           BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
         run: |
-          dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- \
-            coverage verify --report artifacts --base "$BASE_SHA" --symbols TestResults/symbol-evidence.json
+          dotnet ci coverage verify --report artifacts --base "$BASE_SHA" --symbols TestResults/symbol-evidence.json
 
       - name: Upload quality evidence
         if: ${{ always() && needs.detect-changes.outputs.build_required == 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
@@ -446,7 +427,7 @@ jobs:
         with:
           sharedkernel-library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
           sharedkernel-candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
-          restore-local-tools: "false"
+          restore-local-tools: "true"
           trust-dev-certificate: "false"
       - name: Download warning reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -464,7 +445,7 @@ jobs:
           if [ "${#reports[@]}" -eq 0 ]; then
             echo "No warning reports were produced; no required job ran." >> "$GITHUB_STEP_SUMMARY"
           else
-            dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- warning-summary "${reports[@]}" --summary "$GITHUB_STEP_SUMMARY"
+            dotnet ci warning-summary "${reports[@]}" --summary "$GITHUB_STEP_SUMMARY"
           fi
 
   lint:
@@ -530,7 +511,6 @@ jobs:
         uses: ./.github/actions/build-sharedkernel-tool
         with:
           tool: SharedKernel.RepoConfig.Tool
-          revision: 77948fed6f8356c0362ac6311b641150f2c785fe
           sparse-extra: .github
 
       - name: Verify action pins
@@ -564,6 +544,7 @@ jobs:
           dotnet repo verify-gherkin --root .
           dotnet repo verify-dependabot --root .
           dotnet repo verify-msbuild-overrides --root .
+          dotnet repo verify-analyzer-policy --root .
           dotnet repo verify --root .
 
       - name: Check test taxonomy
@@ -585,7 +566,7 @@ jobs:
           OUTCOME: ${{ job.status }}
         run: |
           mkdir -p warning-reports
-          dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- warning-report --tool Lint --outcome "$OUTCOME" --report warning-reports/lint-warnings.json
+          dotnet ci warning-report --tool Lint --outcome "$OUTCOME" --report warning-reports/lint-warnings.json
 
       - name: Upload warning report
         if: ${{ !cancelled() }}
@@ -610,8 +591,22 @@ jobs:
     if: ${{ (github.event.action != 'labeled' || github.event.label.name == 'ci:rerun') && !cancelled() }}
     runs-on: ${{ vars.CI_UBUNTU_RUNNER }}
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up CI prerequisites
+        uses: ./.github/actions/setup-ci-prerequisites
+        with:
+          sharedkernel-library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
+          sharedkernel-candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
+          restore-local-tools: "true"
+          trust-dev-certificate: "false"
+
       - name: Write CI run manifest
         shell: bash
         env:
@@ -626,27 +621,14 @@ jobs:
           WARNING_SUMMARY_RESULT: ${{ needs.warning-summary.result }}
           LINT_RESULT: ${{ needs.lint.result }}
         run: |
-          mkdir -p TestResults
-          jq -n '{
-            schemaVersion: 1,
-            workflow: env.GITHUB_WORKFLOW,
-            runId: env.GITHUB_RUN_ID,
-            runAttempt: (env.GITHUB_RUN_ATTEMPT | tonumber),
-            event: env.GITHUB_EVENT_NAME,
-            checkedCommit: env.GITHUB_SHA,
-            pullRequestHead: (env.PR_HEAD_SHA | select(. != "") // null),
-            buildRequired: (env.BUILD_REQUIRED | if . == "true" then true elif . == "false" then false else null end),
-            jobResults: {
-              "detect-changes": env.DETECT_RESULT,
-              "test-slices": env.TEST_RESULT,
-              "build-and-test": env.BUILD_AND_TEST_RESULT,
-              "solution-build": env.SOLUTION_BUILD_RESULT,
-              format: env.FORMAT_RESULT,
-              "quality-gate": env.QUALITY_GATE_RESULT,
-              "warning-summary": env.WARNING_SUMMARY_RESULT,
-              lint: env.LINT_RESULT
-            }
-          }' > TestResults/ci-manifest.json
+          dotnet ci write-run-manifest --output TestResults/ci-manifest.json \
+            --workflow "$GITHUB_WORKFLOW" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --event "$GITHUB_EVENT_NAME" --sha "$GITHUB_SHA" --pull-request-head "$PR_HEAD_SHA" \
+            --build-required "$BUILD_REQUIRED" \
+            --job "detect-changes=$DETECT_RESULT" --job "test-slices=$TEST_RESULT" \
+            --job "build-and-test=$BUILD_AND_TEST_RESULT" --job "solution-build=$SOLUTION_BUILD_RESULT" \
+            --job "format=$FORMAT_RESULT" --job "quality-gate=$QUALITY_GATE_RESULT" \
+            --job "warning-summary=$WARNING_SUMMARY_RESULT" --job "lint=$LINT_RESULT"
 
       - name: Upload CI run manifest
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

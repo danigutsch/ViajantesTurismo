@@ -2,6 +2,7 @@ using SharedKernel.BuildingBlocks;
 using SharedKernel.Idempotency;
 using SharedKernel.Mediator;
 using System.Text;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -13,7 +14,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task Concurrent_receipts_from_the_same_financial_revision_commit_only_one_mutation()
@@ -40,7 +41,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         };
         var one = new RecordBookingReceiptCommand(BookingId, input, "first", IdempotencyKey.From("record-first"));
         var two = new RecordBookingReceiptCommand(BookingId, input, "second", IdempotencyKey.From("record-second"));
-        await using var writes = await TableInsertLock.Take(scenario.ConnectionString, "\"Booking\", \"BookingPaymentHistories\"", ct);
+        await using var writes = await TableInsertLock.Take(scenario.DataSource, ["Booking", "BookingPaymentHistories"], ct);
 
         // Act
         var firstReceipt = first.Send(one, ct).AsTask();

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Catalog.Api;
@@ -49,7 +50,7 @@ public sealed class PublicContentEditApiTests(HostedTestFixture shared)
         var id = Guid.CreateVersion7();
         using var created = await scenario.SaveContent(CatalogEditApiScenario.ContentOf(id, "First"), ifMatch: null, ct);
         var (_, loaded) = await scenario.ReadContent(ct);
-        await using var writes = await TableInsertLock.Take(database.ConnectionString, "\"PublicContent\", \"PublicContentVariants\"", ct);
+        await using var writes = await TableInsertLock.Take(database.DataSource, ["PublicContent", "PublicContentVariants"], ct);
 
         // Act
         var firstSave = scenario.SaveContent(CatalogEditApiScenario.ContentOf(id, "Second"), loaded, ct);

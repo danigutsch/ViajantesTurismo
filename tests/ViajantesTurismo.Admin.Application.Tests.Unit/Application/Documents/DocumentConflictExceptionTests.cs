@@ -1,4 +1,4 @@
-using ViajantesTurismo.Admin.Application.Branding;
+using SharedKernel.Branding.Projection;
 using ViajantesTurismo.Admin.Application.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;

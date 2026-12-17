@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.ServiceDiscovery;
-using System.Diagnostics;
 using ViajantesTurismo.Public.Web.Components;
 
 namespace ViajantesTurismo.Public.Web.Tests.Infrastructure;
@@ -62,43 +61,23 @@ internal static class PublicWebTestHost
         return (discovery.AllowAllSchemes, [.. discovery.AllowedSchemes]);
     }
 
-    /// <summary>Runs the public web app as a <c>Production</c> process and returns its exit code and combined output; kills it after 30 seconds.</summary>
+    /// <summary>Runs the public web app as a <c>Production</c> process and returns its exit code and combined output; cancels and kills it after 30 seconds.</summary>
     public static async Task<(int ExitCode, string Output)> RunProductionStartup(string canonicalOrigin, CancellationToken ct)
     {
-        var startInfo = new ProcessStartInfo("dotnet")
-        {
-            WorkingDirectory = AppContext.BaseDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false
-        };
-        startInfo.ArgumentList.Add(typeof(App).Assembly.Location);
-        startInfo.ArgumentList.Add("--environment=Production");
-        startInfo.ArgumentList.Add("--urls=http://127.0.0.1:0");
-        startInfo.ArgumentList.Add("--AllowedHosts=public.example.test");
-        startInfo.ArgumentList.Add("--Security:ForwardedHeaders:DirectClientConnections=true");
-        startInfo.ArgumentList.Add("--PublicWeb:Sitemap:CanonicalOrigin=" + canonicalOrigin);
-
-        using var process = new Process { StartInfo = startInfo };
-        if (!process.Start())
-        {
-            throw new InvalidOperationException("The production public web process did not start.");
-        }
-
-        var standardOutput = process.StandardOutput.ReadToEndAsync(ct);
-        var standardError = process.StandardError.ReadToEndAsync(ct);
-        try
-        {
-            await process.WaitForExitAsync(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
-            return (process.ExitCode, await standardOutput + await standardError);
-        }
-        finally
-        {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-                await process.WaitForExitAsync(CancellationToken.None);
-            }
-        }
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        var result = await TestProcess.Run(
+            "dotnet",
+            AppContext.BaseDirectory,
+            [
+                typeof(App).Assembly.Location,
+                "--environment=Production",
+                "--urls=http://127.0.0.1:0",
+                "--AllowedHosts=public.example.test",
+                "--Security:ForwardedHeaders:DirectClientConnections=true",
+                "--PublicWeb:Sitemap:CanonicalOrigin=" + canonicalOrigin
+            ],
+            timeout.Token);
+        return (result.ExitCode, result.StandardOutput + result.StandardError);
     }
 }

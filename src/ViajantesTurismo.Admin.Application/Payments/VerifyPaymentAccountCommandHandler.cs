@@ -1,4 +1,4 @@
-using ViajantesTurismo.Admin.Application.Idempotency;
+using SharedKernel.Integrity;
 using System.Text.Json;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
@@ -21,7 +21,7 @@ public sealed class VerifyPaymentAccountCommandHandler(PaymentAccountOperations 
         {
             return PaymentAccountErrors.Invalid("Method").ConvertError<Guid>();
         }
-        var fingerprint = ApplicationRequestFingerprint.Create(command.AccountId.ToString("N"), command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.VerifyPaymentAccountDto));
+        var fingerprint = FramedHash.Sha256Hex(command.AccountId.ToString("N"), command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.VerifyPaymentAccountDto));
         return await executor.Change(command.AccountId, command.OperationScope, command.IdempotencyKey, fingerprint, async account =>
             account.Verify(input.ExpectedVersion, command.ActorId, clock.GetUtcNow(), PaymentAccountMappings.Map(input.Method), input.CheckedAt, input.IndependentCheckAttested, input.Confirmed, await staffing.ForDecision(command.ActorId, ct)), ct);
     }

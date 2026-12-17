@@ -14,12 +14,21 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
     private readonly TemporaryWorkspace _workspace = new();
     private readonly bool _powershell;
     private readonly string _repositoryRoot = RepositoryRoot.Locate("ViajantesTurismo.slnx");
-    private readonly string _rid = $"{(OperatingSystem.IsMacOS() ? "osx" : "linux")}-{RuntimeInformation.OSArchitecture switch { ProcessorArchitecture.X64 => "x64", ProcessorArchitecture.Arm64 => "arm64", ProcessorArchitecture.Arm => "arm", _ => throw new PlatformNotSupportedException("Unsupported SDK fixture architecture.") }}";
+    private readonly PowerShellPlatform? _emulatedPlatform;
+    private readonly string _rid;
+    private readonly string _archiveName;
 
-    /// <summary>Builds the workspace for the bash or PowerShell bootstrap script with a pinned SDK 10.0.303 archive and fake tools.</summary>
-    public DotnetSdkBootstrapScope(bool powershell)
+    /// <summary>
+    /// Builds the workspace for the bash or PowerShell bootstrap script with a pinned SDK 10.0.303 archive and fake tools.
+    /// An emulated platform makes the PowerShell script take that platform's branch and builds its kind of archive.
+    /// </summary>
+    public DotnetSdkBootstrapScope(bool powershell, PowerShellPlatform? emulatedPlatform = null)
     {
         _powershell = powershell;
+        _emulatedPlatform = emulatedPlatform;
+        var platform = emulatedPlatform ?? (OperatingSystem.IsMacOS() ? PowerShellPlatform.MacOS : PowerShellPlatform.Linux);
+        _rid = $"{Moniker(platform)}-{ArchitectureMoniker()}";
+        _archiveName = platform == PowerShellPlatform.Windows ? "sdk.zip" : "sdk.tar.gz";
         _workspace.WriteFile("global.json", "{\"sdk\":{\"version\":\"10.0.303\",\"rollForward\":\"disable\"}}");
         _workspace.WriteFile("sdks.txt", string.Empty);
         _workspace.WriteFile("payload/sdk/10.0.303/dotnet.dll", "fixture");
@@ -73,12 +82,7 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
             }
             & $env:BOOTSTRAP_SUBJECT -GlobalJson $env:BOOTSTRAP_GLOBAL_JSON -InstallDir $env:BOOTSTRAP_INSTALL_DIR -Install:($env:BOOTSTRAP_INSTALL -eq "true")
             """);
-        using (var archive = File.Create(PathFor("sdk.tar.gz")))
-        using (var compressed = new GZipStream(archive, CompressionMode.Compress))
-        {
-            TarFile.CreateFromDirectory(PathFor("payload"), compressed, includeBaseDirectory: false);
-        }
-
+        WriteArchive();
         WriteMetadata();
     }
 
@@ -97,7 +101,7 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
         _workspace.WriteFile("alternate.json", "{\"sdk\":{\"version\":\"10.0.304\",\"rollForward\":\"disable\"}}");
 
     /// <summary>Replaces the SDK archive with content that is not an archive.</summary>
-    public void CorruptArchive() => _workspace.WriteFile("sdk.tar.gz", "not an SDK archive");
+    public void CorruptArchive() => _workspace.WriteFile(_archiveName, "not an SDK archive");
 
     /// <summary>Adds a fake cp that rejects --update with an argument, as older coreutils do.</summary>
     public void UseCopyWithoutUpdateArgument()
@@ -124,7 +128,7 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
     /// <summary>Writes the release metadata for the archive, using an invalid hash when requested.</summary>
     public void WriteMetadata(bool invalidHash = false)
     {
-        var hash = invalidHash ? new string('0', 128) : Convert.ToHexString(SHA512.HashData(File.ReadAllBytes(PathFor("sdk.tar.gz"))));
+        var hash = invalidHash ? new string('0', 128) : Convert.ToHexString(SHA512.HashData(File.ReadAllBytes(PathFor(_archiveName))));
         var metadata = new
         {
             releases = new[]
@@ -140,9 +144,9 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
                             {
                                 new
                                 {
-                                    name = $"dotnet-sdk-{_rid}.tar.gz",
+                                    name = $"dotnet-{_archiveName.Replace("sdk", $"sdk-{_rid}", StringComparison.Ordinal)}",
                                     rid = _rid,
-                                    url = $"https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.303/dotnet-sdk-{_rid}.tar.gz",
+                                    url = $"https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.303/dotnet-{_archiveName.Replace("sdk", $"sdk-{_rid}", StringComparison.Ordinal)}",
                                     hash
                                 }
                             }
@@ -164,7 +168,7 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
             ["FAKE_DOTNET_SDKS_FILE"] = PathFor("sdks.txt"),
             ["FAKE_WEB_LOG"] = PathFor("web.log"),
             ["FAKE_METADATA_FILE"] = PathFor("metadata.json"),
-            ["FAKE_ARCHIVE_FILE"] = PathFor("sdk.tar.gz"),
+            ["FAKE_ARCHIVE_FILE"] = PathFor(_archiveName),
             ["BOOTSTRAP_SUBJECT"] = subject,
             ["BOOTSTRAP_GLOBAL_JSON"] = PathFor(globalJson),
             ["BOOTSTRAP_INSTALL_DIR"] = PathFor("install"),
@@ -182,17 +186,49 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
             }
         }
 
-        List<string> arguments = _powershell
-            ? ["-NoLogo", "-NoProfile", "-File", PathFor("invoke.ps1")]
-            : [subject, "--global-json", PathFor(globalJson), "--install-dir", PathFor("install")];
+        List<string> arguments = (_powershell, _emulatedPlatform) switch
+        {
+            (true, { } platform) => [.. PowerShell.CreateScriptArguments(platform, PathFor("invoke.ps1"), [])],
+            (true, null) => ["-NoLogo", "-NoProfile", "-File", PathFor("invoke.ps1")],
+            _ => [subject, "--global-json", PathFor(globalJson), "--install-dir", PathFor("install")]
+        };
         if (install && !_powershell)
         {
             arguments.Add("--install");
         }
 
-        return await TestProcess.Run(_powershell ? "pwsh" : "bash", _workspace.RootPath, arguments, ct, environment);
+        return await TestProcess.Run(_powershell ? PowerShell.Executable : "bash", _workspace.RootPath, arguments, ct, environment);
     }
 
     /// <summary>Deletes the workspace.</summary>
     public void Dispose() => _workspace.Dispose();
+
+    private static string Moniker(PowerShellPlatform platform) => platform switch
+    {
+        PowerShellPlatform.Windows => "win",
+        PowerShellPlatform.MacOS => "osx",
+        PowerShellPlatform.Linux => "linux",
+        _ => throw new ArgumentOutOfRangeException(nameof(platform), platform, "Unknown PowerShell platform.")
+    };
+
+    private static string ArchitectureMoniker() => RuntimeInformation.OSArchitecture switch
+    {
+        ProcessorArchitecture.X64 => "x64",
+        ProcessorArchitecture.Arm64 => "arm64",
+        ProcessorArchitecture.Arm => "arm",
+        _ => throw new PlatformNotSupportedException("Unsupported SDK fixture architecture.")
+    };
+
+    private void WriteArchive()
+    {
+        if (_archiveName.EndsWith(".zip", StringComparison.Ordinal))
+        {
+            ZipFile.CreateFromDirectory(PathFor("payload"), PathFor(_archiveName));
+            return;
+        }
+
+        using var archive = File.Create(PathFor(_archiveName));
+        using var compressed = new GZipStream(archive, CompressionMode.Compress);
+        TarFile.CreateFromDirectory(PathFor("payload"), compressed, includeBaseDirectory: false);
+    }
 }

@@ -26,7 +26,7 @@ use is a removal candidate. Verdicts:
 | `ViajantesTurismo.Catalog` | `AddViajantesTurismoTelemetry`, `ViajantesTurismo.*` | `catalog-pipeline`, `media-accessibility`, `operation-health` |
 | `ViajantesTurismo.Admin.CustomerImport` | `AddViajantesTurismoTelemetry`, `ViajantesTurismo.*` | `operation-health` |
 | `ViajantesTurismo.Admin.Documents` | `AddViajantesTurismoTelemetry`, `ViajantesTurismo.*` | `document-operations` |
-| `ViajantesTurismo.Branding` | `AddViajantesTurismoTelemetry`, `ViajantesTurismo.*` | `branding-cache` |
+| `SharedKernel.Branding.AspNetCore` | SharedKernel defaults, `SharedKernel.*` | `branding-cache` |
 | `SharedKernel.AspNetCore` | SharedKernel defaults, `SharedKernel.*` | `http-platform` |
 | `SharedKernel.AspNetCore.Authentication` | SharedKernel defaults, `SharedKernel.*` | `http-platform` |
 | `SharedKernel.AspNetCore.RateLimiting` | SharedKernel defaults, `SharedKernel.*` | `http-platform` |
@@ -52,11 +52,11 @@ and `ms` or `s` units become `_milliseconds` or `_seconds`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `admin.document.operation` | `ViajantesTurismo.Admin.Documents` | count | `document.operation`, `document.outcome` | Which document requests and retention batches succeed, reject, fail, or cancel? | `document-operations`, alert `document-operation-failures` | keep |
 | `database_initialization.duration` | `ViajantesTurismo.DatabaseInitializer` | `s` | `database_initialization.outcome` (success, error, cancelled) | Did database initialization finish, and how long did it take? | `platform-smoke`, Recent database initializations and Recent database initialization duration, alert `database-initialization-failed` | keep |
-| `catalog.integration_event` | `ViajantesTurismo.Catalog` | `{event}` | `catalog.outcome`, event type | Are Admin events handled? | `catalog-pipeline`, alert `catalog-event-errors` | keep |
-| `catalog.idempotency.operation` | `ViajantesTurismo.Catalog` | `{operation}` | idempotency outcome | How many deliveries are duplicates? | `catalog-pipeline` | keep |
+| `sharedkernel.integration_events.handled` | `ViajantesTurismo.Catalog` | `{event}` | `sharedkernel.integration_events.outcome`, event type | Are Admin events handled? | `catalog-pipeline`, alert `catalog-event-errors` | keep |
+| `sharedkernel.integration_events.idempotency.operations` | `ViajantesTurismo.Catalog` | `{operation}` | `sharedkernel.integration_events.outcome` | How many deliveries are duplicates? | `catalog-pipeline` | keep |
 | `catalog.tour.stream_update` | `ViajantesTurismo.Catalog` | `{operation}` | `catalog.outcome` | Are tour streams written? | `catalog-pipeline` | keep |
-| `catalog.projection.event` | `ViajantesTurismo.Catalog` | `{event}` | projection name | Are projections consuming events? | `catalog-pipeline` | keep |
-| `catalog.projection.batch` | `ViajantesTurismo.Catalog` | `{batch}` | projection name, outcome | Do batches complete or fail? | `catalog-pipeline` | keep |
+| `sharedkernel.event_sourcing.projection.events` | `ViajantesTurismo.Catalog` | `{event}` | projection name | Are projections consuming events? | `catalog-pipeline` | keep |
+| `sharedkernel.event_sourcing.projection.batches` | `ViajantesTurismo.Catalog` | `{batch}` | projection name, outcome | Do batches complete or fail? | `catalog-pipeline` | keep |
 | `catalog.media_object.reconciliation.object` | `ViajantesTurismo.Catalog` | `{object}` | operation, outcome | Is orphan cleanup finding or failing? | `catalog-pipeline` | keep |
 | `catalog.media_accessibility.generation.attempts` | `ViajantesTurismo.Catalog` | `{attempt}` | outcome, supported language | Are generations attempted? | `media-accessibility` | keep |
 | `catalog.media_accessibility.generation.completed` | `ViajantesTurismo.Catalog` | `{attempt}` | outcome, supported language | Do generations finish? | `media-accessibility` | keep |
@@ -67,15 +67,15 @@ and `ms` or `s` units become `_milliseconds` or `_seconds`.
 | `catalog.media_accessibility.publication.blocked` | `ViajantesTurismo.Catalog` | `{image}` | `catalog.outcome` (missing_alt, unreviewed) | What blocks publication? | `media-accessibility` | keep |
 | `catalog.media_accessibility.review.decisions` | `ViajantesTurismo.Catalog` | `{decision}` | `catalog.outcome` (approved, edited, rejected, failed, missing_alt), supported language | Are editors working the queue? | `media-accessibility` | keep |
 | `catalog.media_accessibility.review.queue_age` | `ViajantesTurismo.Catalog` | `s` | outcome, supported language | How long do items wait for review? | `media-accessibility` | keep |
-| `branding.cache.requests` | `ViajantesTurismo.Branding` | `{request}` | outcome | Is the cache effective? | `branding-cache` | keep |
-| `branding.cache.invalidations` | `ViajantesTurismo.Branding` | `{invalidation}` | outcome | Do invalidations succeed? | `branding-cache`, alert `branding-invalidation-failures` | keep |
-| `branding.settings.source_revision` | `ViajantesTurismo.Branding` | revision | instance | Do instances converge on one revision? | `branding-cache` | keep |
+| `sharedkernel.branding.cache.requests` | `SharedKernel.Branding.AspNetCore` | `{request}` | `sharedkernel.branding.outcome` (hit, miss) | Is the cache effective? | `branding-cache` | keep |
+| `sharedkernel.branding.cache.invalidations` | `SharedKernel.Branding.AspNetCore` | `{invalidation}` | `sharedkernel.branding.outcome` (succeeded, failed) | Do invalidations succeed? | `branding-cache`, alert `branding-invalidation-failures` | keep |
+| `sharedkernel.branding.settings.source_revision` | `SharedKernel.Branding.AspNetCore` | revision | instance | Do instances converge on one revision? | `branding-cache` | keep |
 | `sharedkernel.aspnetcore.unhandled_exceptions` | `SharedKernel.AspNetCore` | `{exception}` | `error.type`, `http.route`, `sharedkernel.aspnetcore.handled` | Is a request failing with an unhandled exception? | `http-platform`, alert `unhandled-exceptions` | keep |
 | `sharedkernel.aspnetcore.authentication.events` | `SharedKernel.AspNetCore.Authentication` | `{event}` | `sharedkernel.aspnetcore.authentication.event`, `sharedkernel.aspnetcore.authentication.reason`, `sharedkernel.aspnetcore.authentication.scheme` | Are sign-ins failing? | `http-platform` | keep |
 | `sharedkernel.aspnetcore.rate_limit.rejections` | `SharedKernel.AspNetCore.RateLimiting` | `{request}` | `sharedkernel.aspnetcore.rate_limit.policy` | Are clients throttled? | `http-platform` | keep |
 | `sharedkernel.aspnetcore.rate_limit.shared_store.fallbacks` | `SharedKernel.AspNetCore.RateLimiting` | `{decision}` | `sharedkernel.aspnetcore.rate_limit.policy` | Are visitor quotas enforced per process because the shared store does not answer? | `http-platform`, Shared quota fallbacks | keep |
 | `sharedkernel.blazor.handled_failures` | `SharedKernel.Blazor` | `{failure}` | `error.type`, `sharedkernel.blazor.operation` | Which UI operation shows an error? | `http-platform` | keep |
-| `sharedkernel.mediator.requests` | `SharedKernel.Mediator` | `{request}` | `sharedkernel.mediator.request.name`, `sharedkernel.mediator.outcome` | How often do dispatched requests return, cancel, or throw? Returned failures such as a booking 404 count as `success` for this metric. The Failed mediator results panel identifies them through `mediator.result`. | `mediator` | keep |
+| `sharedkernel.mediator.requests` | `SharedKernel.Mediator` | `{request}` | `sharedkernel.mediator.request.name`, `sharedkernel.mediator.outcome` | How often do dispatched requests return, cancel, or throw? Returned failures such as a booking 404 count as `success` for this metric. The Failed mediator results panel identifies them through `sharedkernel.mediator.result.status`. | `mediator` | keep |
 | `sharedkernel.mediator.request.duration` | `SharedKernel.Mediator` | `s` | `sharedkernel.mediator.request.name`, `sharedkernel.mediator.outcome` | Which request type is slow? | `mediator` | keep |
 | `sharedkernel.mediator.notifications` | `SharedKernel.Mediator` | `{notification}` | `sharedkernel.mediator.notification.name`, `sharedkernel.mediator.outcome` | Admin publishes no mediator notifications, so there is no fan-out outcome to monitor. | none | remove |
 | `sharedkernel.mediator.notification.duration` | `SharedKernel.Mediator` | `s` | `sharedkernel.mediator.notification.name`, `sharedkernel.mediator.outcome` | Admin publishes no mediator notifications, so there is no fan-out latency decision. | none | remove |
@@ -133,13 +133,13 @@ attributes for diagnosis. Keep metric labels bounded independently of those trac
 | `mediator.stream` | `SharedKernel.Mediator` | request type, outcome | Admin has no mediator stream dispatch to diagnose. | none | remove |
 | `mediator.publish` | `SharedKernel.Mediator` | notification type, handler count, outcome | Admin has no mediator notification fan-out to diagnose. | none | remove |
 | `mediator.notification.handle` | `SharedKernel.Mediator` | notification type, handler, outcome | Admin has no mediator notification handler failure to diagnose. | none | remove |
-| `mediator.handle` | `SharedKernel.Mediator` pipeline with Admin `ResultTagBehavior` | request and response types, runtime outcome, `sharedkernel.mediator.result.status`, `mediator.result` | Which request failed a domain rule, returned not found, or threw? | `traces`, Mediator spans and Failed mediator results | keep |
+| `mediator.handle` | `SharedKernel.Mediator` pipeline | request and response types, runtime outcome, `sharedkernel.mediator.result.status` | Which request failed a domain rule, returned not found, or threw? | `traces`, Mediator spans and Failed mediator results | keep |
 | `event_sourcing.append` | `SharedKernel.EventSourcing.Npgsql` | schema, operation, event count, expected revision mode and value, actual revision, outcome, error type | Did the append write events or hit a revision conflict? | `traces`, Event store spans | keep |
 | `event_sourcing.load` | `SharedKernel.EventSourcing.Npgsql` | schema, operation, event count, outcome, error type | Was reading the stream slow or unsuccessful? | `traces`, Event store spans | keep |
 | `event_sourcing.checkpoint` | `SharedKernel.EventSourcing.Npgsql` | schema, operation, projection, checkpoint position, outcome, error type | Is this projection checkpoint advancing? | `traces`, Event store spans | keep |
-| `catalog.integration_event.handle` | `ViajantesTurismo.Catalog` | bounded context, integration event type and version, idempotency and operation outcomes, error type | Was the delivery retried, skipped or applied? | `traces`, Catalog pipeline spans | keep |
+| `sharedkernel.integration_events.handle` | `ViajantesTurismo.Catalog` | bounded context, integration event type and version, idempotency and operation outcomes, error type | Was the delivery retried, skipped or applied? | `traces`, Catalog pipeline spans | keep |
 | `catalog.tour.stream_update` | `ViajantesTurismo.Catalog` | bounded context, integration event type and version, event count, outcome, error type | Did the Admin delivery update the tour stream? | `traces`, Catalog pipeline spans | keep |
-| `catalog.projection.process` | `ViajantesTurismo.Catalog` | projection, checkpoint position, event count, outcome, error type | Is a Catalog projection advancing? | `traces`, Catalog pipeline spans | keep |
+| `sharedkernel.event_sourcing.projection.process` | `ViajantesTurismo.Catalog` | projection, checkpoint position, event count, outcome, error type | Is a Catalog projection advancing? | `traces`, Catalog pipeline spans | keep |
 | `catalog.media_accessibility.generate` | `ViajantesTurismo.Catalog` | configured provider and requested model, adapter/prompt/configuration versions, reported model placeholder, outcome | Did drafting fail after a model or configuration change? | `traces`, Catalog pipeline spans | keep |
 | `DatabaseInitialization` | `ViajantesTurismo.DatabaseInitializer.DatabaseInitializationWorker` | operation type, worker type, error type | Did the Branding bootstrap and local data initialization complete? | Aspire startup diagnosis and `traces`, Recent error traces | keep |
 | `customers.create` | `ViajantesTurismo.Admin.Contracts.Clients` | Admin API area, operation, HTTP status, command outcome kind | Did the customer command fail validation, conflict, or get an unexpected response? | Tempo search by scope and command outcome | keep |
@@ -180,10 +180,10 @@ group log records by application resource and severity. Use the owner and EventI
 | `ApplicationVersionLogger/1001` | Application version (information) | application, version | Which version of a worker or host produced the surrounding signals? | `logs`, Recent logs | keep |
 | `PermanentRedirectExtensions/4004` | Redirect target rejected (warning) | none | Did a redirect rule return a target outside the permitted local path form? | `logs`, Recent warnings and errors | keep |
 | `PollingBackgroundService/3001` | Polling work failed (error) | service, error type | Which background service will retry work? | `logs`, Recent warnings and errors | keep |
-| `DurableDocumentMaintenanceHostedService/3010` | Scheduler unavailable (warning) | error type | Could the worker access the durable schedule? | `logs`, Recent warnings and errors | keep |
-| `DurableDocumentMaintenanceHostedService/3011` | Scheduler lease lost (warning) | execution ID | Which maintenance execution did the worker stop owning? | `logs`, Recent warnings and errors | keep |
-| `DurableDocumentMaintenanceHostedService/3012` | Maintenance drain failed (error) | job name, execution ID, error type | Which scheduled job failed while processing items? | `logs`, Recent warnings and errors | keep |
-| `DurableDocumentMaintenanceHostedService/3013` | Unrecognized maintenance job (error) | execution ID | Which execution was refused because its job was unrecognized? | `logs`, Recent warnings and errors | keep |
+| `PostgreSqlLeasedJobRunner/3010` | Scheduler unavailable (warning) | error type | Could the worker access the durable schedule? | `logs`, Recent warnings and errors | keep |
+| `PostgreSqlLeasedJobRunner/3011` | Scheduler lease lost (warning) | execution ID | Which maintenance execution did the worker stop owning? | `logs`, Recent warnings and errors | keep |
+| `PostgreSqlLeasedJobRunner/3012` | Maintenance drain failed (error) | job name, execution ID, error type | Which scheduled job failed while processing items? | `logs`, Recent warnings and errors | keep |
+| `PostgreSqlLeasedJobRunner/3013` | Unrecognized maintenance job (error) | execution ID | Which execution was refused because its job was unrecognized? | `logs`, Recent warnings and errors | keep |
 | `ResultTransactionBehavior/2001` | Transaction hook failed (error) | command and hook types, hook kind, error type | Did a follow-up step fail after transaction completion? | `logs`, Recent warnings and errors | keep |
 | `PostgreSqlIntegrationEventTransportConsumer/2101` | Delivery retry scheduled (warning) | consumer, transport message ID, attempt | Which transport delivery failed and will retry? | `logs`, Recent warnings and errors | keep |
 | `PostgreSqlIntegrationEventTransportConsumer/2102` | Delivery poisoned (error) | consumer, transport message ID, attempt | Which delivery exhausted its retries? | `logs`, Recent warnings and errors | keep |
@@ -193,8 +193,8 @@ group log records by application resource and severity. Use the owner and EventI
 | `CustomerImportLog/1` | Import refused after scanner failure (warning) | error type | Did scanner failure prevent an import? | `logs`, Recent warnings and errors | keep |
 | `DispositionHistoryLog/1` | Disposition history replay refused after scanner failure (warning) | error type | Did scanner failure prevent a restore replay? | `logs`, Recent warnings and errors | keep |
 | `DocumentAuditLog/1` | Document operation refused because its audit record was not written (error) | operation, reason | Which document operation was refused for lack of audit evidence? | `logs`, Recent warnings and errors | keep |
-| `BrandingCacheLog/1` | Public cache invalidated (information) | cache area | Did the Branding write invalidate its cache? | `logs`, Recent logs | keep |
-| `BrandingCacheLog/2` | Public cache invalidation failed (warning) | cache area, error type | Why is a Branding value still cached? | `logs`, Recent warnings and errors | keep |
+| `BrandingCacheLog/4601` | Public cache invalidated (information) | cache area | Did the Branding write invalidate its cache? | `logs`, Recent logs | keep |
+| `BrandingCacheLog/4602` | Public cache invalidation failed (warning) | cache area, error type | Why is a Branding value still cached? | `logs`, Recent warnings and errors | keep |
 | `CatalogCacheLog/1` | Public cache invalidated (information) | cache area | Did the Catalog write invalidate its cache? | `logs`, Recent logs | keep |
 | `CatalogCacheLog/2` | Tour projection pending (warning) | error type | Did a committed Catalog write fall behind its projection? | `logs`, Recent warnings and errors | keep |
 | `CatalogCacheLog/3` | Public cache invalidation failed (warning) | cache area, error type | Which Catalog cache area may be stale? | `logs`, Recent warnings and errors | keep |

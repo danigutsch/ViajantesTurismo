@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,7 @@ using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.Domain.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Idempotency.EntityFrameworkCore;
+using SharedKernel.Scheduling.Npgsql;
 using SharedKernel.Mediator;
 using SharedKernel.Mediator.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents;
@@ -24,6 +26,7 @@ using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Admin.Application;
+using SharedKernel.Branding.Projection;
 using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Maintenance;
@@ -112,7 +115,6 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();
         builder.Services.AddScoped<IDocumentHoldReleaseStore, DocumentHoldReleaseStore>();
         builder.Services.AddScoped<IDocumentIdempotencyRetentionStore, DocumentIdempotencyRetentionStore>();
-        builder.Services.AddScoped<IBrandingProjectionStore, EfBrandingProjectionStore>();
         builder.Services.AddScoped<IBrandingRecoveryActionStore, EfBrandingRecoveryActionStore>();
         AddAdminTourIntegrationEventContracts(builder.Services);
         builder.Services.AddDomainEventProcessing();
@@ -180,9 +182,8 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithTransportStorage();
-        builder.Services.AddScoped<IBrandingProjectionStore, EfBrandingProjectionStore>();
         builder.Services.AddScoped<ITourRetirementCompletion, TourRetirementCompletion>();
-        builder.Services.AddAdminBrandingProjection();
+        builder.Services.AddBrandingProjection();
 
         builder.AddNpgsqlDbContext<AdminBrandingTransportDbContext>(
             ResourceNames.CatalogDatabase,
@@ -288,8 +289,19 @@ public static class InfrastructureDependencyInjection
     {
         if (addRuntimeBackgroundServices)
         {
-            builder.Services.AddScoped<DocumentMaintenanceDrain>();
-            builder.Services.AddHostedService<DurableDocumentMaintenanceHostedService>();
+            builder.Services.AddPostgreSqlLeasedJobs<DocumentMaintenanceDrain>(options =>
+            {
+                foreach (var job in DocumentMaintenanceSchedule.Jobs)
+                {
+                    options.Jobs[DocumentMaintenanceSchedule.GetJobName(job)] = DocumentMaintenanceSchedule.FixedDelay;
+                }
+
+                options.LogEvents = new PostgreSqlLeasedJobLogEvents(
+                    new EventId(3010, "MaintenanceSchedulerUnavailable"),
+                    new EventId(3011, "MaintenanceSchedulerLeaseLost"),
+                    new EventId(3012, "MaintenanceSchedulerDrainFailed"),
+                    new EventId(3013, "MaintenanceSchedulerUnknownJob"));
+            });
             builder.Services.AddIntegrationEvents<AdminWriteDbContext>().WithPostgreSqlOutboxRelay();
         }
 
@@ -307,6 +319,7 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddIdempotencyStore<AdminWriteDbContext>();
         builder.Services.AddAdminDispositionHolds();
         builder.Services.AddDocumentPersistence();
+        builder.Services.AddBrandingProjectionPersistence();
 
         builder.AddNpgsqlDbContext<AdminWriteDbContext>(
             ResourceNames.AdminDatabase,
@@ -325,7 +338,7 @@ public static class InfrastructureDependencyInjection
             })
             .WithTransportStorage()
             .WithOutboxStorage();
-        builder.Services.AddDocumentWorkflowReader<AdminReadDbContext>();
+        builder.Services.AddDocumentWorkflowReader<AdminReadDbContext>(DocumentArtifactBodyStorage.Configure);
         builder.AddNpgsqlDbContext<AdminReadDbContext>(
             ResourceNames.AdminDatabase,
             configureSettings: static settings => settings.DisableRetry = true,

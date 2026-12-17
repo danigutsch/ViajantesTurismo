@@ -1,6 +1,7 @@
+using SharedKernel.Testing.MalwareScanning;
+using SharedKernel.MalwareScanning;
 using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.Media;
-using ViajantesTurismo.Catalog.Domain;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
 using ViajantesTurismo.Catalog.Application.Tests.Unit.Media;
 
@@ -9,13 +10,12 @@ namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
 public sealed class MediaImageUploadMetricsTests
 {
     [Theory]
-    [InlineData(MediaUploadScanStatus.Passed, false, ResultStatus.Ok, "accepted", "scan,store")]
-    [InlineData(MediaUploadScanStatus.Passed, true, ResultStatus.Invalid, "invalid_file", "")]
-    [InlineData(MediaUploadScanStatus.Rejected, false, ResultStatus.Invalid, "scan_rejected", "scan")]
-    [InlineData(MediaUploadScanStatus.Pending, false, ResultStatus.Invalid, "scan_rejected", "scan")]
-    [InlineData(MediaUploadScanStatus.Failed, false, ResultStatus.Unavailable, "scanner_unavailable", "scan")]
+    [InlineData(MalwareScanStatus.Passed, false, ResultStatus.Ok, "accepted", "scan,store")]
+    [InlineData(MalwareScanStatus.Passed, true, ResultStatus.Invalid, "invalid_file", "")]
+    [InlineData(MalwareScanStatus.Rejected, false, ResultStatus.Invalid, "scan_rejected", "scan")]
+    [InlineData(MalwareScanStatus.Failed, false, ResultStatus.Unavailable, "scanner_unavailable", "scan")]
     public async Task Accept_records_one_bounded_outcome_and_only_the_stages_that_run(
-        MediaUploadScanStatus scanStatus,
+        MalwareScanStatus scanStatus,
         bool mismatchedLength,
         ResultStatus expectedStatus,
         string expectedOutcome,
@@ -27,7 +27,7 @@ public sealed class MediaImageUploadMetricsTests
         using var content = new MemoryStream(data);
         var request = MediaImageUploadMetricsTestSupport.CreateRequest(content, mismatchedLength ? data.Length - 1 : data.Length);
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(new MediaUploadScanResult(scanStatus, "private-scanner-message")),
+            TestMalwareScanner.Returning(scanStatus),
             MediaObjectStoreTestFactory.Create(),
             new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1)));
         using var recorder = new MediaImageUploadMetricsTestSupport();
@@ -51,7 +51,7 @@ public sealed class MediaImageUploadMetricsTests
         var failure = new IOException("private-store-error");
         objectStore.FailNext(ObjectStoreOperation.Put, failure);
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(MediaUploadScanResult.Passed),
+            TestMalwareScanner.Clean(),
             objectStore,
             new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1)));
         using var recorder = new MediaImageUploadMetricsTestSupport();
@@ -78,7 +78,7 @@ public sealed class MediaImageUploadMetricsTests
         var objectStore = MediaObjectStoreTestFactory.Create();
         var current = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);
         var intake = MediaImageUploadIntakeTestFactory.Create(
-            new StubMediaUploadScanner(MediaUploadScanResult.Passed),
+            TestMalwareScanner.Clean(),
             objectStore,
             new ThrowingPublicMediaImageStore(
                 current, alreadyStored ? new MediaImageAlreadyStoredException() : new MediaGalleryPlacementConflictException()));
@@ -89,7 +89,7 @@ public sealed class MediaImageUploadMetricsTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        Equals(result.ErrorDetails, CreationErrors.AlreadyCreated().ErrorDetails).ShouldBe(alreadyStored);
+        Equals(result.ErrorDetails, CreationResults.AlreadyCreated().ErrorDetails).ShouldBe(alreadyStored);
         objectStore.ObjectKeys.ShouldBeEmpty();
         recorder.AssertMeasurements(expectedOutcome, ["scan", "store"]);
     }

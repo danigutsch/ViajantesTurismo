@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
 using SharedKernel.DocumentWorkflow;
 using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
@@ -11,11 +10,15 @@ namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 /// <param name="dbContext">The write context.</param>
 /// <param name="lineages">Reads the stored lineages.</param>
 /// <param name="workflow">Writes the lineages with their lifecycle audit entries.</param>
+/// <param name="bodies">Stages the sealed artifact bytes in the unit of work that seals the revisions.</param>
+/// <param name="artifacts">Reads the sealed artifact bytes of finalized revisions.</param>
 /// <param name="holds">Decides which documents a disposition hold restrains.</param>
 internal sealed class DocumentStore(
     AdminWriteDbContext dbContext,
     DocumentWorkflowReader<AdminWriteDbContext> lineages,
     DocumentWorkflowStore<AdminWriteDbContext> workflow,
+    DocumentArtifactStore<AdminWriteDbContext> bodies,
+    DocumentArtifactReader<AdminWriteDbContext> artifacts,
     IDispositionHoldGuard holds) : IDocumentStore
 {
     // A batch loads its documents with all their content; the maintenance job repeats it until nothing is due.
@@ -41,11 +44,20 @@ internal sealed class DocumentStore(
         }
 
         var saved = await dbContext.TranslateConflicts(
-            async ct => document.Version == 0
-                ? await workflow.Create(document.Lineage, ct)
-                : await workflow.Save(document.Lineage, document.Version, ct),
+            async ct =>
+            {
+                foreach (var pending in document.PendingArtifacts())
+                {
+                    (await bodies.Write(pending.RevisionId, pending.Content, ct)).StagedBody();
+                }
+
+                return document.Version == 0
+                    ? await workflow.Create(document.Lineage, ct)
+                    : await workflow.Save(document.Lineage, document.Version, ct);
+            },
             ct);
         document.Attach(document.Lineage, saved.Required().Version);
+        document.ArtifactsStored();
     }
 
     /// <summary>Discards the unfinalized revisions among the given ones and returns how many were removed.</summary>
@@ -63,45 +75,8 @@ internal sealed class DocumentStore(
     /// <inheritdoc />
     public async Task<ReadOnlyMemory<byte>?> ReadFinalizedArtifactContent(Guid documentId, CancellationToken ct)
     {
-        var content = await ReadVerifiedArtifactContent(
-            dbContext, documentId, lineages.Revisions.Where(revision => revision.Status == DocumentLifecycleStatus.Finalized), ct);
-        if (content is null)
-        {
-            return null;
-        }
-
-        return new ReadOnlyMemory<byte>(content);
-    }
-
-    /// <summary>Reads sealed bytes only when they match the integrity metadata of an eligible revision.</summary>
-    internal static async Task<byte[]?> ReadVerifiedArtifactContent(
-        AdminWriteDbContext context,
-        Guid documentId,
-        IQueryable<DocumentRevisionRecord> eligibleRevisions,
-        CancellationToken ct)
-    {
-        var artifact = await (
-            from body in context.Set<DocumentArtifactBody>()
-            join revision in eligibleRevisions on body.DocumentId equals revision.Id
-            let content = EF.Property<byte[]>(body, DocumentArtifactBodyConfiguration.ContentField)
-            where body.DocumentId == documentId
-                && revision.ArtifactLength > 0
-                && revision.ArtifactLength == content.Length
-                && revision.ArtifactSha256 != null
-            select new
-            {
-                Content = content,
-                revision.ArtifactSha256
-            })
-            .SingleOrDefaultAsync(ct);
-
-        if (artifact is null)
-        {
-            return null;
-        }
-
-        var digest = DocumentArtifactBody.ComputeSha256(artifact.Content);
-        return string.Equals(digest, artifact.ArtifactSha256, StringComparison.Ordinal) ? artifact.Content : null;
+        var content = await artifacts.ReadFinalized(documentId, ct);
+        return content is null ? (ReadOnlyMemory<byte>?)null : new ReadOnlyMemory<byte>(content);
     }
 
     /// <inheritdoc />

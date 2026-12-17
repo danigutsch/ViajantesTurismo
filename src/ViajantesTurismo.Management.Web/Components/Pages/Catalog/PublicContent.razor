@@ -20,8 +20,8 @@
     <div class="alert alert-danger" role="alert">@_errorMessage</div>
 }
 
-<ChangedRecordNotice Show="_model.ChangedByOthers" RecordName="@RecordName" RecordHref="@EntryHref" />
-<RepeatedCreateNotice Status="_model.CreateStatus" RecordName="@RecordName" RecordHref="@EntryHref" CanSave="true" />
+<ChangedRecordNotice class="alert alert-danger" Show="_model.ChangedByOthers" RecordName="@RecordName" RecordHref="@EntryHref" />
+<RepeatedCreateNotice class="alert alert-danger" Status="_model.CreateStatus" RecordName="@RecordName" RecordHref="@EntryHref" CanSave="true" />
 
 @if (_successMessage is not null)
 {

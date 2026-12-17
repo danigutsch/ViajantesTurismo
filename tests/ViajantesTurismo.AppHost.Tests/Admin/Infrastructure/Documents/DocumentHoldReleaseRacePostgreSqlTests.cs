@@ -1,8 +1,8 @@
+using SharedKernel.Results;
 using SharedKernel.Mediator;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Staff;
-using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Concurrency;
 
@@ -12,7 +12,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, ViajantesTurismo.Admin.Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
 [TestScope(TestScope.Integration)]
-public sealed class DocumentHoldReleaseRacePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class DocumentHoldReleaseRacePostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     private const string ReleaseRequests = "disposition_hold.release_requests";
 
@@ -35,8 +35,8 @@ public sealed class DocumentHoldReleaseRacePostgreSqlTests(PostgreSqlTestServerF
 
         // Act
         var raced = approvalFirst
-            ? await scenario.Race(ReleaseRequests, approve, withdraw, ct)
-            : await scenario.Race(ReleaseRequests, withdraw, approve, ct);
+            ? await scenario.Race([ReleaseRequests], approve, withdraw, ct)
+            : await scenario.Race([ReleaseRequests], withdraw, approve, ct);
         var (released, requests, operations) = await scenario.ReadHoldRelease(documentId, holdId, ct);
 
         // Assert
@@ -64,7 +64,7 @@ public sealed class DocumentHoldReleaseRacePostgreSqlTests(PostgreSqlTestServerF
 
         // Act
         var raced = await scenario.Race(
-            ReleaseRequests,
+            [ReleaseRequests],
             new ReleaseDocumentHoldCommand(documentId, holdId, Guid.CreateVersion7(), "reason.first", CommandRaceScenario.Actor("ana")),
             new ReleaseDocumentHoldCommand(documentId, holdId, Guid.CreateVersion7(), "reason.second", CommandRaceScenario.Actor("ana")),
             ct);
@@ -90,7 +90,7 @@ public sealed class DocumentHoldReleaseRacePostgreSqlTests(PostgreSqlTestServerF
 
         // Act
         var raced = await scenario.Race(
-            ReleaseRequests,
+            [ReleaseRequests],
             new ReleaseDocumentHoldCommand(documentId, holdId, Guid.CreateVersion7(), "reason.first", CommandRaceScenario.Actor("ana")),
             new ReleaseDocumentHoldCommand(documentId, holdId, Guid.CreateVersion7(), "reason.second", CommandRaceScenario.Actor("bruno")),
             ct);
@@ -117,12 +117,12 @@ public sealed class DocumentHoldReleaseRacePostgreSqlTests(PostgreSqlTestServerF
         };
 
         // Act
-        var raced = await scenario.Race(ReleaseRequests, command, repeat, ct);
+        var raced = await scenario.Race([ReleaseRequests], command, repeat, ct);
         var (released, requests, _) = await scenario.ReadHoldRelease(documentId, holdId, ct);
 
         // Assert
         raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
         released.ShouldBeTrue();
         requests.ShouldBe(1);
     }

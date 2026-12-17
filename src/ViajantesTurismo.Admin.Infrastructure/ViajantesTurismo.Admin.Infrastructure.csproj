@@ -26,6 +26,7 @@
         <ProjectReference Include="..\ViajantesTurismo.Admin.Domain\ViajantesTurismo.Admin.Domain.csproj" />
         <PackageReference Include="PandaBear.SharedKernel.AuditTrail" />
         <PackageReference Include="PandaBear.SharedKernel.Idempotency.AspNetCore" />
+        <PackageReference Include="PandaBear.SharedKernel.Branding.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.DispositionHold.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.DocumentWorkflow.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.Domain.EntityFrameworkCore" />
@@ -39,6 +40,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Messaging.IntegrationEvents" />
         <PackageReference Include="PandaBear.SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.Npgsql" />
+        <PackageReference Include="PandaBear.SharedKernel.Scheduling.Npgsql" />
         <PackageReference Include="PandaBear.SharedKernel.OpenApi" />
         <ProjectReference Include="..\ViajantesTurismo.Resources\ViajantesTurismo.Resources.csproj" />
         <PackageReference Include="PandaBear.SharedKernel.Domain" />

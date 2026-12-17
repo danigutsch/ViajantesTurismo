@@ -30,7 +30,6 @@ public sealed class PageLoadingStateTests : BunitContext
         authorization.SetRoles("Admin");
         Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new RecordingUiFailureReporter());
-        Services.AddSingleton<ICountryService>(new FakeCountryService());
         Services.AddSingleton<IDocumentsApiClient>(new FakeDocumentsApiClient());
         Services.AddSingleton(HeldApi.Create<ICustomersApiClient>(_customers, _gate.Task));
         Services.AddSingleton(HeldApi.Create<IBookingsApiClient>(_bookings, _gate.Task));

@@ -1,4 +1,5 @@
 using ImageMagick;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Media;
@@ -200,7 +201,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         };
         var scanner = new ExactGalleryUploadScanner(bytes);
         var objects = MediaObjectStoreTestFactory.Create();
-        await using var gate = await TableInsertLock.Take(database.ConnectionString, "\"CatalogGalleryPlacementIntents\"", ct);
+        await using var gate = await TableInsertLock.Take(database.DataSource, ["CatalogGalleryPlacementIntents"], ct);
 
         // Act
         var pending = Task.WhenAll(
@@ -243,7 +244,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         var tour = await first.SeedDraft(ct);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");
         await first.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
-        await using var gate = await TableInsertLock.Take(database.ConnectionString, "\"CatalogGalleryPlacementIntents\"", ct);
+        await using var gate = await TableInsertLock.Take(database.DataSource, ["CatalogGalleryPlacementIntents"], ct);
 
         // Act
         var pending = Task.WhenAll(

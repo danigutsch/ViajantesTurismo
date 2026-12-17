@@ -3,7 +3,6 @@ using SharedKernel.Testing;
 using Microsoft.AspNetCore.Components;
 using ViajantesTurismo.Management.Web.Helpers;
 using BrandingPage = ViajantesTurismo.Management.Web.Components.Pages.Branding.Branding;
-using ViajantesTurismo.Branding.Contracts.Http;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Branding;
 

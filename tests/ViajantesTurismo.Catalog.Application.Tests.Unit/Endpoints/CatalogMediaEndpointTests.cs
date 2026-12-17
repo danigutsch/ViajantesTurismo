@@ -1,8 +1,9 @@
+using SharedKernel.Testing.MalwareScanning;
+using SharedKernel.MalwareScanning;
 using System.Net;
 using System.Text.Json;
 using SharedKernel.AI;
 using SharedKernel.Testing.AI;
-using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Endpoints;
@@ -168,7 +169,7 @@ public sealed class CatalogMediaEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
-        scenario.Replace<IMediaUploadScanner>(new StubMediaUploadScanner(new MediaUploadScanResult(MediaUploadScanStatus.Failed)));
+        scenario.Replace<IMalwareScanner>(TestMalwareScanner.Returning(MalwareScanStatus.Failed));
         using var client = scenario.CreateClient();
         using var upload = MediaEndpointTestData.CreatePngUpload(MediaEndpointTestData.PngSignatureOnly);
 

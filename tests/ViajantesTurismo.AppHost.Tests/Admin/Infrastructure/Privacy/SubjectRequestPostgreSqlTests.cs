@@ -10,7 +10,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Privacy;
 
 /// <summary>Proves the data-subject request workflow against PostgreSQL, the real hold guard and the Admin transaction.</summary>
 [TestScope(TestScope.Integration)]
-public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+public sealed class SubjectRequestPostgreSqlTests(AppHostPostgreSqlFixture fixture) : IClassFixture<AppHostPostgreSqlFixture>
 {
     [Fact]
     public async Task A_sole_admin_erasure_anonymizes_the_customer_clears_notes_deletes_the_draft_keeps_the_finalized_revision_and_audits_each_step()
