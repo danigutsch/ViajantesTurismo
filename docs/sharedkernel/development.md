@@ -6,8 +6,8 @@ and library tooling belong to the separate SharedKernel repository. ViajantesTur
 Generic documentation and repository-configuration tooling belongs to SharedKernel. Application
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
-The app pins the published prerelease `0.1.0-alpha.1498.1` from clean library revision
-`a181a6aaf9a214db7d3b77dae43691d9f6ec0f15`. The pin records `apiValidation` as `passed`; consumer compatibility, Linux and
+The app pins the published prerelease `0.1.0-alpha.1502.1` from clean library revision
+`846dd2e3b42a46d360976114a28691c2357418a6`. The pin records `apiValidation` as `passed`; consumer compatibility, Linux and
 Windows package consumption, the API baseline comparison and stable promotion stay `pending` in
 `.config/sharedkernel-candidate.json` until the evidence step records them.
 
