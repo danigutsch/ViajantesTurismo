@@ -6,6 +6,8 @@
     <PropertyGroup>
         <PublishAot>false</PublishAot>
         <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+        <!-- Both scripts share this folder, so each keeps its own lock file. -->
+        <NuGetLockFilePath>$(MSBuildThisFileDirectory)$(MSBuildProjectName).packages.lock.json</NuGetLockFilePath>
     </PropertyGroup>
 
 </Project>
