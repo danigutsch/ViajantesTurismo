@@ -1,0 +1,67 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net11.0": {
+      "Microsoft.Playwright": {
+        "type": "Direct",
+        "requested": "[1.65.2, )",
+        "resolved": "1.65.2",
+        "contentHash": "kbjxVCf6p+ZBILrCq/mW4crhEQ+fNA0FCg9C6YF2RhqZ3l2CsX3eVSx2xd5WFP3FSXUHRMzlrhGEIYd6hkWyLg==",
+        "dependencies": {
+          "Microsoft.Bcl.AsyncInterfaces": "6.0.0"
+        }
+      },
+      "PandaBear.SharedKernel.Documentation": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "Kws+NrCp8UpXqGxrP+fwNTneS1iVQeLk6RBSP363jZPN8pDWWSFzAiT10Tlq87F1JdpbS0NhgVDhqDEAUSW5qg==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "5.12.0",
+          "Microsoft.CodeAnalysis.CSharp": "5.12.0"
+        }
+      },
+      "PandaBear.SharedKernel.Style.Analyzers": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "FgEKSUL10OddRBDrvfTTVqr6I5W+MzyDqlBAK4YbeVZFuNOk0dt8xC5HBx6L6TOi+9Ea/m3TPMdb/EZlCdUAgA=="
+      },
+      "PandaBear.SharedKernel.Style.CodeFixes": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1498.1, )",
+        "resolved": "0.1.0-alpha.1498.1",
+        "contentHash": "kEnLhS7hgjxMC6She2XWsNpDZ7J+joJ1AfWJDyOJKpnhxXycG44VCLfFpmBOeI0ZaiD23lokXtT5FYnKR18UOA=="
+      },
+      "Microsoft.Bcl.AsyncInterfaces": {
+        "type": "Transitive",
+        "resolved": "6.0.0",
+        "contentHash": "UcSjPsst+DfAdJGVDsu346FX0ci0ah+lw3WRtn18NUwEqRt70HaOQ7lI72vy3+1LxtqI3T5GWwV39rQSrCzAeg=="
+      },
+      "Microsoft.CodeAnalysis.Common": {
+        "type": "Transitive",
+        "resolved": "5.12.0",
+        "contentHash": "0C7o9ys497xp0kZ64sL7C6nY/5WPQlxia28VlezdonBmjxbC6mIovAYs8mBoh/QooxBBZQCo/wMuZnV1kNk9GA==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "5.9.0"
+        }
+      },
+      "Microsoft.CodeAnalysis.Analyzers": {
+        "type": "CentralTransitive",
+        "requested": "[5.12.0, )",
+        "resolved": "5.12.0",
+        "contentHash": "9tqr42A8A0CdhIJylAW9/Ca6Bd+kZPXQbWVBxl5CaklvUIdjdN1jYKsmCNvW1GsvnJalug4kfvFPsW17wjhCGA=="
+      },
+      "Microsoft.CodeAnalysis.CSharp": {
+        "type": "CentralTransitive",
+        "requested": "[5.12.0, )",
+        "resolved": "5.12.0",
+        "contentHash": "6W6vBcpQFjlxog+KUGNM2fFy+XA2StC1PtnkEkechk68vFy3a28tGjEdnoA7NrxhMdr8a+zh/AmiUtBAmdkQPg==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "5.9.0",
+          "Microsoft.CodeAnalysis.Common": "[5.12.0]"
+        }
+      }
+    }
+  }
+}

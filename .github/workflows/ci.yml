@@ -268,6 +268,11 @@ jobs:
       - name: Build all solution projects
         id: build
         run: dotnet build ViajantesTurismo.slnx -c Release --no-restore
+      - name: Build the observability scripts
+        run: |
+          for script in observability/tests/*.cs; do
+            dotnet build "$script" -c Release
+          done
       - name: Verify governed constant ownership
         run: >-
           dotnet test --project tests/ViajantesTurismo.AppHost.Tests.Architecture/ViajantesTurismo.AppHost.Tests.Architecture.csproj
