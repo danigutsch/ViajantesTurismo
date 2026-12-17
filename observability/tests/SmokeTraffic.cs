@@ -1,6 +1,5 @@
 #:property TreatWarningsAsErrors=false
 #:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA2007;CA2234;CA1849;CA1307
 
 // Sends a little traffic to the running AppHost so dashboard panels have data to verify.
 // Needs a running `ASPIRE_ENABLE_OBSERVABILITY_STACK=1 dotnet tool run aspire run` session.
@@ -22,11 +21,11 @@ var describe = Process.Start(new ProcessStartInfo("dotnet", "tool run aspire des
 {
     RedirectStandardOutput = true,
 })!;
-var output = await describe.StandardOutput.ReadToEndAsync();
-await describe.WaitForExitAsync();
+var output = await describe.StandardOutput.ReadToEndAsync().ConfigureAwait(false);
+await describe.WaitForExitAsync().ConfigureAwait(false);
 if (describe.ExitCode != 0)
 {
-    Console.Error.WriteLine("aspire describe failed; is the AppHost running?");
+    await Console.Error.WriteLineAsync("aspire describe failed; is the AppHost running?").ConfigureAwait(false);
     return 1;
 }
 
@@ -59,7 +58,7 @@ foreach (var resource in document.RootElement.GetProperty("resources").Enumerate
     {
         foreach (var path in match.Value)
         {
-            if (await TryGet(baseUrl + path))
+            if (await TryGet(baseUrl + path).ConfigureAwait(false))
             {
                 reached++;
             }
@@ -70,7 +69,7 @@ foreach (var resource in document.RootElement.GetProperty("resources").Enumerate
     totalReached += reached;
 }
 
-await SendBookingsCommandTraffic([.. document.RootElement.GetProperty("resources").EnumerateArray()]);
+await SendBookingsCommandTraffic([.. document.RootElement.GetProperty("resources").EnumerateArray()]).ConfigureAwait(false);
 
 return totalReached > 0 ? 0 : 1;
 
@@ -89,7 +88,7 @@ async Task SendBookingsCommandTraffic(JsonElement[] resources)
         return;
     }
 
-    var password = await ReadConformancePassword(identityProvider.GetProperty("name").GetString()!);
+    var password = await ReadConformancePassword(identityProvider.GetProperty("name").GetString()!).ConfigureAwait(false);
     if (password is null)
     {
         Console.WriteLine("skipped bookings command traffic: container runtime or conformance password unavailable");
@@ -107,9 +106,9 @@ async Task SendBookingsCommandTraffic(JsonElement[] resources)
         ["password"] = password,
         ["scope"] = "admin-api",
     });
-    using var tokenResponse = await http.PostAsync(authority + "/realms/viajantes/protocol/openid-connect/token", form);
+    using var tokenResponse = await http.PostAsync(new Uri(authority + "/realms/viajantes/protocol/openid-connect/token"), form).ConfigureAwait(false);
     tokenResponse.EnsureSuccessStatusCode();
-    using var tokenDocument = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync());
+    using var tokenDocument = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync().ConfigureAwait(false));
     var token = tokenDocument.RootElement.GetProperty("access_token").GetString()!;
 
     var baseUrl = api.GetProperty("urls").EnumerateArray()
@@ -123,7 +122,7 @@ async Task SendBookingsCommandTraffic(JsonElement[] resources)
             {
                 using var request = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/api/v1/bookings/{bookingId}/{action}");
                 request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-                using var response = await http.SendAsync(request);
+                using var response = await http.SendAsync(request).ConfigureAwait(false);
             }
         }
     }
@@ -141,8 +140,8 @@ static async Task<string?> ReadConformancePassword(string containerName)
             {
                 RedirectStandardOutput = true,
             })!;
-            var json = await inspect.StandardOutput.ReadToEndAsync();
-            await inspect.WaitForExitAsync();
+            var json = await inspect.StandardOutput.ReadToEndAsync().ConfigureAwait(false);
+            await inspect.WaitForExitAsync().ConfigureAwait(false);
             if (inspect.ExitCode != 0)
             {
                 continue;
@@ -167,7 +166,7 @@ async Task<bool> TryGet(string url)
 {
     try
     {
-        using var response = await http.GetAsync(url);
+        using var response = await http.GetAsync(new Uri(url)).ConfigureAwait(false);
         return true;
     }
     catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)

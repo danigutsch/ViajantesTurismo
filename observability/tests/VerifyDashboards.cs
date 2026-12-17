@@ -3,7 +3,6 @@
 #:property TreatWarningsAsErrors=false
 #:property PublishAot=false
 #:property JsonSerializerIsReflectionEnabledByDefault=true
-#:property NoWarn=$(NoWarn);CA2007;CA1849
 
 // Renders every dashboard of a running Grafana in headless Chromium and fails when a panel that must carry
 // data shows "No data" or a query error. The dashboards come from Grafana's search API, so the dashboards
@@ -23,7 +22,7 @@ if (args.Length != 2
     || !Uri.TryCreate(args[0], UriKind.Absolute, out var grafanaUri)
     || grafanaUri.Scheme is not ("http" or "https"))
 {
-    Console.Error.WriteLine("Usage: dotnet run observability/tests/VerifyDashboards.cs -- <http(s)://grafana-host:port> <outputDirectory>");
+    await Console.Error.WriteLineAsync("Usage: dotnet run observability/tests/VerifyDashboards.cs -- <http(s)://grafana-host:port> <outputDirectory>").ConfigureAwait(false);
     return 2;
 }
 
@@ -39,26 +38,27 @@ if (!string.IsNullOrEmpty(user) && (grafanaUri.Scheme == "https" || grafanaUri.I
         "Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{password}")));
 }
 
-using var search = JsonDocument.Parse(await http.GetStringAsync($"{grafana}/api/search?type=dash-db&limit=5000"));
+using var search = JsonDocument.Parse(await http.GetStringAsync(new Uri($"{grafana}/api/search?type=dash-db&limit=5000")).ConfigureAwait(false));
 var uids = search.RootElement.EnumerateArray()
     .Select(entry => entry.GetProperty("uid").GetString()!)
     .Order(StringComparer.Ordinal)
     .ToArray();
 if (uids.Length == 0)
 {
-    Console.Error.WriteLine("Grafana lists no dashboards.");
+    await Console.Error.WriteLineAsync("Grafana lists no dashboards.").ConfigureAwait(false);
     return 2;
 }
 
-using var playwright = await Playwright.CreateAsync();
-await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
-var page = await browser.NewPageAsync(new BrowserNewPageOptions { ViewportSize = new ViewportSize { Width = 1600, Height = 4200 } });
+using var playwright = await Playwright.CreateAsync().ConfigureAwait(false);
+var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true }).ConfigureAwait(false);
+await using var browserScope = browser.ConfigureAwait(false);
+var page = await browser.NewPageAsync(new BrowserNewPageOptions { ViewportSize = new ViewportSize { Width = 1600, Height = 4200 } }).ConfigureAwait(false);
 
 var failures = new List<string>();
 
 foreach (var uid in uids)
 {
-    using var document = JsonDocument.Parse(await http.GetStringAsync($"{grafana}/api/dashboards/uid/{Uri.EscapeDataString(uid)}"));
+    using var document = JsonDocument.Parse(await http.GetStringAsync(new Uri($"{grafana}/api/dashboards/uid/{Uri.EscapeDataString(uid)}")).ConfigureAwait(false));
     var root = document.RootElement.GetProperty("dashboard");
     var mustHaveData = root.GetProperty("panels").EnumerateArray()
         .Where(p => p.GetProperty("type").GetString() is not ("text" or "row")
@@ -66,10 +66,10 @@ foreach (var uid in uids)
         .Select(p => p.GetProperty("title").GetString()!)
         .ToHashSet(StringComparer.Ordinal);
 
-    await page.GotoAsync($"{grafana}/d/{uid}?orgId=1&from=now-1h&to=now&kiosk");
-    await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-    await page.WaitForTimeoutAsync(6000);
-    await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(output, $"{uid}.png"), FullPage = false });
+    await page.GotoAsync($"{grafana}/d/{uid}?orgId=1&from=now-1h&to=now&kiosk").ConfigureAwait(false);
+    await page.WaitForLoadStateAsync(LoadState.NetworkIdle).ConfigureAwait(false);
+    await page.WaitForTimeoutAsync(6000).ConfigureAwait(false);
+    await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(output, $"{uid}.png"), FullPage = false }).ConfigureAwait(false);
 
     var states = await page.EvaluateAsync<JsonElement>("""
         () => [...document.querySelectorAll('[data-testid^="data-testid Panel header"]')].map(h => {
@@ -80,7 +80,7 @@ foreach (var uid in uids)
             const drawn = noData || !!panel.querySelector('canvas, table, [role="row"], [class*="logs"]') || text.trim().length > title.length + 8;
             return { title, drawn, noData, error: !!panel.querySelector('[data-testid="data-testid Panel status error"]') };
         })
-        """);
+        """).ConfigureAwait(false);
 
     var observations = states.EnumerateArray().Select(state => new GrafanaPanelObservation(
         state.GetProperty("title").GetString()!,
@@ -91,11 +91,11 @@ foreach (var uid in uids)
     {
         if (result.Observation is { } observation)
         {
-            Console.WriteLine($"{(result.Passed ? "ok  " : "FAIL")} {uid}/{result.Title} drawn={observation.Drawn} noData={observation.NoData} error={observation.QueryError}");
+            await Console.Out.WriteLineAsync($"{(result.Passed ? "ok  " : "FAIL")} {uid}/{result.Title} drawn={observation.Drawn} noData={observation.NoData} error={observation.QueryError}").ConfigureAwait(false);
         }
         else
         {
-            Console.WriteLine($"FAIL {uid}/{result.Title} panel not rendered");
+            await Console.Out.WriteLineAsync($"FAIL {uid}/{result.Title} panel not rendered").ConfigureAwait(false);
         }
 
         if (!result.Passed)
@@ -105,5 +105,5 @@ foreach (var uid in uids)
     }
 }
 
-Console.WriteLine(failures.Count == 0 ? "All dashboards rendered with data." : $"{failures.Count} panel(s) failed.");
+await Console.Out.WriteLineAsync(failures.Count == 0 ? "All dashboards rendered with data." : $"{failures.Count} panel(s) failed.").ConfigureAwait(false);
 return failures.Count == 0 ? 0 : 1;
