@@ -1,6 +1,3 @@
-#:property TreatWarningsAsErrors=false
-#:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA2007;CA2234;CA1849;CA1307
 
 // Sends a little traffic to the running AppHost so dashboard panels have data to verify.
 // Needs a running `ASPIRE_ENABLE_OBSERVABILITY_STACK=1 dotnet tool run aspire run` session.
@@ -26,7 +23,7 @@ var output = await describe.StandardOutput.ReadToEndAsync();
 await describe.WaitForExitAsync();
 if (describe.ExitCode != 0)
 {
-    Console.Error.WriteLine("aspire describe failed; is the AppHost running?");
+    await Console.Error.WriteLineAsync("aspire describe failed; is the AppHost running?");
     return 1;
 }
 
@@ -107,7 +104,7 @@ async Task SendBookingsCommandTraffic(JsonElement[] resources)
         ["password"] = password,
         ["scope"] = "admin-api",
     });
-    using var tokenResponse = await http.PostAsync(authority + "/realms/viajantes/protocol/openid-connect/token", form);
+    using var tokenResponse = await http.PostAsync(new Uri(authority + "/realms/viajantes/protocol/openid-connect/token"), form);
     tokenResponse.EnsureSuccessStatusCode();
     using var tokenDocument = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync());
     var token = tokenDocument.RootElement.GetProperty("access_token").GetString()!;
@@ -167,7 +164,7 @@ async Task<bool> TryGet(string url)
 {
     try
     {
-        using var response = await http.GetAsync(url);
+        using var response = await http.GetAsync(new Uri(url));
         return true;
     }
     catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
