@@ -21,11 +21,11 @@ var describe = Process.Start(new ProcessStartInfo("dotnet", "tool run aspire des
 {
     RedirectStandardOutput = true,
 })!;
-var output = await describe.StandardOutput.ReadToEndAsync().ConfigureAwait(false);
-await describe.WaitForExitAsync().ConfigureAwait(false);
+var output = await describe.StandardOutput.ReadToEndAsync();
+await describe.WaitForExitAsync();
 if (describe.ExitCode != 0)
 {
-    await Console.Error.WriteLineAsync("aspire describe failed; is the AppHost running?").ConfigureAwait(false);
+    await Console.Error.WriteLineAsync("aspire describe failed; is the AppHost running?");
     return 1;
 }
 
@@ -58,7 +58,7 @@ foreach (var resource in document.RootElement.GetProperty("resources").Enumerate
     {
         foreach (var path in match.Value)
         {
-            if (await TryGet(baseUrl + path).ConfigureAwait(false))
+            if (await TryGet(baseUrl + path))
             {
                 reached++;
             }
@@ -69,7 +69,7 @@ foreach (var resource in document.RootElement.GetProperty("resources").Enumerate
     totalReached += reached;
 }
 
-await SendBookingsCommandTraffic([.. document.RootElement.GetProperty("resources").EnumerateArray()]).ConfigureAwait(false);
+await SendBookingsCommandTraffic([.. document.RootElement.GetProperty("resources").EnumerateArray()]);
 
 return totalReached > 0 ? 0 : 1;
 
@@ -88,7 +88,7 @@ async Task SendBookingsCommandTraffic(JsonElement[] resources)
         return;
     }
 
-    var password = await ReadConformancePassword(identityProvider.GetProperty("name").GetString()!).ConfigureAwait(false);
+    var password = await ReadConformancePassword(identityProvider.GetProperty("name").GetString()!);
     if (password is null)
     {
         Console.WriteLine("skipped bookings command traffic: container runtime or conformance password unavailable");
@@ -106,9 +106,9 @@ async Task SendBookingsCommandTraffic(JsonElement[] resources)
         ["password"] = password,
         ["scope"] = "admin-api",
     });
-    using var tokenResponse = await http.PostAsync(new Uri(authority + "/realms/viajantes/protocol/openid-connect/token"), form).ConfigureAwait(false);
+    using var tokenResponse = await http.PostAsync(new Uri(authority + "/realms/viajantes/protocol/openid-connect/token"), form);
     tokenResponse.EnsureSuccessStatusCode();
-    using var tokenDocument = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync().ConfigureAwait(false));
+    using var tokenDocument = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync());
     var token = tokenDocument.RootElement.GetProperty("access_token").GetString()!;
 
     var baseUrl = api.GetProperty("urls").EnumerateArray()
@@ -122,7 +122,7 @@ async Task SendBookingsCommandTraffic(JsonElement[] resources)
             {
                 using var request = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/api/v1/bookings/{bookingId}/{action}");
                 request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-                using var response = await http.SendAsync(request).ConfigureAwait(false);
+                using var response = await http.SendAsync(request);
             }
         }
     }
@@ -140,8 +140,8 @@ static async Task<string?> ReadConformancePassword(string containerName)
             {
                 RedirectStandardOutput = true,
             })!;
-            var json = await inspect.StandardOutput.ReadToEndAsync().ConfigureAwait(false);
-            await inspect.WaitForExitAsync().ConfigureAwait(false);
+            var json = await inspect.StandardOutput.ReadToEndAsync();
+            await inspect.WaitForExitAsync();
             if (inspect.ExitCode != 0)
             {
                 continue;
@@ -166,7 +166,7 @@ async Task<bool> TryGet(string url)
 {
     try
     {
-        using var response = await http.GetAsync(new Uri(url)).ConfigureAwait(false);
+        using var response = await http.GetAsync(new Uri(url));
         return true;
     }
     catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
