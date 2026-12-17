@@ -1,5 +1,3 @@
-#:property TreatWarningsAsErrors=false
-#:property PublishAot=false
 
 // Sends a little traffic to the running AppHost so dashboard panels have data to verify.
 // Needs a running `ASPIRE_ENABLE_OBSERVABILITY_STACK=1 dotnet tool run aspire run` session.

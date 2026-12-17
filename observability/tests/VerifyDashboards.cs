@@ -1,8 +1,5 @@
 #:package Microsoft.Playwright
 #:package PandaBear.SharedKernel.Documentation
-#:property TreatWarningsAsErrors=false
-#:property PublishAot=false
-#:property JsonSerializerIsReflectionEnabledByDefault=true
 
 // Renders every dashboard of a running Grafana in headless Chromium and fails when a panel that must carry
 // data shows "No data" or a query error. The dashboards come from Grafana's search API, so the dashboards
