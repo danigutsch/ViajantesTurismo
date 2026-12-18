@@ -181,6 +181,7 @@ GitHub-hosted runners.
 
 ## Related documentation
 
-- [README](../README.md) — primary contributor entry point
+- [Development setup](DEVELOPMENT_SETUP.md) — primary contributor entry point
+- [README](../README.md) — project overview and quick start
 - [.devcontainer README](../.devcontainer/README.md) — configuration-specific notes
 - [CI overview](ci/overview.md) — maintainer-facing CI and governance docs
