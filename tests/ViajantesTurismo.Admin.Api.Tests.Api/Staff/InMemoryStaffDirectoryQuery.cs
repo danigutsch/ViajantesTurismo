@@ -1,3 +1,4 @@
+using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Staff;
@@ -11,16 +12,17 @@ internal sealed class InMemoryStaffDirectoryQuery(InMemoryStaffDirectoryStore st
     /// <inheritdoc />
     public Task<GetStaffDirectoryDto> Read(CancellationToken ct)
     {
-        var active = ActiveStaff.Of(store.Members.Where(member => member.IsActive).Select(member => member.SubjectId));
+        var active = ActiveStaff.Of(store.Members.Where(member => member.IsActive && member.Role.CanApprove()).Select(member => member.SubjectId));
         return Task.FromResult(new GetStaffDirectoryDto
         {
-            ActiveStaffCount = active.Count,
+            ActiveApproverCount = active.Count,
             RequiresSecondPerson = active.RequiresSecondPerson,
             Members = [.. store.Members.Select(member => new GetStaffMemberDto
             {
                 Id = member.Id,
                 SubjectId = member.SubjectId,
                 DisplayName = member.DisplayName,
+                Role = StaffRoleMappings.Map(member.Role),
                 IsActive = member.IsActive,
                 RegisteredAt = member.RegisteredAt,
                 DeactivatedAt = member.DeactivatedAt,

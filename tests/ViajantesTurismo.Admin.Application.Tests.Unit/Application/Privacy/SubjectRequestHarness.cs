@@ -108,7 +108,7 @@ internal sealed class SubjectRequestHarness
     {
         Staff.Add(StaffMember.RegisterInitial(SubjectRequestTestData.AdminId, "Ana", Clock.GetUtcNow()).Value);
         Staff.Add(StaffMember.Register(
-            Guid.CreateVersion7(), SubjectRequestTestData.SecondId, "Bruno", SubjectRequestTestData.AdminId, Clock.GetUtcNow(),
+            Guid.CreateVersion7(), SubjectRequestTestData.SecondId, "Bruno", StaffRole.Admin, SubjectRequestTestData.AdminId, Clock.GetUtcNow(),
             ActiveStaff.Of([SubjectRequestTestData.AdminId])).Value);
     }
 }

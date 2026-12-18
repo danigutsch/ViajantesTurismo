@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.Testing;
-using ViajantesTurismo.Branding.Infrastructure;
 using ViajantesTurismo.Catalog.Infrastructure;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
@@ -42,10 +41,8 @@ public sealed class ClientGeneratedKeyConventionTests
     public void The_branding_model_has_only_client_generated_keys()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<BrandingDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .Options;
-        using var context = new BrandingDbContext(options);
+        using var branding = BrandingContextScope.Create();
+        var context = branding.Context;
 
         // Act
         var violations = StoreGeneratedKeyScanner.FindGeneratedKeys(context.Model);

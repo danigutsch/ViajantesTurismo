@@ -14,6 +14,7 @@ public sealed class SoleAdminHoldAndErasureControlsTests
     [InlineData(SoleAdminDirectoryState.NotRegistered)]
     [InlineData(SoleAdminDirectoryState.InitialMemberOnly)]
     [InlineData(SoleAdminDirectoryState.SecondMemberDeactivated)]
+    [InlineData(SoleAdminDirectoryState.OperatorAndReaderRegistered)]
     public async Task A_sole_admin_places_and_releases_a_legal_hold_alone_and_the_request_records_one_active_member(SoleAdminDirectoryState state)
     {
         // Arrange
@@ -37,6 +38,7 @@ public sealed class SoleAdminHoldAndErasureControlsTests
     [InlineData(SoleAdminDirectoryState.NotRegistered)]
     [InlineData(SoleAdminDirectoryState.InitialMemberOnly)]
     [InlineData(SoleAdminDirectoryState.SecondMemberDeactivated)]
+    [InlineData(SoleAdminDirectoryState.OperatorAndReaderRegistered)]
     public async Task A_sole_admin_requests_and_approves_an_erasure_alone_and_the_case_records_one_active_member(SoleAdminDirectoryState state)
     {
         // Arrange

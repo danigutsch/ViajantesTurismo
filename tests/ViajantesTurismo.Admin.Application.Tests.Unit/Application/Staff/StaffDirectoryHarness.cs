@@ -20,6 +20,7 @@ internal sealed class StaffDirectoryHarness
         EnsureInitial = new EnsureInitialStaffMemberCommandHandler(Reader, UnitOfWork);
         Register = new RegisterStaffMemberCommandHandler(Store, Reader, Clock, UnitOfWork);
         Deactivate = new DeactivateStaffMemberCommandHandler(Store, Reader, Clock, UnitOfWork);
+        ChangeRole = new ChangeStaffMemberRoleCommandHandler(Store, Reader, Clock, UnitOfWork);
     }
 
     /// <summary>Gets the in-memory directory.</summary>
@@ -54,6 +55,12 @@ internal sealed class StaffDirectoryHarness
 
     /// <summary>Gets the deactivation handler.</summary>
     public DeactivateStaffMemberCommandHandler Deactivate
+    {
+        get;
+    }
+
+    /// <summary>Gets the role change handler.</summary>
+    public ChangeStaffMemberRoleCommandHandler ChangeRole
     {
         get;
     }

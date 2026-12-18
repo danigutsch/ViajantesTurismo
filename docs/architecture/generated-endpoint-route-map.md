@@ -181,6 +181,7 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `POST` | `/operations/disposition-history/export` | ExportDispositionHistory | management web | required | `ViajantesTurismo.Management.Web/DispositionHistoryExportEndpoints.cs` |
 | `GET` | `/operations/gallery/{catalogTourId:guid}/placements/{sequence:long}/diagnostics` | DownloadGalleryPlacementDiagnostics | management web | required | `ViajantesTurismo.Management.Web/GalleryPlacementDiagnosticsEndpoints.cs` |
 | `POST` | `/{id:guid}/deactivate` | DeactivateStaffMember | internal | not declared | `ViajantesTurismo.Admin.Api/Staff/StaffDirectoryEndpoints.cs` |
+| `POST` | `/{id:guid}/role` | ChangeStaffMemberRole | internal | not declared | `ViajantesTurismo.Admin.Api/Staff/StaffDirectoryEndpoints.cs` |
 <!-- generated:api-endpoints:end -->
 
 ## Notes

@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
+using SharedKernel.AspNetCore.Authentication;
+using ViajantesTurismo.Admin.Domain.Staff;
+
 namespace ViajantesTurismo.Admin.Api;
 
 /// <summary>
@@ -56,14 +60,17 @@ internal static class AdminAuthorization
     /// <summary>Permission to create and modify tours.</summary>
     public const string TourWrite = "tour.write";
 
-    /// <summary>Maps each provider role name to the permissions it grants.</summary>
+    /// <summary>
+    /// Maps each provider role name to the permissions it grants. The names of the staff roles come from <see cref="StaffRole" />, so the
+    /// staff directory and these policies share one list.
+    /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> PermissionsByRole
     {
         get;
     } =
         new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)
         {
-            ["Admin"] =
+            [nameof(StaffRole.Admin)] =
             [
                 BookingRead,
                 BookingWrite,
@@ -91,7 +98,7 @@ internal static class AdminAuthorization
                 TourSettingsWrite,
                 TourWrite
             ],
-            ["Operator"] =
+            [nameof(StaffRole.Operator)] =
             [
                 BookingRead,
                 BookingWrite,
@@ -101,7 +108,7 @@ internal static class AdminAuthorization
                 TourRead,
                 TourWrite
             ],
-            ["Reader"] =
+            [nameof(StaffRole.Reader)] =
             [
                 BookingRead,
                 CustomerRead,
@@ -115,6 +122,32 @@ internal static class AdminAuthorization
                 OperationsScheduleControl
             ]
         };
+
+    /// <summary>
+    /// Gets the permissions that decide two-person controls or manage them. Their policies also require the caller to be an active Admin
+    /// in the staff directory, so a provider Admin who was never listed or was deactivated cannot decide alone.
+    /// </summary>
+    public static IReadOnlyCollection<string> ApproverPermissions
+    {
+        get;
+    } = [PaymentManage, DocumentHold, PrivacySubjectRequest, StaffManage];
+
+    /// <summary>
+    /// Replaces the policies of <see cref="ApproverPermissions" /> with ones that also require an active Admin in the staff directory.
+    /// </summary>
+    /// <param name="builder">The authorization builder that already holds the permission policies.</param>
+    /// <returns>The authorization builder.</returns>
+    public static AuthorizationBuilder AddActiveApproverPolicies(this AuthorizationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        foreach (var permission in ApproverPermissions)
+        {
+            builder.AddPolicy(permission, policy => policy.RequirePermission(permission).AddRequirements(new ActiveApproverRequirement()));
+        }
+
+        return builder;
+    }
 
     /// <summary>Gets every permission any role grants; each one is also the name of its authorization policy.</summary>
     public static IReadOnlyCollection<string> AllPermissions

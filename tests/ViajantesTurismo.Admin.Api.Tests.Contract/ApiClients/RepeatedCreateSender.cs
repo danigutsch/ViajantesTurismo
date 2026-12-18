@@ -38,7 +38,8 @@ internal static class RepeatedCreateSender
         {
             Id = id,
             SubjectId = "subject-1",
-            DisplayName = "Ada"
+            DisplayName = "Ada",
+            Role = StaffRoleDto.Admin
         };
 
     private static CreateSubjectRequestDto CreateSubjectRequest(Guid id) =>

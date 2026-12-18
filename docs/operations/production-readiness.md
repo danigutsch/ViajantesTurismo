@@ -350,9 +350,9 @@ copy and a protected restore rehearsal remain
 Keep the confidential Management client, service accounts, database runtime and migration
 principals, and CI credentials scoped to their own workloads.
 
-With one active staff member in the **Staff** directory, that Admin saves and explicitly approves
+With one active Admin in the **Staff** directory, that Admin saves and explicitly approves
 the same payment draft, and the record stores the count. With two or more, a different active
-member must approve or accept an independent review first. The
+Admin must approve or accept an independent review first. The
 [payment guide](../payments.md#staff-workflow) describes the confirmation and audit evidence.
 Hold release follows the same staffing rule: the sole Admin releases alone with a reason and audit,
 and with two or more active members a different member approves the request. The

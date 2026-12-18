@@ -43,7 +43,7 @@ internal static class CreateRequestCase
             Tours => DtoBuilders.BuildCreateTourDto() with { Id = id },
             Customers => DtoBuilders.BuildCreateCustomerDto() with { Id = id },
             Bookings => DtoBuilders.BuildCreateBookingDto(Guid.CreateVersion7(), Guid.CreateVersion7()) with { Id = id },
-            Staff => new CreateStaffMemberDto { Id = id, SubjectId = "staff-0002", DisplayName = "Bruno" },
+            Staff => new CreateStaffMemberDto { Id = id, SubjectId = "staff-0002", DisplayName = "Bruno", Role = StaffRoleDto.Admin },
             SubjectRequests => SubjectRequestApiTestData.Open(id, Guid.CreateVersion7(), ContractConstants.SubjectRequestKindAccess),
             Holds => new CreateDocumentHoldDto
             {

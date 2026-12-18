@@ -185,9 +185,16 @@ internal sealed class DocumentHoldHarness
         StaffStore.Add(initial);
         foreach (var subject in subjectIds.Skip(1))
         {
-            var current = ActiveStaff.Of(StaffStore.Members.Where(member => member.IsActive).Select(member => member.SubjectId));
-            StaffStore.Add(StaffMember.Register(Guid.CreateVersion7(), subject, "Staff " + subject, subjectIds[0], Now, current).Value);
+            var current = ActiveStaff.Of(StaffStore.Members.Where(member => member.IsActive && member.Role.CanApprove()).Select(member => member.SubjectId));
+            StaffStore.Add(StaffMember.Register(Guid.CreateVersion7(), subject, "Staff " + subject, StaffRole.Admin, subjectIds[0], Now, current).Value);
         }
+    }
+
+    /// <summary>Registers one more active member of the role next to the already registered staff; only an Admin counts as an approver.</summary>
+    public void AddActiveMember(string subject, StaffRole role)
+    {
+        var current = ActiveStaff.Of(StaffStore.Members.Where(member => member.IsActive && member.Role.CanApprove()).Select(member => member.SubjectId));
+        StaffStore.Add(StaffMember.Register(Guid.CreateVersion7(), subject, "Staff " + subject, role, ActorId, Now, current).Value);
     }
 
     /// <summary>Creates a document audit context for the given actor.</summary>

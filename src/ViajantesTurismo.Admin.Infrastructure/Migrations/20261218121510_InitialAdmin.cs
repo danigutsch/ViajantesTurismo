@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261216220115_InitialAdmin : Migration
+public partial class _20261218121510_InitialAdmin : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -828,6 +828,7 @@ public partial class _20261216220115_InitialAdmin : Migration
                 DirectoryId = table.Column<Guid>(type: "uuid", nullable: false),
                 SubjectId = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
                 DisplayName = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                Role = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                 IsActive = table.Column<bool>(type: "boolean", nullable: false),
                 RegisteredAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 DeactivatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)

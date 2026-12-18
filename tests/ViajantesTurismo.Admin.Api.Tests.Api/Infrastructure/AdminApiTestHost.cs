@@ -21,7 +21,9 @@ using ViajantesTurismo.Admin.Application.Customers.Import;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Infrastructure;
+using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
+using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure;
@@ -87,6 +89,8 @@ internal static class AdminApiTestHost
                     .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
                     .Options;
                 services.Replace(ServiceDescriptor.Scoped(_ => new DbContext(transactionOptions)));
+                // An empty directory passes the active-approver requirement; tests of staffing replace it with their own.
+                services.Replace(ServiceDescriptor.Singleton<IStaffDirectoryStore>(new InMemoryStaffDirectoryStore()));
                 configureTestServices?.Invoke(services);
             },
             configuration: configuration);

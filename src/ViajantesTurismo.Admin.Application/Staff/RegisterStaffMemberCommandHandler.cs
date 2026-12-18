@@ -16,6 +16,11 @@ public sealed class RegisterStaffMemberCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
+        if (command.Role.CanApprove() && !command.RoleConfirmed)
+        {
+            return StaffErrors.RoleNotConfirmed().ConvertError<Guid>();
+        }
+
         if (await store.GetById(command.MemberId, ct) is not null)
         {
             return CreationResults.AlreadyCreated().ConvertError<Guid>();
@@ -27,7 +32,7 @@ public sealed class RegisterStaffMemberCommandHandler(
             return StaffErrors.AlreadyRegistered().ConvertError<Guid>();
         }
 
-        var registered = StaffMember.Register(command.MemberId, command.SubjectId, command.DisplayName, command.ActorId, clock.GetUtcNow(), current);
+        var registered = StaffMember.Register(command.MemberId, command.SubjectId, command.DisplayName, command.Role, command.ActorId, clock.GetUtcNow(), current);
         if (registered.IsFailure)
         {
             return registered.ConvertError<StaffMember, Guid>();

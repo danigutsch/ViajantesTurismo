@@ -22,7 +22,7 @@ internal static class PendingApprovalStaffingTestData
     {
         var store = new InMemoryStaffDirectoryStore();
         store.Add(StaffMember.RegisterInitial("owner", "Owner", registeredAt).Value);
-        store.Add(StaffMember.Register(Guid.CreateVersion7(), "reviewer", "Reviewer", "owner", registeredAt, ActiveStaff.Of(["owner"])).Value);
+        store.Add(StaffMember.Register(Guid.CreateVersion7(), "reviewer", "Reviewer", StaffRole.Admin, "owner", registeredAt, ActiveStaff.Of(["owner"])).Value);
         return store;
     }
 

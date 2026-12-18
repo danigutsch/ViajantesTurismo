@@ -18,8 +18,8 @@ public sealed class StaffDirectoryApiClientTests
         {
             request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
             return ContractHttp.JsonResponse("""
-                {"activeStaffCount":1,"requiresSecondPerson":false,
-                 "members":[{"id":"11111111-1111-1111-1111-111111111111","subjectId":"subject-1","displayName":"Ada",
+                {"activeApproverCount":1,"requiresSecondPerson":false,
+                 "members":[{"id":"11111111-1111-1111-1111-111111111111","subjectId":"subject-1","displayName":"Ada","role":"Admin",
                              "isActive":true,"registeredAt":"2026-12-09T09:00:00Z"}]}
                 """);
         });
@@ -32,10 +32,11 @@ public sealed class StaffDirectoryApiClientTests
         request.ShouldBe("GET /api/v1/staff");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
         var directory = outcome.Value.ShouldNotBeNull();
-        directory.ActiveStaffCount.ShouldBe(1);
+        directory.ActiveApproverCount.ShouldBe(1);
         directory.RequiresSecondPerson.ShouldBeFalse();
         var member = directory.Members.ShouldHaveSingleItem();
         member.DisplayName.ShouldBe("Ada");
+        member.Role.ShouldBe(StaffRoleDto.Admin);
         member.DeactivatedAt.ShouldBeNull();
     }
 
@@ -95,13 +96,52 @@ public sealed class StaffDirectoryApiClientTests
 
         // Act
         var outcome = await sut.Register(
-            new CreateStaffMemberDto { Id = memberId, SubjectId = "subject-2", DisplayName = "Grace" },
+            new CreateStaffMemberDto { Id = memberId, SubjectId = "subject-2", DisplayName = "Grace", Role = StaffRoleDto.Admin, RoleConfirmed = true },
             TestContext.Current.CancellationToken);
 
         // Assert
         request.ShouldBe("POST /api/v1/staff");
-        body.ShouldBe($$"""{"id":"{{memberId}}","subjectId":"subject-2","displayName":"Grace"}""");
+        body.ShouldBe($$"""{"id":"{{memberId}}","subjectId":"subject-2","displayName":"Grace","role":"Admin","roleConfirmed":true}""");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+    }
+
+    [Fact]
+    public async Task Changing_a_role_posts_the_role_and_the_provider_confirmation_to_the_member()
+    {
+        // Arrange
+        var request = string.Empty;
+        var body = string.Empty;
+        using var httpClient = ContractHttp.CreateClient(message =>
+        {
+            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
+            body = message.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        });
+        var sut = new StaffDirectoryApiClient(httpClient);
+        var memberId = Guid.CreateVersion7();
+
+        // Act
+        var outcome = await sut.ChangeRole(memberId, new ChangeStaffMemberRoleDto { Role = StaffRoleDto.Admin, RoleConfirmed = true }, TestContext.Current.CancellationToken);
+
+        // Assert
+        request.ShouldBe($"POST /api/v1/staff/{memberId}/role");
+        body.ShouldBe("""{"role":"Admin","roleConfirmed":true}""");
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+    }
+
+    [Fact]
+    public async Task Changing_a_role_requires_a_request()
+    {
+        // Arrange
+        using var httpClient = ContractHttp.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        var sut = new StaffDirectoryApiClient(httpClient);
+        Func<Task> change = async () => await sut.ChangeRole(Guid.CreateVersion7(), null!, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await change.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("request");
     }
 
     [Fact]
@@ -115,7 +155,7 @@ public sealed class StaffDirectoryApiClientTests
 
         // Act
         var outcome = await sut.Register(
-            new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "subject-1", DisplayName = "Ada" },
+            new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "subject-1", DisplayName = "Ada", Role = StaffRoleDto.Admin },
             TestContext.Current.CancellationToken);
 
         // Assert

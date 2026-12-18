@@ -27,9 +27,17 @@ internal static class SoleAdminDirectoryTestData
             return;
         }
 
-        var second = StaffMember.Register(Guid.CreateVersion7(), "member-who-cannot-act", "Second", soleAdmin, registeredAt, ActiveStaff.Of([soleAdmin])).Value;
+        if (state == SoleAdminDirectoryState.OperatorAndReaderRegistered)
+        {
+            var approvers = ActiveStaff.Of([soleAdmin]);
+            store.Add(StaffMember.Register(Guid.CreateVersion7(), "operator-0001", "Operator", StaffRole.Operator, soleAdmin, registeredAt, approvers).Value);
+            store.Add(StaffMember.Register(Guid.CreateVersion7(), "reader-0001", "Reader", StaffRole.Reader, soleAdmin, registeredAt, approvers).Value);
+            return;
+        }
+
+        var second = StaffMember.Register(Guid.CreateVersion7(), "member-who-cannot-act", "Second", StaffRole.Admin, soleAdmin, registeredAt, ActiveStaff.Of([soleAdmin])).Value;
         store.Add(second);
-        var current = ActiveStaff.Of(store.Members.Where(member => member.IsActive).Select(member => member.SubjectId));
+        var current = ActiveStaff.Of(store.Members.Where(member => member.IsActive && member.Role.CanApprove()).Select(member => member.SubjectId));
         if (second.Deactivate(soleAdmin, decisionAt.AddDays(-1), current).IsFailure)
         {
             throw new InvalidOperationException("The synthetic second member could not be deactivated.");

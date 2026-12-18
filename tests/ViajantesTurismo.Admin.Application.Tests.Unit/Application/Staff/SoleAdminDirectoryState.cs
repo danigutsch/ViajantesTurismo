@@ -10,5 +10,8 @@ public enum SoleAdminDirectoryState
     InitialMemberOnly,
 
     /// <summary>A second member who cannot act was registered and deactivated before the decision.</summary>
-    SecondMemberDeactivated
+    SecondMemberDeactivated,
+
+    /// <summary>An active Operator and an active Reader are registered next to the Admin; neither can approve, so neither counts.</summary>
+    OperatorAndReaderRegistered
 }

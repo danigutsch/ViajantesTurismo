@@ -18,8 +18,8 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/sync-labels-reusable.yml@846dd2e3b42a46d360976114a28691c2357418a6
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/sync-labels-reusable.yml@6fbe4e2e4585bd8ec99f723fe98c3ada2e68d01c
     with:
       runner: ${{ vars.CI_UBUNTU_RUNNER }}
       source-repository: danigutsch/PandaBear.SharedKernel
-      source-ref: 846dd2e3b42a46d360976114a28691c2357418a6
+      source-ref: 6fbe4e2e4585bd8ec99f723fe98c3ada2e68d01c

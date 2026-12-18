@@ -60,7 +60,7 @@ public sealed class SubjectRequestEndpointTests
         services.Records.Link(customer.Id, SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.DraftGenerated, null));
         var now = SubjectRequestTestData.Now;
         services.Staff.Add(StaffMember.RegisterInitial("test-user", "Ana", now).Value);
-        services.Staff.Add(StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", "test-user", now, ActiveStaff.Of(["test-user"])).Value);
+        services.Staff.Add(StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, "test-user", now, ActiveStaff.Of(["test-user"])).Value);
         await using var factory = services.CreateHost();
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");

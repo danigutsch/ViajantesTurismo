@@ -21,6 +21,12 @@ public sealed record GetStaffMemberDto
         get; init;
     }
 
+    /// <summary>Gets the member's role.</summary>
+    public required StaffRoleDto Role
+    {
+        get; init;
+    }
+
     /// <summary>Gets whether the member counts as active staff.</summary>
     public required bool IsActive
     {

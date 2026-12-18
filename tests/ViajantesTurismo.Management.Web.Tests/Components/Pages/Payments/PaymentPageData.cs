@@ -6,10 +6,10 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Payments;
 internal static class PaymentPageData
 {
     /// <summary>A staff directory with two active members, so independent review is offered.</summary>
-    public const string TwoActiveStaff = """{"activeStaffCount":2,"requiresSecondPerson":true,"members":[]}""";
+    public const string TwoActiveStaff = """{"activeApproverCount":2,"requiresSecondPerson":true,"members":[]}""";
 
     /// <summary>A staff directory with one active member, so the sole Admin approves alone.</summary>
-    public const string SoleActiveStaff = """{"activeStaffCount":1,"requiresSecondPerson":false,"members":[]}""";
+    public const string SoleActiveStaff = """{"activeApproverCount":1,"requiresSecondPerson":false,"members":[]}""";
 
     /// <summary>
     /// Builds one approved instruction revision whose document a database restore marked for regeneration, or the same

@@ -21,7 +21,7 @@ public sealed class DocumentHoldReleaseWithdrawalEndpointTests
         var staff = new InMemoryStaffDirectoryStore();
         var now = TimeProvider.System.GetUtcNow();
         staff.Add(StaffMember.RegisterInitial("test-user", "Admin", now).Value);
-        staff.Add(StaffMember.Register(Guid.CreateVersion7(), "second-admin", "Second", "test-user", now, ActiveStaff.Of(["test-user"])).Value);
+        staff.Add(StaffMember.Register(Guid.CreateVersion7(), "second-admin", "Second", StaffRole.Admin, "test-user", now, ActiveStaff.Of(["test-user"])).Value);
         await using var factory = DocumentHoldTestHost.Create(documentId, holds, audits, staff);
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");

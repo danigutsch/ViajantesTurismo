@@ -122,7 +122,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         var active = new List<string> { subjects[0] };
         foreach (var subject in subjects.Skip(1))
         {
-            var member = StaffMember.Register(Guid.CreateVersion7(), subject, "Member " + subject, subjects[0], at, ActiveStaff.Of(active)).Value;
+            var member = StaffMember.Register(Guid.CreateVersion7(), subject, "Member " + subject, StaffRole.Admin, subjects[0], at, ActiveStaff.Of(active)).Value;
             Context.StaffMembers.Add(member);
             active.Add(subject);
         }
