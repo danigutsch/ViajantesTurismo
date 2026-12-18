@@ -102,7 +102,7 @@ caller to the customer list and to the customer choices of a booking form. `cust
 those two responses contain:
 
 | Role | Customer list and choices | Customer record | Create, edit and import |
-|------|---------------------------|-----------------|-------------------------|
+| ---- | ------------------------- | --------------- | ----------------------- |
 | Admin | Names, email address, mobile number and nationality | Yes | Yes |
 | Reader | Names, email address, mobile number and nationality | Yes | No |
 | Operator | Names only | No | No |

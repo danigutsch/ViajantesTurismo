@@ -1,6 +1,7 @@
 using SharedKernel.Testing;
 using System.Net;
 using ViajantesTurismo.AppHost.Tests.Admin.Api.Infrastructure;
+using ViajantesTurismo.Admin.Contracts.Application;
 namespace ViajantesTurismo.AppHost.Tests.Admin.Api.Customers;
 
 [Trait(TestTraitNames.CategoryName, TestTraitValues.EndpointCategory)]
@@ -25,14 +26,16 @@ public sealed class CustomerApiAuthorizationTests(ApiFixture fixture) : IClassFi
         using var customerResponse = await client.GetAsync(
             new Uri($"/api/v1/customers/{customerId}", UriKind.Relative),
             TestContext.Current.CancellationToken);
-        var customersBody = await customersResponse.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
+        var customersPage = await customersResponse.Content.ReadFromJsonAsync<GetCustomerPageDto>(TestContext.Current.CancellationToken);
         var customerBody = await customerResponse.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
 
         // Assert
         toursResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        customersResponse.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        customersResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var page = customersPage.ShouldNotBeNull();
+        page.FieldsMasked.ShouldBeTrue();
+        page.Items.Count(item => item.Email is not null || item.Mobile is not null || item.Nationality is not null).ShouldBe(0);
         customerResponse.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        customersBody.ShouldBeEmpty();
         customerBody.ShouldBeEmpty();
     }
 }

@@ -228,10 +228,16 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
             .ThenBy(customer => customer.PersonalInfo.LastName)
             .ThenBy(customer => customer.Id)
             .Take(Math.Clamp(request.Limit, 1, ContractConstants.MaxCustomerOptions));
-        GetCustomerOptionDto[] items;
+        var items = await ProjectChoices(choices, access, ct);
+        return new GetCustomerOptionsDto(items, Math.Max(total, items.Length));
+    }
+
+    private static async Task<GetCustomerOptionDto[]> ProjectChoices(
+        IQueryable<Customer> choices, CustomerFieldAccess access, CancellationToken ct)
+    {
         if (access == CustomerFieldAccess.Full)
         {
-            var rows = await choices
+            var full = await choices
                 .Select(customer => new
                 {
                     customer.Id,
@@ -241,25 +247,21 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
                     customer.PhysicalInfo.BikeType
                 })
                 .ToArrayAsync(ct);
-            items = [.. rows.Select(row => new GetCustomerOptionDto(
+            return [.. full.Select(row => new GetCustomerOptionDto(
                 row.Id, row.FirstName, row.LastName, row.Email.Value, CustomerMapper.MapToBikeTypeDto(row.BikeType)))];
         }
-        else
-        {
-            var rows = await choices
-                .Select(customer => new
-                {
-                    customer.Id,
-                    customer.PersonalInfo.FirstName,
-                    customer.PersonalInfo.LastName,
-                    customer.PhysicalInfo.BikeType
-                })
-                .ToArrayAsync(ct);
-            items = [.. rows.Select(row => new GetCustomerOptionDto(
-                row.Id, row.FirstName, row.LastName, null, CustomerMapper.MapToBikeTypeDto(row.BikeType)))];
-        }
 
-        return new GetCustomerOptionsDto(items, Math.Max(total, items.Length));
+        var names = await choices
+            .Select(customer => new
+            {
+                customer.Id,
+                customer.PersonalInfo.FirstName,
+                customer.PersonalInfo.LastName,
+                customer.PhysicalInfo.BikeType
+            })
+            .ToArrayAsync(ct);
+        return [.. names.Select(row => new GetCustomerOptionDto(
+            row.Id, row.FirstName, row.LastName, null, CustomerMapper.MapToBikeTypeDto(row.BikeType)))];
     }
 
     /// <inheritdoc />

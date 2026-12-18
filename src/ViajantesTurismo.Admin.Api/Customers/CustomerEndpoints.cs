@@ -85,7 +85,6 @@ internal static class CustomerEndpoints
         [FromQuery] string? sort,
         [FromQuery] bool? descending,
         [FromServices] IQueryService queryService,
-        [FromServices] IAuthorizationService authorization,
         LinkGenerator linkGenerator,
         HttpContext context,
         CancellationToken ct)
@@ -96,7 +95,7 @@ internal static class CustomerEndpoints
             return TypedResults.BadRequest();
         }
 
-        var access = await FieldAccess(authorization, context, ct);
+        var access = await FieldAccess(context, ct);
         if (access == CustomerFieldAccess.Masked && sortKey != CustomerPageSort.Name)
         {
             return TypedResults.BadRequest();
@@ -118,7 +117,6 @@ internal static class CustomerEndpoints
     private static async Task<Results<Ok<GetCustomerOptionsDto>, BadRequest>> SearchCustomerOptions(
         [FromBody] CustomerOptionSearchDto request,
         [FromServices] IQueryService queryService,
-        [FromServices] IAuthorizationService authorization,
         HttpContext context,
         CancellationToken ct)
     {
@@ -127,7 +125,7 @@ internal static class CustomerEndpoints
             return TypedResults.BadRequest();
         }
 
-        var options = await queryService.SearchCustomerOptions(request, await FieldAccess(authorization, context, ct), ct);
+        var options = await queryService.SearchCustomerOptions(request, await FieldAccess(context, ct), ct);
         return TypedResults.Ok(options);
     }
 
@@ -150,9 +148,10 @@ internal static class CustomerEndpoints
         });
     }
 
-    private static async Task<CustomerFieldAccess> FieldAccess(IAuthorizationService authorization, HttpContext context, CancellationToken ct)
+    private static async Task<CustomerFieldAccess> FieldAccess(HttpContext context, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        var authorization = context.RequestServices.GetRequiredService<IAuthorizationService>();
         var result = await authorization.AuthorizeAsync(context.User, AdminAuthorization.CustomerSensitiveRead);
         return result.Succeeded ? CustomerFieldAccess.Full : CustomerFieldAccess.Masked;
     }
