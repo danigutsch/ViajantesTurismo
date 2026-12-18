@@ -84,7 +84,7 @@
     };
 
     private string FormatChoice(GetCustomerOptionDto choice) =>
-        ShowEmail ? $"{choice.FirstName} {choice.LastName} ({choice.Email})" : $"{choice.FirstName} {choice.LastName}";
+        ShowEmail && choice.Email is not null ? $"{choice.FirstName} {choice.LastName} ({choice.Email})" : $"{choice.FirstName} {choice.LastName}";
 
     private async Task<ListSlice<GetCustomerOptionDto>> Search(string query, int limit, CancellationToken ct)
     {

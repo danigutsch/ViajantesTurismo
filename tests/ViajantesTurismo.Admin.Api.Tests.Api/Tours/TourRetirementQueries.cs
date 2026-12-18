@@ -32,11 +32,11 @@ internal sealed class TourRetirementQueries(Tour tour, DateTimeOffset? completed
     /// <inheritdoc />
     public Task<Versioned<GetTourDto>?> GetActiveTourById(Guid id, CancellationToken ct) => throw new NotSupportedException();
     /// <inheritdoc />
-    public Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CancellationToken ct) =>
+    public Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CustomerFieldAccess access, CancellationToken ct) =>
         throw new NotSupportedException();
 
     /// <inheritdoc />
-    public Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CancellationToken ct) =>
+    public Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CustomerFieldAccess access, CancellationToken ct) =>
         throw new NotSupportedException();
     /// <inheritdoc />
     public Task<Versioned<CustomerDetailsDto>?> GetCustomerDetailsById(Guid id, CancellationToken ct) => throw new NotSupportedException();

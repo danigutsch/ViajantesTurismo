@@ -10,17 +10,20 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
     <h1 class="mb-0"><i class="bi bi-people-fill"></i> Customers</h1>
-    <div class="d-flex gap-2">
-        <NavLink href="/customers/import" class="btn btn-outline-secondary">
-            <i class="bi bi-upload"></i> Import from CSV
-        </NavLink>
-        <NavLink href="/customers/create" class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> Create New Customer
-        </NavLink>
-    </div>
+    @if (!_masked)
+    {
+        <div class="d-flex gap-2">
+            <NavLink href="/customers/import" class="btn btn-outline-secondary">
+                <i class="bi bi-upload"></i> Import from CSV
+            </NavLink>
+            <NavLink href="/customers/create" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Create New Customer
+            </NavLink>
+        </div>
+    }
 </div>
 
-<p>Manage customer information and profiles.</p>
+<p>@(_masked ? "Customer names. Contact details and profiles are available to Admins and Readers." : "Manage customer information and profiles.")</p>
 
 @if (_source.ErrorMessage is not null)
 {
@@ -34,8 +37,11 @@ else if (_source.Total == 0)
 {
     <div class="alert alert-info">
         <i class="bi bi-info-circle"></i> No customers found.
-        <NavLink href="/customers/create" class="btn btn-link">Create your first customer</NavLink>
-        .
+        @if (!_masked)
+        {
+            <NavLink href="/customers/create" class="btn btn-link">Create your first customer</NavLink>
+            <text>.</text>
+        }
     </div>
 }
 else
@@ -46,20 +52,23 @@ else
                 @context.FirstName @context.LastName
             </TemplateColumn>
 
-            <PropertyColumn Property="@(c => c.Email)" Title="Email" Sortable="true" />
-            <PropertyColumn Property="@(c => c.Mobile)" Title="Mobile" />
-            <PropertyColumn Property="@(c => c.Nationality)" Title="Nationality" Sortable="true" />
+            @if (!_masked)
+            {
+                <PropertyColumn Property="@(c => c.Email)" Title="Email" Sortable="true" />
+                <PropertyColumn Property="@(c => c.Mobile)" Title="Mobile" />
+                <PropertyColumn Property="@(c => c.Nationality)" Title="Nationality" Sortable="true" />
 
-            <TemplateColumn Title="Actions">
-                <div class="btn-group" role="group">
-                    <NavLink href="@GetCustomerDetailsUrl(context.Id)" class="btn btn-sm btn-info">
-                        <i class="bi bi-eye"></i> View
-                    </NavLink>
-                    <NavLink href="@GetCustomerEditUrl(context.Id)" class="btn btn-sm btn-primary">
-                        <i class="bi bi-pencil"></i> Edit
-                    </NavLink>
-                </div>
-            </TemplateColumn>
+                <TemplateColumn Title="Actions">
+                    <div class="btn-group" role="group">
+                        <NavLink href="@GetCustomerDetailsUrl(context.Id)" class="btn btn-sm btn-info">
+                            <i class="bi bi-eye"></i> View
+                        </NavLink>
+                        <NavLink href="@GetCustomerEditUrl(context.Id)" class="btn btn-sm btn-primary">
+                            <i class="bi bi-pencil"></i> Edit
+                        </NavLink>
+                    </div>
+                </TemplateColumn>
+            }
         </QuickGrid>
     </div>
 
@@ -75,13 +84,18 @@ else
 
 @code {
     private PagedGridSource<GetCustomerListItemDto, CustomerPageSort> _source = null!;
+    private bool _masked;
 
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
         _source = new PagedGridSource<GetCustomerListItemDto, CustomerPageSort>(
             async request => (await CustomersApi.GetCustomerPage(request.PageNumber, request.Sort, request.Descending, request.CancellationToken))
-                .Select(page => new ListSlice<GetCustomerListItemDto>(page.Items, page.Total)),
+                .Select(page =>
+                {
+                    _masked = page.FieldsMasked;
+                    return new ListSlice<GetCustomerListItemDto>(page.Items, page.Total);
+                }),
             property => property switch
             {
                 nameof(GetCustomerListItemDto.Email) => CustomerPageSort.Email,

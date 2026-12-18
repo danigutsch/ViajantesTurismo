@@ -10,7 +10,7 @@
         "tags": [
           "Customers"
         ],
-        "summary": "Retrieves bounded customer summaries and the total count. The optional page number is one-based.",
+        "summary": "Retrieves bounded customer summaries and the total count. The optional page number is one-based. A caller without customer.sensitive.read receives names only, with the contact details and nationality left out, and can sort by name only.",
         "description": "Retrieves a page of customers.",
         "operationId": "GetCustomerPage",
         "parameters": [
@@ -70,7 +70,7 @@
           "Customers"
         ],
         "summary": "Searches customer choices.",
-        "description": "Searches for a bounded set of customer choices by name or exact identifier.",
+        "description": "Searches for a bounded set of customer choices by name or exact identifier. A caller without customer.sensitive.read receives choices without the email address.",
         "operationId": "SearchCustomerOptions",
         "requestBody": {
           "content": {
@@ -898,13 +898,22 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "mobile": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "nationality": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "links": {
             "type": [
@@ -938,7 +947,10 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "bikeType": {
             "$ref": "#/components/schemas/BikeTypeDto"
@@ -988,6 +1000,10 @@
               "string"
             ],
             "format": "int32"
+          },
+          "fieldsMasked": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

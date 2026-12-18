@@ -20,11 +20,11 @@ internal sealed class MissingDocumentSourceQueries : IQueryService, IDocumentSou
     /// <inheritdoc />
     public Task<GetTourRetirementDto?> GetTourRetirement(Guid id, CancellationToken ct) => Task.FromResult<GetTourRetirementDto?>(null);
     /// <inheritdoc />
-    public Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CancellationToken ct) =>
+    public Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CustomerFieldAccess access, CancellationToken ct) =>
         throw new NotSupportedException();
 
     /// <inheritdoc />
-    public Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CancellationToken ct) =>
+    public Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CustomerFieldAccess access, CancellationToken ct) =>
         throw new NotSupportedException();
     /// <summary>Returns no customer details.</summary>
     public Task<Versioned<CustomerDetailsDto>?> GetCustomerDetailsById(Guid id, CancellationToken ct) =>

@@ -1,6 +1,7 @@
 using ViajantesTurismo.Admin.Api.Customers.UpdateCustomer;
 using ViajantesTurismo.Admin.Api.Customers.Import;
 using ViajantesTurismo.Admin.Api.Customers.CreateCustomer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using SharedKernel.HttpCaching.AspNetCore;
@@ -33,14 +34,14 @@ internal static class CustomerEndpoints
         var customersGroup = app.MapCustomersGroup();
 
         customersGroup.MapGet("/page", GetCustomerPage)
-            .RequireAuthorization(AdminAuthorization.CustomerRead, AdminAuthorization.CustomerSensitiveRead)
+            .RequireAuthorization(AdminAuthorization.CustomerRead)
             .WithAdminMetadata(ListEndpoint, "Retrieves a page of customers.",
-                "Retrieves bounded customer summaries and the total count. The optional page number is one-based.");
+                "Retrieves bounded customer summaries and the total count. The optional page number is one-based. A caller without customer.sensitive.read receives names only, with the contact details and nationality left out, and can sort by name only.");
 
         customersGroup.MapPost("/options/search", SearchCustomerOptions)
-            .RequireAuthorization(AdminAuthorization.CustomerRead, AdminAuthorization.CustomerSensitiveRead)
+            .RequireAuthorization(AdminAuthorization.CustomerRead)
             .WithName(nameof(SearchCustomerOptions))
-            .WithDescription("Searches for a bounded set of customer choices by name or exact identifier.")
+            .WithDescription("Searches for a bounded set of customer choices by name or exact identifier. A caller without customer.sensitive.read receives choices without the email address.")
             .WithSummary("Searches customer choices.");
 
         customersGroup.MapGet("/{id:guid}", GetCustomerById)
@@ -84,6 +85,7 @@ internal static class CustomerEndpoints
         [FromQuery] string? sort,
         [FromQuery] bool? descending,
         [FromServices] IQueryService queryService,
+        [FromServices] IAuthorizationService authorization,
         LinkGenerator linkGenerator,
         HttpContext context,
         CancellationToken ct)
@@ -94,7 +96,18 @@ internal static class CustomerEndpoints
             return TypedResults.BadRequest();
         }
 
-        var customers = await queryService.GetCustomerPage(page, sortKey, descending.GetValueOrDefault(), ct);
+        var access = await FieldAccess(authorization, context, ct);
+        if (access == CustomerFieldAccess.Masked && sortKey != CustomerPageSort.Name)
+        {
+            return TypedResults.BadRequest();
+        }
+
+        var customers = await queryService.GetCustomerPage(page, sortKey, descending.GetValueOrDefault(), access, ct);
+        if (access == CustomerFieldAccess.Masked)
+        {
+            return TypedResults.Ok(customers);
+        }
+
         var links = GetResourceLinks(context, linkGenerator);
         return TypedResults.Ok(customers with
         {
@@ -105,6 +118,8 @@ internal static class CustomerEndpoints
     private static async Task<Results<Ok<GetCustomerOptionsDto>, BadRequest>> SearchCustomerOptions(
         [FromBody] CustomerOptionSearchDto request,
         [FromServices] IQueryService queryService,
+        [FromServices] IAuthorizationService authorization,
+        HttpContext context,
         CancellationToken ct)
     {
         if (request.Query is { Length: > ContractConstants.MaxCustomerOptionQueryLength } || request.Limit <= 0)
@@ -112,7 +127,7 @@ internal static class CustomerEndpoints
             return TypedResults.BadRequest();
         }
 
-        var options = await queryService.SearchCustomerOptions(request, ct);
+        var options = await queryService.SearchCustomerOptions(request, await FieldAccess(authorization, context, ct), ct);
         return TypedResults.Ok(options);
     }
 
@@ -133,6 +148,13 @@ internal static class CustomerEndpoints
         {
             Links = GetResourceLinks(context, linkGenerator).For(id).Links
         });
+    }
+
+    private static async Task<CustomerFieldAccess> FieldAccess(IAuthorizationService authorization, HttpContext context, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var result = await authorization.AuthorizeAsync(context.User, AdminAuthorization.CustomerSensitiveRead);
+        return result.Succeeded ? CustomerFieldAccess.Full : CustomerFieldAccess.Masked;
     }
 
     /// <summary>Creates the link factory for customer representations.</summary>

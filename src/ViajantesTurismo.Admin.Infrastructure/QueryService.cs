@@ -150,8 +150,15 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
     private IQueryable<Customer> ListedCustomers => dbContext.Customers.Where(customer => customer.AnonymizedAt == null);
 
     /// <inheritdoc />
-    public async Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CancellationToken ct)
+    public async Task<GetCustomerPageDto> GetCustomerPage(
+        string? page, CustomerPageSort sort, bool descending, CustomerFieldAccess access, CancellationToken ct)
     {
+        var masked = access == CustomerFieldAccess.Masked;
+        if (masked && sort != CustomerPageSort.Name)
+        {
+            throw new ArgumentException("A masked read cannot sort by a field that it hides.", nameof(sort));
+        }
+
         var customers = ListedCustomers;
         var total = await customers.CountAsync(ct);
         var window = PageWindow.Create(page, ContractConstants.CustomerListPageSize, total);
@@ -166,9 +173,17 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
                     .ThenBy(customer => customer.PersonalInfo.LastName)
         };
 
-        var rows = await ordered.ThenBy(customer => customer.Id)
-            .Skip(window.Skip)
-            .Take(window.Take)
+        var pageRows = ordered.ThenBy(customer => customer.Id).Skip(window.Skip).Take(window.Take);
+        if (masked)
+        {
+            var names = await pageRows
+                .Select(customer => new { customer.Id, customer.PersonalInfo.FirstName, customer.PersonalInfo.LastName })
+                .ToArrayAsync(ct);
+            var maskedItems = names.Select(row => new GetCustomerListItemDto(row.Id, row.FirstName, row.LastName, null, null, null)).ToArray();
+            return new GetCustomerPageDto(maskedItems, Math.Max(total, maskedItems.Length), FieldsMasked: true);
+        }
+
+        var rows = await pageRows
             .Select(customer => new
             {
                 customer.Id,
@@ -185,7 +200,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
     }
 
     /// <inheritdoc />
-    public async Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CancellationToken ct)
+    public async Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CustomerFieldAccess access, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         var customers = ListedCustomers;
@@ -208,22 +223,42 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
         }
 
         var total = await customers.CountAsync(ct);
-        var rows = await customers
+        var choices = customers
             .OrderBy(customer => customer.PersonalInfo.FirstName)
             .ThenBy(customer => customer.PersonalInfo.LastName)
             .ThenBy(customer => customer.Id)
-            .Take(Math.Clamp(request.Limit, 1, ContractConstants.MaxCustomerOptions))
-            .Select(customer => new
-            {
-                customer.Id,
-                customer.PersonalInfo.FirstName,
-                customer.PersonalInfo.LastName,
-                customer.ContactInfo.Email,
-                customer.PhysicalInfo.BikeType
-            })
-            .ToArrayAsync(ct);
-        var items = rows.Select(row => new GetCustomerOptionDto(
-            row.Id, row.FirstName, row.LastName, row.Email.Value, CustomerMapper.MapToBikeTypeDto(row.BikeType))).ToArray();
+            .Take(Math.Clamp(request.Limit, 1, ContractConstants.MaxCustomerOptions));
+        GetCustomerOptionDto[] items;
+        if (access == CustomerFieldAccess.Full)
+        {
+            var rows = await choices
+                .Select(customer => new
+                {
+                    customer.Id,
+                    customer.PersonalInfo.FirstName,
+                    customer.PersonalInfo.LastName,
+                    customer.ContactInfo.Email,
+                    customer.PhysicalInfo.BikeType
+                })
+                .ToArrayAsync(ct);
+            items = [.. rows.Select(row => new GetCustomerOptionDto(
+                row.Id, row.FirstName, row.LastName, row.Email.Value, CustomerMapper.MapToBikeTypeDto(row.BikeType)))];
+        }
+        else
+        {
+            var rows = await choices
+                .Select(customer => new
+                {
+                    customer.Id,
+                    customer.PersonalInfo.FirstName,
+                    customer.PersonalInfo.LastName,
+                    customer.PhysicalInfo.BikeType
+                })
+                .ToArrayAsync(ct);
+            items = [.. rows.Select(row => new GetCustomerOptionDto(
+                row.Id, row.FirstName, row.LastName, null, CustomerMapper.MapToBikeTypeDto(row.BikeType)))];
+        }
+
         return new GetCustomerOptionsDto(items, Math.Max(total, items.Length));
     }
 

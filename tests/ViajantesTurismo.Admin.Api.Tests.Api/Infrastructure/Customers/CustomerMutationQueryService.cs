@@ -16,11 +16,11 @@ internal sealed class CustomerMutationQueryService(
             : null);
 
     /// <inheritdoc />
-    public Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CancellationToken ct) =>
+    public Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CustomerFieldAccess access, CancellationToken ct) =>
         throw new NotSupportedException();
 
     /// <inheritdoc />
-    public Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CancellationToken ct) =>
+    public Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CustomerFieldAccess access, CancellationToken ct) =>
         throw new NotSupportedException();
 
     /// <inheritdoc />
