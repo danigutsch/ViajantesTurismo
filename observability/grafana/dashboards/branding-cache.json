@@ -166,7 +166,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "Source revision per instance",
-      "description": "branding_settings_source_revision (revision number) per instance. Question: do all instances converge on the same revision?",
+      "description": "sharedkernel_branding_settings_source_revision (revision number) per instance. Question: do all instances converge on the same revision?",
       "datasource": {
         "type": "prometheus",
         "uid": "Prometheus"
@@ -201,7 +201,7 @@
             "type": "prometheus",
             "uid": "Prometheus"
           },
-          "expr": "max by (exported_instance) (branding_settings_source_revision)",
+          "expr": "max by (exported_instance) (sharedkernel_branding_settings_source_revision)",
           "legendFormat": "{{exported_instance}}",
           "refId": "A"
         }

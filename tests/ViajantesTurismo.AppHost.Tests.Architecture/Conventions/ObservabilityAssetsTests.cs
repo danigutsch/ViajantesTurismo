@@ -245,12 +245,26 @@ public sealed class ObservabilityAssetsTests
             .SelectMany(entry => MetricNames(entry.Expression).Select(name => (entry.Owner, Name: name)))
             .Where(entry => !PlatformMetricNames.Contains(entry.Name)
                 && !PlatformMetricPrefixes.Any(prefix => entry.Name.StartsWith(prefix, StringComparison.Ordinal))
-                && !catalog.Contains(BaseMetricName(entry.Name), StringComparison.Ordinal))
+                && !CatalogNames(catalog, BaseMetricName(entry.Name)))
             .Select(entry => $"{entry.Owner}: {entry.Name}")
             .Distinct(StringComparer.Ordinal);
 
         // Assert
         string.Join('\n', missing).ShouldBe(string.Empty);
+    }
+
+    [Theory]
+    [InlineData("| `sharedkernel_branding_settings_source_revision` |", "branding_settings_source_revision", false)]
+    [InlineData("| `sharedkernel_branding_settings_source_revision` |", "sharedkernel_branding_settings_source_revision", true)]
+    [InlineData("| `catalog_media_generation_tokens` | x |", "catalog_media_generation_tokens", true)]
+    public void The_catalog_match_requires_the_whole_metric_name(string catalog, string name, bool expected)
+    {
+        // Arrange
+        // Act
+        var matched = CatalogNames(catalog, name);
+
+        // Assert
+        matched.ShouldBe(expected);
     }
 
     [Theory]
