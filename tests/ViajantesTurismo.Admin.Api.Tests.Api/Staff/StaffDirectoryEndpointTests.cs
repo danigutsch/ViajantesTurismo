@@ -1,5 +1,6 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Staff;
@@ -42,7 +43,7 @@ public sealed class StaffDirectoryEndpointTests
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
         var ct = TestContext.Current.CancellationToken;
-        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "staff-0002", DisplayName = "Bruno", Role = StaffRoleDto.Admin };
+        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "staff-0002", DisplayName = "Bruno", Role = StaffRoleDto.Admin, RoleConfirmed = true };
 
         // Act
         using var added = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
@@ -90,7 +91,7 @@ public sealed class StaffDirectoryEndpointTests
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
         var ct = TestContext.Current.CancellationToken;
-        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "", DisplayName = " ", Role = StaffRoleDto.Admin };
+        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "", DisplayName = " ", Role = StaffRoleDto.Admin, RoleConfirmed = true };
 
         // Act
         using var response = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
@@ -213,5 +214,76 @@ public sealed class StaffDirectoryEndpointTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         store.Members.ShouldHaveSingleItem().SubjectId.ShouldBe("test-user");
+    }
+
+    [Fact]
+    public async Task An_admin_promotes_an_operator_with_the_provider_confirmation_and_the_count_follows()
+    {
+        // Arrange
+        var store = new InMemoryStaffDirectoryStore();
+        await using var factory = StaffDirectoryTestHost.Create(store);
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var ct = TestContext.Current.CancellationToken;
+        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "operator-0001", DisplayName = "Olga", Role = StaffRoleDto.Operator };
+        using var added = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
+        var route = new Uri($"{Endpoint}/{input.Id}/role", UriKind.Relative);
+
+        // Act
+        using var unconfirmed = await client.PostAsJsonAsync(route, new ChangeStaffMemberRoleDto { Role = StaffRoleDto.Admin }, ct);
+        using var promoted = await client.PostAsJsonAsync(route, new ChangeStaffMemberRoleDto { Role = StaffRoleDto.Admin, RoleConfirmed = true }, ct);
+        var directory = await client.GetFromJsonAsync<GetStaffDirectoryDto>(new Uri(Endpoint, UriKind.Relative), ct);
+        using var again = await client.PostAsJsonAsync(route, new ChangeStaffMemberRoleDto { Role = StaffRoleDto.Admin, RoleConfirmed = true }, ct);
+
+        // Assert
+        unconfirmed.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        promoted.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        again.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        directory.ShouldNotBeNull().ActiveApproverCount.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task The_last_admin_cannot_be_demoted_and_an_unknown_member_or_role_is_refused()
+    {
+        // Arrange
+        var store = new InMemoryStaffDirectoryStore();
+        await using var factory = StaffDirectoryTestHost.Create(store);
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var ct = TestContext.Current.CancellationToken;
+        using var ensured = await client.PostAsync(new Uri(Endpoint + "/initial-member", UriKind.Relative), null, ct);
+        var adminId = store.Members.ShouldHaveSingleItem().Id;
+
+        // Act
+        using var demoted = await client.PostAsJsonAsync(new Uri($"{Endpoint}/{adminId}/role", UriKind.Relative), new ChangeStaffMemberRoleDto { Role = StaffRoleDto.Reader }, ct);
+        using var unknown = await client.PostAsJsonAsync(new Uri($"{Endpoint}/{Guid.CreateVersion7()}/role", UriKind.Relative), new ChangeStaffMemberRoleDto { Role = StaffRoleDto.Reader }, ct);
+        using var undefined = await client.PostAsJsonAsync(new Uri($"{Endpoint}/{adminId}/role", UriKind.Relative), new
+        {
+            role = 99
+        }, ct);
+
+        // Assert
+        demoted.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        undefined.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        store.Members.ShouldHaveSingleItem().Role.ShouldBe(StaffRole.Admin);
+    }
+
+    [Fact]
+    public async Task Registering_an_admin_without_the_provider_confirmation_is_a_validation_problem()
+    {
+        // Arrange
+        var store = new InMemoryStaffDirectoryStore();
+        await using var factory = StaffDirectoryTestHost.Create(store);
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "staff-0002", DisplayName = "Bruno", Role = StaffRoleDto.Admin };
+
+        // Act
+        using var response = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        store.Members.ShouldBeEmpty();
     }
 }

@@ -21,7 +21,7 @@ public sealed class StaffDirectoryRacePostgreSqlTests(AppHostPostgreSqlFixture f
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CommandRaceScenario.Create(fixture, ct);
         await scenario.Prepare(new EnsureInitialStaffMemberCommand("ana", "Ana"), ct);
-        var bruno = new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, "ana");
+        var bruno = new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, true, "ana");
         await scenario.Prepare(bruno, ct);
         var ana = (await scenario.Session.ReadStaff(ct)).Where(member => member.SubjectId == "ana").ShouldHaveSingleItem();
 
@@ -67,8 +67,8 @@ public sealed class StaffDirectoryRacePostgreSqlTests(AppHostPostgreSqlFixture f
         // Act
         var raced = await scenario.Race(
             [Directory],
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, "ana"),
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, "ana"),
+            new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, true, "ana"),
+            new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, true, "ana"),
             ct);
         var members = await scenario.Session.ReadStaff(ct);
 
@@ -84,7 +84,7 @@ public sealed class StaffDirectoryRacePostgreSqlTests(AppHostPostgreSqlFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CommandRaceScenario.Create(fixture, ct);
-        var registration = new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, "ana");
+        var registration = new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, true, "ana");
 
         // Act
         var raced = await scenario.Race([Directory], registration, registration, ct);

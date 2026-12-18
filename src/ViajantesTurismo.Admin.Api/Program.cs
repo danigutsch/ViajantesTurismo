@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using SharedKernel.AspNetCore;
 using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.AspNetCore.RateLimiting;
@@ -45,7 +46,9 @@ builder.Services.AddApiSecurity(
         builder.Environment,
         ApiAudienceNames.Admin,
         AdminAuthorization.PermissionsByRole)
-    .AddPermissionPolicies(AdminAuthorization.AllPermissions);
+    .AddPermissionPolicies(AdminAuthorization.AllPermissions)
+    .AddActiveApproverPolicies();
+builder.Services.AddScoped<IAuthorizationHandler, ActiveApproverHandler>();
 
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default));
 

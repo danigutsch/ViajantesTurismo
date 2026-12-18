@@ -16,4 +16,10 @@ internal sealed class StaffMemberFormModel
 
     /// <summary>Gets or sets the role; it defaults to the one that grants the least, so a new Admin is a deliberate choice.</summary>
     public StaffRoleDto Role { get; set; } = StaffRoleDto.Operator;
+
+    /// <summary>Gets or sets whether the Admin confirms that the person holds the role at the identity provider; an Admin needs it.</summary>
+    public bool RoleConfirmed
+    {
+        get; set;
+    }
 }

@@ -52,7 +52,7 @@ public sealed class StaffDirectoryCommandHandlerTests
 
         // Act
         var added = await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, StaffDirectoryHarness.AdminId), ct);
+            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct);
         var afterAdd = await harness.Reader.ForDecision(StaffDirectoryHarness.AdminId, ct);
         var deactivated = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(added.Value, StaffDirectoryHarness.AdminId), ct);
         var afterDeactivation = await harness.Reader.ForDecision(StaffDirectoryHarness.AdminId, ct);
@@ -75,7 +75,7 @@ public sealed class StaffDirectoryCommandHandlerTests
         var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
         var added = await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno Private", StaffRole.Admin, StaffDirectoryHarness.AdminId), ct);
+            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno Private", StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct);
         _ = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(added.Value, StaffDirectoryHarness.AdminId), ct);
         var changes = harness.Store.Members.SelectMany(member => member.GetDomainEvents()).OfType<StaffDirectoryChangedDomainEvent>().ToArray();
 
@@ -96,12 +96,12 @@ public sealed class StaffDirectoryCommandHandlerTests
         var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
         var added = await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, StaffDirectoryHarness.AdminId), ct);
+            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct);
         _ = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(added.Value, StaffDirectoryHarness.AdminId), ct);
 
         // Act
         var again = await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, StaffDirectoryHarness.AdminId), ct);
+            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct);
 
         // Assert
         again.Status.ShouldBe(ResultStatus.Conflict);
@@ -187,7 +187,7 @@ public sealed class StaffDirectoryCommandHandlerTests
 
         // Act
         var added = await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", role, StaffDirectoryHarness.AdminId), ct);
+            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", role, true, StaffDirectoryHarness.AdminId), ct);
         var staff = await harness.Reader.ForDecision(StaffDirectoryHarness.AdminId, ct);
 
         // Assert
@@ -208,7 +208,7 @@ public sealed class StaffDirectoryCommandHandlerTests
         _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
         var adminId = harness.Store.Members.ShouldHaveSingleItem().Id;
         var operatorId = (await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, StaffDirectoryHarness.AdminId), ct)).Value;
+            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, true, StaffDirectoryHarness.AdminId), ct)).Value;
 
         // Act
         var admin = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(adminId, StaffDirectoryHarness.AdminId), ct);
@@ -227,9 +227,9 @@ public sealed class StaffDirectoryCommandHandlerTests
         var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
         _ = await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), "operator-0001", "Olga", StaffRole.Operator, StaffDirectoryHarness.AdminId), ct);
+            new RegisterStaffMemberCommand(Guid.CreateVersion7(), "operator-0001", "Olga", StaffRole.Operator, true, StaffDirectoryHarness.AdminId), ct);
         _ = await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, StaffDirectoryHarness.AdminId), ct);
+            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct);
 
         // Act
         var counts = harness.Store.Members.SelectMany(member => member.GetDomainEvents()).OfType<StaffDirectoryChangedDomainEvent>().Select(change => change.ActiveStaffCount).ToArray();

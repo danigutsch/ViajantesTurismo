@@ -45,6 +45,18 @@ public sealed class StaffDirectoryApiClient(HttpClient httpClient) : IStaffDirec
     }
 
     /// <inheritdoc />
+    public async Task<HttpOutcome> ChangeRole(Guid memberId, ChangeStaffMemberRoleDto request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var json = StaffDirectoryApiClientJsonContext.Default;
+        var message = new HttpRequestMessage(HttpMethod.Post, new Uri($"{StaffRoute}/{memberId}/role", UriKind.Relative))
+        {
+            Content = JsonContent.Create(request, json.ChangeStaffMemberRoleDto),
+        };
+        return await HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task<HttpOutcome> Deactivate(Guid memberId, CancellationToken ct) =>
         await HttpOutcomeMapper.Send(
             httpClient,

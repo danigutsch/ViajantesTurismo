@@ -16,6 +16,11 @@ public sealed class RegisterStaffMemberCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
+        if (command.Role.CanApprove() && !command.RoleConfirmed)
+        {
+            return StaffErrors.RoleNotConfirmed().ConvertError<Guid>();
+        }
+
         if (await store.GetById(command.MemberId, ct) is not null)
         {
             return CreationResults.AlreadyCreated().ConvertError<Guid>();

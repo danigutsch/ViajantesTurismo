@@ -78,9 +78,22 @@ result:
   audit, and the owner accepts this because the company runs with one Admin.
 
 The initial member is an Admin and is registered when an Admin opens the **Staff** page or makes the first decision that
-reads the count, not at sign-in. The directory records the role the Admin registers; it cannot verify that the person
-holds that role at the identity provider, so register each person with the role they hold there. The audit field
-`ActiveStaffCount` and the `active staff count` that decisions record mean the number of active approvers.
+reads the count, not at sign-in. The audit field `ActiveStaffCount` and the `active staff count` that decisions record
+mean the number of active approvers.
+
+The directory cannot read a person's role at the identity provider, and only the provider grants the permissions to
+approve. Two rules keep the two apart:
+
+- Registering an Admin, or changing a member to Admin, needs the registering Admin to confirm that the person holds the
+  Admin role at the identity provider. A request without the confirmation is a validation failure. Giving a role that
+  cannot approve needs no confirmation.
+- Every route that decides or manages a two-person control (payments, document holds, data-subject requests and the
+  staff directory) also requires the caller to be an active Admin in the directory. A provider Admin who was never
+  listed, or who was deactivated, receives `403` however many Admins are active. While the directory is empty, any
+  Admin may act, so the first one can register as the initial member.
+
+An Admin changes a member's role on the **Staff** page. The last active Admin cannot lose the Admin role, a role
+change on an inactive member is refused, and every change is audited with the number of active approvers after it.
 
 ## Browser session and API tokens
 

@@ -38,6 +38,37 @@ public sealed class StaffDirectoryPersistenceTests
     }
 
     [Fact]
+    public async Task A_role_change_is_saved_with_the_member_and_audited_with_the_new_approver_count()
+    {
+        // Arrange
+        await using var scope = AdminWriteDbContextTestFactory.CreateWithGeneratedIntegrationEventDispatcher();
+        var ct = TestContext.Current.CancellationToken;
+        var initial = StaffMember.RegisterInitial("admin-0001", "Ana", Now).Value;
+        var second = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Operator, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
+        var writer = new StaffDirectoryStore(scope.DbContext);
+        writer.Add(StaffDirectory.Create());
+        writer.Add(initial);
+        writer.Add(second);
+        await scope.DbContext.SaveEntities(ct);
+        var changeContext = await scope.LeaseNextDbContext();
+        var changing = new StaffDirectoryStore(changeContext);
+        _ = await changing.GetDirectory(ct);
+        var loaded = await changing.GetById(second.Id, ct);
+        var member = loaded.ShouldNotBeNull();
+        member.ChangeRole(StaffRole.Admin, "admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001"])).IsSuccess.ShouldBeTrue();
+
+        // Act
+        await changeContext.SaveEntities(ct);
+        var verifying = await scope.LeaseNextDbContext();
+        var saved = await new StaffDirectoryStore(verifying).GetById(second.Id, ct);
+        var audit = await verifying.StaffDirectoryAuditRecords.AsNoTracking().Where(record => record.Change == StaffDirectoryChange.RoleChanged).ToListAsync(ct);
+
+        // Assert
+        saved.ShouldNotBeNull().Role.ShouldBe(StaffRole.Admin);
+        audit.ShouldHaveSingleItem().ActiveStaffCount.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task A_saved_member_is_found_by_ID_and_by_subject_including_after_deactivation()
     {
         // Arrange

@@ -23,7 +23,7 @@ public sealed class SubjectRequestRacePostgreSqlTests(AppHostPostgreSqlFixture f
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CommandRaceScenario.Create(fixture, ct);
         await scenario.Prepare(new EnsureInitialStaffMemberCommand("ana", "Ana"), ct);
-        await scenario.Prepare(new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, "ana"), ct);
+        await scenario.Prepare(new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, true, "ana"), ct);
         await scenario.Session.CompleteWithNotes(scenario.BookingId, ct);
         var caseId = await scenario.Session.OpenVerified(ContractConstants.SubjectRequestKindErasure, scenario.CustomerId, ct);
         await scenario.Prepare(new RequestSubjectErasureCommand(caseId, "ana"), ct);

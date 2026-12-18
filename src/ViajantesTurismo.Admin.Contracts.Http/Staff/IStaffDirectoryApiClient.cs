@@ -22,6 +22,13 @@ public interface IStaffDirectoryApiClient
     /// <returns>The Admin API outcome. When the API already has a member with this identifier, a conflict with its location; it can differ from the request.</returns>
     Task<HttpOutcome> Register(CreateStaffMemberDto request, CancellationToken ct);
 
+    /// <summary>Changes the role of an active member.</summary>
+    /// <param name="memberId">The member whose role changes.</param>
+    /// <param name="request">The new role and the confirmation that the person holds it at the identity provider.</param>
+    /// <param name="ct">Cancels the caller's request.</param>
+    /// <returns>The Admin API outcome.</returns>
+    Task<HttpOutcome> ChangeRole(Guid memberId, ChangeStaffMemberRoleDto request, CancellationToken ct);
+
     /// <summary>Deactivates a member.</summary>
     /// <param name="memberId">The member to deactivate.</param>
     /// <param name="ct">Cancels the caller's request.</param>

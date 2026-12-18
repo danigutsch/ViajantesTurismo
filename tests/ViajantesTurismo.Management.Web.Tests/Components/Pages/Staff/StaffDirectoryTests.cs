@@ -82,11 +82,32 @@ public sealed class StaffDirectoryTests : BunitContext
         component.Find("[data-active-count]").TextContent.ShouldContain("completed by the sole Admin", StringComparison.Ordinal);
         component.FindAll("[data-member-role]").Select(cell => cell.TextContent).ShouldBe(["Admin", "Operator", "Reader"]);
         component.FindAll("button").Select(button => button.GetAttribute("aria-label")).Where(label => label is not null)
-            .ShouldBe(["Deactivate Bruno", "Deactivate Carla"]);
+            .ShouldBe(["Change the role of Bruno", "Deactivate Bruno", "Change the role of Carla", "Deactivate Carla"]);
     }
 
     [Fact]
     public void An_admin_adds_an_admin_after_choosing_the_role()
+    {
+        // Arrange
+        using var scenario = new StaffDirectoryScenario(this);
+        var component = Render<StaffDirectory>();
+        component.WaitForAssertion(() => component.Find("#staff-role"));
+        component.Find("#staff-subject").Change("staff-0002");
+        component.Find("#staff-name").Change("Bruno");
+        component.Find("#staff-role").Change("Admin");
+        component.Find("#staff-role-confirmed").Change(true);
+
+        // Act
+        component.Find("form").Submit();
+
+        // Assert
+        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff member was added."));
+        scenario.RegisteredRoles.ShouldBe([StaffRoleDto.Admin]);
+        scenario.RegisteredConfirmations.ShouldBe([true]);
+    }
+
+    [Fact]
+    public void An_admin_is_not_registered_until_the_role_is_confirmed_at_the_identity_provider()
     {
         // Arrange
         using var scenario = new StaffDirectoryScenario(this);
@@ -100,8 +121,94 @@ public sealed class StaffDirectoryTests : BunitContext
         component.Find("form").Submit();
 
         // Assert
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff member was added."));
-        scenario.RegisteredRoles.ShouldBe([StaffRoleDto.Admin]);
+        component.Find("[role=alert]").TextContent.ShouldBe("Confirm that the person holds the Admin role at the identity provider.");
+        scenario.RegisteredRoles.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Operator")]
+    [InlineData("Reader")]
+    public void The_confirmation_is_offered_only_while_the_admin_role_is_chosen(string role)
+    {
+        // Arrange
+        using var scenario = new StaffDirectoryScenario(this);
+        var component = Render<StaffDirectory>();
+        component.WaitForAssertion(() => component.Find("#staff-role"));
+
+        // Act
+        component.Find("#staff-role").Change(role);
+
+        // Assert
+        component.FindAll("#staff-role-confirmed").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void An_admin_promotes_an_operator_after_confirming_the_role_at_the_identity_provider()
+    {
+        // Arrange
+        using var scenario = new StaffDirectoryScenario(this) { Directory = StaffDirectoryScenario.AdminWithOperatorAndReader };
+        var component = Render<StaffDirectory>();
+        component.WaitForElement("button[aria-label='Change the role of Bruno']").Click();
+        component.Find("#change-role").Change("Admin");
+        component.Find("#change-role-confirmed").Change(true);
+
+        // Act
+        component.Find("form[data-role-change]").Submit();
+
+        // Assert
+        component.WaitForAssertion(() => scenario.Requests.ShouldContain("POST /api/v1/staff/01938a6e-0000-7000-8000-000000000002/role"));
+        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The role was changed."));
+        var change = scenario.RoleChanges.ShouldHaveSingleItem();
+        change.Role.ShouldBe(StaffRoleDto.Admin);
+        change.RoleConfirmed.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void A_promotion_to_admin_without_the_confirmation_sends_nothing()
+    {
+        // Arrange
+        using var scenario = new StaffDirectoryScenario(this) { Directory = StaffDirectoryScenario.AdminWithOperatorAndReader };
+        var component = Render<StaffDirectory>();
+        component.WaitForElement("button[aria-label='Change the role of Bruno']").Click();
+        component.Find("#change-role").Change("Admin");
+
+        // Act
+        component.Find("form[data-role-change]").Submit();
+
+        // Assert
+        component.Find("[role=alert]").TextContent.ShouldBe("Confirm that the person holds the Admin role at the identity provider.");
+        scenario.RoleChanges.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_demotion_needs_no_confirmation_and_the_sole_admin_cannot_be_changed()
+    {
+        // Arrange
+        using var scenario = new StaffDirectoryScenario(this) { Directory = StaffDirectoryScenario.TwoMembers };
+        var component = Render<StaffDirectory>();
+        component.WaitForElement("button[aria-label='Change the role of Bruno']").Click();
+        component.Find("#change-role").Change("Reader");
+
+        // Act
+        component.Find("form[data-role-change]").Submit();
+
+        // Assert
+        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The role was changed."));
+        scenario.RoleChanges.ShouldHaveSingleItem().Role.ShouldBe(StaffRoleDto.Reader);
+    }
+
+    [Fact]
+    public void The_sole_admin_has_no_role_change_while_other_members_do()
+    {
+        // Arrange
+        using var scenario = new StaffDirectoryScenario(this) { Directory = StaffDirectoryScenario.AdminWithOperatorAndReader };
+
+        // Act
+        var component = Render<StaffDirectory>();
+
+        // Assert
+        component.WaitForAssertion(() => component.Find("button[aria-label='Change the role of Bruno']"));
+        component.FindAll("button[aria-label='Change the role of Ana']").ShouldBeEmpty();
     }
 
     [Fact]

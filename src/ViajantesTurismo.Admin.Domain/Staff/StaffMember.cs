@@ -49,7 +49,7 @@ public sealed class StaffMember : IAggregateRoot<Guid>
     /// <summary>Gets the member's role, which decides whether the member counts toward two-person controls.</summary>
     public StaffRole Role
     {
-        get; private init;
+        get; private set;
     }
 
     /// <summary>Gets whether the member counts as active staff.</summary>
@@ -152,6 +152,47 @@ public sealed class StaffMember : IAggregateRoot<Guid>
         IsActive = false;
         DeactivatedAt = at;
         Raise(StaffDirectoryChange.Deactivated, actorId, Role.CanApprove() && current.Includes(SubjectId) ? current.Count - 1 : current.Count, at);
+        return Result.Ok();
+    }
+
+    /// <summary>Changes the role of an active member, which adds or removes an approver when the Admin role is gained or lost.</summary>
+    /// <param name="role">The new role.</param>
+    /// <param name="actorId">The Admin who changes the role.</param>
+    /// <param name="at">The UTC instant of the change.</param>
+    /// <param name="current">The active approvers before the change.</param>
+    /// <returns>Success, a validation failure, or a conflict when the member is inactive, already holds the role, or is the last active Admin and would lose it.</returns>
+    public Result ChangeRole(StaffRole role, string actorId, DateTimeOffset at, ActiveStaff current)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        if (!ValidSubject(actorId) || !Utc(at))
+        {
+            return StaffErrors.Invalid("actor");
+        }
+
+        if (!StaffRoles.IsAssignable(role))
+        {
+            return StaffErrors.Invalid("role");
+        }
+
+        if (!IsActive)
+        {
+            return StaffErrors.MemberInactive();
+        }
+
+        if (role == Role)
+        {
+            return StaffErrors.RoleUnchanged();
+        }
+
+        var losesApproval = Role.CanApprove() && !role.CanApprove();
+        if (losesApproval && current.Count <= 1)
+        {
+            return StaffErrors.LastActiveAdmin();
+        }
+
+        var gainsApproval = !Role.CanApprove() && role.CanApprove();
+        Role = role;
+        Raise(StaffDirectoryChange.RoleChanged, actorId, gainsApproval ? current.Count + 1 : losesApproval ? current.Count - 1 : current.Count, at);
         return Result.Ok();
     }
 

@@ -26,7 +26,7 @@ public sealed class DocumentHoldReleaseRacePostgreSqlTests(AppHostPostgreSqlFixt
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CommandRaceScenario.Create(fixture, ct);
         await scenario.Prepare(new EnsureInitialStaffMemberCommand("ana", "Ana"), ct);
-        await scenario.Prepare(new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, "ana"), ct);
+        await scenario.Prepare(new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, true, "ana"), ct);
         var (documentId, holdId) = await scenario.PlaceHold(ct);
         await scenario.Prepare(
             new ReleaseDocumentHoldCommand(documentId, holdId, Guid.CreateVersion7(), "reason.closed", CommandRaceScenario.Actor("ana")), ct);
@@ -86,7 +86,7 @@ public sealed class DocumentHoldReleaseRacePostgreSqlTests(AppHostPostgreSqlFixt
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CommandRaceScenario.Create(fixture, ct);
         await scenario.Prepare(new EnsureInitialStaffMemberCommand("ana", "Ana"), ct);
-        await scenario.Prepare(new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, "ana"), ct);
+        await scenario.Prepare(new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, true, "ana"), ct);
         var (documentId, holdId) = await scenario.PlaceHold(ct);
 
         // Act

@@ -16,7 +16,7 @@ public sealed class StaffRegistrationRejectionTests
         var savesBefore = harness.UnitOfWork.SaveEntitiesCallCount;
 
         // Act
-        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, " ", StaffRole.Admin, StaffDirectoryHarness.AdminId), ct);
+        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, " ", StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
@@ -33,7 +33,7 @@ public sealed class StaffRegistrationRejectionTests
         _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana Admin"), ct);
 
         // Act
-        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.AdminId, "Ana Again", StaffRole.Admin, StaffDirectoryHarness.AdminId), ct);
+        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.AdminId, "Ana Again", StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct);
 
         // Assert
         result.ShouldBe(StaffErrors.AlreadyRegistered().ConvertError<Guid>());
@@ -51,7 +51,7 @@ public sealed class StaffRegistrationRejectionTests
         _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana Admin"), ct);
 
         // Act
-        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", role, StaffDirectoryHarness.AdminId), ct);
+        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", role, true, StaffDirectoryHarness.AdminId), ct);
 
         // Assert
         result.ShouldBe(StaffErrors.Invalid("role").ConvertError<Guid>());
@@ -64,10 +64,10 @@ public sealed class StaffRegistrationRejectionTests
         // Arrange
         var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.Register.Handle(new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, StaffDirectoryHarness.AdminId), ct);
+        _ = await harness.Register.Handle(new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, true, StaffDirectoryHarness.AdminId), ct);
 
         // Act
-        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, StaffDirectoryHarness.AdminId), ct);
+        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct);
 
         // Assert
         result.ShouldBe(StaffErrors.AlreadyRegistered().ConvertError<Guid>());
@@ -81,7 +81,7 @@ public sealed class StaffRegistrationRejectionTests
         var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
         _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana Admin"), ct);
-        var command = new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, StaffDirectoryHarness.AdminId);
+        var command = new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, true, StaffDirectoryHarness.AdminId);
         var first = await harness.Register.Handle(command, ct);
 
         // Act

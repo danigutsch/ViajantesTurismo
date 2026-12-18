@@ -61,6 +61,8 @@ else
                     <td>
                         @if (member.IsActive && (member.Role != StaffRoleDto.Admin || _directory.RequiresSecondPerson))
                         {
+                            <button type="button" class="btn btn-outline-secondary btn-sm me-1" disabled="@_busy"
+                                    aria-label="@($"Change the role of {member.DisplayName}")" @onclick="() => StartRoleChange(member)">Change role</button>
                             <button type="button" class="btn btn-outline-danger btn-sm" disabled="@_busy"
                                     aria-label="@($"Deactivate {member.DisplayName}")" @onclick="() => Deactivate(member.Id)">Deactivate</button>
                         }
@@ -69,6 +71,31 @@ else
             }
         </tbody>
     </table>
+
+    @if (_roleChange is { } change)
+    {
+        <form novalidate aria-labelledby="change-role-title" @onsubmit="ChangeRole" data-role-change>
+            <h2 id="change-role-title">Change the role of @change.DisplayName</h2>
+            <div class="mb-3">
+                <label for="change-role" class="form-label">New role</label>
+                <select id="change-role" class="form-select" @bind="_roleChangeRole">
+                    @foreach (var role in Enum.GetValues<StaffRoleDto>().Where(role => role != StaffRoleDto.None && role != change.Role))
+                    {
+                        <option value="@role">@role</option>
+                    }
+                </select>
+            </div>
+            @if (_roleChangeRole == StaffRoleDto.Admin)
+            {
+                <div class="form-check mb-3">
+                    <input id="change-role-confirmed" class="form-check-input" type="checkbox" @bind="_roleChangeConfirmed" />
+                    <label for="change-role-confirmed" class="form-check-label">This person holds the Admin role at the identity provider</label>
+                </div>
+            }
+            <button type="submit" class="btn btn-primary" disabled="@_busy">Change role</button>
+            <button type="button" class="btn btn-link" disabled="@_busy" @onclick="CancelRoleChange">Cancel</button>
+        </form>
+    }
 
     <h2 id="add-staff-title">Add a staff member</h2>
     <p id="add-staff-note" role="note">
@@ -95,11 +122,20 @@ else
                 }
             </select>
         </div>
+        @if (_form.Role == StaffRoleDto.Admin)
+        {
+            <div class="form-check mb-3">
+                <input id="staff-role-confirmed" class="form-check-input" type="checkbox" @bind="_form.RoleConfirmed" />
+                <label for="staff-role-confirmed" class="form-check-label">This person holds the Admin role at the identity provider</label>
+            </div>
+        }
         <button type="submit" class="btn btn-primary" disabled="@_busy">Add member</button>
     </form>
 }
 
 @code {
+    private const string RoleConfirmationRequired = "Confirm that the person holds the Admin role at the identity provider.";
+
     private StaffMemberFormModel _form = new();
     private RepeatedCreate<CreateStaffMemberDto> _create = new();
     private GetStaffDirectoryDto? _directory;
@@ -107,6 +143,9 @@ else
     private bool _busy;
     private bool _failed;
     private string? _message;
+    private GetStaffMemberDto? _roleChange;
+    private StaffRoleDto _roleChangeRole;
+    private bool _roleChangeConfirmed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -149,7 +188,13 @@ else
             return;
         }
 
-        var member = new CreateStaffMemberDto { Id = _form.MemberId, SubjectId = _form.SubjectId.Trim(), DisplayName = _form.DisplayName.Trim(), Role = _form.Role };
+        if (_form.Role == StaffRoleDto.Admin && !_form.RoleConfirmed)
+        {
+            Report(RoleConfirmationRequired, failed: true);
+            return;
+        }
+
+        var member = new CreateStaffMemberDto { Id = _form.MemberId, SubjectId = _form.SubjectId.Trim(), DisplayName = _form.DisplayName.Trim(), Role = _form.Role, RoleConfirmed = _form.RoleConfirmed };
         var outcome = await Change(() => _create.Submit(member, new StaffMemberRecord(StaffApi), CancellationToken.None));
         if (outcome.AlreadyExisted())
         {
@@ -174,6 +219,51 @@ else
         }
 
         Report("The staff member could not be added.", failed: true);
+    }
+
+    private void StartRoleChange(GetStaffMemberDto member)
+    {
+        _message = null;
+        _roleChange = member;
+        _roleChangeConfirmed = false;
+        _roleChangeRole = Enum.GetValues<StaffRoleDto>().First(role => role != StaffRoleDto.None && role != member.Role);
+    }
+
+    private void CancelRoleChange() => _roleChange = null;
+
+    private async Task ChangeRole()
+    {
+        if (_roleChange is not { } member)
+        {
+            return;
+        }
+
+        _message = null;
+        if (_roleChangeRole == StaffRoleDto.Admin && !_roleChangeConfirmed)
+        {
+            Report(RoleConfirmationRequired, failed: true);
+            return;
+        }
+
+        var request = new ChangeStaffMemberRoleDto { Role = _roleChangeRole, RoleConfirmed = _roleChangeConfirmed };
+        var outcome = await Change(() => StaffApi.ChangeRole(member.Id, request, CancellationToken.None));
+        if (outcome.Kind == HttpOutcomeKind.Succeeded)
+        {
+            _roleChange = null;
+            await Load();
+            Report("The role was changed.", failed: false);
+            return;
+        }
+
+        if (outcome.Kind == HttpOutcomeKind.Conflict)
+        {
+            _roleChange = null;
+            await Load();
+            Report("The role was not changed, because the staff directory changed or this is the last active Admin. Check the list, then try again.", failed: true);
+            return;
+        }
+
+        Report("The role could not be changed.", failed: true);
     }
 
     private async Task Deactivate(Guid memberId)

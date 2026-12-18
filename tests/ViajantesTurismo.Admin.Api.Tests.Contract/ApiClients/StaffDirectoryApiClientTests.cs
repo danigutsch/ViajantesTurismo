@@ -96,13 +96,52 @@ public sealed class StaffDirectoryApiClientTests
 
         // Act
         var outcome = await sut.Register(
-            new CreateStaffMemberDto { Id = memberId, SubjectId = "subject-2", DisplayName = "Grace", Role = StaffRoleDto.Admin },
+            new CreateStaffMemberDto { Id = memberId, SubjectId = "subject-2", DisplayName = "Grace", Role = StaffRoleDto.Admin, RoleConfirmed = true },
             TestContext.Current.CancellationToken);
 
         // Assert
         request.ShouldBe("POST /api/v1/staff");
-        body.ShouldBe($$"""{"id":"{{memberId}}","subjectId":"subject-2","displayName":"Grace","role":"Admin"}""");
+        body.ShouldBe($$"""{"id":"{{memberId}}","subjectId":"subject-2","displayName":"Grace","role":"Admin","roleConfirmed":true}""");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+    }
+
+    [Fact]
+    public async Task Changing_a_role_posts_the_role_and_the_provider_confirmation_to_the_member()
+    {
+        // Arrange
+        var request = string.Empty;
+        var body = string.Empty;
+        using var httpClient = ContractHttp.CreateClient(message =>
+        {
+            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
+            body = message.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        });
+        var sut = new StaffDirectoryApiClient(httpClient);
+        var memberId = Guid.CreateVersion7();
+
+        // Act
+        var outcome = await sut.ChangeRole(memberId, new ChangeStaffMemberRoleDto { Role = StaffRoleDto.Admin, RoleConfirmed = true }, TestContext.Current.CancellationToken);
+
+        // Assert
+        request.ShouldBe($"POST /api/v1/staff/{memberId}/role");
+        body.ShouldBe("""{"role":"Admin","roleConfirmed":true}""");
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+    }
+
+    [Fact]
+    public async Task Changing_a_role_requires_a_request()
+    {
+        // Arrange
+        using var httpClient = ContractHttp.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        var sut = new StaffDirectoryApiClient(httpClient);
+        Func<Task> change = async () => await sut.ChangeRole(Guid.CreateVersion7(), null!, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await change.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("request");
     }
 
     [Fact]

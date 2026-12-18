@@ -23,7 +23,20 @@ public static class StaffErrors
     /// <returns>A conflict.</returns>
     public static Result AlreadyInactive() => Result.Conflict(detail: "The staff member is already inactive.");
 
-    /// <summary>Rejects deactivating the only active Admin, which would leave nobody to approve and manage the company.</summary>
+    /// <summary>Rejects deactivating or demoting the only active Admin, which would leave nobody to approve and manage the company.</summary>
     /// <returns>A conflict.</returns>
-    public static Result LastActiveAdmin() => Result.Conflict(detail: "The last active Admin cannot be deactivated.");
+    public static Result LastActiveAdmin() => Result.Conflict(detail: "The last active Admin cannot be deactivated or lose the Admin role.");
+
+    /// <summary>Rejects changing the role of a member who is inactive.</summary>
+    /// <returns>A conflict.</returns>
+    public static Result MemberInactive() => Result.Conflict(detail: "The role of an inactive staff member cannot change.");
+
+    /// <summary>Rejects a role change to the role the member already holds.</summary>
+    /// <returns>A conflict.</returns>
+    public static Result RoleUnchanged() => Result.Conflict(detail: "The staff member already has this role.");
+
+    /// <summary>Rejects giving the Admin role without the confirmation that the person holds it at the identity provider.</summary>
+    /// <returns>A validation failure.</returns>
+    public static Result RoleNotConfirmed() =>
+        Result.Invalid(detail: "The Admin role must be confirmed at the identity provider.", field: "roleConfirmed", message: "Confirm that the person holds the Admin role at the identity provider.");
 }

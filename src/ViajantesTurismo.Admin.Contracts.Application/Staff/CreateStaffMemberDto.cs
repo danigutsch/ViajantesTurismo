@@ -35,6 +35,15 @@ public sealed record CreateStaffMemberDto
         get; init;
     }
 
+    /// <summary>
+    /// Gets whether the registering Admin confirms that the person holds the role at the identity provider. Required for the Admin role,
+    /// because the directory counts an Admin as an approver but only the provider grants the permissions to approve.
+    /// </summary>
+    public bool RoleConfirmed
+    {
+        get; init;
+    }
+
     /// <inheritdoc />
     public override string ToString() => "CreateStaffMemberDto [redacted]";
 }

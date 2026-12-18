@@ -13,17 +13,18 @@ internal sealed class StaffMemberRecord(IStaffDirectoryApiClient staff) : ICreat
     public async Task<HttpOutcome<CreateStaffMemberDto>> ReadStored(CreateStaffMemberDto request, CancellationToken ct)
     {
         var outcome = await staff.Read(ct);
-        return outcome.Find(directory => directory.Members.Where(member => member.Id == request.Id).Select(ToRequest).FirstOrDefault());
+        return outcome.Find(directory => directory.Members.Where(member => member.Id == request.Id).Select(stored => ToRequest(stored, request)).FirstOrDefault());
     }
 
     /// <inheritdoc />
     public bool AreSame(CreateStaffMemberDto first, CreateStaffMemberDto second) => first == second;
 
-    private static CreateStaffMemberDto ToRequest(GetStaffMemberDto stored) => new()
+    private static CreateStaffMemberDto ToRequest(GetStaffMemberDto stored, CreateStaffMemberDto request) => new()
     {
         Id = stored.Id,
         SubjectId = stored.SubjectId,
         DisplayName = stored.DisplayName,
-        Role = stored.Role
+        Role = stored.Role,
+        RoleConfirmed = request.RoleConfirmed
     };
 }

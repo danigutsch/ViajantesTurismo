@@ -32,6 +32,8 @@ internal sealed class StaffDirectoryScenario : IDisposable
     private readonly HttpClient _client;
     private readonly List<Guid> _registeredIds = [];
     private readonly List<StaffRoleDto> _registeredRoles = [];
+    private readonly List<bool> _registeredConfirmations = [];
+    private readonly List<ChangeStaffMemberRoleDto> _roleChanges = [];
 
     /// <summary>Registers the client for an authorized Admin.</summary>
     public StaffDirectoryScenario(BunitContext context)
@@ -82,6 +84,12 @@ internal sealed class StaffDirectoryScenario : IDisposable
     /// <summary>Gets the roles sent by the registrations, in call order.</summary>
     public IReadOnlyList<StaffRoleDto> RegisteredRoles => _registeredRoles.AsReadOnly();
 
+    /// <summary>Gets whether each registration confirmed the role at the identity provider, in call order.</summary>
+    public IReadOnlyList<bool> RegisteredConfirmations => _registeredConfirmations.AsReadOnly();
+
+    /// <summary>Gets the role changes sent, in call order.</summary>
+    public IReadOnlyList<ChangeStaffMemberRoleDto> RoleChanges => _roleChanges.AsReadOnly();
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -108,6 +116,12 @@ internal sealed class StaffDirectoryScenario : IDisposable
             var registration = request.Message.Content!.ReadFromJsonAsync<CreateStaffMemberDto>().GetAwaiter().GetResult()!;
             _registeredIds.Add(registration.Id);
             _registeredRoles.Add(registration.Role);
+            _registeredConfirmations.Add(registration.RoleConfirmed);
+        }
+
+        if (request.Message.RequestUri?.AbsolutePath.EndsWith("/role", StringComparison.Ordinal) == true)
+        {
+            _roleChanges.Add(request.Message.Content!.ReadFromJsonAsync<ChangeStaffMemberRoleDto>().GetAwaiter().GetResult()!);
         }
 
         if (ChangeStatus is { } status && request.Message.RequestUri?.AbsolutePath != "/api/v1/staff/initial-member")

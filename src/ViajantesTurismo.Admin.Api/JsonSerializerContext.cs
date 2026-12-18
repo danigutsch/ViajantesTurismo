@@ -31,6 +31,7 @@ namespace ViajantesTurismo.Admin.Api;
 [JsonSerializable(typeof(GetTourSettingsDto))]
 [JsonSerializable(typeof(UpdateTourSettingsDto))]
 [JsonSerializable(typeof(CreateStaffMemberDto))]
+[JsonSerializable(typeof(ChangeStaffMemberRoleDto))]
 [JsonSerializable(typeof(GetStaffDirectoryDto))]
 [JsonSerializable(typeof(CreateSubjectRequestDto))]
 [JsonSerializable(typeof(VerifySubjectIdentityDto))]
