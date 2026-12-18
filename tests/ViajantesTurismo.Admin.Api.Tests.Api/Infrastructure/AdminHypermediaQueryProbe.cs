@@ -14,24 +14,32 @@ internal sealed class AdminHypermediaQueryProbe(FakeCustomerStore customers, Fak
     /// <summary>Gets the tour visible in list and detail responses.</summary>
     internal GetTourDto Tour { get; } = DtoBuilders.BuildTourDto();
 
+    /// <summary>Gets the field access that each customer list or option query received, in call order.</summary>
+    internal List<CustomerFieldAccess> Accesses { get; } = [];
+
     /// <summary>Gets the booking visible in list and detail responses.</summary>
     internal GetBookingDto Booking { get; } = DtoBuilders.BuildBookingDto();
 
     /// <inheritdoc />
-    public Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CancellationToken ct)
+    public Task<GetCustomerPageDto> GetCustomerPage(
+        string? page, CustomerPageSort sort, bool descending, CustomerFieldAccess access, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        Accesses.Add(access);
+        var masked = access == CustomerFieldAccess.Masked;
         var row = new GetCustomerListItemDto(Customer.Id, Customer.FirstName, Customer.LastName,
-            Customer.Email, Customer.Mobile, Customer.Nationality);
-        return Task.FromResult(new GetCustomerPageDto([row], 1));
+            masked ? null : Customer.Email, masked ? null : Customer.Mobile, masked ? null : Customer.Nationality);
+        return Task.FromResult(new GetCustomerPageDto([row], 1, masked));
     }
 
     /// <inheritdoc />
-    public Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CancellationToken ct)
+    public Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CustomerFieldAccess access, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        Accesses.Add(access);
         return Task.FromResult(new GetCustomerOptionsDto(
-            [new GetCustomerOptionDto(Customer.Id, Customer.FirstName, Customer.LastName, Customer.Email, Customer.BikeType)], 1));
+            [new GetCustomerOptionDto(Customer.Id, Customer.FirstName, Customer.LastName,
+                access == CustomerFieldAccess.Full ? Customer.Email : null, Customer.BikeType)], 1));
     }
 
     /// <inheritdoc />

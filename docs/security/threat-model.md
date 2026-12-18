@@ -11,8 +11,9 @@ topology; service discovery alone does not establish visitor identity or transpo
 ## Actors and assets
 
 - Anonymous visitor: reads published tour, gallery, theme, and marketing content through Public Web.
-- Operator/editor: uses Management Web for tours, customers, bookings, public content, theme, media,
-  and customer import workflows.
+- Operator/editor: uses Management Web for tours, bookings, public content, theme and media. An Operator sees
+  customer names to choose a customer for a booking, never contact details or other personal data; customer
+  records and customer import belong to the Admin, and a Reader reads them without changing them.
 - Internal services: Admin API, Catalog API, Integration Event Worker, database initializer, databases,
   cache, malware scanner, object storage, and telemetry pipeline.
 - External image-to-text provider: receives the selected image and supplied generation context.

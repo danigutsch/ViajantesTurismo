@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using ViajantesTurismo.Admin.Application.Documents;
+using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
@@ -95,6 +96,13 @@ internal sealed class QueryServiceReadModelScenario : IAsyncDisposable
         }
 
         return await PersistBooking(tour, booking.Value, ct);
+    }
+
+    /// <summary>Persists a customer.</summary>
+    public async Task AddCustomer(Customer customer, CancellationToken ct)
+    {
+        writeContext.Customers.Add(customer);
+        await writeContext.SaveChangesAsync(ct);
     }
 
     /// <summary>

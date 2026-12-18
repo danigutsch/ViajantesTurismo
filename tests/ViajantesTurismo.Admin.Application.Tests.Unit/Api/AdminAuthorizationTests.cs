@@ -110,13 +110,14 @@ public sealed class AdminAuthorizationTests
     }
 
     [Fact]
-    public void Operator_role_excludes_destructive_and_customer_permissions()
+    public void Operator_role_reads_customer_names_but_excludes_destructive_and_sensitive_customer_permissions()
     {
         // Arrange
         string[] expectedPermissions =
         [
             AdminAuthorization.BookingRead,
             AdminAuthorization.BookingWrite,
+            AdminAuthorization.CustomerRead,
             AdminAuthorization.DocumentationRead,
             AdminAuthorization.PaymentRead,
             AdminAuthorization.PaymentWrite,
@@ -132,7 +133,6 @@ public sealed class AdminAuthorizationTests
         expectedPermissions.Except(actualPermissions, StringComparer.Ordinal).ShouldBeEmpty();
         actualPermissions.ShouldNotContain(AdminAuthorization.BookingDelete);
         actualPermissions.ShouldNotContain(AdminAuthorization.CustomerImport);
-        actualPermissions.ShouldNotContain(AdminAuthorization.CustomerRead);
         actualPermissions.ShouldNotContain(AdminAuthorization.CustomerSensitiveRead);
         actualPermissions.ShouldNotContain(AdminAuthorization.CustomerWrite);
         actualPermissions.ShouldNotContain(AdminAuthorization.DocumentManage);

@@ -1,3 +1,5 @@
+using System.Net;
+using SharedKernel.HttpClients;
 using Microsoft.AspNetCore.Components.QuickGrid;
 using SharedKernel.Testing;
 using Index = ViajantesTurismo.Management.Web.Components.Pages.Customers.Index;
@@ -30,6 +32,46 @@ public class IndexPageTests : BunitContext
         var alert = cut.Find(".alert.alert-info");
         alert.TextContent.ShouldContain("No customers found", StringComparison.Ordinal);
         alert.TextContent.ShouldContain("Create your first customer", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_masked_page_shows_names_without_contact_columns_or_customer_actions()
+    {
+        // Arrange
+        var maskedRow = new GetCustomerListItemDto(Guid.NewGuid(), "Maria", "Silva", null, null, null);
+        _fakeCustomersApi.SetGetCustomerPageOutcome(
+            HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetCustomerPageDto([maskedRow], 1, FieldsMasked: true)));
+
+        // Act
+        var cut = Render<Index>();
+        cut.WaitForState(() => cut.Markup.Contains("Maria", StringComparison.Ordinal));
+
+        // Assert
+        cut.Markup.ShouldContain("Maria Silva", StringComparison.Ordinal);
+        cut.FindAll("th").Select(header => header.TextContent.Trim()).ShouldBe(["Name"]);
+        cut.FindAll("a").Select(link => link.GetAttribute("href")).ShouldNotContain("/customers/create");
+        cut.FindAll("a").Select(link => link.GetAttribute("href")).ShouldNotContain("/customers/import");
+        cut.FindAll("a").Select(link => link.GetAttribute("href")).ShouldNotContain(href => href != null && href.Contains(maskedRow.Id.ToString(), StringComparison.Ordinal));
+        cut.FindAll("p").Select(paragraph => paragraph.TextContent).ShouldContain(text => text.Contains("available to Admins and Readers", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_full_page_keeps_the_contact_columns_and_the_customer_actions()
+    {
+        // Arrange
+        var row = new GetCustomerListItemDto(Guid.NewGuid(), "Maria", "Silva", "maria@example.test", "+351912345678", "Portuguese");
+        _fakeCustomersApi.SetGetCustomerPageOutcome(
+            HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetCustomerPageDto([row], 1)));
+
+        // Act
+        var cut = Render<Index>();
+        cut.WaitForState(() => cut.Markup.Contains("Maria", StringComparison.Ordinal));
+
+        // Assert
+        cut.FindAll("th").Select(header => header.TextContent.Trim()).ShouldContain("Email");
+        var links = cut.FindAll("a").Select(link => link.GetAttribute("href")).ToArray();
+        links.ShouldContain("/customers/create");
+        links.ShouldContain($"/customers/{row.Id}");
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Contracts.Application;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api;
@@ -30,9 +31,36 @@ public sealed class CustomerOptionsEndpointTests
     }
 
     [Theory]
+    [InlineData("Operator", CustomerFieldAccess.Masked, false)]
+    [InlineData("Reader", CustomerFieldAccess.Full, true)]
+    [InlineData("Admin", CustomerFieldAccess.Full, true)]
+    public async Task The_email_address_is_part_of_a_choice_only_for_a_caller_who_may_read_contact_details(
+        string role, CustomerFieldAccess expectedAccess, bool expectsEmail)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
+        await using var factory = testHost;
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+
+        // Act
+        using var query = JsonContent.Create(new CustomerOptionSearchDto("Jose", 10));
+        using var response = await client.PostAsync(
+            new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/options/search", UriKind.Relative), query, ct);
+        var result = await response.Content.ReadFromJsonAsync<GetCustomerOptionsDto>(ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var choice = result.ShouldNotBeNull().Items.ShouldHaveSingleItem();
+        choice.Email.ShouldBe(expectsEmail ? queries.Customer.Email : null);
+        queries.Accesses.ShouldHaveSingleItem().ShouldBe(expectedAccess);
+    }
+
+    [Theory]
     [InlineData(null, HttpStatusCode.Unauthorized)]
-    [InlineData("Operator", HttpStatusCode.Forbidden)]
-    public async Task Customers_search_requires_existing_customer_read_access(string? role, HttpStatusCode status)
+    [InlineData("Unlisted", HttpStatusCode.Forbidden)]
+    public async Task Customers_search_requires_customer_read_access(string? role, HttpStatusCode status)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;

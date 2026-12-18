@@ -102,6 +102,7 @@ internal static class AdminAuthorization
             [
                 BookingRead,
                 BookingWrite,
+                CustomerRead,
                 DocumentationRead,
                 PaymentRead,
                 PaymentWrite,

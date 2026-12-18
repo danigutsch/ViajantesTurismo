@@ -186,6 +186,27 @@ public sealed class CustomerOptionPickerTests : BunitContext
         reported.ShouldBe(chosen);
     }
 
+    [Theory]
+    [InlineData("chosen@example.test", "Chosen Rider (chosen@example.test)")]
+    [InlineData(null, "Chosen Rider")]
+    public void A_choice_shows_its_email_address_only_when_the_search_returned_one(string? email, string expectedLabel)
+    {
+        // Arrange
+        var chosen = new GetCustomerOptionDto(Guid.NewGuid(), "Chosen", "Rider", email, BikeTypeDto.Regular);
+        customersApi.SetSearchCustomerOptionsHandler((_, _) => Task.FromResult(
+            HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetCustomerOptionsDto([chosen], 1))));
+        Guid? value = null;
+
+        // Act
+        var cut = Render<CustomerOptionPicker>(parameters => parameters
+            .Add(picker => picker.Value, value)
+            .Add(picker => picker.ValueChanged, changed => value = changed)
+            .Add(picker => picker.ValueExpression, () => value));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll("option").Select(option => option.TextContent.Trim()).ShouldContain(expectedLabel));
+    }
+
     [Fact]
     public async Task Clearing_the_choice_reports_no_customer()
     {

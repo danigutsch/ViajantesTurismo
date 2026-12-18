@@ -50,15 +50,17 @@ public interface IQueryService
     /// <param name="page">The optional one-based page number.</param>
     /// <param name="sort">The requested column.</param>
     /// <param name="descending">Whether to sort the column in descending order.</param>
+    /// <param name="access">The fields the caller may read. A masked read returns names only and does not sort by a field it hides.</param>
     /// <param name="ct">Cancellation token for the operation.</param>
     /// <returns>The customer summaries and total count.</returns>
-    Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CancellationToken ct);
+    Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CustomerFieldAccess access, CancellationToken ct);
 
     /// <summary>Finds a bounded slice of customer choices by name or complete identifier.</summary>
     /// <param name="request">The search text, result limit, and optional excluded customer.</param>
+    /// <param name="access">The fields the caller may read. A masked read leaves out the email address.</param>
     /// <param name="ct">Cancellation token for the operation.</param>
     /// <returns>The matching choices and count.</returns>
-    Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CancellationToken ct);
+    Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CustomerFieldAccess access, CancellationToken ct);
 
     /// <summary>
     /// Retrieves customer details and the version of the customer by ID.

@@ -95,6 +95,24 @@ approve. Two rules keep the two apart:
 An Admin changes a member's role on the **Staff** page. The last active Admin cannot lose the Admin role, a role
 change on an inactive member is refused, and every change is audited with the number of active approvers after it.
 
+### Customer data by role
+
+The Admin API separates reading a customer's name from reading the customer's personal data. `customer.read` admits a
+caller to the customer list and to the customer choices of a booking form. `customer.sensitive.read` decides what
+those two responses contain:
+
+| Role | Customer list and choices | Customer record | Create, edit and import |
+| ---- | ------------------------- | --------------- | ----------------------- |
+| Admin | Names, email address, mobile number and nationality | Yes | Yes |
+| Reader | Names, email address, mobile number and nationality | Yes | No |
+| Operator | Names only | No | No |
+
+A caller without `customer.sensitive.read` receives a masked response: the query reads names only from the store, so
+the contact details never reach the process, and the list says so with `fieldsMasked`. The caller cannot sort the list
+by a field that it cannot read, because the order would disclose it. The customer record, the import conflict lookup
+and every write require the sensitive permission or the write permissions, so an Operator receives `403` for them.
+Management Web hides the columns, the customer actions and the create and import buttons for a masked list.
+
 ## Browser session and API tokens
 
 [ADR-049](../adr/20260711-provider-neutral-oidc-bff-authorization.md) decides the backend-for-frontend model. Its
