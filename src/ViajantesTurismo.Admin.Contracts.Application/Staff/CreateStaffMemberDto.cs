@@ -28,6 +28,13 @@ public sealed record CreateStaffMemberDto
         get; init;
     }
 
+    /// <summary>Gets the member's role. Only an Admin counts toward two-person controls; an Operator or Reader is listed only.</summary>
+    [Required]
+    public required StaffRoleDto Role
+    {
+        get; init;
+    }
+
     /// <inheritdoc />
     public override string ToString() => "CreateStaffMemberDto [redacted]";
 }

@@ -12,6 +12,7 @@ public sealed class SoleAdminPaymentControlsTests
     [InlineData(SoleAdminDirectoryState.NotRegistered)]
     [InlineData(SoleAdminDirectoryState.InitialMemberOnly)]
     [InlineData(SoleAdminDirectoryState.SecondMemberDeactivated)]
+    [InlineData(SoleAdminDirectoryState.OperatorAndReaderRegistered)]
     public async Task A_sole_admin_drafts_and_approves_a_payment_schedule_alone_and_the_approval_records_one_active_member(SoleAdminDirectoryState state)
     {
         // Arrange
@@ -34,6 +35,7 @@ public sealed class SoleAdminPaymentControlsTests
     [InlineData(SoleAdminDirectoryState.NotRegistered)]
     [InlineData(SoleAdminDirectoryState.InitialMemberOnly)]
     [InlineData(SoleAdminDirectoryState.SecondMemberDeactivated)]
+    [InlineData(SoleAdminDirectoryState.OperatorAndReaderRegistered)]
     public async Task A_sole_admin_drafts_and_approves_a_quote_alone(SoleAdminDirectoryState state)
     {
         // Arrange
@@ -55,6 +57,7 @@ public sealed class SoleAdminPaymentControlsTests
     [InlineData(SoleAdminDirectoryState.NotRegistered)]
     [InlineData(SoleAdminDirectoryState.InitialMemberOnly)]
     [InlineData(SoleAdminDirectoryState.SecondMemberDeactivated)]
+    [InlineData(SoleAdminDirectoryState.OperatorAndReaderRegistered)]
     public async Task A_sole_admin_drafts_and_approves_a_receipt_reconciliation_alone(SoleAdminDirectoryState state)
     {
         // Arrange
@@ -74,6 +77,7 @@ public sealed class SoleAdminPaymentControlsTests
     [InlineData(SoleAdminDirectoryState.NotRegistered)]
     [InlineData(SoleAdminDirectoryState.InitialMemberOnly)]
     [InlineData(SoleAdminDirectoryState.SecondMemberDeactivated)]
+    [InlineData(SoleAdminDirectoryState.OperatorAndReaderRegistered)]
     public async Task A_sole_admin_drafts_and_approves_a_refund_alone(SoleAdminDirectoryState state)
     {
         // Arrange
@@ -95,6 +99,7 @@ public sealed class SoleAdminPaymentControlsTests
     [InlineData(SoleAdminDirectoryState.NotRegistered)]
     [InlineData(SoleAdminDirectoryState.InitialMemberOnly)]
     [InlineData(SoleAdminDirectoryState.SecondMemberDeactivated)]
+    [InlineData(SoleAdminDirectoryState.OperatorAndReaderRegistered)]
     public async Task A_sole_admin_creates_verifies_and_approves_an_account_and_an_instruction_alone(SoleAdminDirectoryState state)
     {
         // Arrange

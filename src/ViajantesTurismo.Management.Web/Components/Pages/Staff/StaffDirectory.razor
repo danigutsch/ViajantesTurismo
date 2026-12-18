@@ -8,8 +8,10 @@
 <h1>Staff</h1>
 
 <p>
-    Active staff decide two-person controls. With one active member, that member completes payment reviews and hold
-    releases alone and each decision records the count. With two or more, a different active member must take part.
+    Only active Admins decide two-person controls; Operators and Readers are listed here but never count. With one
+    active Admin, that Admin completes payment reviews, hold releases and erasure approvals alone, however many
+    Operators or Readers are listed, and each decision records the count. With two or more active Admins, a different
+    active Admin must take part.
 </p>
 
 @if (_loading)
@@ -24,8 +26,8 @@ else if (_directory is null)
 else
 {
     <p data-active-count role="status">
-        @(_directory.ActiveStaffCount == 1 ? "1 active staff member" : $"{_directory.ActiveStaffCount} active staff members").
-        @(_directory.RequiresSecondPerson ? "Two-person controls require a second active member." : "Two-person controls are completed by the sole member.")
+        @(_directory.ActiveApproverCount == 1 ? "1 active Admin" : $"{_directory.ActiveApproverCount} active Admins").
+        @(_directory.RequiresSecondPerson ? "Two-person controls require a second active Admin." : "Two-person controls are completed by the sole Admin.")
     </p>
 
     @if (_message is not null)
@@ -41,6 +43,7 @@ else
             <tr>
                 <th scope="col">Name</th>
                 <th scope="col">Subject</th>
+                <th scope="col">Role</th>
                 <th scope="col">Status</th>
                 <th scope="col">Registered</th>
                 <th scope="col"><span class="visually-hidden">Actions</span></th>
@@ -52,10 +55,11 @@ else
                 <tr @key="member.Id" id="staff-member-@member.Id" tabindex="-1" data-member="@member.Id">
                     <td>@member.DisplayName</td>
                     <td><code>@member.SubjectId</code></td>
+                    <td data-member-role>@member.Role</td>
                     <td>@(member.IsActive ? "Active" : "Inactive")</td>
                     <td>@member.RegisteredAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</td>
                     <td>
-                        @if (member.IsActive && _directory.RequiresSecondPerson)
+                        @if (member.IsActive && (member.Role != StaffRoleDto.Admin || _directory.RequiresSecondPerson))
                         {
                             <button type="button" class="btn btn-outline-danger btn-sm" disabled="@_busy"
                                     aria-label="@($"Deactivate {member.DisplayName}")" @onclick="() => Deactivate(member.Id)">Deactivate</button>
@@ -67,10 +71,11 @@ else
     </table>
 
     <h2 id="add-staff-title">Add a staff member</h2>
-    <p id="add-staff-warning" role="note" class="alert alert-warning" data-staff-role-warning>
-        Only register people who hold the Admin role: the directory cannot check roles, and every active member counts toward the two-person control.
+    <p id="add-staff-note" role="note">
+        Give each person the role they hold at the identity provider. Only Admins count toward two-person controls, so
+        adding an Operator or a Reader never requires a second person. The last active Admin cannot be deactivated.
     </p>
-    <form novalidate aria-labelledby="add-staff-title" aria-describedby="add-staff-warning" @onsubmit="Register">
+    <form novalidate aria-labelledby="add-staff-title" aria-describedby="add-staff-note" @onsubmit="Register">
         <div class="mb-3">
             <label for="staff-subject" class="form-label">Subject identifier</label>
             <input id="staff-subject" class="form-control" required aria-required="true" autocomplete="off"
@@ -80,6 +85,15 @@ else
             <label for="staff-name" class="form-label">Display name</label>
             <input id="staff-name" class="form-control" required aria-required="true" autocomplete="off"
                    maxlength="@ContractConstants.MaxStaffDisplayNameLength" @bind="_form.DisplayName" />
+        </div>
+        <div class="mb-3">
+            <label for="staff-role" class="form-label">Role</label>
+            <select id="staff-role" class="form-select" @bind="_form.Role">
+                @foreach (var role in Enum.GetValues<StaffRoleDto>().Where(role => role != StaffRoleDto.None))
+                {
+                    <option value="@role">@role</option>
+                }
+            </select>
         </div>
         <button type="submit" class="btn btn-primary" disabled="@_busy">Add member</button>
     </form>
@@ -135,7 +149,7 @@ else
             return;
         }
 
-        var member = new CreateStaffMemberDto { Id = _form.MemberId, SubjectId = _form.SubjectId.Trim(), DisplayName = _form.DisplayName.Trim() };
+        var member = new CreateStaffMemberDto { Id = _form.MemberId, SubjectId = _form.SubjectId.Trim(), DisplayName = _form.DisplayName.Trim(), Role = _form.Role };
         var outcome = await Change(() => _create.Submit(member, new StaffMemberRecord(StaffApi), CancellationToken.None));
         if (outcome.AlreadyExisted())
         {
@@ -176,7 +190,7 @@ else
         if (outcome.Kind == HttpOutcomeKind.Conflict)
         {
             await Load();
-            Report("The staff member was not deactivated, because the staff directory changed or this is the last active member. Check the list, then try again.", failed: true);
+            Report("The staff member was not deactivated, because the staff directory changed or this is the last active Admin. Check the list, then try again.", failed: true);
             return;
         }
 

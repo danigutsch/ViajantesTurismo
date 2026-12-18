@@ -23,7 +23,7 @@ public static class StaffErrors
     /// <returns>A conflict.</returns>
     public static Result AlreadyInactive() => Result.Conflict(detail: "The staff member is already inactive.");
 
-    /// <summary>Rejects deactivating the only active member, which would leave nobody to operate the company.</summary>
+    /// <summary>Rejects deactivating the only active Admin, which would leave nobody to approve and manage the company.</summary>
     /// <returns>A conflict.</returns>
-    public static Result LastActiveMember() => Result.Conflict(detail: "The last active staff member cannot be deactivated.");
+    public static Result LastActiveAdmin() => Result.Conflict(detail: "The last active Admin cannot be deactivated.");
 }

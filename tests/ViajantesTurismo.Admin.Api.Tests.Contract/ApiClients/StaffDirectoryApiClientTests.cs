@@ -18,8 +18,8 @@ public sealed class StaffDirectoryApiClientTests
         {
             request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
             return ContractHttp.JsonResponse("""
-                {"activeStaffCount":1,"requiresSecondPerson":false,
-                 "members":[{"id":"11111111-1111-1111-1111-111111111111","subjectId":"subject-1","displayName":"Ada",
+                {"activeApproverCount":1,"requiresSecondPerson":false,
+                 "members":[{"id":"11111111-1111-1111-1111-111111111111","subjectId":"subject-1","displayName":"Ada","role":"Admin",
                              "isActive":true,"registeredAt":"2026-12-09T09:00:00Z"}]}
                 """);
         });
@@ -32,10 +32,11 @@ public sealed class StaffDirectoryApiClientTests
         request.ShouldBe("GET /api/v1/staff");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
         var directory = outcome.Value.ShouldNotBeNull();
-        directory.ActiveStaffCount.ShouldBe(1);
+        directory.ActiveApproverCount.ShouldBe(1);
         directory.RequiresSecondPerson.ShouldBeFalse();
         var member = directory.Members.ShouldHaveSingleItem();
         member.DisplayName.ShouldBe("Ada");
+        member.Role.ShouldBe(StaffRoleDto.Admin);
         member.DeactivatedAt.ShouldBeNull();
     }
 
@@ -95,12 +96,12 @@ public sealed class StaffDirectoryApiClientTests
 
         // Act
         var outcome = await sut.Register(
-            new CreateStaffMemberDto { Id = memberId, SubjectId = "subject-2", DisplayName = "Grace" },
+            new CreateStaffMemberDto { Id = memberId, SubjectId = "subject-2", DisplayName = "Grace", Role = StaffRoleDto.Admin },
             TestContext.Current.CancellationToken);
 
         // Assert
         request.ShouldBe("POST /api/v1/staff");
-        body.ShouldBe($$"""{"id":"{{memberId}}","subjectId":"subject-2","displayName":"Grace"}""");
+        body.ShouldBe($$"""{"id":"{{memberId}}","subjectId":"subject-2","displayName":"Grace","role":"Admin"}""");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
     }
 
@@ -115,7 +116,7 @@ public sealed class StaffDirectoryApiClientTests
 
         // Act
         var outcome = await sut.Register(
-            new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "subject-1", DisplayName = "Ada" },
+            new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "subject-1", DisplayName = "Ada", Role = StaffRoleDto.Admin },
             TestContext.Current.CancellationToken);
 
         // Assert

@@ -23,6 +23,7 @@ internal sealed class StaffMemberRecord(IStaffDirectoryApiClient staff) : ICreat
     {
         Id = stored.Id,
         SubjectId = stored.SubjectId,
-        DisplayName = stored.DisplayName
+        DisplayName = stored.DisplayName,
+        Role = stored.Role
     };
 }

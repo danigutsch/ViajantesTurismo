@@ -1,3 +1,5 @@
+using ViajantesTurismo.Admin.Domain.Staff;
+
 namespace ViajantesTurismo.Admin.Api;
 
 /// <summary>
@@ -56,14 +58,17 @@ internal static class AdminAuthorization
     /// <summary>Permission to create and modify tours.</summary>
     public const string TourWrite = "tour.write";
 
-    /// <summary>Maps each provider role name to the permissions it grants.</summary>
+    /// <summary>
+    /// Maps each provider role name to the permissions it grants. The names of the staff roles come from <see cref="StaffRole" />, so the
+    /// staff directory and these policies share one list.
+    /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> PermissionsByRole
     {
         get;
     } =
         new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)
         {
-            ["Admin"] =
+            [nameof(StaffRole.Admin)] =
             [
                 BookingRead,
                 BookingWrite,
@@ -91,7 +96,7 @@ internal static class AdminAuthorization
                 TourSettingsWrite,
                 TourWrite
             ],
-            ["Operator"] =
+            [nameof(StaffRole.Operator)] =
             [
                 BookingRead,
                 BookingWrite,
@@ -101,7 +106,7 @@ internal static class AdminAuthorization
                 TourRead,
                 TourWrite
             ],
-            ["Reader"] =
+            [nameof(StaffRole.Reader)] =
             [
                 BookingRead,
                 CustomerRead,

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Staff;
@@ -21,15 +22,16 @@ internal sealed class StaffDirectoryQuery(AdminReadDbContext dbContext) : IStaff
                 Id = member.Id,
                 SubjectId = member.SubjectId,
                 DisplayName = member.DisplayName,
+                Role = StaffRoleMappings.Map(member.Role),
                 IsActive = member.IsActive,
                 RegisteredAt = member.RegisteredAt,
                 DeactivatedAt = member.DeactivatedAt,
             })
             .ToListAsync(ct);
-        var active = ActiveStaff.Of(members.Where(member => member.IsActive).Select(member => member.SubjectId));
+        var active = ActiveStaff.Of(members.Where(member => member.IsActive && member.Role == StaffRoleDto.Admin).Select(member => member.SubjectId));
         return new GetStaffDirectoryDto
         {
-            ActiveStaffCount = active.Count,
+            ActiveApproverCount = active.Count,
             RequiresSecondPerson = active.RequiresSecondPerson,
             Members = members,
         };

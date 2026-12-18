@@ -9,20 +9,29 @@ internal sealed class StaffDirectoryScenario : IDisposable
 {
     /// <summary>A directory with only the signed-in Admin.</summary>
     public const string SingleAdmin = """
-        {"activeStaffCount":1,"requiresSecondPerson":false,"members":[
-          {"id":"01938a6e-0000-7000-8000-000000000001","subjectId":"admin-0001","displayName":"Ana","isActive":true,"registeredAt":"2026-11-28T09:00:00Z"}]}
+        {"activeApproverCount":1,"requiresSecondPerson":false,"members":[
+          {"id":"01938a6e-0000-7000-8000-000000000001","subjectId":"admin-0001","displayName":"Ana","role":"Admin","isActive":true,"registeredAt":"2026-11-28T09:00:00Z"}]}
+        """;
+
+    /// <summary>A directory with one Admin and one Operator and one Reader, who never count toward two-person controls.</summary>
+    public const string AdminWithOperatorAndReader = """
+        {"activeApproverCount":1,"requiresSecondPerson":false,"members":[
+          {"id":"01938a6e-0000-7000-8000-000000000001","subjectId":"admin-0001","displayName":"Ana","role":"Admin","isActive":true,"registeredAt":"2026-11-28T09:00:00Z"},
+          {"id":"01938a6e-0000-7000-8000-000000000002","subjectId":"staff-0002","displayName":"Bruno","role":"Operator","isActive":true,"registeredAt":"2026-11-28T09:05:00Z"},
+          {"id":"01938a6e-0000-7000-8000-000000000003","subjectId":"staff-0003","displayName":"Carla","role":"Reader","isActive":true,"registeredAt":"2026-11-28T09:10:00Z"}]}
         """;
 
     /// <summary>A directory with two active members.</summary>
     public const string TwoMembers = """
-        {"activeStaffCount":2,"requiresSecondPerson":true,"members":[
-          {"id":"01938a6e-0000-7000-8000-000000000001","subjectId":"admin-0001","displayName":"Ana","isActive":true,"registeredAt":"2026-11-28T09:00:00Z"},
-          {"id":"01938a6e-0000-7000-8000-000000000002","subjectId":"staff-0002","displayName":"Bruno","isActive":true,"registeredAt":"2026-11-28T09:05:00Z"}]}
+        {"activeApproverCount":2,"requiresSecondPerson":true,"members":[
+          {"id":"01938a6e-0000-7000-8000-000000000001","subjectId":"admin-0001","displayName":"Ana","role":"Admin","isActive":true,"registeredAt":"2026-11-28T09:00:00Z"},
+          {"id":"01938a6e-0000-7000-8000-000000000002","subjectId":"staff-0002","displayName":"Bruno","role":"Admin","isActive":true,"registeredAt":"2026-11-28T09:05:00Z"}]}
         """;
 
     private readonly RecordingHttpMessageHandler _transport;
     private readonly HttpClient _client;
     private readonly List<Guid> _registeredIds = [];
+    private readonly List<StaffRoleDto> _registeredRoles = [];
 
     /// <summary>Registers the client for an authorized Admin.</summary>
     public StaffDirectoryScenario(BunitContext context)
@@ -70,6 +79,9 @@ internal sealed class StaffDirectoryScenario : IDisposable
     /// <summary>Gets the identifiers sent by the registrations, in call order.</summary>
     public IReadOnlyList<Guid> RegisteredIds => _registeredIds.AsReadOnly();
 
+    /// <summary>Gets the roles sent by the registrations, in call order.</summary>
+    public IReadOnlyList<StaffRoleDto> RegisteredRoles => _registeredRoles.AsReadOnly();
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -93,7 +105,9 @@ internal sealed class StaffDirectoryScenario : IDisposable
 
         if (request.Message.RequestUri?.AbsolutePath == "/api/v1/staff")
         {
-            _registeredIds.Add(request.Message.Content!.ReadFromJsonAsync<CreateStaffMemberDto>().GetAwaiter().GetResult()!.Id);
+            var registration = request.Message.Content!.ReadFromJsonAsync<CreateStaffMemberDto>().GetAwaiter().GetResult()!;
+            _registeredIds.Add(registration.Id);
+            _registeredRoles.Add(registration.Role);
         }
 
         if (ChangeStatus is { } status && request.Message.RequestUri?.AbsolutePath != "/api/v1/staff/initial-member")

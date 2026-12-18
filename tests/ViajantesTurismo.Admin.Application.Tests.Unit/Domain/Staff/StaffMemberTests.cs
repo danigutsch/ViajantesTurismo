@@ -35,7 +35,7 @@ public sealed class StaffMemberTests
         var current = ActiveStaff.Of(["admin-0001"]);
 
         // Act
-        var result = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", "admin-0001", Now, current);
+        var result = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, "admin-0001", Now, current);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -52,7 +52,7 @@ public sealed class StaffMemberTests
         var current = ActiveStaff.Of(["admin-0001"]);
 
         // Act
-        var result = StaffMember.Register(Guid.CreateVersion7(), "admin-0001", "Ana", "admin-0001", Now, current);
+        var result = StaffMember.Register(Guid.CreateVersion7(), "admin-0001", "Ana", StaffRole.Admin, "admin-0001", Now, current);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
@@ -69,7 +69,7 @@ public sealed class StaffMemberTests
         var current = ActiveStaff.Of(["admin-0001"]);
 
         // Act
-        var result = StaffMember.Register(Guid.CreateVersion7(), subject, displayName, "admin-0001", Now, current);
+        var result = StaffMember.Register(Guid.CreateVersion7(), subject, displayName, StaffRole.Admin, "admin-0001", Now, current);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
@@ -79,7 +79,7 @@ public sealed class StaffMemberTests
     public void Deactivating_a_member_lowers_the_count_and_keeps_the_record()
     {
         // Arrange
-        var member = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
+        var member = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
         member.ClearDomainEvents();
         var current = ActiveStaff.Of(["admin-0001", "staff-0002"]);
 
@@ -113,7 +113,7 @@ public sealed class StaffMemberTests
     public void Deactivating_an_inactive_member_is_a_conflict()
     {
         // Arrange
-        var member = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
+        var member = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
         _ = member.Deactivate("admin-0001", Now, ActiveStaff.Of(["admin-0001", "staff-0002"]));
 
         // Act
@@ -146,7 +146,7 @@ public sealed class StaffMemberTests
         var current = ActiveStaff.Of(["admin-0001"]);
 
         // Act
-        var empty = StaffMember.Register(Guid.Empty, "staff-0002", "Bruno", "admin-0001", Now, current);
+        var empty = StaffMember.Register(Guid.Empty, "staff-0002", "Bruno", StaffRole.Admin, "admin-0001", Now, current);
 
         // Assert
         empty.Status.ShouldBe(ResultStatus.Invalid);
@@ -160,9 +160,9 @@ public sealed class StaffMemberTests
         var longest = new string('B', StaffDirectoryLimits.MaxDisplayNameLength);
 
         // Act
-        var accepted = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", longest, "admin-0001", Now, current);
-        var tooLong = StaffMember.Register(Guid.CreateVersion7(), "staff-0003", longest + "B", "admin-0001", Now, current);
-        var control = StaffMember.Register(Guid.CreateVersion7(), "staff-0004", "Bru\u0007no", "admin-0001", Now, current);
+        var accepted = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", longest, StaffRole.Admin, "admin-0001", Now, current);
+        var tooLong = StaffMember.Register(Guid.CreateVersion7(), "staff-0003", longest + "B", StaffRole.Admin, "admin-0001", Now, current);
+        var control = StaffMember.Register(Guid.CreateVersion7(), "staff-0004", "Bru\u0007no", StaffRole.Admin, "admin-0001", Now, current);
 
         // Assert
         accepted.IsSuccess.ShouldBeTrue();
@@ -178,10 +178,10 @@ public sealed class StaffMemberTests
         var local = new DateTimeOffset(2026, 11, 28, 7, 0, 0, TimeSpan.FromHours(-3));
 
         // Act
-        var blankActor = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", " ", Now, current);
-        var tooLongActor = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", new string('a', StaffDirectoryLimits.MaxSubjectIdLength + 1), Now, current);
-        var unset = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", "admin-0001", default, current);
-        var offset = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", "admin-0001", local, current);
+        var blankActor = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, " ", Now, current);
+        var tooLongActor = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, new string('a', StaffDirectoryLimits.MaxSubjectIdLength + 1), Now, current);
+        var unset = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, "admin-0001", default, current);
+        var offset = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, "admin-0001", local, current);
 
         // Assert
         blankActor.Status.ShouldBe(ResultStatus.Invalid);
@@ -194,7 +194,7 @@ public sealed class StaffMemberTests
     public void Deactivating_requires_a_valid_actor_and_a_UTC_instant_and_keeps_the_member_active_otherwise()
     {
         // Arrange
-        var member = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
+        var member = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
         member.ClearDomainEvents();
         var current = ActiveStaff.Of(["admin-0001", "staff-0002"]);
 
@@ -214,7 +214,7 @@ public sealed class StaffMemberTests
     public void Deactivating_a_member_missing_from_the_snapshot_records_the_snapshot_count_unchanged()
     {
         // Arrange
-        var member = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
+        var member = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
         member.ClearDomainEvents();
         var current = ActiveStaff.Of(["admin-0001", "staff-0003"]);
 
@@ -225,5 +225,105 @@ public sealed class StaffMemberTests
         result.IsSuccess.ShouldBeTrue();
         var change = member.GetDomainEvents().ShouldHaveSingleItem().ShouldBeOfType<StaffDirectoryChangedDomainEvent>();
         change.ActiveStaffCount.ShouldBe(2);
+    }
+
+    [Fact]
+    public void The_initial_member_is_an_admin()
+    {
+        // Arrange
+        const string subject = "admin-0001";
+
+        // Act
+        var member = StaffMember.RegisterInitial(subject, "Ana Admin", Now).Value;
+
+        // Assert
+        member.Role.ShouldBe(StaffRole.Admin);
+    }
+
+    [Theory]
+    [InlineData(StaffRole.Admin, 2)]
+    [InlineData(StaffRole.Operator, 1)]
+    [InlineData(StaffRole.Reader, 1)]
+    public void Registering_a_member_records_the_role_and_counts_only_an_admin_as_an_approver(StaffRole role, int expectedApprovers)
+    {
+        // Arrange
+        var current = ActiveStaff.Of(["admin-0001"]);
+
+        // Act
+        var result = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", role, "admin-0001", Now, current);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.Role.ShouldBe(role);
+        var change = result.Value.GetDomainEvents().ShouldHaveSingleItem().ShouldBeOfType<StaffDirectoryChangedDomainEvent>();
+        change.ActiveStaffCount.ShouldBe(expectedApprovers);
+    }
+
+    [Theory]
+    [InlineData(StaffRole.None)]
+    [InlineData((StaffRole)99)]
+    public void Registering_a_member_without_a_defined_role_is_invalid(StaffRole role)
+    {
+        // Arrange
+        var current = ActiveStaff.Of(["admin-0001"]);
+
+        // Act
+        var result = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", role, "admin-0001", Now, current);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ShouldBe(StaffErrors.Invalid("role").ConvertError<StaffMember>());
+    }
+
+    [Fact]
+    public void The_last_active_admin_cannot_be_deactivated()
+    {
+        // Arrange
+        var admin = StaffMember.RegisterInitial("admin-0001", "Ana", Now).Value;
+        var current = ActiveStaff.Of(["admin-0001"]);
+        admin.ClearDomainEvents();
+
+        // Act
+        var result = admin.Deactivate("admin-0001", Now.AddMinutes(1), current);
+
+        // Assert
+        result.ShouldBe(StaffErrors.LastActiveAdmin());
+        admin.IsActive.ShouldBeTrue();
+        admin.GetDomainEvents().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void An_admin_can_be_deactivated_while_another_admin_stays_active_and_the_count_drops()
+    {
+        // Arrange
+        var admin = StaffMember.Register(Guid.CreateVersion7(), "admin-0002", "Bruno", StaffRole.Admin, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
+        admin.ClearDomainEvents();
+        var current = ActiveStaff.Of(["admin-0001", "admin-0002"]);
+
+        // Act
+        var result = admin.Deactivate("admin-0001", Now.AddMinutes(1), current);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        admin.GetDomainEvents().ShouldHaveSingleItem().ShouldBeOfType<StaffDirectoryChangedDomainEvent>().ActiveStaffCount.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(StaffRole.Operator)]
+    [InlineData(StaffRole.Reader)]
+    public void A_non_admin_can_always_be_deactivated_and_the_approver_count_does_not_change(StaffRole role)
+    {
+        // Arrange
+        var member = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", role, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
+        member.ClearDomainEvents();
+        var soleAdmin = ActiveStaff.Of(["admin-0001"]);
+
+        // Act
+        var result = member.Deactivate("admin-0001", Now.AddMinutes(1), soleAdmin);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        member.IsActive.ShouldBeFalse();
+        member.GetDomainEvents().ShouldHaveSingleItem().ShouldBeOfType<StaffDirectoryChangedDomainEvent>().ActiveStaffCount.ShouldBe(1);
     }
 }

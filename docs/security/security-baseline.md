@@ -57,17 +57,30 @@ Management Web admits only an authenticated user who holds a staff role: `Admin`
 endpoints narrow access further by role. A signed-in user without a staff role receives `403` and can still post
 the antiforgery-protected sign-out. The layout shows a **Sign out** control on every page.
 
-### Staff members must be Admins
+### Staff roles and two-person controls
 
-Register only people who hold the `Admin` role in the **Staff** directory. The directory cannot see roles, and every
-active member counts toward the two-person controls for payments, document hold release and erasure approval. An
-`Operator` or `Reader` registered as staff turns the control on with nobody able to satisfy it. The **Staff** page warns
-about this above the registration form. Recovery: deactivate the member who cannot act, and everything pending then
-completes with the sole Admin. The controls look only at the staff active now, so an Admin can also bypass them by
-deactivating the other member. The deactivation is audited, and the owner accepts this because the company runs with one
-Admin. The initial member is registered when an Admin opens the **Staff** page or makes the first decision that reads
-the count, not at sign-in. A sole Admin can deactivate any member except the last and cannot obtain an independent
-review.
+Each member of the **Staff** directory has a role: `Admin`, `Operator` or `Reader`. These are the same role names that
+the Admin API maps to permissions, and one list in the domain (`StaffRole`) defines them. Only an `Admin` can approve,
+so only active Admins are approvers. The two-person controls for payments, document hold release and erasure approval
+count active approvers and nobody else. Operators and Readers appear in the directory but never count toward the
+control and never satisfy it.
+
+The number of roles with members is not fixed. Each role has zero or more people, except `Admin`, which always has at
+least one: the last active Admin cannot be deactivated, and an Operator or Reader can always be deactivated. As a
+result:
+
+- With one active Admin, that Admin completes every two-person control alone, however many Operators or Readers are
+  registered. A one-person company needs nothing more. The decision records an approver count of one.
+- With two or more active Admins, a different active Admin must take part. The Admin who created or requested the
+  action cannot approve it, and a deactivated Admin cannot either.
+- Deactivating an Admin changes the count immediately. The controls look only at the approvers active now, so an
+  Admin can also bypass a control by deactivating the other Admin. The deactivation is audited in the staff directory
+  audit, and the owner accepts this because the company runs with one Admin.
+
+The initial member is an Admin and is registered when an Admin opens the **Staff** page or makes the first decision that
+reads the count, not at sign-in. The directory records the role the Admin registers; it cannot verify that the person
+holds that role at the identity provider, so register each person with the role they hold there. The audit field
+`ActiveStaffCount` and the `active staff count` that decisions record mean the number of active approvers.
 
 ## Browser session and API tokens
 

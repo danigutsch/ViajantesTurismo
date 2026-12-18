@@ -10,10 +10,10 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Staff;
 public sealed class StaffDirectoryFailureTests : BunitContext
 {
     private const string TwoActiveAndOneInactive = """
-        {"activeStaffCount":2,"requiresSecondPerson":true,"members":[
-          {"id":"01938a6e-0000-7000-8000-000000000001","subjectId":"admin-0001","displayName":"Ana","isActive":true,"registeredAt":"2026-11-28T09:00:00Z"},
-          {"id":"01938a6e-0000-7000-8000-000000000002","subjectId":"staff-0002","displayName":"Bruno","isActive":true,"registeredAt":"2026-11-28T09:05:00Z"},
-          {"id":"01938a6e-0000-7000-8000-000000000003","subjectId":"staff-0003","displayName":"Carla","isActive":false,"registeredAt":"2026-11-27T09:05:00Z","deactivatedAt":"2026-11-28T08:00:00Z"}]}
+        {"activeApproverCount":2,"requiresSecondPerson":true,"members":[
+          {"id":"01938a6e-0000-7000-8000-000000000001","subjectId":"admin-0001","displayName":"Ana","role":"Admin","isActive":true,"registeredAt":"2026-11-28T09:00:00Z"},
+          {"id":"01938a6e-0000-7000-8000-000000000002","subjectId":"staff-0002","displayName":"Bruno","role":"Admin","isActive":true,"registeredAt":"2026-11-28T09:05:00Z"},
+          {"id":"01938a6e-0000-7000-8000-000000000003","subjectId":"staff-0003","displayName":"Carla","role":"Admin","isActive":false,"registeredAt":"2026-11-27T09:05:00Z","deactivatedAt":"2026-11-28T08:00:00Z"}]}
         """;
 
     [Fact]
@@ -31,7 +31,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
 
         // Assert
         formWhileUnavailable.ShouldBe(0);
-        component.WaitForAssertion(() => component.Find("[data-active-count]").TextContent.ShouldContain("1 active staff member", StringComparison.Ordinal));
+        component.WaitForAssertion(() => component.Find("[data-active-count]").TextContent.ShouldContain("1 active Admin", StringComparison.Ordinal));
         component.Markup.ShouldNotContain("synthetic-private-staff-detail", StringComparison.Ordinal);
         scenario.Requests.ShouldBe(["POST /api/v1/staff/initial-member", "GET /api/v1/staff", "GET /api/v1/staff"]);
     }
@@ -117,7 +117,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
         // Arrange
         using var scenario = new StaffDirectoryScenario(this) { Directory = TwoActiveAndOneInactive, ChangeStatus = HttpStatusCode.Conflict };
         var component = Render<StaffDirectory>();
-        component.WaitForAssertion(() => component.Find("[data-active-count]").TextContent.ShouldContain("2 active staff members", StringComparison.Ordinal));
+        component.WaitForAssertion(() => component.Find("[data-active-count]").TextContent.ShouldContain("2 active Admins", StringComparison.Ordinal));
 
         // Act
         component.Find("button[aria-label='Deactivate Bruno']").Click();
@@ -125,7 +125,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
         // Assert
         component.Find("tr[data-member='01938a6e-0000-7000-8000-000000000003']").TextContent.ShouldContain("Inactive", StringComparison.Ordinal);
         component.FindAll("button[aria-label='Deactivate Carla']").ShouldBeEmpty();
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff member was not deactivated, because the staff directory changed or this is the last active member. Check the list, then try again."));
+        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff member was not deactivated, because the staff directory changed or this is the last active Admin. Check the list, then try again."));
         scenario.Requests.Count(request => request == "GET /api/v1/staff").ShouldBe(2);
     }
 }

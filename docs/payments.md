@@ -6,29 +6,27 @@ A settlement in the tour's currency needs no quote; any other currency needs an 
 
 ## Staff workflow
 
-Independent review follows the company's staffing. The Admin-managed **Staff** directory decides how
-many active staff members exist. The initial member is registered when an Admin opens the
-**Staff** page or makes the first decision that reads the count, so a fresh installation counts one.
-Signing in alone registers nobody.
+Independent review follows the company's staffing. The Admin-managed **Staff** directory records each
+member's role, and only active Admins count as approvers. The initial member is an Admin, registered when
+an Admin opens the **Staff** page or makes the first decision that reads the count, so a fresh
+installation counts one. Signing in alone registers nobody.
 
-**Register only people who hold the Admin role.** The Staff page shows this warning above the
-registration form: the directory cannot check roles, and every active member counts toward the
-two-person control. An Operator or Reader registered as staff turns on the two-person control, and
-nobody can satisfy it because only an Admin may approve or review. To recover, deactivate that
-member: everything pending then completes with the sole Admin.
+Operators and Readers can be listed in the directory, but they never count toward the two-person
+control and never satisfy it, so registering them never blocks the sole Admin. See
+[staff roles and two-person controls](security/security-baseline.md#staff-roles-and-two-person-controls).
 
-The two-person control looks only at the staff active now. A record created or drafted while two or
-more members were active needs no second person once one member is active, so a sole Admin creates,
+The two-person control looks only at the approvers active now. A record created or drafted while two or
+more Admins were active needs no second person once one Admin is active, so a sole Admin creates,
 approves and completes every quote, refund, reconciliation, payment instruction, payment account and
-schedule alone. This also means an Admin can bypass the control by deactivating the other member. The
+schedule alone. This also means an Admin can bypass the control by deactivating the other Admin. The
 deactivation is audited in the staff directory audit, and the owner accepts the bypass because the
 company runs with one Admin. A sole Admin cannot obtain an independent review, because none exists,
-and cannot deactivate the last member.
+and cannot deactivate the last active Admin.
 
-- **One active staff member:** independent review isn't possible and isn't required. The sole Admin
+- **One active Admin:** independent review isn't possible and isn't required. The sole Admin
   creates and explicitly approves the same record. The record is marked self-approved and stores the
   staff count it used, and Management doesn't offer a review that nobody could give.
-- **Two or more active staff members:** a different active member must take part before an account,
+- **Two or more active Admins:** a different active Admin must take part before an account,
   schedule, quote, reconciliation, refund or payment instruction completes. That member either
   approves the record or accepts an independent review of the current revision, after which the
   creator may approve. A creator's own review is rejected. A review by a member who has since been

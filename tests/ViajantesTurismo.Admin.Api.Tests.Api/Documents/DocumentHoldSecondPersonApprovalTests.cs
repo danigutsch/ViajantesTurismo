@@ -19,7 +19,7 @@ public sealed class DocumentHoldSecondPersonApprovalTests
         var staff = new InMemoryStaffDirectoryStore();
         var now = TimeProvider.System.GetUtcNow();
         staff.Add(StaffMember.RegisterInitial("test-user", "Admin", now).Value);
-        staff.Add(StaffMember.Register(Guid.CreateVersion7(), "second-admin", "Second", "test-user", now, ActiveStaff.Of(["test-user"])).Value);
+        staff.Add(StaffMember.Register(Guid.CreateVersion7(), "second-admin", "Second", StaffRole.Admin, "test-user", now, ActiveStaff.Of(["test-user"])).Value);
         var hosts = new SharedReleaseHoldHost(documentId, staff);
         await using var requesterHost = hosts.For("test-user");
         await using var approverHost = hosts.For("second-admin");

@@ -65,7 +65,7 @@ internal sealed class RecordVersionScenario
             Revise(context, static definition => definition with { Address = definition.Address with { City = "Another" } }),
         [(CustomerRecord, "erasure")] = static context => context.Customers.Local.Single().Anonymize(Now).IsSuccess,
         [(StaffRecord, "new member")] = static context => IsAdded(
-            context, StaffMember.Register(Guid.CreateVersion7(), "staff-0003", "Carla", ActorId, Now, ActiveStaff.Of([ActorId, "staff-0002"])).Value),
+            context, StaffMember.Register(Guid.CreateVersion7(), "staff-0003", "Carla", StaffRole.Admin, ActorId, Now, ActiveStaff.Of([ActorId, "staff-0002"])).Value),
         [(StaffRecord, "deactivated member")] = static context => context.StaffMembers.Local.Single(static member => member.SubjectId != ActorId)
             .Deactivate(ActorId, Now.AddMinutes(1), ActiveStaff.Of([ActorId, "staff-0002"])).IsSuccess,
         [(AccountRecord, "status")] = static context =>
@@ -86,7 +86,7 @@ internal sealed class RecordVersionScenario
             new PaymentAccountRow { Id = Guid.CreateVersion7(), Version = 1, ProtectedState = [1] },
             StaffDirectory.Create(),
             StaffMember.RegisterInitial(ActorId, "Ana", Now).Value,
-            StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", ActorId, Now, ActiveStaff.Of([ActorId])).Value);
+            StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, ActorId, Now, ActiveStaff.Of([ActorId])).Value);
         await context.SaveEntities(ct);
         return scenario;
     }

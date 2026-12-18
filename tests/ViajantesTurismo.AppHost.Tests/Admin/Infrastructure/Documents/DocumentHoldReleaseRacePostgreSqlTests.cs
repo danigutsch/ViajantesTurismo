@@ -3,6 +3,7 @@ using SharedKernel.Mediator;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Staff;
+using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Concurrency;
 
@@ -25,7 +26,7 @@ public sealed class DocumentHoldReleaseRacePostgreSqlTests(AppHostPostgreSqlFixt
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CommandRaceScenario.Create(fixture, ct);
         await scenario.Prepare(new EnsureInitialStaffMemberCommand("ana", "Ana"), ct);
-        await scenario.Prepare(new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", "ana"), ct);
+        await scenario.Prepare(new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, "ana"), ct);
         var (documentId, holdId) = await scenario.PlaceHold(ct);
         await scenario.Prepare(
             new ReleaseDocumentHoldCommand(documentId, holdId, Guid.CreateVersion7(), "reason.closed", CommandRaceScenario.Actor("ana")), ct);
@@ -85,7 +86,7 @@ public sealed class DocumentHoldReleaseRacePostgreSqlTests(AppHostPostgreSqlFixt
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CommandRaceScenario.Create(fixture, ct);
         await scenario.Prepare(new EnsureInitialStaffMemberCommand("ana", "Ana"), ct);
-        await scenario.Prepare(new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", "ana"), ct);
+        await scenario.Prepare(new RegisterStaffMemberCommand(Guid.CreateVersion7(), "bruno", "Bruno", StaffRole.Admin, "ana"), ct);
         var (documentId, holdId) = await scenario.PlaceHold(ct);
 
         // Act

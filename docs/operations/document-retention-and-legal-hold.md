@@ -142,25 +142,25 @@ lineage linked to a data subject also refuses that subject's erasure; see [Data-
 
 #### Release follows the company's staffing
 
-Release can enable the next scheduled purge. Whether it needs a second person depends on how many people the Admin-managed
-**Staff** directory lists as active at decision time. The initial member is registered when an Admin opens the **Staff**
-page or makes the first decision that reads the count, not at sign-in, so a fresh installation counts one.
+Release can enable the next scheduled purge. Whether it needs a second person depends on how many active Admins the
+Admin-managed **Staff** directory lists at decision time. The initial member is an Admin, registered when an Admin opens
+the **Staff** page or makes the first decision that reads the count, not at sign-in, so a fresh installation counts one.
 
-Register only people who hold the `Admin` role as staff. The directory cannot see roles, and every active member counts. An
-`Operator` or `Reader` registered as staff turns on the second-person requirement, and nobody can satisfy it because only an
-`Admin` holds `document.hold`. The **Staff** page warns about this above the registration form. To recover, deactivate the
-member who cannot act: every pending release then completes with the sole Admin. The control looks only at the staff active
-now, so a release requested while two or more members were active needs no second person once one member is active. This also
-means an Admin can bypass the control by deactivating the other member. The deactivation is audited in
-`staff.directory_audit`, and the owner accepts the bypass because the company runs with one Admin. A sole Admin can place,
-request, withdraw and release holds alone, and can deactivate any member except the last; a sole Admin cannot obtain a second
-person's approval, because none exists.
+Each directory member has a role, and only active Admins count: an `Operator` or `Reader` is listed but never counts
+toward the second-person requirement or satisfies it, because only an `Admin` holds `document.hold`. Registering them never
+blocks the sole Admin. See
+[staff roles and two-person controls](../security/security-baseline.md#staff-roles-and-two-person-controls). The control
+looks only at the approvers active now, so a release requested while two or more Admins were active needs no second person
+once one Admin is active. This also means an Admin can bypass the control by deactivating the other Admin. The deactivation
+is audited in `staff.directory_audit`, and the owner accepts the bypass because the company runs with one Admin. A sole Admin
+can place, request, withdraw and release holds alone, and cannot deactivate the last active Admin; a sole Admin cannot obtain
+a second person's approval, because none exists.
 
-- **One active staff member:** the sole Admin places and releases holds alone. A release still requires an opaque reason
+- **One active Admin:** the sole Admin places and releases holds alone. A release still requires an opaque reason
   code and writes the full audit trail. A self-approval ban isn't applied because no second person exists. The release
   request is stored as approved by the same actor and records the active staff count of one.
-- **Two or more active staff members:** a release request keeps the hold in effect and records the requester, reason code
-  and count. A different active staff member must approve it through
+- **Two or more active Admins:** a release request keeps the hold in effect and records the requester, reason code
+  and count. A different active Admin must approve it through
   `POST /api/v1/documents/{id}/holds/{holdId}/release/approve`. The proposer's own approval, and an approval by a deactivated
   member, is `409 Conflict` with a `Rejected` `ReleaseHold` audit row and reason code `IndependentApprovalRequired`; the hold
   stays in effect.

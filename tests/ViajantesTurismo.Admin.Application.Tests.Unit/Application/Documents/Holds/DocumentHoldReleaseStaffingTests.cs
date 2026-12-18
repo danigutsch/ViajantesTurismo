@@ -2,6 +2,7 @@ using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents.Holds;
@@ -28,6 +29,53 @@ public sealed class DocumentHoldReleaseStaffingTests
         request.RequestActiveStaffCount.ShouldBe(1);
         request.ApprovalActiveStaffCount.ShouldBe(1);
         harness.AuditStore.Records.Select(record => record.Operation).ShouldBe([DocumentAuditOperation.PlaceHold, DocumentAuditOperation.ReleaseHold]);
+    }
+
+    [Fact]
+    public async Task A_sole_admin_with_an_operator_and_a_reader_releases_a_hold_alone_and_the_count_is_one()
+    {
+        // Arrange
+        var harness = DocumentHoldHarness.Create();
+        var ct = TestContext.Current.CancellationToken;
+        harness.AddActiveStaff(DocumentHoldHarness.ActorId);
+        harness.AddActiveMember("operator-0001", StaffRole.Operator);
+        harness.AddActiveMember("reader-0001", StaffRole.Reader);
+        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
+
+        // Act
+        var released = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
+
+        // Assert
+        released.IsSuccess.ShouldBeTrue();
+        released.Value.IsReleased.ShouldBeTrue();
+        var request = harness.Releases.Requests.ShouldHaveSingleItem();
+        request.RequestActiveStaffCount.ShouldBe(1);
+        request.ApprovalActiveStaffCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task With_two_admins_and_an_operator_the_operator_cannot_approve_and_the_other_admin_can()
+    {
+        // Arrange
+        var harness = DocumentHoldHarness.Create();
+        var ct = TestContext.Current.CancellationToken;
+        harness.AddActiveStaff(DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId);
+        harness.AddActiveMember("operator-0001", StaffRole.Operator);
+        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
+        _ = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
+        var byOperator = harness.CreateApproveReleaseCommand(placed.Value.Id, "operator-0001");
+        var bySelf = harness.CreateApproveReleaseCommand(placed.Value.Id, DocumentHoldHarness.ActorId);
+
+        // Act
+        var operatorResult = await harness.ApproveRelease.Handle(byOperator, ct);
+        var selfResult = await harness.ApproveRelease.Handle(bySelf, ct);
+        var otherAdmin = await harness.ApproveRelease.Handle(harness.CreateApproveReleaseCommand(placed.Value.Id, DocumentHoldHarness.SecondActorId), ct);
+
+        // Assert
+        operatorResult.ShouldBe(DocumentHoldReleaseErrors.IndependentApproverRequired().ConvertError<SharedKernel.DispositionHold.Hold>());
+        selfResult.ShouldBe(DocumentHoldReleaseErrors.IndependentApproverRequired().ConvertError<SharedKernel.DispositionHold.Hold>());
+        otherAdmin.IsSuccess.ShouldBeTrue();
+        harness.Releases.Requests.ShouldHaveSingleItem().ApprovalActiveStaffCount.ShouldBe(2);
     }
 
     [Fact]

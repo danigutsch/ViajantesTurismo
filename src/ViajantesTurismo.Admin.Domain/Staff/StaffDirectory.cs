@@ -4,7 +4,7 @@ namespace ViajantesTurismo.Admin.Domain.Staff;
 
 /// <summary>The one staff directory of the company, whose members define the active staff.</summary>
 /// <remarks>
-/// A decision about a member depends on the other members: the last active member cannot be deactivated, and only an empty directory gets an
+/// A decision about a member depends on the other members: the last active Admin cannot be deactivated, and only an empty directory gets an
 /// initial member. All members therefore share the version of the directory, and of two concurrent changes only one is stored.
 /// </remarks>
 public sealed class StaffDirectory : IEntity<Guid>

@@ -17,7 +17,7 @@ public sealed class StaffDirectoryPersistenceTests
         var ct = TestContext.Current.CancellationToken;
         var store = new StaffDirectoryStore(scope.DbContext);
         var initial = StaffMember.RegisterInitial("admin-0001", "Ana Private", Now).Value;
-        var second = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno Private", "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
+        var second = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno Private", StaffRole.Admin, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
         store.Add(StaffDirectory.Create());
         store.Add(initial);
         store.Add(second);
@@ -44,7 +44,7 @@ public sealed class StaffDirectoryPersistenceTests
         await using var scope = AdminWriteDbContextTestFactory.CreateWithGeneratedIntegrationEventDispatcher();
         var ct = TestContext.Current.CancellationToken;
         var initial = StaffMember.RegisterInitial("admin-0001", "Ana", Now).Value;
-        var second = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
+        var second = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
         _ = second.Deactivate("admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001", "staff-0002"]));
         var writer = new StaffDirectoryStore(scope.DbContext);
         writer.Add(StaffDirectory.Create());
@@ -57,12 +57,45 @@ public sealed class StaffDirectoryPersistenceTests
         var byId = await store.GetById(second.Id, ct);
         var bySubject = await store.FindBySubject("staff-0002", ct);
         var unknown = await store.FindBySubject("staff-0003", ct);
-        var activeSubjects = await store.GetActiveSubjects(ct);
+        var activeSubjects = await store.GetActiveApproverSubjects(ct);
 
         // Assert
         byId.ShouldNotBeNull().IsActive.ShouldBeFalse();
         bySubject.ShouldNotBeNull().Id.ShouldBe(second.Id);
         unknown.ShouldBeNull();
         activeSubjects.ShouldBe(["admin-0001"]);
+    }
+
+    [Fact]
+    public async Task Roles_are_saved_and_only_active_admins_are_returned_as_approvers()
+    {
+        // Arrange
+        await using var scope = AdminWriteDbContextTestFactory.CreateWithGeneratedIntegrationEventDispatcher();
+        var ct = TestContext.Current.CancellationToken;
+        var initial = StaffMember.RegisterInitial("admin-0001", "Ana", Now).Value;
+        var approvers = ActiveStaff.Of(["admin-0001"]);
+        var operatorMember = StaffMember.Register(Guid.CreateVersion7(), "operator-0001", "Olga", StaffRole.Operator, "admin-0001", Now, approvers).Value;
+        var reader = StaffMember.Register(Guid.CreateVersion7(), "reader-0001", "Rui", StaffRole.Reader, "admin-0001", Now, approvers).Value;
+        var leaver = StaffMember.Register(Guid.CreateVersion7(), "admin-0002", "Bruno", StaffRole.Admin, "admin-0001", Now, approvers).Value;
+        _ = leaver.Deactivate("admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001", "admin-0002"]));
+        var writer = new StaffDirectoryStore(scope.DbContext);
+        writer.Add(StaffDirectory.Create());
+        foreach (var member in new[] { initial, operatorMember, reader, leaver })
+        {
+            writer.Add(member);
+        }
+
+        await scope.DbContext.SaveEntities(ct);
+        var store = new StaffDirectoryStore(await scope.LeaseNextDbContext());
+
+        // Act
+        var approverSubjects = await store.GetActiveApproverSubjects(ct);
+        var storedOperator = await store.GetById(operatorMember.Id, ct);
+        var storedReader = await store.FindBySubject("reader-0001", ct);
+
+        // Assert
+        approverSubjects.ShouldBe(["admin-0001"]);
+        storedOperator.ShouldNotBeNull().Role.ShouldBe(StaffRole.Operator);
+        storedReader.ShouldNotBeNull().Role.ShouldBe(StaffRole.Reader);
     }
 }

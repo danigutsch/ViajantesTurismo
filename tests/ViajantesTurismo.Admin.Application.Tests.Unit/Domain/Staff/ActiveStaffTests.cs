@@ -131,4 +131,38 @@ public sealed class ActiveStaffTests
         other.ShouldBeTrue();
         nobody.ShouldBeFalse();
     }
+
+    [Fact]
+    public void A_sole_admin_with_an_operator_and_a_reader_needs_no_second_person_because_only_approvers_are_included()
+    {
+        // Arrange
+        var members = new (string Subject, StaffRole Role)[]
+        {
+            ("admin-0001", StaffRole.Admin), ("operator-0001", StaffRole.Operator), ("reader-0001", StaffRole.Reader),
+        };
+
+        // Act
+        var staff = ActiveStaff.Of(members.Where(member => member.Role.CanApprove()).Select(member => member.Subject));
+
+        // Assert
+        staff.Count.ShouldBe(1);
+        staff.RequiresSecondPerson.ShouldBeFalse();
+        staff.SatisfiesSecondPersonRule("admin-0001", null).ShouldBeTrue();
+        staff.Includes("operator-0001").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void With_two_admins_an_operator_never_satisfies_the_rule()
+    {
+        // Arrange
+        var staff = ActiveStaff.Of(["admin-0001", "admin-0002"]);
+
+        // Act
+        var byOperator = staff.SatisfiesSecondPersonRule("admin-0001", "operator-0001");
+        var byOtherAdmin = staff.SatisfiesSecondPersonRule("admin-0001", "admin-0002");
+
+        // Assert
+        byOperator.ShouldBeFalse();
+        byOtherAdmin.ShouldBeTrue();
+    }
 }

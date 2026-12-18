@@ -3,8 +3,9 @@ using ViajantesTurismo.Admin.Domain.Staff;
 namespace ViajantesTurismo.Admin.Application.Staff;
 
 /// <summary>
-/// Reads the active staff at decision time. On first use of an empty directory it stages the acting Admin as the
-/// initial member, so a fresh installation counts one; the caller's unit of work saves it with the decision.
+/// Reads the active approvers at decision time: active members whose role can approve. On first use of an empty directory it
+/// stages the acting Admin as the initial member, so a fresh installation counts one; the caller's unit of work saves it with the
+/// decision. Operators and Readers never count, so a company with one Admin needs no second person however many others it lists.
 /// </summary>
 /// <param name="store">The staff directory.</param>
 /// <param name="clock">The clock that stamps the initial registration.</param>
@@ -29,7 +30,7 @@ public sealed class StaffingReader(IStaffDirectoryStore store, TimeProvider cloc
     {
         if (await store.GetDirectory(ct) is not null)
         {
-            return ActiveStaff.Of(await store.GetActiveSubjects(ct));
+            return ActiveStaff.Of(await store.GetActiveApproverSubjects(ct));
         }
 
         var initial = StaffMember.RegisterInitial(actorId, displayName, clock.GetUtcNow());

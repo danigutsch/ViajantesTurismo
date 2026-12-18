@@ -202,7 +202,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         var active = new List<string> { subjects[0] };
         foreach (var subject in subjects.Skip(1))
         {
-            context.StaffMembers.Add(StaffMember.Register(Guid.CreateVersion7(), subject, "Member " + subject, subjects[0], at, ActiveStaff.Of(active)).Value);
+            context.StaffMembers.Add(StaffMember.Register(Guid.CreateVersion7(), subject, "Member " + subject, StaffRole.Admin, subjects[0], at, ActiveStaff.Of(active)).Value);
             active.Add(subject);
         }
 

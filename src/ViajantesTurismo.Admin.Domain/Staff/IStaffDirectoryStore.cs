@@ -8,10 +8,10 @@ public interface IStaffDirectoryStore
     /// <returns>The directory, or <see langword="null" /> when no member was ever registered.</returns>
     Task<StaffDirectory?> GetDirectory(CancellationToken ct);
 
-    /// <summary>Returns the subjects of the active members.</summary>
+    /// <summary>Returns the subjects of the active members whose role can approve, which are the only members that count toward two-person controls.</summary>
     /// <param name="ct">A token that can cancel the operation.</param>
-    /// <returns>The authenticated opaque subjects of the active members.</returns>
-    Task<IReadOnlyList<string>> GetActiveSubjects(CancellationToken ct);
+    /// <returns>The authenticated opaque subjects of the active approvers.</returns>
+    Task<IReadOnlyList<string>> GetActiveApproverSubjects(CancellationToken ct);
 
     /// <summary>Loads a member for a change.</summary>
     /// <param name="id">The member identifier.</param>

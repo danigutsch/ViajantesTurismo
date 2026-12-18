@@ -29,7 +29,7 @@ public sealed class HttpBackedPageLoadingStateTests : BunitContext
         // Assert
         whileLoading.ShouldBe("Loading staff…");
         countsWhileLoading.ShouldBe(0);
-        page.WaitForAssertion(() => page.Find("[data-active-count]").TextContent.ShouldContain("1 active staff member", StringComparison.Ordinal));
+        page.WaitForAssertion(() => page.Find("[data-active-count]").TextContent.ShouldContain("1 active Admin", StringComparison.Ordinal));
         page.Markup.ShouldNotContain("Loading staff…", StringComparison.Ordinal);
     }
 

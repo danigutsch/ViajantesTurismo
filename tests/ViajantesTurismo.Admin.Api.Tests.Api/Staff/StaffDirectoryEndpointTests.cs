@@ -28,7 +28,7 @@ public sealed class StaffDirectoryEndpointTests
         ensured.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         ensured.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
         var read = directory.ShouldNotBeNull();
-        read.ActiveStaffCount.ShouldBe(1);
+        read.ActiveApproverCount.ShouldBe(1);
         read.RequiresSecondPerson.ShouldBeFalse();
         read.Members.ShouldHaveSingleItem().SubjectId.ShouldBe("test-user");
     }
@@ -42,7 +42,7 @@ public sealed class StaffDirectoryEndpointTests
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
         var ct = TestContext.Current.CancellationToken;
-        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "staff-0002", DisplayName = "Bruno" };
+        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "staff-0002", DisplayName = "Bruno", Role = StaffRoleDto.Admin };
 
         // Act
         using var added = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
@@ -56,13 +56,13 @@ public sealed class StaffDirectoryEndpointTests
         added.StatusCode.ShouldBe(HttpStatusCode.Created);
         duplicate.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         deactivated.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        afterAdd.ShouldNotBeNull().ActiveStaffCount.ShouldBe(2);
+        afterAdd.ShouldNotBeNull().ActiveApproverCount.ShouldBe(2);
         afterAdd.RequiresSecondPerson.ShouldBeTrue();
-        afterDeactivation.ShouldNotBeNull().ActiveStaffCount.ShouldBe(1);
+        afterDeactivation.ShouldNotBeNull().ActiveApproverCount.ShouldBe(1);
     }
 
     [Fact]
-    public async Task The_last_active_member_cannot_be_deactivated()
+    public async Task The_last_active_admin_cannot_be_deactivated()
     {
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
@@ -90,7 +90,7 @@ public sealed class StaffDirectoryEndpointTests
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
         var ct = TestContext.Current.CancellationToken;
-        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "", DisplayName = " " };
+        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "", DisplayName = " ", Role = StaffRoleDto.Admin };
 
         // Act
         using var response = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
@@ -139,5 +139,79 @@ public sealed class StaffDirectoryEndpointTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         store.Members.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task An_operator_and_a_reader_are_listed_with_their_role_but_never_count_toward_the_two_person_control()
+    {
+        // Arrange
+        var store = new InMemoryStaffDirectoryStore();
+        await using var factory = StaffDirectoryTestHost.Create(store);
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var ct = TestContext.Current.CancellationToken;
+        var operatorInput = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "operator-0001", DisplayName = "Olga", Role = StaffRoleDto.Operator };
+        var readerInput = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "reader-0001", DisplayName = "Rui", Role = StaffRoleDto.Reader };
+
+        // Act
+        using var addedOperator = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), operatorInput, ct);
+        using var addedReader = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), readerInput, ct);
+        var directory = await client.GetFromJsonAsync<GetStaffDirectoryDto>(new Uri(Endpoint, UriKind.Relative), ct);
+        using var deactivated = await client.PostAsync(new Uri(addedOperator.Headers.Location + "/deactivate", UriKind.Relative), null, ct);
+
+        // Assert
+        addedOperator.StatusCode.ShouldBe(HttpStatusCode.Created);
+        addedReader.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var read = directory.ShouldNotBeNull();
+        read.ActiveApproverCount.ShouldBe(1);
+        read.RequiresSecondPerson.ShouldBeFalse();
+        read.Members.Select(member => member.Role).ShouldBe([StaffRoleDto.Admin, StaffRoleDto.Operator, StaffRoleDto.Reader]);
+        deactivated.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task The_last_admin_cannot_be_deactivated_while_an_operator_is_active()
+    {
+        // Arrange
+        var store = new InMemoryStaffDirectoryStore();
+        await using var factory = StaffDirectoryTestHost.Create(store);
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var ct = TestContext.Current.CancellationToken;
+        using var ensured = await client.PostAsync(new Uri(Endpoint + "/initial-member", UriKind.Relative), null, ct);
+        var adminId = store.Members.ShouldHaveSingleItem().Id;
+        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "operator-0001", DisplayName = "Olga", Role = StaffRoleDto.Operator };
+        using var added = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
+
+        // Act
+        using var response = await client.PostAsync(new Uri($"{Endpoint}/{adminId}/deactivate", UriKind.Relative), null, ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        store.Members.Count(member => member.IsActive).ShouldBe(2);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(99)]
+    public async Task Registering_a_member_with_no_or_an_unknown_role_is_a_validation_problem(int role)
+    {
+        // Arrange
+        var store = new InMemoryStaffDirectoryStore();
+        await using var factory = StaffDirectoryTestHost.Create(store);
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var ct = TestContext.Current.CancellationToken;
+        using var content = new StringContent(
+            $$"""{"id":"{{Guid.CreateVersion7()}}","subjectId":"staff-0002","displayName":"Bruno","role":{{role}}}""",
+            System.Text.Encoding.UTF8,
+            "application/json");
+
+        // Act
+        using var response = await client.PostAsync(new Uri(Endpoint, UriKind.Relative), content, ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        store.Members.ShouldHaveSingleItem().SubjectId.ShouldBe("test-user");
     }
 }

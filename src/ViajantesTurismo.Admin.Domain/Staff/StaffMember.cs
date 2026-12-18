@@ -5,19 +5,22 @@ namespace ViajantesTurismo.Admin.Domain.Staff;
 
 /// <summary>An entry of the Admin-managed staff directory that binds an authenticated subject to a display name.</summary>
 /// <remarks>
-/// Active members define the company's staff count, which decides whether two-person controls need a second, distinct
-/// person. Members are deactivated, never deleted, so earlier decisions keep their context. Every change raises a
-/// metadata-only audit event that names neither the display name nor the subject of the member.
+/// Active members whose role can approve (Admin) define the company's approver count, which decides whether two-person controls
+/// need a second, distinct person; an Operator or a Reader is listed but never counts. A company with one Admin and any number of
+/// Operators or Readers therefore completes every control with that Admin alone. Members are deactivated, never deleted, so earlier
+/// decisions keep their context. Every change raises a metadata-only audit event that names neither the display name nor the subject
+/// of the member.
 /// </remarks>
 public sealed class StaffMember : IAggregateRoot<Guid>
 {
     private readonly List<IDomainEvent> _events = [];
 
-    private StaffMember(Guid id, string subjectId, string displayName, DateTimeOffset registeredAt)
+    private StaffMember(Guid id, string subjectId, string displayName, StaffRole role, DateTimeOffset registeredAt)
     {
         Id = id;
         SubjectId = subjectId;
         DisplayName = displayName;
+        Role = role;
         RegisteredAt = registeredAt;
         IsActive = true;
     }
@@ -39,6 +42,12 @@ public sealed class StaffMember : IAggregateRoot<Guid>
 
     /// <summary>Gets the staff display name shown to Admins.</summary>
     public string DisplayName
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the member's role, which decides whether the member counts toward two-person controls.</summary>
+    public StaffRole Role
     {
         get; private init;
     }
@@ -74,7 +83,7 @@ public sealed class StaffMember : IAggregateRoot<Guid>
             return invalid.ConvertError<StaffMember>();
         }
 
-        var member = new StaffMember(Guid.CreateVersion7(), subjectId, displayName, at);
+        var member = new StaffMember(Guid.CreateVersion7(), subjectId, displayName, StaffRole.Admin, at);
         member.Raise(StaffDirectoryChange.Initialized, subjectId, 1, at);
         return Result.Ok(member);
     }
@@ -83,11 +92,12 @@ public sealed class StaffMember : IAggregateRoot<Guid>
     /// <param name="id">The identifier that the caller chose for the member.</param>
     /// <param name="subjectId">The authenticated subject of the new member.</param>
     /// <param name="displayName">The display name.</param>
+    /// <param name="role">The member's role.</param>
     /// <param name="actorId">The Admin who registers the member.</param>
     /// <param name="at">The UTC registration instant.</param>
-    /// <param name="current">The active staff before the registration.</param>
+    /// <param name="current">The active approvers before the registration.</param>
     /// <returns>The new member, a validation failure, or a conflict when the subject is already active.</returns>
-    public static Result<StaffMember> Register(Guid id, string subjectId, string displayName, string actorId, DateTimeOffset at, ActiveStaff current)
+    public static Result<StaffMember> Register(Guid id, string subjectId, string displayName, StaffRole role, string actorId, DateTimeOffset at, ActiveStaff current)
     {
         ArgumentNullException.ThrowIfNull(current);
         if (id == Guid.Empty)
@@ -101,21 +111,26 @@ public sealed class StaffMember : IAggregateRoot<Guid>
             return invalid.ConvertError<StaffMember>();
         }
 
+        if (!StaffRoles.IsAssignable(role))
+        {
+            return StaffErrors.Invalid("role").ConvertError<StaffMember>();
+        }
+
         if (current.Includes(subjectId))
         {
             return StaffErrors.AlreadyRegistered().ConvertError<StaffMember>();
         }
 
-        var member = new StaffMember(id, subjectId, displayName, at);
-        member.Raise(StaffDirectoryChange.Added, actorId, current.Count + 1, at);
+        var member = new StaffMember(id, subjectId, displayName, role, at);
+        member.Raise(StaffDirectoryChange.Added, actorId, role.CanApprove() ? current.Count + 1 : current.Count, at);
         return Result.Ok(member);
     }
 
-    /// <summary>Deactivates the member so it no longer counts as active staff or satisfies a second-person control.</summary>
+    /// <summary>Deactivates the member so it no longer counts as an active approver or satisfies a second-person control.</summary>
     /// <param name="actorId">The Admin who deactivates the member.</param>
     /// <param name="at">The UTC deactivation instant.</param>
-    /// <param name="current">The active staff before the change.</param>
-    /// <returns>Success, or a conflict when the member is inactive or the last active member.</returns>
+    /// <param name="current">The active approvers before the change.</param>
+    /// <returns>Success, or a conflict when the member is inactive or the last active Admin. An Operator or Reader can always be deactivated.</returns>
     public Result Deactivate(string actorId, DateTimeOffset at, ActiveStaff current)
     {
         ArgumentNullException.ThrowIfNull(current);
@@ -129,14 +144,14 @@ public sealed class StaffMember : IAggregateRoot<Guid>
             return StaffErrors.AlreadyInactive();
         }
 
-        if (current.Count <= 1)
+        if (Role.CanApprove() && current.Count <= 1)
         {
-            return StaffErrors.LastActiveMember();
+            return StaffErrors.LastActiveAdmin();
         }
 
         IsActive = false;
         DeactivatedAt = at;
-        Raise(StaffDirectoryChange.Deactivated, actorId, current.Includes(SubjectId) ? current.Count - 1 : current.Count, at);
+        Raise(StaffDirectoryChange.Deactivated, actorId, Role.CanApprove() && current.Includes(SubjectId) ? current.Count - 1 : current.Count, at);
         return Result.Ok();
     }
 

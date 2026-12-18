@@ -7919,7 +7919,7 @@
           "Staff"
         ],
         "summary": "Gets the staff directory.",
-        "description": "Reads every staff member, active members first, and the active staff count that two-person controls use.",
+        "description": "Reads every staff member with its role, active members first, and the count of active Admins that two-person controls use.",
         "operationId": "GetStaffDirectory",
         "responses": {
           "200": {
@@ -7950,7 +7950,7 @@
           "Staff"
         ],
         "summary": "Registers a staff member.",
-        "description": "Registers a new active staff member by authenticated subject and display name. The change is audited without the name or subject.",
+        "description": "Registers a new active staff member by authenticated subject, display name and role. Only an Admin counts toward two-person controls. The change is audited without the name or subject.",
         "operationId": "RegisterStaffMember",
         "requestBody": {
           "content": {
@@ -8048,7 +8048,7 @@
           "Staff"
         ],
         "summary": "Deactivates a staff member.",
-        "description": "Deactivates a staff member, who then no longer counts as active staff or satisfies a second-person control. The last active member cannot be deactivated.",
+        "description": "Deactivates a staff member, who then no longer counts as an active approver or satisfies a second-person control. The last active Admin cannot be deactivated.",
         "operationId": "DeactivateStaffMember",
         "parameters": [
           {
@@ -9715,7 +9715,8 @@
         "required": [
           "id",
           "subjectId",
-          "displayName"
+          "displayName",
+          "role"
         ],
         "type": "object",
         "properties": {
@@ -9732,6 +9733,9 @@
             "maxLength": 128,
             "minLength": 1,
             "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/StaffRoleDto"
           }
         }
       },
@@ -12763,13 +12767,13 @@
       },
       "GetStaffDirectoryDto": {
         "required": [
-          "activeStaffCount",
+          "activeApproverCount",
           "requiresSecondPerson",
           "members"
         ],
         "type": "object",
         "properties": {
-          "activeStaffCount": {
+          "activeApproverCount": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -12793,6 +12797,7 @@
           "id",
           "subjectId",
           "displayName",
+          "role",
           "isActive",
           "registeredAt"
         ],
@@ -12807,6 +12812,9 @@
           },
           "displayName": {
             "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/StaffRoleDto"
           },
           "isActive": {
             "type": "boolean"
@@ -14457,6 +14465,14 @@
       },
       "RoomTypeDto": {
         "type": "integer"
+      },
+      "StaffRoleDto": {
+        "enum": [
+          "None",
+          "Admin",
+          "Operator",
+          "Reader"
+        ]
       },
       "Stream": {
         "type": "string",

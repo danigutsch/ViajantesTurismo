@@ -52,19 +52,19 @@ repeated, audited delivery.
 - Every route requires the `privacy.subject-request` permission. Only the `Admin` role holds it;
   `Operator`, `Reader` and `OperationsScheduleController` do not. The actor is always the authenticated
   subject, never a value from the request body.
-- **Register only Admins as staff.** The directory cannot see roles, and every active member counts. An `Operator` or
-  `Reader` registered as staff turns on the two-person control with nobody able to satisfy it. The **Staff** page warns
-  about this above the registration form. Deactivate that member and every pending erasure then completes with the
-  remaining staffing. The initial member is registered when an Admin opens the **Staff** page or makes the first
-  decision that reads the count, not at sign-in. A sole Admin can request and approve alone, and can deactivate any
-  member except the last. The control looks only at the staff active now, so a case waiting in `AwaitingErasureApproval`
-  needs no second person once one member is active. An Admin can therefore bypass the control by deactivating the other
-  member. The deactivation is audited in the staff directory audit, and the owner accepts the bypass because the company
-  runs with one Admin.
-- **One active staff member:** the sole Admin requests and approves an erasure alone. The case records
-  the requester, the approver and the active staff count of one.
-- **Two or more active staff members:** the erasure waits in `AwaitingErasureApproval`. A different
-  active member of the [staff directory](production-readiness.md#provision-one-human-admin) approves
+- **Only active Admins count.** The **Staff** directory records each member's role, and Operators and Readers never
+  count toward the two-person control or satisfy it, so registering them never blocks the sole Admin. See
+  [staff roles and two-person controls](../security/security-baseline.md#staff-roles-and-two-person-controls). The
+  initial member is an Admin, registered when an Admin opens the **Staff** page or makes the first decision that reads
+  the count, not at sign-in. A sole Admin can request and approve alone, and cannot deactivate the last active Admin.
+  The control looks only at the approvers active now, so a case waiting in `AwaitingErasureApproval` needs no second
+  person once one Admin is active. An Admin can therefore bypass the control by deactivating the other Admin. The
+  deactivation is audited in the staff directory audit, and the owner accepts the bypass because the company runs
+  with one Admin.
+- **One active Admin:** the sole Admin requests and approves an erasure alone. The case records
+  the requester, the approver and the approver count of one.
+- **Two or more active Admins:** the erasure waits in `AwaitingErasureApproval`. A different
+  active Admin of the [staff directory](production-readiness.md#provision-one-human-admin) approves
   it. The requester's own approval, and an approval by a deactivated member, is `409 Conflict` and
   changes nothing.
 - **Two decisions at the same time:** every change raises the version of the case, so only the first is

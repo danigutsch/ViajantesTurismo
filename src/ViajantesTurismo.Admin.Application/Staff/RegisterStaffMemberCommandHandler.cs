@@ -27,7 +27,7 @@ public sealed class RegisterStaffMemberCommandHandler(
             return StaffErrors.AlreadyRegistered().ConvertError<Guid>();
         }
 
-        var registered = StaffMember.Register(command.MemberId, command.SubjectId, command.DisplayName, command.ActorId, clock.GetUtcNow(), current);
+        var registered = StaffMember.Register(command.MemberId, command.SubjectId, command.DisplayName, command.Role, command.ActorId, clock.GetUtcNow(), current);
         if (registered.IsFailure)
         {
             return registered.ConvertError<StaffMember, Guid>();
