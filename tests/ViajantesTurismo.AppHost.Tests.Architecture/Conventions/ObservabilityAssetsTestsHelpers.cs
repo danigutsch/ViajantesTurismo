@@ -85,6 +85,10 @@ internal static partial class ObservabilityAssetsTestsHelpers
         return name.EndsWith("_total", StringComparison.Ordinal) ? name[..^"_total".Length] : name;
     }
 
+    /// <summary>Tells whether the catalog names the whole metric, not only a fragment of a longer metric name.</summary>
+    public static bool CatalogNames(string catalog, string name) =>
+        Regex.IsMatch(catalog, $"(?<![A-Za-z0-9_]){Regex.Escape(name)}(?![A-Za-z0-9_])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5));
+
     /// <summary>Returns the Grafana alert provisioning directory.</summary>
     public static string AlertingRoot() =>
         Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "observability", "grafana", "provisioning", "alerting");
