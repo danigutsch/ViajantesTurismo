@@ -52,7 +52,6 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(AppHostPostgreSqlF
         watermark.IsSuccess.ShouldBeTrue();
         sourceRevision.ShouldNotBeNull().IsFinalized.ShouldBeTrue();
 
-        // The history names the revision and its lineage with the digest of the sealed artifact and a fixed reason code.
         var entry = authoritative.Entries.ShouldHaveSingleItem();
         entry.Kind.ShouldBe(DocumentDispositionKind.RevisionFinalized);
         entry.TargetId.ShouldBe(draft.Id);
@@ -61,10 +60,8 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(AppHostPostgreSqlF
         entry.ReasonCode.ShouldBe(DocumentDispositionEntry.FinalizationReasonCode);
         entry.ActorId.ShouldBeNull();
 
-        // The restore taken before the finalization brings the revision back unfinalized.
         restored.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.InReview);
 
-        // The replay seals the same bytes with the recorded time, so the restore presents the artifact the source finalized.
         replay.IsSuccess.ShouldBeTrue();
         (replay.Value.Applied, replay.Value.RegenerationRequired).ShouldBe((1, 0));
         afterReplay.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
@@ -113,21 +110,19 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(AppHostPostgreSqlF
         finalized.IsSuccess.ShouldBeTrue();
         watermark.IsSuccess.ShouldBeTrue();
 
-        // The restored draft holds the content from before the edit, so it is never presented as the finalized artifact.
+        // WHY: the restored draft holds the content from before the edit, so it is never presented as the finalized artifact.
         replay.IsSuccess.ShouldBeTrue();
         (replay.Value.Applied, replay.Value.RegenerationRequired).ShouldBe((0, 1));
         afterReplay.ShouldNotBeNull().IsFinalized.ShouldBeFalse();
         afterReplay.FinalizedAt.ShouldBeNull();
         marked.ShouldNotBeNull().Lineage.RegenerationRequiredRevisionId.ShouldBe(draft.Id);
 
-        // The document read model tells staff to regenerate, on the restore only and only after the replay marked the lineage.
         readModelBeforeReplay.ShouldNotBeNull().RequiresRegeneration.ShouldBeFalse();
         readModelAfterReplay.ShouldNotBeNull().RequiresRegeneration.ShouldBeTrue();
         sourceReadModel.ShouldNotBeNull().RequiresRegeneration.ShouldBeFalse();
         rerun.IsSuccess.ShouldBeTrue();
         (rerun.Value.Applied, rerun.Value.RegenerationRequired, rerun.Value.AlreadyPresent).ShouldBe((0, 0, 1));
 
-        // The same revision cannot be finalized with other content on the restore; staff must regenerate it.
         approvedOnRestore.IsSuccess.ShouldBeTrue();
         finalizedOnRestore.Status.ShouldBe(ResultStatus.Conflict);
         afterAttempt.ShouldNotBeNull().IsFinalized.ShouldBeFalse();

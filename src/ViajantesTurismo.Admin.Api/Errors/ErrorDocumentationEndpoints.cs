@@ -31,7 +31,7 @@ internal static class ErrorDocumentationEndpoints
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        // Reading while mapping stops startup when two catalogs share an identifier.
+        // WHY: Reading while mapping stops startup when two catalogs share an identifier.
         var entries = ErrorDocumentationCatalog.Read(catalogAssemblies);
         var errorDocumentationGroup = app.MapErrorDocumentationGroup()
             .RequireAuthorization(AdminAuthorization.DocumentationRead);
@@ -83,7 +83,7 @@ internal static class ErrorDocumentationEndpoints
 
     private static bool IsNotModified(HttpContext context, string version)
     {
-        // Both 200 and 304 responses may be stored privately and must be reauthorized on reuse.
+        // WHY: Both 200 and 304 responses may be stored privately and must be reauthorized on reuse.
         context.Response.Headers.CacheControl = "private, no-cache";
         return ConditionalGet.IsNotModified(context, new EntityTagHeaderValue($"\"{version}\"", isWeak: true));
     }

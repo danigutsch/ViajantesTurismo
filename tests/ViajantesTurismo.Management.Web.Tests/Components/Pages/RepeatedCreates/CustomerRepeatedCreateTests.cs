@@ -73,7 +73,7 @@ public sealed class CustomerRepeatedCreateTests : BunitContext
         var cut = Render<Review>();
         await CustomerRepeatedCreateActions.ReachNotSavedYet(cut, state, api);
 
-        // The API stores its own form of an e-mail address and of a phone number. That is not a change by someone else.
+        // WHY: the API stores its own form of an e-mail address and of a phone number. That is not a change by someone else.
         var contact = api.OnlyRecord()["contactInfo"].ShouldNotBeNull();
         contact["email"] = "ana.silva@example.com";
         contact["mobile"] = "+5511999999999";

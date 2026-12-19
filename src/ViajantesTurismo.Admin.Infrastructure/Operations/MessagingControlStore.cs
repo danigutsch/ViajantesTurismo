@@ -92,7 +92,7 @@ internal sealed class MessagingControlStore(AdminWriteDbContext database, TimePr
             return Result.Conflict(detail: NotTerminal).ConvertError<MessagingControlResult>();
         }
 
-        // The audit is stored before the release, because its unique index lets one operator release a failure. A refused release rolls the
+        // WHY: The audit is stored before the release, because its unique index lets one operator release a failure. A refused release rolls the
         // audit back with the transaction.
         database.Set<MessagingControlAudit>().Add(audit with
         {

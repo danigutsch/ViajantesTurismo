@@ -27,7 +27,8 @@ public class CsvRowParsingTests
         // Arrange
         var row = CsvRow.Create(["John", "Doe", "john.doe@example.com"]);
 
-        // Act & Assert
+        // Act
+        // Assert
         ShouldAssertionExtensions.ShouldThrow<IndexOutOfRangeException>(() => row[99]);
     }
 }

@@ -27,7 +27,7 @@ public sealed class CatalogPhotoCreditsApiClient(HttpClient httpClient) : ICatal
         };
         var outcome = await Send(request, entityTag, ct).ConfigureAwait(false);
 
-        // A first credit needs no entity tag, so both answers say that the photo has a credit by now.
+        // WHY: A first credit needs no entity tag, so both answers say that the photo has a credit by now.
         var alreadyRecorded = entityTag is null
             && (outcome.Kind == HttpOutcomeKind.PreconditionRequired || outcome.ProblemCode == ApiProblemCodes.ConcurrencyConflict);
         return alreadyRecorded ? outcome with

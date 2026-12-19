@@ -136,7 +136,7 @@ internal static class CatalogApiTestHost
             {
                 services.Configure<HealthCheckServiceOptions>(options => options.Registrations.Clear());
                 ApiTestAuthentication.ConfigureJwtBearer(services, Audience);
-                // The co-hosted Branding scheme keeps its own audience after the test signing key is applied.
+                // WHY: the co-hosted Branding scheme keeps its own audience after the test signing key is applied.
                 services.PostConfigure<JwtBearerOptions>(
                     BrandingModule.BearerScheme,
                     options => options.TokenValidationParameters.ValidAudience = BrandingAudience);
@@ -250,9 +250,9 @@ internal static class CatalogApiTestHost
 
         if (!string.Equals(hostEnvironment, Environments.Development, StringComparison.OrdinalIgnoreCase))
         {
-            // Outside Development the host refuses to start without an explicit host list; the test server answers as localhost.
+            // WHY: outside Development the host refuses to start without an explicit host list; the test server answers as localhost.
             configuration["AllowedHosts"] = "localhost";
-            // It also refuses to start until it knows where the client address comes from; test clients connect directly.
+            // WHY: the host also refuses to start until it knows where the client address comes from; test clients connect directly.
             configuration["Security:ForwardedHeaders:DirectClientConnections"] = bool.TrueString;
             configuration[$"{MediaObjectStorageSectionName}:Endpoint"] = "https://seaweedfs.example";
             configuration[$"{MediaObjectStorageSectionName}:Bucket"] = "media";
@@ -290,7 +290,7 @@ internal static class CatalogApiTestHost
 
                 services.Configure<HealthCheckServiceOptions>(options => options.Registrations.Clear());
                 ApiTestAuthentication.ConfigureJwtBearer(services, Audience);
-                // The co-hosted Branding scheme keeps its own audience after the test signing key is applied.
+                // WHY: the co-hosted Branding scheme keeps its own audience after the test signing key is applied.
                 services.PostConfigure<JwtBearerOptions>(
                     BrandingModule.BearerScheme,
                     options => options.TokenValidationParameters.ValidAudience = BrandingAudience);

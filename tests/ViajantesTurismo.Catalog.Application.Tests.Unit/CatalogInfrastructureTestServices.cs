@@ -206,7 +206,7 @@ internal static class CatalogInfrastructureTestServices
             [ClamAvMalwareScannerConfigurationKeys.DisabledConfigurationKey] = bool.TrueString
         });
 
-        // Branding registers first on purpose: the co-hosted composition must not depend on order.
+        // WHY: Branding registers first on purpose: the co-hosted composition must not depend on order.
         builder.AddBrandingInfrastructure();
         builder.AddCatalogInfrastructure();
 

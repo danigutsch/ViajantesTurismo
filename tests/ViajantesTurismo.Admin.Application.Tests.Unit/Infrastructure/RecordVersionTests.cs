@@ -26,9 +26,9 @@ public sealed class RecordVersionTests
     public void Every_foreign_key_of_the_model_is_known()
     {
         // Arrange
-        // The save raises the version of the referenced record for each of them, except for the booking and the account of a payment
-        // instruction, and for the booking of a payment history, whose store marks it as changed. The document store raises the version of a
-        // document lineage itself. Decide the same for a new foreign key, and add a change of its record to the scenario.
+        // WHY: the save raises the version of the referenced record for each of them, except for the booking and the account of a
+        // payment instruction, and for the booking of a payment history, whose store marks it as changed. The document store raises
+        // the version of a document lineage itself. Decide the same for a new foreign key, and add a change of its record to the scenario.
         string[] known =
         [
             "Booking of Tour", "DocumentRevisionRow of DocumentLineageRow",

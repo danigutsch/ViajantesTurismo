@@ -66,7 +66,6 @@ public sealed class SubjectErasureReplayPostgreSqlTests(AppHostPostgreSqlFixture
         sourceSubject.Notes.ShouldBeNull();
         sourceDiscount.Reason.ShouldBeNull();
 
-        // The history names the customer and the booking with a fixed reason code and nothing else.
         authoritative.Entries.Where(entry => entry.Kind != DocumentDispositionKind.DraftRevisionErased && entry.SubjectCustomerId is null)
             .OrderBy(entry => entry.Kind)
             .Select(entry => (entry.Kind, entry.TargetId, entry.ReasonCode, entry.DocumentLineageId, entry.ActorId, entry.OccurredAt))
@@ -78,20 +77,17 @@ public sealed class SubjectErasureReplayPostgreSqlTests(AppHostPostgreSqlFixture
             ]);
         authoritative.Entries.Count(entry => entry.SubjectCustomerId is null).ShouldBe(3);
 
-        // The restore taken before the erasure brings the personal data, the staff text and the erased draft back.
         restored.FirstName.ShouldNotBe(Customer.AnonymizedText);
         restored.AnonymizedAt.ShouldBeNull();
         restored.Notes.ShouldBe("Synthetic staff note");
         restoredDiscountReason.ShouldBe("Synthetic discount reason");
         restoredDocuments.Documents.Count.ShouldBe(2);
 
-        // A watermark that ends before the erasure leaves it unapplied and counted.
         uncovered.IsSuccess.ShouldBeTrue();
         uncovered.Value.Applied.ShouldBe(0);
         uncovered.Value.BeyondWatermark.ShouldBe(authoritative.Entries.Count);
         afterUncovered.ShouldBe(restored);
 
-        // The covering replay erases the subject again, exactly as the source did, and keeps the other traveler.
         replay.IsSuccess.ShouldBeTrue();
         afterReplay.ShouldBe(sourceSubject);
         replayedDiscount.ShouldBe(sourceDiscount);

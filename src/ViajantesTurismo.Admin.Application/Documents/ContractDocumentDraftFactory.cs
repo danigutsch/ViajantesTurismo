@@ -51,7 +51,7 @@ internal static class ContractDocumentDraftFactory
             return primaryResult.ConvertError<IReadOnlyList<DocumentContentField>>();
         }
 
-        // The booking has at most one companion today; companion field sets are numbered from 1.
+        // WHY: The booking has at most one companion today; companion field sets are numbered from 1.
         if (booking.CompanionId is not null)
         {
             var companionResult = AddTravelerFields(
@@ -68,14 +68,13 @@ internal static class ContractDocumentDraftFactory
             return tourNameResult.ConvertError<IReadOnlyList<DocumentContentField>>();
         }
 
-        // The included services alone must fit after the HTML renderer escapes their text.
+        // WHY: The included services alone must fit after the HTML renderer escapes their text.
         const string serviceSeparator = ", ";
         var includedServices = tour.IncludedServices;
         var separatorBytes = (long)Math.Max(0, includedServices.Count - 1) * serviceSeparator.Length;
         using var serviceBytes = new EscapedTextByteCounter(separatorBytes);
         foreach (var service in includedServices)
         {
-            // Reject a service that cannot fit even before encoding it.
             if (Encoding.UTF8.GetByteCount(service.AsSpan()) > DocumentLimits.MaxFinalizedArtifactBytes - serviceBytes.ByteCount)
             {
                 return DocumentErrors.ArtifactContentTooLarge().ConvertError<IReadOnlyList<DocumentContentField>>();

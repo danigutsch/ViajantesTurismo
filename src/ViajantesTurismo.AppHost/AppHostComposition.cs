@@ -44,7 +44,7 @@ internal static class AppHostComposition
         var seaweedFs = profile.IncludesMediaInfrastructure() && ExternalInfrastructure.SeaweedFs(configuration) is null
             ? builder.AddMediaObjectStorage()
             : null;
-        // Management Web caches output in Redis; Public Web and Catalog share visitor quotas there across replicas.
+        // WHY: Management Web caches output in Redis; Public Web and Catalog share visitor quotas there across replicas.
         IResourceBuilder<IResourceWithConnectionString>? cache = profile is HostedProfile.Admin
             ? null
             : ExternalInfrastructure.HasCache(configuration)

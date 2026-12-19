@@ -862,7 +862,7 @@ public sealed class EditPageTests : BunitContext
 
         var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, booking.Id));
 
-        // Act - Submit and then cancel redirect
+        // Act
         var form = cut.Find("form");
         await cut.InvokeAsync(async () => await form.SubmitAsync());
 
@@ -888,11 +888,11 @@ public sealed class EditPageTests : BunitContext
 
         var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, booking.Id));
 
-        // Act - Start submission
+        // Act
         var form = cut.Find("form");
         var submitTask = cut.InvokeAsync(async () => await form.SubmitAsync());
 
-        // Assert - During submission
+        // Assert
         var submitButton = cut.Find("button[type='submit']");
         submitButton.HasAttribute(DisabledAttributeName).ShouldBeTrue();
         submitButton.TextContent.ShouldContain("Updating...", StringComparison.Ordinal);
@@ -950,11 +950,11 @@ public sealed class EditPageTests : BunitContext
         var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, booking.Id));
         await cut.WaitForAssertionAsync(() => cut.Find(HeadingOrAlertSelector));
 
-        // Act — click the Confirm Booking button
+        // Act
         var confirmButton = cut.FindAll(ButtonSelector).First(b => b.TextContent.Contains("Confirm Booking", StringComparison.Ordinal));
         await cut.InvokeAsync(() => confirmButton.Click());
 
-        // Assert — status badge should now show Confirmed
+        // Assert
         var statusBadge = cut.FindComponent<BookingStatusBadge>();
         statusBadge.Instance.Status.ShouldBe(BookingStatusDto.Confirmed);
     }
@@ -969,11 +969,11 @@ public sealed class EditPageTests : BunitContext
         var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, booking.Id));
         await cut.WaitForAssertionAsync(() => cut.Find(HeadingOrAlertSelector));
 
-        // Act — click the Complete Booking button
+        // Act
         var completeButton = cut.FindAll(ButtonSelector).First(b => b.TextContent.Contains("Complete Booking", StringComparison.Ordinal));
         await cut.InvokeAsync(() => completeButton.Click());
 
-        // Assert — status badge should now show Completed
+        // Assert
         var statusBadge = cut.FindComponent<BookingStatusBadge>();
         statusBadge.Instance.Status.ShouldBe(BookingStatusDto.Completed);
     }

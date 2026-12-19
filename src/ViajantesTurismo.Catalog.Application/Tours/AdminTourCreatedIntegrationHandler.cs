@@ -70,7 +70,7 @@ public sealed class AdminTourCreatedIntegrationHandler(
         }
         catch (CatalogTourSlugConflictException)
         {
-            // Another tour has the preferred address. The address made from the identifier belongs to this tour only.
+            // WHY: Another tour has the preferred address. The address made from the identifier belongs to this tour only.
             var fallbackTour = CatalogTour.CreateDraft(
                 preferredTour.Id,
                 notification.AdminTourId,

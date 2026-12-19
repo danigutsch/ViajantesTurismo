@@ -132,10 +132,10 @@ public class DetailsPageTests : BunitContext
         cut.WaitForAssertion(() => cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "BRL"), StringComparison.Ordinal));
 
         // Assert
-        cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "BRL"), StringComparison.Ordinal); // Base Price
-        cut.Markup.ShouldContain(MoneyText.Of(300.00m, "BRL"), StringComparison.Ordinal); // Single Room Supplement
-        cut.Markup.ShouldContain(MoneyText.Of(100.00m, "BRL"), StringComparison.Ordinal); // Regular Bike
-        cut.Markup.ShouldContain(MoneyText.Of(250.00m, "BRL"), StringComparison.Ordinal); // E-Bike
+        cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "BRL"), StringComparison.Ordinal);
+        cut.Markup.ShouldContain(MoneyText.Of(300.00m, "BRL"), StringComparison.Ordinal);
+        cut.Markup.ShouldContain(MoneyText.Of(100.00m, "BRL"), StringComparison.Ordinal);
+        cut.Markup.ShouldContain(MoneyText.Of(250.00m, "BRL"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -153,8 +153,8 @@ public class DetailsPageTests : BunitContext
         cut.WaitForAssertion(() => cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "EUR"), StringComparison.Ordinal));
 
         // Assert
-        cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "EUR"), StringComparison.Ordinal); // Base Price
-        cut.Markup.ShouldContain(MoneyText.Of(300.00m, "EUR"), StringComparison.Ordinal); // Single Room Supplement
+        cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "EUR"), StringComparison.Ordinal);
+        cut.Markup.ShouldContain(MoneyText.Of(300.00m, "EUR"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -172,8 +172,8 @@ public class DetailsPageTests : BunitContext
         cut.WaitForAssertion(() => cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "USD"), StringComparison.Ordinal));
 
         // Assert
-        cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "USD"), StringComparison.Ordinal); // Base Price
-        cut.Markup.ShouldContain(MoneyText.Of(300.00m, "USD"), StringComparison.Ordinal); // Single Room Supplement
+        cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "USD"), StringComparison.Ordinal);
+        cut.Markup.ShouldContain(MoneyText.Of(300.00m, "USD"), StringComparison.Ordinal);
     }
 
     [Fact]

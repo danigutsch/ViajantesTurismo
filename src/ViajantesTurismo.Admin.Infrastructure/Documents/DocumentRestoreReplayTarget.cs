@@ -42,7 +42,7 @@ internal sealed class DocumentRestoreReplayTarget(
             throw new InvalidOperationException("A replayed hold placement names an unknown hold basis.");
         }
 
-        // The restored hold keeps its recorded identifier so later release entries and audit records still name it.
+        // WHY: The restored hold keeps its recorded identifier so later release entries and audit records still name it.
         _ = dbContext.Set<Hold>().Add(Hold.Place(
             placement.HoldId,
             DocumentHoldScopes.ForLineage(placement.DocumentLineageId),
@@ -91,7 +91,7 @@ internal sealed class DocumentRestoreReplayTarget(
             return DocumentReplayOutcome.AlreadyApplied;
         }
 
-        // The source had at most one pending request per hold, on a hold that was still in effect.
+        // WHY: The source had at most one pending request per hold, on a hold that was still in effect.
         if (await FindHold(proposal.HoldId, ct) is not { IsReleased: false }
             || requests.Local.Any(request => request.HoldId == proposal.HoldId && request.IsPending)
             || await requests.AnyAsync(request => request.HoldId == proposal.HoldId && request.ApprovedAt == null, ct))
@@ -124,7 +124,7 @@ internal sealed class DocumentRestoreReplayTarget(
             return DocumentReplayOutcome.Missing;
         }
 
-        // A stored request is removed at once, like the other removals, so a later request of the same hold in this replay
+        // WHY: A stored request is removed at once, like the other removals, so a later request of the same hold in this replay
         // never meets it. A request this replay restored was never stored, so it is only dropped from the pending changes.
         var tracked = dbContext.Entry(request);
         if (tracked.State != EntityState.Added)
@@ -164,7 +164,7 @@ internal sealed class DocumentRestoreReplayTarget(
         var document = _changedDocuments.Values.FirstOrDefault(changed => changed.Lineage.GetRevision(revisionId) is not null);
         if (document is not null)
         {
-            // The removal changes the stored document, so the changes this replay made to it are stored first.
+            // WHY: The removal changes the stored document, so the changes this replay made to it are stored first.
             await documents.Save(document, ct);
             _ = _changedDocuments.Remove(document.Id);
         }
@@ -244,7 +244,7 @@ internal sealed class DocumentRestoreReplayTarget(
 
         if (await FindDocument(finalization.DocumentLineageId, ct) is not { } document)
         {
-            // The restore holds nothing of this document, so there is no lineage to mark; the replay report counts it.
+            // WHY: The restore holds nothing of this document, so there is no lineage to mark; the replay report counts it.
             return DocumentReplayOutcome.RegenerationRequired;
         }
 
@@ -259,7 +259,7 @@ internal sealed class DocumentRestoreReplayTarget(
     {
         ArgumentNullException.ThrowIfNull(voided);
 
-        // A restore that holds nothing of this document presents no finalized revision to void.
+        // WHY: A restore that holds nothing of this document presents no finalized revision to void.
         return await FindDocument(voided.DocumentLineageId, ct) is { } document
             ? Track(document, document.RestoreVoid(voided))
             : DocumentReplayOutcome.AlreadyApplied;
@@ -281,7 +281,7 @@ internal sealed class DocumentRestoreReplayTarget(
     {
         ArgumentNullException.ThrowIfNull(change);
 
-        // A case this replay opened is tracked and not stored yet; the lookup by key finds it before it asks the database.
+        // WHY: A case this replay opened is tracked and not stored yet; the lookup by key finds it before it asks the database.
         var cases = dbContext.SubjectRequestCases;
         var subjectCase = await cases.FindAsync([change.CaseId], ct);
         if (change.Action == SubjectRequestAction.Opened)

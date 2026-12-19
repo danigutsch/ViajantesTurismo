@@ -24,7 +24,7 @@ internal sealed class HoldReleaseRecord(IDocumentsApiClient documents, Guid docu
     /// <inheritdoc />
     public Task<HttpOutcome<ReleaseDocumentHoldDto>> ReadStored(ReleaseDocumentHoldDto request, CancellationToken ct)
     {
-        // The answer to a repeated release contains the hold as it is now, so there is nothing more to read.
+        // WHY: The answer to a repeated release contains the hold as it is now, so there is nothing more to read.
         var stored = new ReleaseDocumentHoldDto
         {
             Id = request.Id,

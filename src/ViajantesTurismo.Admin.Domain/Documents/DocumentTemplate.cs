@@ -188,7 +188,7 @@ public sealed class DocumentTemplate
             return DocumentErrors.InvalidValue("templateFieldOrder").ConvertError<DocumentTemplate>();
         }
 
-        // Legal text is written in one language like its template, and its clause fields are never declared fields.
+        // WHY: Legal text is written in one language like its template, and its clause fields are never declared fields.
         if (legalText is not null &&
             (!string.Equals(legalText.Locale, locale, StringComparison.OrdinalIgnoreCase) || fields.Any(legalText.DeclaresField)))
         {
@@ -261,7 +261,7 @@ public sealed class DocumentTemplate
             return DocumentErrors.LocaleInvalid().ConvertError<string>();
         }
 
-        // Language tags compare case-insensitively; "en" and "EN" name the same locale.
+        // WHY: Language tags compare case-insensitively; "en" and "EN" name the same locale.
         return string.Equals(requestedLocale, Locale, StringComparison.OrdinalIgnoreCase)
             ? Result.Ok(Locale)
             : DocumentErrors.TemplateLocaleUnavailable(Name, requestedLocale).ConvertError<string>();

@@ -17,7 +17,7 @@ internal sealed class PaymentInstructionConfiguration : IEntityTypeConfiguration
         entity.Property(row => row.DocumentId).ValueGeneratedNever();
         entity.Property(row => row.ProtectedSnapshot).IsRequired();
         entity.HasOne<TravelDocumentRevision>().WithOne().HasForeignKey<PaymentInstructionRow>(row => row.DocumentId).OnDelete(DeleteBehavior.Cascade);
-        // An instruction is part of its document. It quotes the booking and the account and changes neither.
+        // WHY: An instruction is part of its document. It quotes the booking and the account and changes neither.
         entity.HasOne<Booking>().WithMany().HasForeignKey(row => row.BookingId).OnDelete(DeleteBehavior.Restrict).RaisesRecordVersion(false);
         entity.HasOne<PaymentAccountRow>().WithMany().HasForeignKey(row => row.AccountId).OnDelete(DeleteBehavior.Restrict).RaisesRecordVersion(false);
         entity.HasIndex(row => row.BookingId);

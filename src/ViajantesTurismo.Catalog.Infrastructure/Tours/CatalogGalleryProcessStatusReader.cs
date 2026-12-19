@@ -118,7 +118,7 @@ internal sealed class CatalogGalleryProcessStatusReader(CatalogDbContext databas
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sequence);
 
-        // The immutable Admin identity supplies the event stream key independently of projection freshness.
+        // WHY: The immutable Admin identity supplies the event stream key independently of projection freshness.
         var adminTourId = await database.Set<CatalogTourReadModelEntity>()
             .Where(tour => tour.CatalogTourId == catalogTourId)
             .Select(tour => (Guid?)tour.AdminTourId)

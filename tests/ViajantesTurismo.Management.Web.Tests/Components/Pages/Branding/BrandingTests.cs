@@ -615,7 +615,7 @@ public sealed class BrandingTests : BunitContext
     [Fact]
     public void Preview_style_carries_the_cascaded_response_nonce()
     {
-        // Arrange & Act
+        // Arrange
         var cut = Render<CascadingValue<string>>(parameters => parameters
             .Add(value => value.Name, ManagementWebSecurityHeaders.NonceCascadeName)
             .Add(value => value.Value, "q0Ub+/Xy9w4M1Lr2kE8A==")

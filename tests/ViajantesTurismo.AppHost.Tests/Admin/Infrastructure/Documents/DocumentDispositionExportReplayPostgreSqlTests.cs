@@ -101,7 +101,6 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(AppHostPostgr
         var olderAudit = await restored.GetDocumentAuditsForCorrelation(olderCorrelation, ct);
 
         // Assert
-        // An export needs a watermark; with one, the file holds the history from the settling period before the backup point.
         beforeWatermark.ShouldBe(DocumentDispositionHistoryErrors.WatermarkMissing().ConvertError<byte[]>());
         watermark.IsSuccess.ShouldBeTrue();
         exported.IsSuccess.ShouldBeTrue();
@@ -110,12 +109,10 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(AppHostPostgr
         (exportRecord.Operation, exportRecord.Outcome, exportRecord.ReasonCode, exportRecord.DocumentId)
             .ShouldBe((DocumentAuditOperation.ExportDispositionHistory, DocumentAuditOutcome.Succeeded, DocumentAuditReasonCode.None, null));
 
-        // Without the file, the restore purges by its stale holds and keeps an audit the source removed.
         staleCounts.ShouldBe(new DocumentPurgeCounts(2, 1));
         sourceSurvivors.ShouldBe(expectedSourceSurvivors);
         staleSurvivors.ShouldBe(expectedStaleSurvivors);
 
-        // A changed file fails its hash, leaves the restore untouched and is audited as a rejection.
         changed.ShouldBe(DocumentDispositionHistoryErrors.ExportIntegrityFailed().ConvertError<GetDocumentDispositionReplayDto>());
         entriesAfterRefusal.ShouldHaveSingleItem().Kind.ShouldBe(DocumentDispositionKind.HoldPlaced);
         holdsAfterRefusal.ShouldBe([(firstHold, false)]);
@@ -123,13 +120,12 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(AppHostPostgr
         (changedRecord.Operation, changedRecord.Outcome, changedRecord.ReasonCode)
             .ShouldBe((DocumentAuditOperation.ReplayDispositionHistory, DocumentAuditOutcome.Rejected, DocumentAuditReasonCode.ValidationRejected));
 
-        // A file that names the surviving audit as purged, with its hash restated, is refused by its tag: the forger has no key.
+        // WHY: the forged file restates its hash but the forger has no key, so its tag is refused.
         forged.ShouldBe(DocumentDispositionHistoryErrors.ExportAuthenticationFailed().ConvertError<GetDocumentDispositionReplayDto>());
         var forgedRecord = forgedAudit.ShouldHaveSingleItem();
         (forgedRecord.Operation, forgedRecord.Outcome, forgedRecord.ReasonCode)
             .ShouldBe((DocumentAuditOperation.ReplayDispositionHistory, DocumentAuditOutcome.Rejected, DocumentAuditReasonCode.ValidationRejected));
 
-        // The replay reproduces the source's surviving audits, holds and history, and reports what it applied by kind.
         replay.IsSuccess.ShouldBeTrue();
         var summary = replay.Value;
         (summary.CompleteThrough, summary.Applied, summary.AlreadyApplied, summary.AlreadyPresent, summary.RegenerationRequired)
@@ -150,7 +146,6 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(AppHostPostgr
         (replayRecord.Operation, replayRecord.Outcome, replayRecord.ReasonCode)
             .ShouldBe((DocumentAuditOperation.ReplayDispositionHistory, DocumentAuditOutcome.Succeeded, DocumentAuditReasonCode.ManualOperation));
 
-        // A repeated replay changes nothing, and once the restore records a later watermark the same file is too old.
         var repeated = rerun.Value;
         (repeated.Applied, repeated.AlreadyApplied, repeated.AlreadyPresent).ShouldBe((0, 0, 7));
         repeated.Kinds.ShouldBeEmpty();

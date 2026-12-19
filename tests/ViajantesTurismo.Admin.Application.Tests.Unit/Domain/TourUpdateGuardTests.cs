@@ -27,7 +27,7 @@ public class TourUpdateGuardTests
         var tour = EntityBuilders.BuildTour(new TourOptions(Identifier: "ORIG2024"));
         TourUpdateGuardTestHelpers.AddBookingToTour(tour);
 
-        // Act — change the identifier
+        // Act
         var result = tour.UpdateDetails("NEWID", "New Name");
 
         // Assert
@@ -42,7 +42,7 @@ public class TourUpdateGuardTests
         var tour = EntityBuilders.BuildTour(new TourOptions(Identifier: "KEEP2024"));
         TourUpdateGuardTestHelpers.AddBookingToTour(tour);
 
-        // Act — keep the same identifier, change only the name
+        // Act
         var result = tour.UpdateDetails("KEEP2024", "Updated Name");
 
         // Assert

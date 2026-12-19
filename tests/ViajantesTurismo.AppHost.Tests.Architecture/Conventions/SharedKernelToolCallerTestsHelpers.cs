@@ -33,7 +33,7 @@ internal static partial class SharedKernelToolCallerTestsHelpers
         ["GITHUB_RUN_ATTEMPT"] = ["1"],
         ["PLAYWRIGHT_DEPENDENCIES"] = ["false", "true"],
         ["RELEASE_VERSION_KIND"] = ["prerelease", "stable"],
-        // The result of a job is one of four words, and the manifest parses each the same way, so one stands for all.
+        // WHY: the result of a job is one of four words, and the manifest parses each the same way, so one stands for all.
         ["DETECT_RESULT"] = ["success"],
         ["TEST_RESULT"] = ["success"],
         ["BUILD_AND_TEST_RESULT"] = ["success"],
@@ -119,7 +119,7 @@ internal static partial class SharedKernelToolCallerTestsHelpers
         var error = process.StandardError.ReadToEndAsync(ct);
         await process.WaitForExitAsync(ct);
 
-        // The directive prints the parse tree without running the command and returns 1 when the parse has errors.
+        // WHY: the directive prints the parse tree without running the command and returns 1 when the parse has errors.
         return process.ExitCode == 0
             ? null
             : $"{line.Source}: {line.Command} {string.Join(' ', line.Arguments)} exited {process.ExitCode}: {await output}{await error}";
@@ -153,7 +153,7 @@ internal static partial class SharedKernelToolCallerTestsHelpers
             var line = current.Length == 0 ? rawLine : rawLine.TrimStart();
             var trimmed = line.TrimEnd();
 
-            // Bash continues a line with a trailing backslash and PowerShell with a trailing backtick.
+            // WHY: Bash continues a line with a trailing backslash and PowerShell with a trailing backtick.
             if (trimmed.EndsWith('\\', StringComparison.Ordinal) || trimmed.EndsWith('`', StringComparison.Ordinal))
             {
                 current.Append(trimmed[..^1]).Append(' ');
@@ -183,7 +183,7 @@ internal static partial class SharedKernelToolCallerTestsHelpers
             yield break;
         }
 
-        // opencode.json holds the command line in a "command" array; VS Code tasks and MCP servers split it into "command" and "args".
+        // WHY: opencode.json holds the command line in a "command" array; VS Code tasks and MCP servers split it into "command" and "args".
         if (element.TryGetProperty("command", out var command))
         {
             IEnumerable<JsonElement> tokens = command.ValueKind == JsonValueKind.Array ? command.EnumerateArray() : [command];
@@ -198,7 +198,7 @@ internal static partial class SharedKernelToolCallerTestsHelpers
             }
         }
 
-        // opencode.json command templates run their shell text inside !`...`.
+        // WHY: opencode.json command templates run their shell text inside !`...`.
         if (element.TryGetProperty("template", out var template) && template.ValueKind == JsonValueKind.String)
         {
             yield return template.GetString()!;
@@ -225,7 +225,7 @@ internal static partial class SharedKernelToolCallerTestsHelpers
                 : SourceToolCommands.GetValueOrDefault(match.Groups["project"].Value, match.Groups["project"].Value);
             var arguments = line[(match.Index + match.Length)..];
 
-            // A command line quoted inside a hint string ends with that string.
+            // WHY: a command line quoted inside a hint string ends with that string.
             if (line[..match.Index].Count(static character => character == '"') % 2 == 1)
             {
                 arguments = arguments.Split('"')[0].Replace("\\n", string.Empty, StringComparison.Ordinal);
@@ -304,7 +304,7 @@ internal static partial class SharedKernelToolCallerTestsHelpers
             }
             else if (character is '`' or '|' or ';' or '&' or '>' or '#')
             {
-                // Shell operators, redirections, comments, and the end of a Markdown code span end the command line;
+                // WHY: shell operators, redirections, comments, and the end of a Markdown code span end the command line;
                 // a file descriptor number before a redirection is not an argument.
                 if (current.ToString().All(char.IsAsciiDigit))
                 {

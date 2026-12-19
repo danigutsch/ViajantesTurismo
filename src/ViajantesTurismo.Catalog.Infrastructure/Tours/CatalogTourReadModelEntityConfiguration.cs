@@ -21,7 +21,7 @@ internal sealed class CatalogTourReadModelEntityConfiguration : IEntityTypeConfi
         entity.HasKey(tour => tour.CatalogTourId);
         entity.Property(tour => tour.CatalogTourId).ValueGeneratedNever();
         entity.HasIndex(tour => tour.AdminTourId).IsUnique().HasUniqueRule(AdminTourRule);
-        // The committed streams decide who has a slug. Rows can share one while a projection is behind.
+        // WHY: The committed streams decide who has a slug. Rows can share one while a projection is behind.
         entity.HasIndex(tour => tour.Slug);
 
         entity.Property(tour => tour.Identifier).HasMaxLength(CatalogDomainLimits.MaxDefaultLength).IsRequired();

@@ -160,7 +160,6 @@ public sealed class BookingEntitySteps(BookingContext bookingContext)
     [Then(@"the error should be for field ""(.*)""")]
     public void ThenTheErrorShouldBeForField(string fieldName)
     {
-        // Check BookingCreationResult first, then BookingOperationResult, then BookingCustomerResult
         if (bookingContext.BookingCreationResult.HasValue)
         {
             bookingContext.BookingCreationResult.Value.IsSuccess.ShouldBeFalse();

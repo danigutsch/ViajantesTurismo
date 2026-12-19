@@ -91,7 +91,7 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
         var parentContext = parent.Context;
         using var listener = new ActivityListener
         {
-            // The mapper's source is private. Only sample this test's own request.
+            // WHY: the mapper's source is private. Only sample this test's own request.
             ShouldListenTo = static _ => true,
             Sample = (ref options) =>
                 options.Parent.TraceId == parentContext.TraceId

@@ -36,7 +36,7 @@ internal sealed record CatalogGalleryDashboardScenario(
 
         var dueWakeIds = new[] { firstWake.ToString("D"), secondWake.ToString("D") };
         string[] seededWakeIds = [.. dueWakeIds, futureWake.ToString("D")];
-        // Commit the new wakes with a future deadline, so the live relay cannot claim them during setup.
+        // WHY: the new wakes commit with a future deadline, so the live relay cannot claim them during setup.
         var staged = await catalog.Database.Database.ExecuteSqlAsync($"""
             UPDATE messaging.outbox_messages
             SET "PublishAttempts" = 2, "LastPublishAttemptAt" = {oldestDueAt.AddMinutes(-1)},
@@ -57,8 +57,8 @@ internal sealed record CatalogGalleryDashboardScenario(
         {
             await observer.OpenAsync(ct);
             fence = await observer.BeginTransactionAsync(ct);
-            // Key-share allows a non-key retry deadline update and a plain snapshot read.
-            // The relay's FOR UPDATE SKIP LOCKED leaves these two test rows alone.
+            // WHY: key-share allows a non-key retry deadline update and a plain snapshot read, and
+            // the relay's FOR UPDATE SKIP LOCKED leaves these two test rows alone.
             await using var hold = new NpgsqlCommand("""
                 SELECT count(*) FROM (
                     SELECT "Id" FROM messaging.outbox_messages

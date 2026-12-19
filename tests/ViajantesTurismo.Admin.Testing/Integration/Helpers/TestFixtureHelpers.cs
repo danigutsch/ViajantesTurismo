@@ -40,7 +40,7 @@ public static class TestFixtureHelpers
     {
         ArgumentNullException.ThrowIfNull(client);
 
-        // Ensure identifier and name uniqueness for parallel test safety
+        // WHY: parallel tests must not collide, so every identifier and name gets a unique suffix.
         if (identifier is not null || name is not null)
         {
             var suffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();

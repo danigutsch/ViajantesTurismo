@@ -49,7 +49,7 @@ internal sealed class PaymentAccountStore(AdminWriteDbContext context, PaymentPr
     public void Save(PaymentAccount account)
     {
         var entry = TrackAsRead(account);
-        Write(account, entry.Entity, account.Version + 1); // The save raises the version of the row to the same number.
+        Write(account, entry.Entity, account.Version + 1); // WHY: The save raises the version of the row to the same number.
         entry.State = EntityState.Modified;
     }
 

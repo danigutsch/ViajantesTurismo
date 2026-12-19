@@ -53,15 +53,12 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
 
-        // No decisions made yet — confirm should be disabled
         cut.Find("button[data-action='confirm-import']").HasAttribute("disabled").ShouldBeTrue();
 
-        // Resolve only one of two — still disabled
         ImportCustomersTestDomHelper.FindRowContainingText(cut, ".duplicate-resolution-table tbody tr", "a@example.com")
             .QuerySelector("button[data-action='keep']")!.Click();
         cut.Find("button[data-action='confirm-import']").HasAttribute("disabled").ShouldBeTrue();
 
-        // Resolve the second — now enabled
         ImportCustomersTestDomHelper.FindRowContainingText(cut, ".duplicate-resolution-table tbody tr", "b@example.com")
             .QuerySelector("button[data-action='keep']")!.Click();
         cut.Find("button[data-action='confirm-import']").HasAttribute("disabled").ShouldBeFalse();

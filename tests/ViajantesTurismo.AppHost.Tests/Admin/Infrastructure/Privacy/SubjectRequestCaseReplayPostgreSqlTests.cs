@@ -31,7 +31,7 @@ public sealed class SubjectRequestCaseReplayPostgreSqlTests(AppHostPostgreSqlFix
         await using var sourceSession = SubjectRequestPostgreSqlSession.Create(source.ConnectionString);
         await sourceSession.CompleteWithStaffText(bookingId, ct);
 
-        // The restore already holds the opening of this case, so the snapshot must start before it, not at the backup point.
+        // WHY: the restore already holds the opening of this case, so the snapshot must start before it, not at the backup point.
         var snapshotFrom = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
         var erasureCaseId = await sourceSession.OpenVerified("Erasure", principalId, ct);
         await using var replayed = await source.CaptureBackup(fixture, ct);
@@ -69,8 +69,7 @@ public sealed class SubjectRequestCaseReplayPostgreSqlTests(AppHostPostgreSqlFix
         rejected.IsSuccess.ShouldBeTrue();
         watermark.IsSuccess.ShouldBeTrue();
 
-        // The history names each case and its subject. It holds neither the case reference nor the evidence reference. The
-        // snapshot starts before the opening that the restore already has.
+        // WHY: the history holds neither the case reference nor the evidence reference, only each case and its subject.
         var caseEntries = authoritative.Entries.Where(entry => entry.SubjectCustomerId is not null).ToArray();
         caseEntries.Where(entry => entry.TargetId == erasureCaseId).Select(entry => entry.Kind).ShouldBe(
         [
@@ -101,12 +100,10 @@ public sealed class SubjectRequestCaseReplayPostgreSqlTests(AppHostPostgreSqlFix
             entry.ReasonCode.ShouldBe(entry.Kind == DocumentDispositionKind.SubjectRequestRejected ? "reason.withdrawn" : null);
         }
 
-        // The restore presents the erasure as verified and never requested, and it lacks the later cases.
         restoredErasure.ShouldNotBeNull().Status.ShouldBe("Verified");
         restoredErasure.ErasureRequestedAt.ShouldBeNull();
         restoredAccess.ShouldBeNull();
 
-        // After the replay each case shows the state, the actors and the times the source recorded.
         replay.IsSuccess.ShouldBeTrue();
         SubjectRequestLifecycle.Of(replayedErasure.ShouldNotBeNull()).ShouldBe(SubjectRequestLifecycle.Of(sourceErasure.ShouldNotBeNull()));
         replayedErasure.Status.ShouldBe("Completed");
@@ -166,12 +163,11 @@ public sealed class SubjectRequestCaseReplayPostgreSqlTests(AppHostPostgreSqlFix
         pending.Status.ShouldBe("AwaitingErasureApproval");
         (pending.ErasureRequestedBy, pending.ErasureRequestActiveStaffCount).ShouldBe((SoleAdmin, 2));
 
-        // The history holds no reference to the restricted records, so a case the replay opened shows a placeholder that names it.
+        // WHY: the history holds no reference to the restricted records, so a case the replay opened shows a placeholder that names it.
         pending.CaseReference.ShouldBe(SubjectRequestCase.RestoredCaseReference(caseId));
         pending.ReceivedAt.ShouldBe(pending.OpenedAt);
         pending.VerificationReference.ShouldBeNull();
 
-        // The restored request keeps the staffing rule it was requested under.
         ownApproval.Status.ShouldBe(ResultStatus.Conflict);
         secondApproval.IsSuccess.ShouldBeTrue();
         approved.ShouldNotBeNull().Status.ShouldBe("Completed");

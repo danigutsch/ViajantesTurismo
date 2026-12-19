@@ -297,8 +297,36 @@ public static Result<Tour> Create(Guid id, TourDefinition definition) { }
 
 ### Code Comments
 
-**When to comment:** Complex business logic, workarounds, ADR references.
-**When NOT to comment:** Self-explanatory code, restating the obvious.
+Comments inside method, constructor, accessor, and local-function bodies are reported by `SKSTYLE031`. Say it in code
+first; a comment is the last resort for a reason that code cannot carry.
+
+- **Name it.** Replace a comment that says what a block does with a descriptive variable, method, or named constant.
+    Extract a private method when the block deserves a name.
+- **Document the member.** A reason that holds for a whole method or type belongs in its XML documentation
+    (`<summary>` or `<remarks>`), which tooling shows to callers.
+- **Assert it.** In tests, put what is expected and why into the test name or the assertion message. The only body
+    comments in a test are the bare `// Arrange`, `// Act`, and `// Assert` markers.
+- **Keep a reason, prefixed.** When a reason or a non-obvious consequence cannot be expressed in the code, write
+    `// WHY: <reason>`. For a limitation of a tool, library, or platform that the code works around, write
+    `// WORKAROUND: <what is worked around, and when it can go>`. Continuation lines of the same comment are allowed. The
+    prefix makes each remaining comment deliberate and easy to review.
+- **Never restate.** A comment that repeats the code, narrates a step (`// Loop over the items`), or marks a
+    section is deleted.
+- **No references.** Do not name ADRs, issues, pull requests, or links in a comment; they go stale and the link
+    check does not read code. Write the reason itself; the rationale of a project-specific decision lives in the ADR,
+    and the code or documentation that depends on it states what it needs.
+
+```csharp
+// Instead of a comment that explains a name:
+// An unknown role becomes None, which the change rejects as a validation failure.
+var role = Parse(request.Role);
+
+// name the outcome in code:
+var roleOrNone = ParseOrNone(request.Role);
+
+// Keep a comment only when the code cannot say it:
+// WHY: the provider confirms the role after the first sign-in, so a missing claim is not an error here.
+```
 
 ## Immutability
 

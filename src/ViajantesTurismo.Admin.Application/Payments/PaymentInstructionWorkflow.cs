@@ -92,7 +92,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                         return prepared.ConvertError<int, Guid>();
                     }
                     activeStaffCount = prepared.Value;
-                    // The confirmed approval also acknowledges the changes of a regenerated revision, which the acknowledgement route refuses for payment instructions.
+                    // WHY: The confirmed approval also acknowledges the changes of a regenerated revision, which the acknowledgement route refuses for payment instructions.
                     result = current.Document.ApproveAcknowledgingChanges(documentId, current.Revision.Origin, now, audit.Value);
                     break;
                 case PaymentInstructionAuditOperation.Finalized:
@@ -132,14 +132,14 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             }
             if (wasFinalized && operation is PaymentInstructionAuditOperation.Voided or PaymentInstructionAuditOperation.ApprovalWithdrawn)
             {
-                // Withdrawing the approval of a finalized revision voids it, so both operations record the void.
+                // WHY: Withdrawing the approval of a finalized revision voids it, so both operations record the void.
                 history.Add(DocumentDispositionHistoryRecords.Voided(current.Document, documentId));
             }
             instructions.AddAudit(target.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Revision.Number, actorId, now,
                 operation, FinancialMappings.Map(input.Reason), operation == PaymentInstructionAuditOperation.Approved && actorId == current.Snapshot.CreatedBy, activeStaffCount));
             if (tour is not null && account is not null)
             {
-                // An approval and a finalization rely on the terms and the recipient they read, so the save refuses a newer booking or account.
+                // WHY: An approval and a finalization rely on the terms and the recipient they read, so the save refuses a newer booking or account.
                 tours.RequireUnchanged(tour.Bookings.Single(booking => booking.Id == current.Snapshot.Terms.BookingId));
                 accounts.RequireUnchanged(account);
             }
@@ -213,7 +213,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             instructions.AddAudit(target.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Revision.Number, actorId, decision.Value.ReviewedAt,
                 input.ChangesRequested ? PaymentInstructionAuditOperation.ReviewChangesRequested : PaymentInstructionAuditOperation.ReviewAccepted,
                 input.ChangesRequested ? FinancialReason.ReviewChangesRequested : FinancialReason.ReviewAccepted, false));
-            // Saving the document advances its version, so an approval that has not seen this review is refused.
+            // WHY: Saving the document advances its version, so an approval that has not seen this review is refused.
             await documents.Save(current.Document, ct);
             return Result.Ok(documentId);
         }, ct);

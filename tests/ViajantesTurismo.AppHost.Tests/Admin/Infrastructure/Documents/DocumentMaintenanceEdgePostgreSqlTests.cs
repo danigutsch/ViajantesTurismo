@@ -84,7 +84,7 @@ public sealed class DocumentMaintenanceEdgePostgreSqlTests(AppHostPostgreSqlFixt
         await scenario.Seed(expired);
         await using var pool = scenario.CreateMaintenanceDataSource();
         var scheduler = new PostgreSqlJobScheduler(pool, "document_maintenance");
-        // Only the draft job may be due: otherwise the takeover below can be handed another job's run, or none.
+        // WHY: only the draft job may be due, otherwise the takeover below can be handed another job's run, or none.
         var auditRegistered = await scheduler.Register(DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Audit), null, null, ct);
         var idempotencyRegistered = await scheduler.Register(DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Idempotency), null, null, ct);
         auditRegistered.ShouldBeTrue();

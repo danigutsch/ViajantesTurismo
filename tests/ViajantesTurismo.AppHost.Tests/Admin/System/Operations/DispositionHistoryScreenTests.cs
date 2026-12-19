@@ -92,7 +92,7 @@ public sealed class DispositionHistoryScreenTests(AspireSystemTestFixture fixtur
         await replay.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Confirm replay" }).ClickAsync();
 
         // Assert
-        // The Admin API verified the signature of the uploaded bytes and answered. A replay is meant for a restored database
+        // WHY: the Admin API verified the signature of the uploaded bytes and answered. A replay is meant for a restored database
         // that records nothing new: on a stack where nothing was recorded after the watermark it completes, and while other
         // tests record dispositions on this stack the API refuses it, as the restore runbook states. Either answer is given
         // to a file that arrived intact; the summary itself is covered by the component tests.

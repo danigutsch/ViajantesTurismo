@@ -834,7 +834,7 @@ public sealed partial class Tour : IAggregateRoot<Guid>
             return BookingErrors.TravelersUnderDocumentHold();
         }
 
-        // Only a changed item takes the current tour price; the others keep the price they were sold at.
+        // WHY: Only a changed item takes the current tour price; the others keep the price they were sold at.
         var principalBikePrice = principalBikeType == booking.PrincipalCustomer.BikeType
             ? booking.PrincipalCustomer.BikePrice
             : GetBikePrice(principalBikeType);

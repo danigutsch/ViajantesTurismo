@@ -56,7 +56,7 @@ public sealed class GeneratePaymentInstructionsCommandHandler(PaymentCommandIdem
                 return frozen.ConvertError<FrozenPaymentInstruction, Guid>();
             }
             var draft = PaymentInstructionContentFactory.Create(frozen.Value, capturedBranding.Value, tour.GetBookingTravelerCustomerIds(command.BookingId));
-            // The instructions rely on the terms and the recipient read above, so storing the document refuses a newer booking or account.
+            // WHY: The instructions rely on the terms and the recipient read above, so storing the document refuses a newer booking or account.
             tours.RequireUnchanged(booking);
             accounts.RequireUnchanged(account);
             var stored = await StoreDocument(command, input.ExpectedDocumentVersion, draft, now, audit.Value, ct);

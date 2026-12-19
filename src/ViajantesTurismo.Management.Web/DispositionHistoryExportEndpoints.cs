@@ -50,7 +50,7 @@ internal static class DispositionHistoryExportEndpoints
     /// </summary>
     internal static void MapDispositionHistoryExport(this IEndpointRouteBuilder app)
     {
-        // A literal route keeps the endpoint in the generated route map; it equals ExportPath, which the page posts to.
+        // WHY: A literal route keeps the endpoint in the generated route map; it equals ExportPath, which the page posts to.
         app.MapPost("/operations/disposition-history/export", Export)
             .WithName("ExportDispositionHistory")
             .RequireAuthorization(new AuthorizeAttribute { Roles = DocumentMaintenanceAccess.AdminRole });
@@ -85,7 +85,7 @@ internal static class DispositionHistoryExportEndpoints
 
         if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } file })
         {
-            // The response owns the upstream stream and copies it to the browser without holding the file in memory.
+            // WHY: The response owns the upstream stream and copies it to the browser without holding the file in memory.
             context.Response.RegisterForDisposeAsync(file);
             context.Response.Headers.XContentTypeOptions = "nosniff";
             return TypedResults.Stream(file.Content, ContractConstants.DispositionHistoryExportContentType, file.FileName, enableRangeProcessing: false);

@@ -276,7 +276,7 @@ public class BookingsListTests : BunitContext
 
         // Assert
         var badge = cut.Find(".badge.bg-warning.text-dark");
-        badge.TextContent.ShouldContain("100", StringComparison.Ordinal); // Currency formatting will include the amount
+        badge.TextContent.ShouldContain("100", StringComparison.Ordinal);
         badge.GetAttribute("title").ShouldBe("Absolute Discount: Group Discount");
     }
 
@@ -330,7 +330,7 @@ public class BookingsListTests : BunitContext
             .Add(p => p.Bookings, bookings));
 
         // Assert
-        var discountCell = cut.FindAll("td")[5]; // Discount column
+        var discountCell = cut.FindAll("td")[5];
         discountCell.TextContent.ShouldContain("-", StringComparison.Ordinal);
     }
 

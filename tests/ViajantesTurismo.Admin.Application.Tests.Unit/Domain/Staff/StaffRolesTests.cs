@@ -11,7 +11,7 @@ public sealed class StaffRolesTests
     [InlineData(StaffRole.None, false)]
     public void Only_an_admin_can_approve(StaffRole role, bool expected)
     {
-        // Arrange and Act
+        // Act
         var canApprove = role.CanApprove();
 
         // Assert
@@ -26,7 +26,7 @@ public sealed class StaffRolesTests
     [InlineData((StaffRole)42, false)]
     public void Only_a_defined_role_other_than_none_is_assignable(StaffRole role, bool expected)
     {
-        // Arrange and Act
+        // Act
         var assignable = StaffRoles.IsAssignable(role);
 
         // Assert

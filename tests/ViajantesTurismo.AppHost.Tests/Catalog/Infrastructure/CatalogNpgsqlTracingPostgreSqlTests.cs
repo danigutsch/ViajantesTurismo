@@ -42,7 +42,7 @@ public sealed class CatalogNpgsqlTracingPostgreSqlTests(HostedTestFixture shared
         var parentSpanId = parent.SpanId;
         var traceId = parent.TraceId;
 
-        // Keep the raw driver span available to the test listener before export redaction.
+        // WHY: the raw driver span must stay available to the test listener before export redaction.
         using var suppression = SuppressInstrumentationScope.Begin();
 
         // Act

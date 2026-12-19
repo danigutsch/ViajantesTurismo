@@ -27,7 +27,7 @@ internal sealed class DispositionHistorySigningOptionsValidator(IHostEnvironment
             return ValidateOptionsResult.Fail(InvalidKeyMessage);
         }
 
-        // Build-time OpenAPI generation composes the host to read its routes and serves no request, so it needs no key.
+        // WHY: Build-time OpenAPI generation composes the host to read its routes and serves no request, so it needs no key.
         return keyRing is null && !environment.IsDevelopment() && !OpenApiGenerationMode.IsEnabled(environment)
             ? ValidateOptionsResult.Fail(MissingKeyMessage)
             : ValidateOptionsResult.Success;

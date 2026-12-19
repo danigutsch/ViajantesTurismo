@@ -15,7 +15,7 @@ internal sealed class SeaweedFsTestHttpClientFactory : HttpClientFactory, IDispo
         var chain = new X509ChainPolicy
         {
             TrustMode = X509ChainTrustMode.CustomRootTrust,
-            // The temporary test authority is discarded after the scenario and publishes no CRL.
+            // WHY: the temporary test authority is discarded after the scenario and publishes no CRL.
             RevocationMode = X509RevocationMode.NoCheck,
         };
         chain.CustomTrustStore.Add(authority);

@@ -244,7 +244,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var nameSortLink = cut.FindAll("a.col-title").ShouldHaveSingleItem(link => link.TextContent.Trim() == "Name");
-        // QuickGrid 11 renders a sortable header as a link to the sorted URL, which the browser follows.
+        // WHY: QuickGrid 11 renders a sortable header as a link to the sorted URL, which the browser follows.
         this.GetNavigationManager().NavigateTo(nameSortLink.GetAttribute("href").ShouldNotBeNull());
 
         // Assert

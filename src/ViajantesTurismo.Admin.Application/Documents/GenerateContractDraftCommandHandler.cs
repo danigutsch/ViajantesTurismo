@@ -25,7 +25,7 @@ public sealed class GenerateContractDraftCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        // The locale is request input, so reject it before an idempotent replay could answer in another language.
+        // WHY: The locale is request input, so reject it before an idempotent replay could answer in another language.
         // A template without an approved version is rejected after the replay check, when the document is generated.
         var currentTemplate = _templates.SelectCurrent(command.TemplateId);
         var localeResult = currentTemplate.IsSuccess ? currentTemplate.Value.SelectLocale(command.Locale) : Result.Ok(string.Empty);

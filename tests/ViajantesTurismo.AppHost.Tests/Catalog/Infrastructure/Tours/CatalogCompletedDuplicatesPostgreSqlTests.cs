@@ -108,7 +108,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        // Without its table, recording the duplicate fails after the completed delivery is found.
+        // WHY: without its table, recording the duplicate fails after the completed delivery is found.
         _ = await scenario.Database.Database.ExecuteSqlRawAsync("DROP TABLE messaging.integration_event_inbox_duplicates;", ct);
         var tour = await scenario.SeedDraft(ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);

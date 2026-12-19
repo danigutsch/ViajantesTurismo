@@ -266,7 +266,7 @@ public sealed class AspireSystemTestFixture(HostedTestFixture shared) : IAspireS
         using var client = await CreateApiClient(ct);
         using var response = await client.PostAsync(new Uri("/api/v1/staff/initial-member", UriKind.Relative), null, ct);
 
-        // A conflict means that another fixture stored the member first.
+        // WHY: a conflict means that another fixture stored the member first.
         response.StatusCode.ShouldBeOneOf(HttpStatusCode.NoContent, HttpStatusCode.Conflict);
     }
 

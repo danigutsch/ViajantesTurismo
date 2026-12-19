@@ -297,6 +297,7 @@ The adopted high-value rules:
 | One top-level type per file | `SKSTYLE004` | `SharedKernel.Style.Analyzers` | `warning` | None |
 | Domain event suffix | `SKSTYLE008` | `SharedKernel.Style.Analyzers` | `warning` | Applies only to `IDomainEvent` implementations |
 | Integration event suffix | `SKSTYLE022` | `SharedKernel.Style.Analyzers` | `warning` | None |
+| Comments inside bodies | `SKSTYLE031` | `SharedKernel.Style.Analyzers` | `warning` | Arrange/Act/Assert markers, `WHY:` and `WORKAROUND:` comments, and `lang=` hints; see Code Comments in the coding guidelines |
 | Namespace matches folder | `IDE0130` | Built-in .NET analyzers | `warning` | `dotnet_style_namespace_match_folder = false` declares the flat namespaces of `*.Contracts.Application` and `*.Contracts.Http` |
 | Aspire image pins | `SKASPIRE001` require tag and verified digest together | `SharedKernel.Aspire.Analyzers` | `warning` | The code fix inserts uncompilable placeholders; replace them with registry-verified values before commit |
 | Test pragma suppressions | `SKTEST001` | `SharedKernel.Testing.Analyzers` | `warning` | Test-only |

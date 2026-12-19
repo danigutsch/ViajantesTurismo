@@ -42,7 +42,7 @@ internal static class ObservabilitySignalCatalog
         "PostgreSqlIntegrationEventTransportConsumer/2102",
         "BrandingCacheLog/4601",
         "BrandingCacheLog/4602",
-        // The application assigns these IDs to the SharedKernel leased job runner in the Admin infrastructure registration.
+        // WHY: the application assigns these IDs to the SharedKernel leased job runner in the Admin infrastructure registration.
         "PostgreSqlLeasedJobRunner/3010",
         "PostgreSqlLeasedJobRunner/3011",
         "PostgreSqlLeasedJobRunner/3012",
@@ -118,7 +118,7 @@ internal static class ObservabilitySignalCatalog
             return named.Expression;
         }
 
-        // The constructor with a positional EventId takes ID, level, and message.
+        // WHY: the constructor with a positional EventId takes ID, level, and message.
         var constructorArguments = arguments.Where(argument => argument.NameEquals is null).ToArray();
         return constructorArguments.Length == 3 && constructorArguments[0].NameColon is null
             ? constructorArguments[0].Expression
@@ -139,7 +139,7 @@ internal static class ObservabilitySignalCatalog
 
     private static string SourceName(ExpressionSyntax expression)
     {
-        // DatabaseObservability is an executable rather than a reference of the architecture test project.
+        // WHY: DatabaseObservability is an executable rather than a reference of the architecture test project.
         if (expression is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax owner, Name.Identifier.ValueText: "MeterName" }
             && owner.Identifier.ValueText == "PostgreSqlIndexHealthTelemetry")
         {

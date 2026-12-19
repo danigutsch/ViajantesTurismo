@@ -53,7 +53,7 @@ public static class InfrastructureDependencyInjection
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.AddCatalogPersistence();
-        // The inbox handlers go first: the application registration adds each plain handler with TryAdd, so a plain handler
+        // WHY: The inbox handlers go first: the application registration adds each plain handler with TryAdd, so a plain handler
         // registered earlier would win and deliveries would run without their inbox entry.
         CatalogIntegrationEventInbox.AddIdempotentHandlers(builder.Services);
         builder.Services.AddCatalogApplication();

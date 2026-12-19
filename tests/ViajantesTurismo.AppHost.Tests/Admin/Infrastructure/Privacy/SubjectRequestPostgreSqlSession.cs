@@ -57,7 +57,7 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         var services = builder.Services;
         services.AddMediator();
         services.AddUniqueViolationHandling(AdminUniqueRules.Map);
-        // The Branding projection tables belong to the Admin model that the migrations describe; only the store is replaced.
+        // WHY: the Branding projection tables belong to the Admin model that the migrations describe; only the store is replaced.
         services.AddBrandingProjectionPersistence();
         services.Replace(ServiceDescriptor.Singleton<SharedKernel.Branding.Projection.IBrandingProjectionStore, PaymentTestBrandingProjection>());
         services.AddSingleton(TimeProvider.System);

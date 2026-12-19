@@ -166,13 +166,13 @@ public sealed class HostedTestFixture : IAsyncLifetime
         var identity = builder.AddRunModeIdentityProvider(clientSecret)
             ?? throw new InvalidOperationException("Test identity provider was not created.");
         _ = identity.WithExplicitStart();
-        // The shared gateway keeps the same privacy processors as ordinary AppHost execution.
+        // WHY: the shared gateway keeps the same privacy processors as ordinary AppHost execution.
         var observability = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "observability"));
         _ = builder.AddOpenTelemetryCollectorGateway(CollectorName,
             Path.Combine(observability, "otel-collector", "privacy.yaml"), Path.Combine(observability, "otel-collector", "aspire.yaml")).WithExplicitStart();
         PodmanContainerBudget.Apply(builder);
-        // No resource name is awaited: explicit-start resources stay NotStarted until a test demands them. Keep project resources
-        // out of this model: a WaitFor edge to a resource that never starts would block the application start.
+        // WHY: no resource name is awaited, because explicit-start resources stay NotStarted until a test demands them. Project
+        // resources stay out of this model: a WaitFor edge to a resource that never starts would block the application start.
         return await AspireTestApplication.Start(builder, [], StartBudget, ct);
     }
 
@@ -234,7 +234,7 @@ public sealed class HostedTestFixture : IAsyncLifetime
             var configuration = new Dictionary<string, string?>(launch.Configuration, StringComparer.Ordinal)
             {
                 ["Payments:GeneratedDirectory"] = Path.Combine(folder.Folder(stack), "payments"),
-                // Every browser of a run signs in from this machine, so the run would exhaust the per-address sign-in limit.
+                // WHY: every browser of a run signs in from this machine, so the run would exhaust the per-address sign-in limit.
                 [ManagementWebSignInPermitsPerMinuteKey] = ManagementWebSignInPermitsPerMinute,
             };
             string[] healthy = launch.Profile is HostedProfile.System
@@ -254,8 +254,8 @@ public sealed class HostedTestFixture : IAsyncLifetime
     private async Task<StackLaunch> PrepareLaunch(string stack, CancellationToken ct)
     {
         var profile = Profile(stack);
-        // Every stack is configured with these services; only the web apps and Catalog of the System and Full profiles use the cache
-        // (see AppHostComposition), so an Admin stack never starts it.
+        // WHY: every stack is configured with these services, but only the web apps and Catalog of the System and Full profiles
+        // use the cache (see AppHostComposition), so an Admin stack never starts it.
         var includesCache = profile is not HostedProfile.Admin;
         var server = GetPostgreSqlConnectionString(ct);
         var authority = GetIdentityProviderEndpoint(ct);
@@ -269,7 +269,7 @@ public sealed class HostedTestFixture : IAsyncLifetime
             starts.Add(redis);
         }
 
-        // Concurrent starts take about half the time of sequential ones.
+        // WHY: concurrent starts take about half the time of sequential ones.
         await Task.WhenAll(starts);
         var identityProviderEndpoint = await authority;
         var clamAvEndpoint = await scanner;
@@ -309,7 +309,7 @@ public sealed class HostedTestFixture : IAsyncLifetime
         };
         if (redis is not null)
         {
-            // The run owns one Redis container; each stack keeps its keys, such as visitor quotas, in a logical database of its own.
+            // WHY: the run owns one Redis container, so each stack keeps its keys, such as visitor quotas, in a logical database of its own.
             var cache = await (await redis).Application.GetConnectionString(ResourceNames.Cache, ct);
             values[$"ConnectionStrings:{ResourceNames.Cache}"] = string.Create(
                 CultureInfo.InvariantCulture, $"{cache},defaultDatabase={Array.IndexOf(Stacks, stack)}");

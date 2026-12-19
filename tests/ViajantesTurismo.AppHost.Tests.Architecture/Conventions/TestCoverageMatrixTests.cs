@@ -51,7 +51,7 @@ public sealed class TestCoverageMatrixTests
     [Fact]
     public void Baseline_exceptions_state_a_reason()
     {
-        // Arrange & Act
+        // Act
         var unexplained = Baseline.Where(entry => string.IsNullOrWhiteSpace(entry.Value)).Select(entry => entry.Key).ToArray();
 
         // Assert

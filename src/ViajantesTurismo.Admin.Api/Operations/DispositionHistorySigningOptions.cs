@@ -72,7 +72,7 @@ internal sealed class DispositionHistorySigningOptions
             return false;
         }
 
-        // Base64 of n characters decodes to at most three quarters of n bytes.
+        // WHY: Base64 of n characters decodes to at most three quarters of n bytes.
         var material = new byte[(key.Length * 3 / 4) + 3];
         try
         {

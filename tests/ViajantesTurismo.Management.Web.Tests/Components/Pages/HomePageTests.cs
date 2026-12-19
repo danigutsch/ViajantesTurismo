@@ -167,6 +167,6 @@ public class HomePageTests : BunitContext
 
         var rows = cut.FindAll(".row");
         var hasExpectedRows = rows.Count >= 3;
-        hasExpectedRows.ShouldBeTrue(); // At least 3 rows
+        hasExpectedRows.ShouldBeTrue();
     }
 }

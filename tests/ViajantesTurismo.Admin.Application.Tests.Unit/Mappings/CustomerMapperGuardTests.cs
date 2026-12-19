@@ -24,7 +24,8 @@ public sealed class CustomerMapperGuardTests
             ("customer", () => CustomerMapper.MapToDefinition(null!)),
         ];
 
-        // Act and assert
+        // Act
+        // Assert
         foreach (var (parameter, map) in cases)
         {
             map.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe(parameter);

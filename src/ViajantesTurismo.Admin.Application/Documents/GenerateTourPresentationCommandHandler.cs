@@ -22,7 +22,7 @@ public sealed class GenerateTourPresentationCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        // The locale is request input, so reject it before an idempotent replay could answer in another language.
+        // WHY: The locale is request input, so reject it before an idempotent replay could answer in another language.
         var currentTemplate = _templates.SelectCurrent(command.TemplateId);
         var localeResult = currentTemplate.IsSuccess ? currentTemplate.Value.SelectLocale(command.Locale) : Result.Ok(string.Empty);
         if (localeResult.IsFailure)

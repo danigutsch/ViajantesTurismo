@@ -30,9 +30,9 @@ internal static class PublicWebTestHost
         if (environment is not null && !string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase))
         {
             settings ??= [];
-            // Outside Development the host refuses to start without an explicit host list; the test server answers as localhost.
+            // WHY: outside Development the host refuses to start without an explicit host list; the test server answers as localhost.
             settings.TryAdd("AllowedHosts", "localhost");
-            // It also refuses to start until it knows where the client address comes from; test clients connect directly.
+            // WHY: the host also refuses to start until it knows where the client address comes from; test clients connect directly.
             settings.TryAdd("Security:ForwardedHeaders:DirectClientConnections", bool.TrueString);
         }
 

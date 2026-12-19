@@ -177,8 +177,9 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
         };
         if (_powershell)
         {
-            // The SDK that runs the tests exports DOTNET_ROOT_<ARCH> for its children. A framework-dependent pwsh, as in the
-            // devcontainer image, then looks for its runtime in the pinned SDK directory instead of its own installation.
+            // WORKAROUND: the SDK that runs the tests exports DOTNET_ROOT_<ARCH> for its children. A framework-dependent pwsh, as in
+            // the devcontainer image, then looks for its runtime in the pinned SDK directory instead of its own installation.
+            // It can go once the test child processes no longer inherit the SDK's DOTNET_ROOT variables.
             foreach (var variable in Environment.GetEnvironmentVariables().Keys.Cast<string>()
                 .Where(static name => name.StartsWith("DOTNET_ROOT", StringComparison.Ordinal)))
             {
