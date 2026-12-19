@@ -46,10 +46,9 @@ Cancelled ←───┘
 ## Patterns
 
 - **Result pattern**: All operations return `Result<T>` / `Result` — no exceptions for business rules.
-- **Factory methods**: Static `Create(...)` methods enforce valid state from construction.
 - **Calculated properties**: `Subtotal`, `TotalPrice`, `AmountPaid`, `RemainingBalance` — always derived, never stored. The last
   two come from the booking's financial history.
-- **Dedicated error classes**: `BookingErrors`, `TourErrors`, `CustomerErrors` with typed factory methods.
+- **Dedicated error classes**: `BookingErrors`, `TourErrors`, `CustomerErrors`.
 
 ## Pricing Model
 

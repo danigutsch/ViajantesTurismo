@@ -65,6 +65,36 @@ and adjust path gates only when measured CI timing or reliability data justifies
 
 ## Related documentation
 
-- [README — Continuous Integration](../../README.md#continuous-integration) —
-  contributor-facing CI summary
+- [Contributor CI summary](#contributor-ci-summary) — contributor-facing CI summary
 - [Code Quality Tools](../CODE_QUALITY.md) — CI-owned linting and formatting guidance
+
+## Contributor CI summary
+
+This summary moved here from the root README.
+
+Every pull request and push to `main` is validated by GitHub Actions. The main validation workflow
+is `.github/workflows/ci.yml`, with additional governance workflows for dependency review, secret
+scanning, workflow linting, and supplemental devcontainer checks.
+
+Protected-branch governance also requires verified signed commits for merges to `main`.
+This repository documents GPG as the recommended contributor signing path while still
+accepting other GitHub-verified signature types. See
+[CONTRIBUTING.md](../../CONTRIBUTING.md#signed-commits) and [governance.md](governance.md)
+for the workflow details and merge-method constraints.
+
+The required checks on `main` are documented in [governance.md](governance.md).
+The main CI test slices preserve their required check names and use lightweight success paths when
+path detection shows an expensive slice is not required. The repository-owned `Quality Gate`
+aggregates coverage and enforces 90% coverage on changed executable lines and conditions.
+See [quality gates](quality-gates.md) for analysis limitations.
+
+To reproduce the core checks locally, run:
+
+```powershell
+dotnet build ViajantesTurismo.slnx
+dotnet test --solution ViajantesTurismo.slnx
+```
+
+For CI internals and maintainer-facing policy, including workflow structure, docs-only
+optimizations, artifact behavior, permissions, fork PR handling, branch protection, and
+local quality-gate details, see the sections above and the linked pages.

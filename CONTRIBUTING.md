@@ -6,8 +6,8 @@ vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 ## Workflow
 
 1. Install local tooling with `./setup-dev.ps1` on Windows or `bash ./setup-dev.sh` on Unix.
-   Treat `README.md` as the canonical tooling inventory for required local tools,
-   optional local tools, CI-only tools, and devcontainer-provided tools.
+   Treat the [tooling inventory in `docs/DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md#tooling-inventory) as the
+   canonical list of required local tools, optional local tools, CI-only tools, and devcontainer-provided tools.
 2. Agents should always work from repository-local Git worktrees under `.worktrees/` or, when the Claude Code tooling
    creates them, `.claude/worktrees/`; both are ignored and only meant for local workspace management.
 3. Read the nearest applicable `AGENTS.md` file before making changes; repository customization guidance lives in the `AGENTS.md` hierarchy.
@@ -23,6 +23,77 @@ same folder so Claude Code finds it; edit the `.agents` copy. On Windows, enable
 
 Custom Git hooks are not installed or maintained by this repository. Run local checks explicitly;
 CI enforces the required quality gates.
+
+## Local Development Workflow
+
+Setup, prerequisites, and running the application are in [docs/DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md).
+
+**Building the solution:**
+
+```powershell
+dotnet build ViajantesTurismo.slnx
+```
+
+**Code formatting:**
+
+```powershell
+dotnet format
+```
+
+**Run tests:**
+
+```powershell
+# All tests in the solution
+dotnet test --solution ViajantesTurismo.slnx
+
+# Single project (recommended when iterating)
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests.Unit/ViajantesTurismo.Admin.Application.Tests.Unit.csproj
+```
+
+**Measure local validation timing:**
+
+```bash
+time dotnet test --solution ViajantesTurismo.slnx --no-restore
+dotnet ci select
+dotnet ci run --slice fast-validation-1
+```
+
+`run` writes per-phase timings to `TestResults/selection/execution-<slice>/phase-timings.tsv`.
+See [docs/CODE_QUALITY.md](docs/CODE_QUALITY.md#local-validation-runtime) for recommended fast local paths.
+
+**Run file scanning benchmarks:**
+
+```powershell
+dotnet run --project benchmarks/ViajantesTurismo.FileScanning.Benchmarks/ViajantesTurismo.FileScanning.Benchmarks.csproj -c Release -- --filter *FileScan*
+```
+
+**Run real Kestrel upload scanning benchmark:**
+
+```powershell
+dotnet loadtest run --scenario file-upload-scan
+```
+
+**CI-owned quality checks:** the CI Lint job runs the checks listed under [Quality Checks](#quality-checks) and the
+markdownlint action. Local contributors do not need to run them unless they are debugging CI lint failures.
+
+See [docs/CODE_QUALITY.md](docs/CODE_QUALITY.md) for tool configuration and linting usage,
+[docs/TEST_GUIDELINES.md](docs/TEST_GUIDELINES.md) for testing strategy and patterns, and
+[tests/README.md](tests/README.md) for coverage collection, MTP filtering, and test-project
+specific guidance.
+
+### Database migrations
+
+`dotnet tool run aspire run` applies the EF Core migrations to the local databases. Add a migration
+with the project that owns the context:
+
+```powershell
+$project = "src/ViajantesTurismo.Admin.Infrastructure"
+dotnet tool run dotnet-ef -- migrations add MigrationName `\
+    --project $project --startup-project $project --context AdminWriteDbContext
+```
+
+A deployment applies the migration bundles or SQL scripts that `aspire publish` writes. See
+[src/ViajantesTurismo.DatabaseInitializer/README.md](src/ViajantesTurismo.DatabaseInitializer/README.md).
 
 ## Commit Messages
 
@@ -152,7 +223,7 @@ Run the checks relevant to your changes:
 - Issue and pull request references: `dotnet repo verify-references --root .` checks every tracked text file that
   the `references` section of `.config/sharedkernel-repo.json` selects
 
-Use the tooling inventory in `README.md` when deciding whether a missing tool is
+Use the [tooling inventory](docs/DEVELOPMENT_SETUP.md#tooling-inventory) when deciding whether a missing tool is
 required locally, optional for a specific task, CI-only, or already provided by
 the documented devcontainer workflow.
 

@@ -157,7 +157,9 @@ Always prefer official docs:
 
 ## Key references
 
-- `README.md`
+- `README.md` (consumer front door; the canonical tooling inventory is `docs/DEVELOPMENT_SETUP.md`)
+- `CONTRIBUTING.md`
+- `docs/DEVELOPMENT_SETUP.md`
 - `docs/CODING_GUIDELINES.md`
 - `docs/DOMAIN_VALIDATION.md`
 - `docs/domain/RICH_DOMAIN_MODEL.md`

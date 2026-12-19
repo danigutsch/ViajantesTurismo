@@ -146,3 +146,68 @@ feature folder placement and composition entrypoints within the Clean Architectu
   and optional storage adapters remain planned.
 - Adapter package splits follow the capability-first naming and dependency-direction
   [SharedKernel module rules](boundaries-and-dependencies.md#current-sharedkernel-module-map).
+
+## Technology stack
+
+This section moved here from the root README.
+
+- **Application**: .NET 11, ASP.NET Core, Blazor Server, and .NET Aspire for the API,
+    admin UI, orchestration, and observability.
+- **Persistence**: Entity Framework Core with PostgreSQL for relational storage and
+    migrations.
+- **Quality**: xUnit v3 and Microsoft.Testing.Platform for unit, integration, behavior,
+    and system testing.
+- **Contracts**: OpenAPI for endpoint discovery and API exploration.
+
+## Repository layout
+
+```text
+ViajantesTurismo/
+├── src/            # Application, service, contract, and hosting projects
+├── tests/          # Unit, contract, behavior, integration, system, and tooling tests
+├── scripts/        # Repository-owned .NET tools and helper scripts
+├── benchmarks/     # Maintained performance harnesses
+└── docs/           # Canonical architecture, domain, workflow, and operations guidance
+```
+
+`ViajantesTurismo.slnx` is the current project inventory. The
+[generated dependency map](boundaries-and-dependencies.md) provides a refreshable
+view of project relationships; avoid duplicating that volatile list in the README.
+
+## Layers and key patterns
+
+This project follows **Clean Architecture** and **Domain-Driven Design** principles:
+
+- **Domain Layer**: Entities, value objects, domain logic, business rules
+- **Application Layer**: Mappers, query interfaces, application orchestration
+- **Infrastructure Layer**: EF Core, database, external services
+- **API Layer**: HTTP endpoints, DTOs, request/response handling
+- **Web Layer**: Blazor UI, forms, user interactions
+
+Key patterns:
+
+- **CQRS**: Separate read (queries) and write (commands) operations
+- **Result Pattern**: Explicit error handling without exceptions
+- **AOT Compatibility**: Library projects prepared for Native AOT with trim analyzers enabled
+
+See the Native AOT Compatibility section in [CODING_GUIDELINES.md](../CODING_GUIDELINES.md) for Native AOT
+guidance and [ARCHITECTURE_DECISIONS.md](../ARCHITECTURE_DECISIONS.md) for architecture decisions.
+
+## API endpoints
+
+The Admin API exposes resource-oriented endpoints for tours, customers, bookings, and
+payments. When the application is running, OpenAPI is available at `/openapi/v1.json`.
+
+Primary endpoint groups include:
+
+- **Tours**: Tour packages, itineraries, and pricing data
+- **Customers**: Traveller profiles and preferences
+- **Bookings**: Creation plus confirm, cancel, and complete operations
+- **Payments**: Payment recording and status tracking
+
+For detailed domain and application guidance, see:
+
+- [Domain Validation](../DOMAIN_VALIDATION.md) - Validation patterns and rules
+- [Aggregates](../domain/AGGREGATES.md) - Business invariants and operations
+- [Glossary](../domain/GLOSSARY.md) - Domain terminology and concepts
+- [Configuration Standards](../CONFIGURATION.md) - Configuration classification, naming, validation, and documentation rules
