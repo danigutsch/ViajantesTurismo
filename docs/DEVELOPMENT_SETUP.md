@@ -116,8 +116,8 @@ git clone https://github.com/danigutsch/ViajantesTurismo.git
 cd ViajantesTurismo
 
 # 2. Verify or explicitly install the exact SDK pinned in global.json
-bash scripts/ensure-dotnet-sdk.sh
-bash scripts/ensure-dotnet-sdk.sh --install
+bash scripts/bootstrap-dotnet.sh --install-dir "$HOME/.dotnet"
+bash scripts/bootstrap-dotnet.sh --install --install-dir "$HOME/.dotnet"
 
 # 3. Stage the pinned SharedKernel candidate (manual steps: docs/sharedkernel/development.md#stage-the-candidate),
 #    then restore .NET dependencies and tools

@@ -19,6 +19,13 @@
     {"name": "risk: breaking-change", "color": "b60205", "description": "Work that may introduce or govern breaking changes"},
     {"name": "ci:rerun", "color": "1d76db", "description": "Explicitly restart required PR validation; remove and reapply for another attempt."}
   ],
+  "baseline": {
+    "repositoryName": "ViajantesTurismo",
+    "files": [
+      {"path": "scripts/bootstrap-dotnet.sh", "profile": "sdk-bootstrap"},
+      {"path": "scripts/bootstrap-dotnet.ps1", "profile": "sdk-bootstrap-powershell"}
+    ]
+  },
   "lockExemptProjects": [
     "src/ViajantesTurismo.Admin.Contracts.Application/ViajantesTurismo.Admin.Contracts.Application.csproj",
     "src/ViajantesTurismo.Admin.Contracts.Http/ViajantesTurismo.Admin.Contracts.Http.csproj",
@@ -45,8 +52,8 @@
     "approval": {
       "file": ".config/sharedkernel-candidate.json",
       "values": {
-        "packageVersion": "0.1.0-alpha.1520.1",
-        "libraryRevision": "eca0a5c198ad73e6af01601291c24d61000b74f6",
+        "packageVersion": "0.1.0-alpha.1567.1",
+        "libraryRevision": "8b462411b2f9f39314ed9cf27888b88fc426aa17",
         "libraryDirty": false
       }
     },

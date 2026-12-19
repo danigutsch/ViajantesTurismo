@@ -50,7 +50,7 @@ print_header() {
 }
 
 check_dotnet_sdk_version() {
-    local -a ensure_args
+    local -a bootstrap_args
     local installed_sdk
     local required_version
 
@@ -66,15 +66,15 @@ check_dotnet_sdk_version() {
         exit 1
     fi
 
-    ensure_args=(
+    bootstrap_args=(
         --global-json "${repo_root}/global.json"
         --install-dir "${HOME}/.dotnet"
     )
     if [[ "${install_sdk}" == true ]]; then
-        ensure_args=(--install "${ensure_args[@]}")
+        bootstrap_args=(--install "${bootstrap_args[@]}")
     fi
 
-    if ! bash "${repo_root}/scripts/ensure-dotnet-sdk.sh" "${ensure_args[@]}"; then
+    if ! bash "${repo_root}/scripts/bootstrap-dotnet.sh" "${bootstrap_args[@]}"; then
         printf "%b" "   ${RED}❌ Required .NET SDK is unavailable${NC}\n"
         exit 1
     fi
