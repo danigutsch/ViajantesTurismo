@@ -12,7 +12,7 @@
     Track access and erasure requests from customers. Verify the requester's identity before any export or erasure.
     Keep the request, the evidence and any correspondence in the restricted case record and enter only its opaque
     reference here: letters, digits and <code>. _ : -</code>, never names or e-mail addresses. Each action records your
-    account. With one active staff member you approve an erasure yourself; with two or more, a different active member
+    account. With one active Admin you approve an erasure yourself; with two or more, a different active Admin
     approves it. A document hold or a pending or confirmed booking refuses the erasure. An erasure anonymizes the
     customer and clears booking notes; finalized documents and payment records are kept, restricted.
 </p>
@@ -315,7 +315,7 @@
     private async Task RequestErasure(GetSubjectRequestDto item) => await Erase(
         item,
         "Request erasure",
-        "With one active staff member the data is erased at once. With two or more, a different active member approves the erasure first.",
+        "With one active Admin the data is erased at once. With two or more, a different active Admin approves the erasure first.",
         ct => SubjectRequestApi.RequestErasure(item.Id, ct),
         "The erasure request was recorded. Review its status for the outcome.");
 
@@ -416,7 +416,7 @@
                 _actionError = DeniedMessage;
                 return false;
             case HttpOutcomeKind.Conflict:
-                _actionError = "The request changed, or it does not allow this action now. Check its current status, then try again if the action still applies. With two or more active staff members, a different member approves an erasure.";
+                _actionError = "The request changed, or it does not allow this action now. Check its current status, then try again if the action still applies. With two or more active Admins, a different Admin approves an erasure.";
                 await Load();
                 return false;
             case HttpOutcomeKind.NotFound or HttpOutcomeKind.ValidationProblem:

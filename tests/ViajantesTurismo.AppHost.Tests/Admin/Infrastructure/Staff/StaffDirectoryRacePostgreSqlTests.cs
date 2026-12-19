@@ -27,7 +27,7 @@ public sealed class StaffDirectoryRacePostgreSqlTests(AppHostPostgreSqlFixture f
 
         // Act
         var raced = await scenario.Race(
-            [Directory], new DeactivateStaffMemberCommand(bruno.MemberId, "ana"), new DeactivateStaffMemberCommand(ana.Id, "bruno"), ct);
+            [Directory], new DeactivateStaffMemberCommand(bruno.MemberId, "ana", StaffDeactivationReason.Other), new DeactivateStaffMemberCommand(ana.Id, "bruno", StaffDeactivationReason.Other), ct);
         var members = await scenario.Session.ReadStaff(ct);
 
         // Assert

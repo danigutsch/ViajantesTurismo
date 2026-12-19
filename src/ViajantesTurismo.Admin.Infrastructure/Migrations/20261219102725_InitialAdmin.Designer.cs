@@ -12,8 +12,8 @@ using ViajantesTurismo.Admin.Infrastructure;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 [DbContext(typeof(AdminWriteDbContext))]
-[Migration("20261218121510_InitialAdmin")]
-partial class _20261218121510_InitialAdmin
+[Migration("20261219102725_InitialAdmin")]
+partial class _20261219102725_InitialAdmin
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1298,6 +1298,10 @@ partial class _20261218121510_InitialAdmin
 
                 b.Property<string>("Change")
                     .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("DeactivationReason")
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 

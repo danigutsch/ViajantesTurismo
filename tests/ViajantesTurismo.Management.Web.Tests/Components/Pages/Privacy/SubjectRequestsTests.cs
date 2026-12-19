@@ -123,7 +123,7 @@ public sealed class SubjectRequestsTests : BunitContext
         // Assert
         scenario.Actions.ShouldHaveSingleItem().Message.RequestUri.ShouldNotBeNull().AbsolutePath
             .ShouldBe($"/api/v1/privacy/subject-requests/{SubjectRequestsScenario.CaseId}/erasure/approval");
-        page.Find("[role='alert']").TextContent.ShouldContain("a different member approves an erasure", StringComparison.Ordinal);
+        page.Find("[role='alert']").TextContent.ShouldContain("a different Admin approves an erasure", StringComparison.Ordinal);
         page.Markup.ShouldNotContain("synthetic-private-detail", StringComparison.Ordinal);
     }
 

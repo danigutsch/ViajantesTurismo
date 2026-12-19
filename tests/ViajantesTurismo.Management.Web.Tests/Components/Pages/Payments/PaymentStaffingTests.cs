@@ -173,11 +173,11 @@ public sealed class PaymentStaffingTests : BunitContext
         finances.WaitForAssertion(() => finances.Find("#schedule-obligation"));
         finances.FindAll("[data-staff-count]").Select(count => count.TextContent).ShouldBe(
         [
-            "with 1 active staff member",
-            "with 3 active staff members",
+            "with 1 active Admin",
+            "with 3 active Admins",
             string.Empty,
-            "with 1 active staff member",
-            "with 2 active staff members",
+            "with 1 active Admin",
+            "with 2 active Admins",
         ]);
     }
 

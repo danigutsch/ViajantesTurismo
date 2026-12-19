@@ -221,6 +221,8 @@ public sealed class StaffDirectoryTests : BunitContext
 
         // Act
         component.Find("button[aria-label='Deactivate Bruno']").Click();
+        component.Find("#deactivation-reason").Change(StaffDeactivationReasonDto.SecurityConcern.ToString());
+        component.Find("form[data-deactivation]").Submit();
 
         // Assert
         component.WaitForAssertion(() => scenario.Requests.ShouldContain("POST /api/v1/staff/01938a6e-0000-7000-8000-000000000002/deactivate"));

@@ -5,6 +5,7 @@ using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Branding.IntegrationEvents;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Tours;
+using ViajantesTurismo.Admin.Contracts.IntegrationEvents;
 
 namespace ViajantesTurismo.Admin.IntegrationEventWorker;
 
@@ -43,6 +44,7 @@ internal static class AdminWorkerIntegrationEvents
             CatalogTourRetirementAppliedIntegrationEvent.EventType,
             tourRetirementAppliedJsonTypeInfo);
         services.AddGeneratedIntegrationEvents();
+        services.LimitIntegrationEventPayloads(IntegrationEventLimits.Payloads());
         var publisher = services.Single(static descriptor =>
             descriptor.ServiceType == typeof(IEventEnvelopePublisher) && !descriptor.IsKeyedService);
         services.Add(ServiceDescriptor.DescribeKeyed(

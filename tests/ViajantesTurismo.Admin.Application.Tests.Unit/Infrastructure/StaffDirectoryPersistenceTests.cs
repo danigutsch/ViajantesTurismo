@@ -69,6 +69,30 @@ public sealed class StaffDirectoryPersistenceTests
     }
 
     [Fact]
+    public async Task A_deactivation_is_audited_with_its_reason_code_and_other_changes_carry_none()
+    {
+        // Arrange
+        await using var scope = AdminWriteDbContextTestFactory.CreateWithGeneratedIntegrationEventDispatcher();
+        var ct = TestContext.Current.CancellationToken;
+        var initial = StaffMember.RegisterInitial("admin-0001", "Ana", Now).Value;
+        var leaver = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Operator, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
+        _ = leaver.Deactivate(StaffDeactivationReason.SecurityConcern, "admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001"]));
+        var writer = new StaffDirectoryStore(scope.DbContext);
+        writer.Add(StaffDirectory.Create());
+        writer.Add(initial);
+        writer.Add(leaver);
+
+        // Act
+        await scope.DbContext.SaveEntities(ct);
+        var next = await scope.LeaseNextDbContext();
+        var records = await next.StaffDirectoryAuditRecords.AsNoTracking().ToListAsync(ct);
+
+        // Assert
+        records.Where(record => record.Change == StaffDirectoryChange.Deactivated).ShouldHaveSingleItem().DeactivationReason.ShouldBe(StaffDeactivationReason.SecurityConcern);
+        records.Where(record => record.Change != StaffDirectoryChange.Deactivated).ShouldAllSatisfy(record => record.DeactivationReason.ShouldBeNull());
+    }
+
+    [Fact]
     public async Task A_saved_member_is_found_by_ID_and_by_subject_including_after_deactivation()
     {
         // Arrange
@@ -76,7 +100,7 @@ public sealed class StaffDirectoryPersistenceTests
         var ct = TestContext.Current.CancellationToken;
         var initial = StaffMember.RegisterInitial("admin-0001", "Ana", Now).Value;
         var second = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
-        _ = second.Deactivate("admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001", "staff-0002"]));
+        _ = second.Deactivate(StaffDeactivationReason.Other, "admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001", "staff-0002"]));
         var writer = new StaffDirectoryStore(scope.DbContext);
         writer.Add(StaffDirectory.Create());
         writer.Add(initial);
@@ -108,7 +132,7 @@ public sealed class StaffDirectoryPersistenceTests
         var operatorMember = StaffMember.Register(Guid.CreateVersion7(), "operator-0001", "Olga", StaffRole.Operator, "admin-0001", Now, approvers).Value;
         var reader = StaffMember.Register(Guid.CreateVersion7(), "reader-0001", "Rui", StaffRole.Reader, "admin-0001", Now, approvers).Value;
         var leaver = StaffMember.Register(Guid.CreateVersion7(), "admin-0002", "Bruno", StaffRole.Admin, "admin-0001", Now, approvers).Value;
-        _ = leaver.Deactivate("admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001", "admin-0002"]));
+        _ = leaver.Deactivate(StaffDeactivationReason.Other, "admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001", "admin-0002"]));
         var writer = new StaffDirectoryStore(scope.DbContext);
         writer.Add(StaffDirectory.Create());
         foreach (var member in new[] { initial, operatorMember, reader, leaver })

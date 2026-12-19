@@ -64,7 +64,7 @@ else
                             <button type="button" class="btn btn-outline-secondary btn-sm me-1" disabled="@_busy"
                                     aria-label="@($"Change the role of {member.DisplayName}")" @onclick="() => StartRoleChange(member)">Change role</button>
                             <button type="button" class="btn btn-outline-danger btn-sm" disabled="@_busy"
-                                    aria-label="@($"Deactivate {member.DisplayName}")" @onclick="() => Deactivate(member.Id)">Deactivate</button>
+                                    aria-label="@($"Deactivate {member.DisplayName}")" @onclick="() => StartDeactivation(member)">Deactivate</button>
                         }
                     </td>
                 </tr>
@@ -94,6 +94,25 @@ else
             }
             <button type="submit" class="btn btn-primary" disabled="@_busy">Change role</button>
             <button type="button" class="btn btn-link" disabled="@_busy" @onclick="CancelRoleChange">Cancel</button>
+        </form>
+    }
+
+    @if (_deactivation is { } leaving)
+    {
+        <form novalidate aria-labelledby="deactivate-title" @onsubmit="Deactivate" data-deactivation>
+            <h2 id="deactivate-title">Deactivate @leaving.DisplayName</h2>
+            <div class="mb-3">
+                <label for="deactivation-reason" class="form-label">Reason</label>
+                <select id="deactivation-reason" class="form-select" @bind="_deactivationReason">
+                    @foreach (var reason in DeactivationReasons)
+                    {
+                        <option value="@reason">@DescribeReason(reason)</option>
+                    }
+                </select>
+                <div class="form-text">The audit keeps this choice, not a note, so it holds no personal data.</div>
+            </div>
+            <button type="submit" class="btn btn-danger" disabled="@_busy">Deactivate</button>
+            <button type="button" class="btn btn-link" disabled="@_busy" @onclick="CancelDeactivation">Cancel</button>
         </form>
     }
 
@@ -146,6 +165,8 @@ else
     private GetStaffMemberDto? _roleChange;
     private StaffRoleDto _roleChangeRole;
     private bool _roleChangeConfirmed;
+    private GetStaffMemberDto? _deactivation;
+    private StaffDeactivationReasonDto _deactivationReason = DeactivationReasons[0];
 
     protected override async Task OnInitializedAsync()
     {
@@ -266,12 +287,39 @@ else
         Report("The role could not be changed.", failed: true);
     }
 
-    private async Task Deactivate(Guid memberId)
+    private static readonly StaffDeactivationReasonDto[] DeactivationReasons =
+        [.. Enum.GetValues<StaffDeactivationReasonDto>().Where(reason => reason != StaffDeactivationReasonDto.None)];
+
+    private static string DescribeReason(StaffDeactivationReasonDto reason) => reason switch
+    {
+        StaffDeactivationReasonDto.LeftTheCompany => "The person left the company",
+        StaffDeactivationReasonDto.ChangedResponsibilities => "The person no longer needs access",
+        StaffDeactivationReasonDto.SecurityConcern => "Security concern",
+        _ => "Another reason",
+    };
+
+    private void StartDeactivation(GetStaffMemberDto member)
     {
         _message = null;
-        var outcome = await Change(() => StaffApi.Deactivate(memberId, CancellationToken.None));
+        _deactivation = member;
+        _deactivationReason = DeactivationReasons[0];
+    }
+
+    private void CancelDeactivation() => _deactivation = null;
+
+    private async Task Deactivate()
+    {
+        if (_deactivation is not { } member)
+        {
+            return;
+        }
+
+        _message = null;
+        var request = new DeactivateStaffMemberDto { Reason = _deactivationReason };
+        var outcome = await Change(() => StaffApi.Deactivate(member.Id, request, CancellationToken.None));
         if (outcome.Kind == HttpOutcomeKind.Succeeded)
         {
+            _deactivation = null;
             await Load();
             Report("The staff member was deactivated.", failed: false);
             return;
@@ -279,6 +327,7 @@ else
 
         if (outcome.Kind == HttpOutcomeKind.Conflict)
         {
+            _deactivation = null;
             await Load();
             Report("The staff member was not deactivated, because the staff directory changed or this is the last active Admin. Check the list, then try again.", failed: true);
             return;

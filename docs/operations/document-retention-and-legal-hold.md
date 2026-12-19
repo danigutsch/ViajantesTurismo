@@ -123,7 +123,7 @@ lineage linked to a data subject also refuses that subject's erasure; see [Data-
   the purpose code, authority reference, release reason code or any request text. `HoldBasis` accepts ASCII letters only, at most 64 characters.
 - A rejected request (unknown document, unknown or foreign hold, repeated placement, double release, invalid field) changes
   no hold and adds one `Rejected` row with `DocumentNotFound`, `HoldNotFound`, `StateConflict`, `ValidationRejected` or, for a release approval
-  that needs a different active staff member, `IndependentApprovalRequired`. A rejected withdrawal is a `Rejected`
+  that needs a different active Admin, `IndependentApprovalRequired`. A rejected withdrawal is a `Rejected`
   `WithdrawHoldRelease` row with one of the first four codes. A decision that lost a race is a `Rejected` row with
   `StateConflict`. A request refused by
   authorization never reaches the handler and adds nothing, like every other document route.
@@ -189,8 +189,8 @@ reviewer needs, expiry or release restrictions, and any travel-specific obligati
   that an active hold blocks deletion, disposition after voiding and anonymization. Admins place a hold through a form
   (basis, purpose code, authority reference, review date, optional expiry) with an explicit confirmation step, and release
   one through a modal dialog that restates the document and hold identifiers and requires an opaque reason code. While
-  two or more staff members are active, the hold shows the pending request, an **Approve release** action for a different
-  active member and a **Withdraw request** action that keeps the hold and allows a new request.
+  two or more Admins are active, the hold shows the pending request, an **Approve release** action for a different
+  active Admin and a **Withdraw request** action that keeps the hold and allows a new request.
 - The holds overview (`/documents/holds`, Admin only) lists active, overdue-review and recently released holds (the last 30
   days), filterable by basis and paged. It shows the opaque lineage identifier and links each row to the document page
   of the newest revision (`documentId` in the API item). A lineage with no remaining document, for example one already
@@ -285,7 +285,7 @@ The Admin database keeps an append-only history of document dispositions in the
 | `HoldPlaced` | Hold placement | Hold ID, lineage, basis, purpose code, authority reference, placing actor, placement, effective, review and expiry times |
 | `HoldReleaseProposed` | Release request, pending or approved at once for a sole Admin | Hold ID, request ID, lineage, requesting actor, release reason code, active staff count and time |
 | `HoldReleaseWithdrawn` | Withdrawal of a pending release request | Hold ID, request ID, lineage, withdrawing actor and time |
-| `HoldReleased` | Sole-Admin release, or approval by a second active staff member | Hold ID, request ID, lineage, releasing actor, release reason code, active staff count at approval and time |
+| `HoldReleased` | Sole-Admin release, or approval by a second active Admin | Hold ID, request ID, lineage, releasing actor, release reason code, active staff count at approval and time |
 | `DraftRevisionPurged` | Draft retention purge | Removed revision ID, lineage and time |
 | `DraftRevisionErased` | Approved data-subject erasure | Removed revision ID, lineage and time |
 | `AuditRecordPurged` | Audit retention purge | Removed audit record ID, the stamped lineage (or none) and time |
@@ -425,7 +425,7 @@ opening creates a case that the restore lacks. Each later entry moves the case t
 with the recorded actor, time and staff count: verified, erasure requested, completed, refused,
 rejected or export delivered. The staffing rule and the retention exceptions were decided at the source,
 so the replay does not evaluate them again. A restored pending erasure keeps the rule it was requested
-under: with two or more active staff members, a different member approves it on the restore. A change
+under: with two or more active Admins, a different Admin approves it on the restore. A change
 of a case that the restore lacks, or that is not in the status the change starts from, contradicts the
 history and refuses the replay.
 
@@ -444,7 +444,7 @@ profile, the staff text and the erased draft back. A replay whose watermark ends
 leaves them, and the covering replay erases them again.
 `DocumentHoldReleaseRequestReplayPostgreSqlTests` restores copies taken before a release request, a
 withdrawal and an approval. After the replay the restore holds the same release requests as the source,
-with one and with two active staff members, and a restored pending request can be approved.
+with one and with two active Admins, and a restored pending request can be approved.
 `DocumentFinalizationReplayPostgreSqlTests` restores copies taken before a finalization. An unchanged
 draft is sealed again with the bytes, the digest and the time of the source. A draft that was edited
 before it was finalized stays unfinalized, its lineage is marked and a later finalization of that
@@ -455,7 +455,7 @@ covering replay voids it with the reason and the time of the source. A revision 
 voided after the backup point is voided on the restore.
 `SubjectRequestCaseReplayPostgreSqlTests` restores copies taken before cases changed. After the replay
 a completed erasure, a delivered access export and a rejected case show the status, actors and times of
-the source. An erasure requested with two active staff members waits for the second member again.
+the source. An erasure requested with two active Admins waits for the second Admin again.
 
 ### Operator surface
 
@@ -597,7 +597,7 @@ restored pending erasure still waits for a second member. The comparable recover
 projection recovery, maintenance and messaging controls) are also Admin-only, confirmed and audited
 without a second person. A recovery must also work when only one person is available. The default in
 [Default decisions for owner review](#default-decisions-for-owner-review) stays: with two or more
-active staff members, a different member reviews the replay summary before maintenance resumes. That
+active Admins, a different Admin reviews the replay summary before maintenance resumes. That
 review is procedure, not enforced by the application. A file forged without the signing key is refused;
 see the limit of signing above. Whether to enforce the second person in the application stays an open
 owner decision.
@@ -626,7 +626,7 @@ After a restore:
 3. Send the newest export to the replay with that point as `backupPoint` (**Confirm replay** on the
    page). With several files, send them oldest first.
 4. Read the summary. For each lineage in `regenerationLineageIds`, regenerate the document.
-5. With two or more active staff members, have a different member review the summary.
+5. With two or more active Admins, have a different Admin review the summary.
 6. Resume document maintenance, then open the application.
 
 Changes made on the source after the last exported watermark are not in any file. The restore does not
@@ -662,11 +662,11 @@ exceptions and finalized retention is still open, so this policy makes no legal 
 | Finalized, superseded and voided revisions | Retained indefinitely. No expiry, no deletion endpoint, and the draft purge never selects a finalized revision. | Owner review pending |
 | Draft, audit and idempotency purges | The periods and purge rules in [Retention rules](#retention-rules) stay unchanged, and every purge checks holds first. | Owner review pending |
 | Regeneration | Regeneration compares the recorded source and template versions with the current ones before it creates a revision. A changed source or template requires staff to acknowledge the changes before approval. An older finalized revision becomes superseded only when the newer revision is finalized. | Owner review pending |
-| Hold release authority | Follows the staff directory: with one active staff member the sole Admin releases alone, with the full audit trail; with two or more a different active member approves. See [Release follows the company's staffing](#release-follows-the-companys-staffing). | Owner review pending |
+| Hold release authority | Follows the staff directory: with one active Admin the sole Admin releases alone, with the full audit trail; with two or more a different active Admin approves. See [Release follows the company's staffing](#release-follows-the-companys-staffing). | Owner review pending |
 | Jurisdiction-specific exceptions | None applied. Counsel decides them as part of the retention policy approval. | `Pending legal review` |
 | Disposition history retention | Kept indefinitely, like purge evidence, until backup and WAL expiry is approved. Entries hold opaque identifiers and codes only. | Owner review pending |
 | Watermark settling period | 15 minutes. A watermark can claim completeness only up to 15 minutes before it is recorded. | Owner review pending |
-| Replay authority | The Admin runs the replay on the restored database before maintenance resumes. With two or more active staff members, a different active member reviews the replay report before maintenance resumes. | Owner review pending |
+| Replay authority | The Admin runs the replay on the restored database before maintenance resumes. With two or more active Admins, a different active Admin reviews the replay report before maintenance resumes. | Owner review pending |
 | Replay refusal | A missing or uncovering watermark, a late snapshot, an unknown restored entry or a contradiction refuses the whole replay and changes nothing. So does a file that fails its format, count, hash or entry checks, and a file older than the watermark the database holds. | Owner review pending |
 | Replay permission | A separate permission, `operations.disposition-history`, held by the `Admin` role only. It covers the watermark, the export and the replay. | Owner review pending |
 | Export file | Versioned JSON with an entry count, a content hash and an HMAC-SHA-256 tag under a deployment-held key, at most 10,000 entries and 8 MiB. No unsigned mode. | Owner review pending |

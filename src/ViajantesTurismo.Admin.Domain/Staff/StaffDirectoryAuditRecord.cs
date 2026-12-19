@@ -12,10 +12,12 @@ namespace ViajantesTurismo.Admin.Domain.Staff;
 /// <param name="ActorId">The authenticated opaque subject that made the change.</param>
 /// <param name="ActiveStaffCount">The number of active approvers (active Admins) after the change, which is the staffing that two-person controls use.</param>
 /// <param name="OccurredAtUtc">The UTC instant of the change.</param>
+/// <param name="DeactivationReason">The code of why the member was deactivated, or <see langword="null"/> for any other change. Never free text.</param>
 public sealed record StaffDirectoryAuditRecord(
     Guid Id,
     Guid MemberId,
     StaffDirectoryChange Change,
     string ActorId,
     int ActiveStaffCount,
-    DateTime OccurredAtUtc) : IAuditTrailEntry;
+    DateTime OccurredAtUtc,
+    StaffDeactivationReason? DeactivationReason = null) : IAuditTrailEntry;

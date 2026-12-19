@@ -171,7 +171,7 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
         get; set;
     }
 
-    /// <summary>When set, a release call leaves the hold pending approval, as with two or more active staff members.</summary>
+    /// <summary>When set, a release call leaves the hold pending approval, as with two or more active Admins.</summary>
     public bool ReleaseRequiresApproval
     {
         get; set;

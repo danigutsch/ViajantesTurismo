@@ -33,7 +33,7 @@ internal static class PendingApprovalStaffingTestData
         foreach (var member in store.Members.Where(member => member.IsActive && member.SubjectId != remaining).ToArray())
         {
             var current = ActiveStaff.Of(store.Members.Where(item => item.IsActive).Select(item => item.SubjectId));
-            if (member.Deactivate(remaining, at, current).IsFailure)
+            if (member.Deactivate(StaffDeactivationReason.Other, remaining, at, current).IsFailure)
             {
                 throw new InvalidOperationException("The synthetic member could not be deactivated.");
             }

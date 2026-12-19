@@ -23,7 +23,7 @@ public sealed class DeactivateStaffMemberCommandHandler(
             return StaffErrors.MemberNotFound();
         }
 
-        var deactivated = member.Deactivate(command.ActorId, clock.GetUtcNow(), current);
+        var deactivated = member.Deactivate(command.Reason, command.ActorId, clock.GetUtcNow(), current);
         if (deactivated.IsFailure)
         {
             return deactivated;

@@ -3,7 +3,7 @@ using SharedKernel.HttpClients;
 
 namespace ViajantesTurismo.Management.Web.Components.Pages.Payments;
 
-/// <summary>Reads whether payment completions currently need a second, distinct active staff member.</summary>
+/// <summary>Reads whether payment completions currently need a second, distinct active Admin.</summary>
 internal static class PaymentStaffing
 {
     /// <summary>Describes the active staff count an approval recorded, or nothing when none was recorded.</summary>
@@ -12,8 +12,8 @@ internal static class PaymentStaffing
     public static string Describe(int? activeStaffCount) => activeStaffCount switch
     {
         null => string.Empty,
-        1 => "with 1 active staff member",
-        _ => $"with {activeStaffCount} active staff members",
+        1 => "with 1 active Admin",
+        _ => $"with {activeStaffCount} active Admins",
     };
 
     /// <summary>

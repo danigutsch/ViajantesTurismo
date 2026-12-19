@@ -16,7 +16,7 @@ internal sealed class UnreachableStaffDirectoryApiClient(Exception failure) : IS
     public Task<HttpOutcome> Register(CreateStaffMemberDto request, CancellationToken ct) => Task.FromException<HttpOutcome>(failure);
 
     /// <inheritdoc />
-    public Task<HttpOutcome> Deactivate(Guid memberId, CancellationToken ct) => Task.FromException<HttpOutcome>(failure);
+    public Task<HttpOutcome> Deactivate(Guid memberId, DeactivateStaffMemberDto request, CancellationToken ct) => Task.FromException<HttpOutcome>(failure);
 
     /// <inheritdoc />
     public Task<HttpOutcome> ChangeRole(Guid memberId, ChangeStaffMemberRoleDto request, CancellationToken ct) => Task.FromException<HttpOutcome>(failure);

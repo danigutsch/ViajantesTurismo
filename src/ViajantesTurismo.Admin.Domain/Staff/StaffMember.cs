@@ -127,16 +127,22 @@ public sealed class StaffMember : IAggregateRoot<Guid>
     }
 
     /// <summary>Deactivates the member so it no longer counts as an active approver or satisfies a second-person control.</summary>
+    /// <param name="reason">Why the member is deactivated; it is audited as a code.</param>
     /// <param name="actorId">The Admin who deactivates the member.</param>
     /// <param name="at">The UTC deactivation instant.</param>
     /// <param name="current">The active approvers before the change.</param>
-    /// <returns>Success, or a conflict when the member is inactive or the last active Admin. An Operator or Reader can always be deactivated.</returns>
-    public Result Deactivate(string actorId, DateTimeOffset at, ActiveStaff current)
+    /// <returns>Success, a validation failure for an unnamed reason, or a conflict when the member is inactive or the last active Admin. An Operator or Reader can always be deactivated.</returns>
+    public Result Deactivate(StaffDeactivationReason reason, string actorId, DateTimeOffset at, ActiveStaff current)
     {
         ArgumentNullException.ThrowIfNull(current);
         if (!ValidSubject(actorId) || !Utc(at))
         {
             return StaffErrors.Invalid("actor");
+        }
+
+        if (reason == StaffDeactivationReason.None || !Enum.IsDefined(reason))
+        {
+            return StaffErrors.Invalid("reason");
         }
 
         if (!IsActive)
@@ -151,7 +157,7 @@ public sealed class StaffMember : IAggregateRoot<Guid>
 
         IsActive = false;
         DeactivatedAt = at;
-        Raise(StaffDirectoryChange.Deactivated, actorId, Role.CanApprove() && current.Includes(SubjectId) ? current.Count - 1 : current.Count, at);
+        Raise(StaffDirectoryChange.Deactivated, actorId, Role.CanApprove() && current.Includes(SubjectId) ? current.Count - 1 : current.Count, at, reason);
         return Result.Ok();
     }
 
@@ -202,8 +208,8 @@ public sealed class StaffMember : IAggregateRoot<Guid>
     /// <inheritdoc />
     public void ClearDomainEvents() => _events.Clear();
 
-    private void Raise(StaffDirectoryChange change, string actorId, int activeStaffCount, DateTimeOffset at) =>
-        _events.Add(new StaffDirectoryChangedDomainEvent(Guid.CreateVersion7(), Id, change, actorId, activeStaffCount, at));
+    private void Raise(StaffDirectoryChange change, string actorId, int activeStaffCount, DateTimeOffset at, StaffDeactivationReason? reason = null) =>
+        _events.Add(new StaffDirectoryChangedDomainEvent(Guid.CreateVersion7(), Id, change, actorId, activeStaffCount, at, reason));
 
     private static Result Validate(string subjectId, string displayName, string actorId, DateTimeOffset at)
     {

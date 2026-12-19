@@ -8128,7 +8128,7 @@
           "Staff"
         ],
         "summary": "Deactivates a staff member.",
-        "description": "Deactivates a staff member, who then no longer counts as an active approver or satisfies a second-person control. The last active Admin cannot be deactivated.",
+        "description": "Deactivates a staff member, who then no longer counts as an active approver or satisfies a second-person control. The last active Admin cannot be deactivated. The request names why as a code, which the audit keeps instead of any free text.",
         "operationId": "DeactivateStaffMember",
         "parameters": [
           {
@@ -8141,6 +8141,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeactivateStaffMemberDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "204": {
             "description": "No Content"
@@ -10062,6 +10072,17 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "DeactivateStaffMemberDto": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/StaffDeactivationReasonDto"
           }
         }
       },
@@ -14578,6 +14599,15 @@
       },
       "RoomTypeDto": {
         "type": "integer"
+      },
+      "StaffDeactivationReasonDto": {
+        "enum": [
+          "None",
+          "LeftTheCompany",
+          "ChangedResponsibilities",
+          "SecurityConcern",
+          "Other"
+        ]
       },
       "StaffRoleDto": {
         "enum": [

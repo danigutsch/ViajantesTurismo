@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.Results;
 using SharedKernel.Testing;
+using ViajantesTurismo.Admin.Contracts.IntegrationEvents;
 using ViajantesTurismo.Admin.Application.Operations;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Messaging;
@@ -17,7 +18,7 @@ public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fix
         var ct = TestContext.Current.CancellationToken;
         await using var database = await fixture.CreateDatabase(ct);
         await using var scenario = await MessagingControlPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var largeName = string.Concat(Enumerable.Repeat("Atlântico ", 220_000));
+        var largeName = string.Concat(Enumerable.Repeat("Atlântico ", 3_500));
         var outboxEventId = await scenario.EnqueueOutbox(largeName, Guid.CreateVersion7(), ct);
         var storedOutboxPayload = await scenario.ReadStoredOutboxPayload(outboxEventId, ct);
         var deliveryEventId = Guid.CreateVersion7().ToString();
@@ -39,7 +40,8 @@ public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fix
         var processedAudits = await scenario.ReadAudits(processedEventId, ct);
 
         // Assert
-        storedOutboxPayload.Length.ShouldBeGreaterThan(2_000_000);
+        storedOutboxPayload.Length.ShouldBeGreaterThan(40_000);
+        storedOutboxPayload.Length.ShouldBeLessThanOrEqualTo(IntegrationEventLimits.MaxPayloadBytes);
         outbox.IsSuccess.ShouldBeTrue(outbox.ErrorDetails?.Detail);
         var outboxBody = outbox.Value.Body.ShouldNotBeNull();
         outboxBody.EventId.ShouldBe(outboxEventId);

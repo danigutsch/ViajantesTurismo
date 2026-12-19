@@ -22,6 +22,19 @@ internal static class GeneratedIntegrationEventSerializerTestServices
     }
 
     /// <summary>
+    /// Creates the serializer that the Admin application registers, which keeps the payload limit of every integration event.
+    /// </summary>
+    public static IIntegrationEventSerializer CreateLimitedSerializer()
+    {
+        var services = new ServiceCollection();
+        InfrastructureDependencyInjection.AddAdminTourIntegrationEventContracts(services);
+        services.AddDomainEventProcessing();
+
+        using var provider = services.BuildServiceProvider();
+        return provider.GetRequiredService<IIntegrationEventSerializer>();
+    }
+
+    /// <summary>
     /// Registers the Admin Tour contracts and the generated integration events.
     /// </summary>
     public static IServiceCollection AddAdminIntegrationEventContract(this IServiceCollection services)

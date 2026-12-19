@@ -57,7 +57,7 @@ public sealed class ActiveApproverEndpointTests
         var store = new InMemoryStaffDirectoryStore();
         var other = StaffMember.RegisterInitial(OtherSubject, "Other", Now).Value;
         var caller = StaffMember.Register(Guid.CreateVersion7(), CallerSubject, "Caller", StaffRole.Admin, OtherSubject, Now, ActiveStaff.Of([OtherSubject])).Value;
-        caller.Deactivate(OtherSubject, Now, ActiveStaff.Of([OtherSubject, CallerSubject])).IsSuccess.ShouldBeTrue();
+        caller.Deactivate(StaffDeactivationReason.Other, OtherSubject, Now, ActiveStaff.Of([OtherSubject, CallerSubject])).IsSuccess.ShouldBeTrue();
         store.Add(other);
         store.Add(caller);
 

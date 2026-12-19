@@ -54,7 +54,7 @@ public sealed class StaffDirectoryCommandHandlerTests
         var added = await harness.Register.Handle(
             new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct);
         var afterAdd = await harness.Reader.ForDecision(StaffDirectoryHarness.AdminId, ct);
-        var deactivated = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(added.Value, StaffDirectoryHarness.AdminId), ct);
+        var deactivated = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(added.Value, StaffDirectoryHarness.AdminId, StaffDeactivationReason.Other), ct);
         var afterDeactivation = await harness.Reader.ForDecision(StaffDirectoryHarness.AdminId, ct);
 
         // Assert
@@ -76,7 +76,7 @@ public sealed class StaffDirectoryCommandHandlerTests
         var ct = TestContext.Current.CancellationToken;
         var added = await harness.Register.Handle(
             new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno Private", StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct);
-        _ = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(added.Value, StaffDirectoryHarness.AdminId), ct);
+        _ = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(added.Value, StaffDirectoryHarness.AdminId, StaffDeactivationReason.Other), ct);
         var changes = harness.Store.Members.SelectMany(member => member.GetDomainEvents()).OfType<StaffDirectoryChangedDomainEvent>().ToArray();
 
         // Act
@@ -97,7 +97,7 @@ public sealed class StaffDirectoryCommandHandlerTests
         var ct = TestContext.Current.CancellationToken;
         var added = await harness.Register.Handle(
             new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct);
-        _ = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(added.Value, StaffDirectoryHarness.AdminId), ct);
+        _ = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(added.Value, StaffDirectoryHarness.AdminId, StaffDeactivationReason.Other), ct);
 
         // Act
         var again = await harness.Register.Handle(
@@ -117,8 +117,8 @@ public sealed class StaffDirectoryCommandHandlerTests
         var initialId = harness.Store.Members.ShouldHaveSingleItem().Id;
 
         // Act
-        var unknown = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.AdminId), ct);
-        var sole = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(initialId, StaffDirectoryHarness.AdminId), ct);
+        var unknown = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.AdminId, StaffDeactivationReason.Other), ct);
+        var sole = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(initialId, StaffDirectoryHarness.AdminId, StaffDeactivationReason.Other), ct);
 
         // Assert
         unknown.Status.ShouldBe(ResultStatus.NotFound);
@@ -211,8 +211,8 @@ public sealed class StaffDirectoryCommandHandlerTests
             new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, true, StaffDirectoryHarness.AdminId), ct)).Value;
 
         // Act
-        var admin = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(adminId, StaffDirectoryHarness.AdminId), ct);
-        var operatorResult = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(operatorId, StaffDirectoryHarness.AdminId), ct);
+        var admin = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(adminId, StaffDirectoryHarness.AdminId, StaffDeactivationReason.Other), ct);
+        var operatorResult = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(operatorId, StaffDirectoryHarness.AdminId, StaffDeactivationReason.Other), ct);
 
         // Assert
         admin.ShouldBe(StaffErrors.LastActiveAdmin());

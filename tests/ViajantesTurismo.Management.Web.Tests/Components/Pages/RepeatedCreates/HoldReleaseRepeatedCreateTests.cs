@@ -103,7 +103,7 @@ public sealed class HoldReleaseRepeatedCreateTests : BunitContext
 
         // Assert
         cut.FindAll("[role='dialog']").ShouldBeEmpty();
-        cut.Markup.ShouldContain("The hold stays in effect until a different active staff member approves it.", StringComparison.Ordinal);
+        cut.Markup.ShouldContain("The hold stays in effect until a different active Admin approves it.", StringComparison.Ordinal);
     }
 
     [Fact]

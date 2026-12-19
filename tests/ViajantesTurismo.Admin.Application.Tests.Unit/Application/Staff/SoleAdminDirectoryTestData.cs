@@ -38,7 +38,7 @@ internal static class SoleAdminDirectoryTestData
         var second = StaffMember.Register(Guid.CreateVersion7(), "member-who-cannot-act", "Second", StaffRole.Admin, soleAdmin, registeredAt, ActiveStaff.Of([soleAdmin])).Value;
         store.Add(second);
         var current = ActiveStaff.Of(store.Members.Where(member => member.IsActive && member.Role.CanApprove()).Select(member => member.SubjectId));
-        if (second.Deactivate(soleAdmin, decisionAt.AddDays(-1), current).IsFailure)
+        if (second.Deactivate(StaffDeactivationReason.Other, soleAdmin, decisionAt.AddDays(-1), current).IsFailure)
         {
             throw new InvalidOperationException("The synthetic second member could not be deactivated.");
         }

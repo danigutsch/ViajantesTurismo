@@ -9,6 +9,6 @@ internal enum PaymentStaffingState
     /// <summary>One active member completes payment records alone.</summary>
     SoleMember,
 
-    /// <summary>Two or more members are active, so a different active member must take part.</summary>
+    /// <summary>Two or more Admins are active, so a different active Admin must take part.</summary>
     SecondPersonRequired,
 }
