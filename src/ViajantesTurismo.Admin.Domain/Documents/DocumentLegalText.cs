@@ -194,7 +194,7 @@ public sealed class DocumentLegalText
 
     private static string ComputeClauseSetSha256(DocumentLegalClause[] clauses)
     {
-        // Each value is length-prefixed, so no clause text can make two different clause sets encode alike.
+        // WHY: Each value is length-prefixed, so no clause text can make two different clause sets encode alike.
         var canonical = new StringBuilder();
         foreach (var clause in clauses)
         {

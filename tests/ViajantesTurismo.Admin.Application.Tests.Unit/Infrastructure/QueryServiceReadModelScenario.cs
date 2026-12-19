@@ -25,7 +25,7 @@ internal sealed class QueryServiceReadModelScenario : IAsyncDisposable
     {
         var root = new InMemoryDatabaseRoot();
         var databaseName = Guid.CreateVersion7().ToString("N");
-        // The write context has no outbox configuration here, so keep its model out of EF Core's shared
+        // WHY: the write context has no outbox configuration here, so keep its model out of EF Core's shared
         // in-memory model cache; otherwise later in-memory tests reuse a model without the outbox.
         writeContext = new AdminWriteDbContext(new DbContextOptionsBuilder<AdminWriteDbContext>()
             .UseInMemoryDatabase(databaseName, root)

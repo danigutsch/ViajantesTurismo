@@ -16,7 +16,7 @@ public sealed class StaffDirectoryQueryTests
     public async Task The_directory_lists_every_role_and_counts_only_active_admins_as_approvers()
     {
         // Arrange
-        // The write context has no outbox configuration here, so keep both models out of EF Core's shared
+        // WHY: the write context has no outbox configuration here, so keep both models out of EF Core's shared
         // in-memory model cache; otherwise later in-memory tests reuse a model without the outbox.
         var root = new InMemoryDatabaseRoot();
         var databaseName = Guid.CreateVersion7().ToString("N");
@@ -54,7 +54,7 @@ public sealed class StaffDirectoryQueryTests
     public async Task Two_active_admins_require_a_second_person_whatever_other_roles_are_listed()
     {
         // Arrange
-        // The write context has no outbox configuration here, so keep both models out of EF Core's shared
+        // WHY: the write context has no outbox configuration here, so keep both models out of EF Core's shared
         // in-memory model cache; otherwise later in-memory tests reuse a model without the outbox.
         var root = new InMemoryDatabaseRoot();
         var databaseName = Guid.CreateVersion7().ToString("N");

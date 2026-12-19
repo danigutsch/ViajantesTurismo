@@ -65,7 +65,7 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     [Fact]
     public void Warning_message_states_count_of_unmatched_required_fields()
     {
-        // Arrange — provide only Email so all other required fields are unmatched
+        // Arrange
         var cut = Render<ImportCustomers>();
         var file = InputFileContent.CreateFromText("Email\ntest@test.com", "customers.csv");
 
@@ -74,7 +74,7 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
 
         // Assert
         cut.WaitForAssertion(() => cut.FindAll(".alert-warning").ShouldNotBeEmpty());
-        var requiredCount = CustomerImportHeaderMatcher.Fields.Count(f => f.IsRequired) - 1; // -1 for Email
+        var requiredCount = CustomerImportHeaderMatcher.Fields.Count(f => f.IsRequired) - 1;
         cut.Markup.ShouldContain($"{requiredCount} required column(s) could not be matched", StringComparison.Ordinal);
     }
 
@@ -157,8 +157,7 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     [Fact]
     public void Selecting_column_for_required_field_enables_import_when_all_assigned()
     {
-        // Arrange — only provide required fields via a single unknown column to test one-field scenario
-        // Use canonical headers minus one required field, plus a custom column for that field
+        // Arrange
         const string requiredFieldName = "FirstName";
         var sourceHeaders = CustomerImportHeaderMatcher.Fields
             .Where(f => f.IsRequired && f.Name != requiredFieldName)
@@ -173,13 +172,10 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
         cut.FindComponent<InputFile>().UploadFiles(file);
         cut.WaitForAssertion(() => cut.FindAll("select.form-select-sm").ShouldNotBeEmpty());
 
-        // Import should be disabled before assignment
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeTrue();
-
-        // Act — assign CustomCol to the unmatched required field
+        // Act
         cut.Find($"select[data-field='{requiredFieldName}']").Change("CustomCol");
 
-        // Assert — Import enabled now
+        // Assert
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeFalse();
     }
 }

@@ -213,7 +213,7 @@ public sealed class CatalogTourPresentationService(
 
         if (aggregate.RetirementId is not null)
         {
-            // The durable retirement event closes all placement work for this tour.
+            // WHY: The durable retirement event closes all placement work for this tour.
             return;
         }
 

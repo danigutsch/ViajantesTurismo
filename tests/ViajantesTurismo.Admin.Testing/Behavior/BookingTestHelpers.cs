@@ -133,7 +133,6 @@ public static class BookingTestHelpers
             customers.Add(customer);
 
             AddSingleCustomerBooking(tour, new SingleBookingOptions(CustomerId: customer.Id));
-            // Bookings are pending by default, no need to confirm
         }
 
         return customers;

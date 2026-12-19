@@ -39,7 +39,8 @@ public sealed class BookingFinancialHistoryTests
         var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "owner", now).Value;
         var approval = FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value;
 
-        // Act / Assert: the draft is separate from explicit self-approval.
+        // Act
+        // Assert
         scenario.History.ApprovedSchedule.ShouldBeNull();
         tour.ApproveBookingPaymentSchedule(booking.Id, scenario.History.Version, schedule, approval, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         scenario.History.ApprovedSchedule.ShouldNotBeNull();
@@ -100,7 +101,7 @@ public sealed class BookingFinancialHistoryTests
         scenario.Tour.ApproveBookingPaymentSchedule(booking.Id, scenario.History.Version, revision,
             FinancialApproval.Create("first", now, FinancialReason.TermsChanged, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
 
-        // Assert: no automatic allocation migration or deletion.
+        // Assert
         booking.AmountPaid.ShouldBe(0);
         booking.RemainingBalance.ShouldBe(80m);
         scenario.History.ExportState().Allocations.ShouldHaveSingleItem().Id.ShouldBe(historicalAllocation.Id);
@@ -180,7 +181,8 @@ public sealed class BookingFinancialHistoryTests
         scenario.Tour.ApproveBookingPaymentSchedule(scenario.Booking.Id, scenario.History.Version, schedule,
             FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
 
-        // Act / Assert
+        // Act
+        // Assert
         scenario.History.IsOverdue(PaymentScenario.DueDate.AddDays(-1)).ShouldBeFalse();
         scenario.History.IsOverdue(PaymentScenario.DueDate).ShouldBeFalse();
         scenario.History.IsOverdue(PaymentScenario.DueDate.AddDays(1)).ShouldBeTrue();

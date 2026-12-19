@@ -64,7 +64,6 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(AppHostPostg
         replayedHold.Value.IsRestraining.ShouldBeTrue();
         rerun.Value.Applied.ShouldBe(0);
 
-        // The restored request is a working request: the second member can approve it on the restore.
         approvedOnRestore.IsSuccess.ShouldBeTrue();
         approvedOnRestore.Value.IsReleased.ShouldBeTrue();
     }
@@ -116,7 +115,6 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(AppHostPostg
         replayedHold.Value.IsRestraining.ShouldBeTrue();
         rerun.Value.Applied.ShouldBe(0);
 
-        // The hold stays in effect and takes a new request, as on the source.
         requestedAgainOnRestore.IsSuccess.ShouldBeTrue();
         requestedAgainOnRestore.Value.IsReleased.ShouldBeFalse();
     }
@@ -157,7 +155,6 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(AppHostPostg
         var authoritative = await sourceHarness.ReadHistory(DocumentDispositionHistorySnapshot.StartFor(placedAt), ct);
         await using var replayHarness = DocumentHoldPostgreSqlHarness.Create(replayed.ConnectionString, timeProvider: new FakeTimeProvider(recoveryAt));
 
-        // A second source releases a hold as the sole Admin after its own backup, in one command.
         var soleClock = new FakeTimeProvider(withdrawnAt);
         await using var soleSource = await soleAdminBackup.CaptureBackup(fixture, ct);
         await using var soleSourceHarness = DocumentHoldPostgreSqlHarness.Create(soleSource.ConnectionString, timeProvider: soleClock);
@@ -194,7 +191,6 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(AppHostPostg
         sourceHolds.ShouldContain((holdId, true));
         rerun.Value.Applied.ShouldBe(0);
 
-        // The sole Admin's release restores its request as decided at once, with the staff count it used.
         soleReplay.IsSuccess.ShouldBeTrue();
         var soleRequest = soleSourceRequests.ShouldHaveSingleItem();
         (soleRequest.HoldId, soleRequest.RequestActiveStaffCount, soleRequest.ApprovalActiveStaffCount).ShouldBe((soleHold, 1, 1));

@@ -27,7 +27,7 @@ public sealed class ImportCustomersInteractiveMappingTests : BunitContext
         // Act
         cut.FindComponent<InputFile>().UploadFiles(file);
 
-        // Assert — one select per field in the matcher
+        // Assert
         cut.WaitForAssertion(() =>
         {
             var selects = cut.FindAll("select.form-select-sm");
@@ -64,7 +64,7 @@ public sealed class ImportCustomersInteractiveMappingTests : BunitContext
         // Act
         cut.FindComponent<InputFile>().UploadFiles(file);
 
-        // Assert — the Email dropdown has the "Email" option selected
+        // Assert
         cut.WaitForAssertion(() =>
         {
             var emailSelect = cut.Find("select[data-field='Email']");
@@ -77,33 +77,33 @@ public sealed class ImportCustomersInteractiveMappingTests : BunitContext
     [Fact]
     public void Clearing_required_auto_matched_field_via_dropdown_disables_import()
     {
-        // Arrange — all canonical headers: all required fields matched → import enabled
+        // Arrange
         var cut = Render<ImportCustomers>();
         var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
         cut.FindComponent<InputFile>().UploadFiles(file);
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
 
-        // Act — explicitly clear a required field dropdown (overrides auto-match)
+        // Act
         cut.Find("select[data-field='Email']").Change("");
 
-        // Assert — import disabled because required field is now unassigned
+        // Assert
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeTrue();
     }
 
     [Fact]
     public void Clearing_optional_field_does_not_disable_import()
     {
-        // Arrange — all canonical headers present: all required matched, import enabled
+        // Arrange
         const string optionalFieldName = "Instagram";
         var cut = Render<ImportCustomers>();
         var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
         cut.FindComponent<InputFile>().UploadFiles(file);
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
 
-        // Act — clear an optional field
+        // Act
         cut.Find($"select[data-field='{optionalFieldName}']").Change("");
 
-        // Assert — import still enabled (optional field not required)
+        // Assert
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeFalse();
     }
 }

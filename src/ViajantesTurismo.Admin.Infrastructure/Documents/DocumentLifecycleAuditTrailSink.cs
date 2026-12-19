@@ -27,7 +27,7 @@ internal sealed class DocumentLifecycleAuditTrailSink(AdminWriteDbContext dbCont
                     dbContext, DocumentDispositionEntry.DraftRevisionErased(entry.RevisionId, entry.LineageId, At(entry)));
                 break;
             case DocumentLifecycleOperation.DiscardDraft when entry.ReasonCode == DraftDiscardReasons.RestoreReplay:
-                // The replay copies the recorded removal into the history of the restore.
+                // WHY: The replay copies the recorded removal into the history of the restore.
                 break;
             default:
                 await StageAuditRecord(entry, ct);

@@ -150,7 +150,7 @@ public sealed class SubjectRequestHistoryEntryTests
     public void Changes_of_one_instant_replay_from_the_opening_to_the_closing_after_the_erasure_entries()
     {
         // Arrange
-        // A case is completed or refused, never both, so the two decisions share one step.
+        // WHY: a case is completed or refused, never both, so the two decisions share one step.
         var erasure = DocumentDispositionEntry.CustomerAnonymized(CustomerId, Now).Value;
         DocumentDispositionEntry[] inOrder =
         [

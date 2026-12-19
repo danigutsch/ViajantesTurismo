@@ -13,7 +13,7 @@ public sealed class StaffRoleMappingsTests
     [InlineData(StaffRole.Reader, StaffRoleDto.Reader)]
     public void Every_role_maps_to_its_contract_label_and_back(StaffRole role, StaffRoleDto dto)
     {
-        // Arrange and Act
+        // Act
         var toDto = StaffRoleMappings.Map(role);
         var toDomain = StaffRoleMappings.Map(dto);
 

@@ -207,7 +207,8 @@ public sealed class CatalogTourStateTests
     {
         Action rehydrate = () => CatalogTour.Rehydrate([null!]);
 
-        // Act and assert
+        // Act
+        // Assert
         rehydrate.ShouldThrow<ArgumentNullException>();
     }
 

@@ -74,7 +74,7 @@ internal static class CatalogSchemaSql
         migrationBuilder.Sql(GalleryStatusIndexes);
         migrationBuilder.Sql(TourStreamState);
 
-        // The SharedKernel transport storage configures this table, which the Admin and Catalog consumers share.
+        // WHY: The SharedKernel transport storage configures this table, which the Admin and Catalog consumers share.
         migrationBuilder.AddCheckConstraint(
             name: BrandingPayloadSizeConstraint,
             table: TransportTable,

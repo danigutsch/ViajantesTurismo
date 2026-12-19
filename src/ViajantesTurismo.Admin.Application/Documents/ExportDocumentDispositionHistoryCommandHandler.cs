@@ -42,7 +42,7 @@ public sealed class ExportDocumentDispositionHistoryCommandHandler(
             return Conflict(command, DocumentDispositionHistoryErrors.SigningKeyNotConfigured());
         }
 
-        // The count is checked before the entries are read, so a long history is refused without loading it.
+        // WHY: The count is checked before the entries are read, so a long history is refused without loading it.
         var watermark = await history.FindLatestWatermark(ct);
         if (watermark is null)
         {

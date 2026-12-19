@@ -147,7 +147,6 @@ public class NavigationTests(AspireSystemTestFixture fixture) : AspireSystemTest
     public async Task Quick_actions_should_navigate_to_target_pages()
     {
         // Arrange
-        // No additional setup required beyond navigating to the dashboard before each quick-action check.
 
         // Act
         await NavigateTo("/");

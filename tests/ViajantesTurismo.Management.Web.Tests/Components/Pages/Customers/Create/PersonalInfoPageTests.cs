@@ -19,20 +19,19 @@ public sealed class PersonalInfoPageTests : BunitContext
     [Fact]
     public async Task Submit_empty_form_shows_inline_errors_without_validation_summary()
     {
-        // Arrange — render the page (triggers OnInitializedAsync)
+        // Arrange
         var cut = Render<PersonalInfo>();
         await cut.InvokeAsync(() => Task.CompletedTask);
 
-        // Act — submit form with empty required fields to trigger validation
+        // Act
         var form = cut.Find("form");
         await form.SubmitAsync();
 
-        // Assert — inline ValidationMessage elements (rendered as <div>) should be present
+        // Assert
         var inlineMessages = cut.FindAll("div.validation-message");
         inlineMessages.ShouldNotBeEmpty();
 
-        // Assert — ValidationSummary (rendered as <ul class="alert alert-danger">)
-        // should NOT be present to avoid duplicating the inline messages (BUG-004).
+        // WHY: a validation summary would duplicate the inline messages.
         var validationSummaries = cut.FindAll("ul.alert-danger");
         validationSummaries.ShouldBeEmpty();
     }

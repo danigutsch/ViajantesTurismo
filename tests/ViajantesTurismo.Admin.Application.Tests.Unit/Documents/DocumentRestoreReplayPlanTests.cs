@@ -57,7 +57,8 @@ public sealed class DocumentRestoreReplayPlanTests
         var earlier = DocumentDispositionTestData.Watermark(BackupPoint);
         var later = DocumentDispositionTestData.Watermark(BackupPoint.AddMinutes(30));
 
-        // Act and Assert
+        // Act
+        // Assert
         later.Supersedes(null).ShouldBeTrue();
         later.Supersedes(earlier).ShouldBeTrue();
         earlier.Supersedes(later).ShouldBeFalse();

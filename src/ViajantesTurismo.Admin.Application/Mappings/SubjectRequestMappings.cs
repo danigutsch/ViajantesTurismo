@@ -101,10 +101,10 @@ internal static class SubjectRequestMappings
         Facebook = customer.ContactInfo.Facebook,
         Street = customer.Address.Street,
         Complement = customer.Address.Complement,
-        Neighborhood = customer.Address.Neighborhood!, // Required of every customer, see AddressDefinition.
+        Neighborhood = customer.Address.Neighborhood!, // WHY: Required of every customer, see AddressDefinition.
         PostalCode = customer.Address.PostalCode,
         City = customer.Address.City,
-        State = customer.Address.State!, // Required of every customer, see AddressDefinition.
+        State = customer.Address.State!, // WHY: Required of every customer, see AddressDefinition.
         Country = customer.Address.Country.Value,
         WeightKg = customer.PhysicalInfo.WeightKg,
         HeightCentimeters = customer.PhysicalInfo.HeightCentimeters,

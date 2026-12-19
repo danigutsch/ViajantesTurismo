@@ -94,7 +94,7 @@ public sealed class ContactInfo : ValueObject
             return null;
         }
 
-        // U+FFFD only appears where text was already corrupted in transit, so the address could never be delivered to.
+        // WHY: U+FFFD only appears where text was already corrupted in transit, so the address could never be delivered to.
         var address = EmailAddress.Create(email);
         if (address.IsFailure || email.Contains('\uFFFD', StringComparison.Ordinal))
         {

@@ -36,7 +36,6 @@ public class CustomerTests(AspireSystemTestFixture fixture) : AspireSystemTestBa
         await genderInput.SelectOptionAsync("Female");
         await Expect(genderInput).ToHaveValueAsync("Female");
 
-        // CountrySelector: click to open, search, select
         await Page.Locator("#nationality").ClickAsync();
         await Page.Locator(".country-selector__menu input").FillAsync("Brazil");
         await Page.Locator(".country-selector__item", new PageLocatorOptions { HasText = "Brazil" }).First.ClickAsync();

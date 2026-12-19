@@ -41,12 +41,10 @@ public sealed class DocumentRegenerationNoticeApiTests(DocumentApiFixture fixtur
         reviewed.RequiresRegeneration.ShouldBeFalse();
         marked.ShouldBe(1);
 
-        // The read model and the response of every later command name the requirement, and finalization is refused.
         read.RequiresRegeneration.ShouldBeTrue();
         approved.RequiresRegeneration.ShouldBeTrue();
         refused.Kind.ShouldBe(HttpOutcomeKind.Conflict);
 
-        // The regenerated revision carries no requirement; the lost one keeps it until the new revision is finalized.
         regenerated.Revision.ShouldBe(generated.Revision + 1);
         regenerated.RequiresRegeneration.ShouldBeFalse();
         lostAfterRegeneration.RequiresRegeneration.ShouldBeTrue();

@@ -63,7 +63,7 @@ public static class BrandingModule
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        // Clients group operations by tag, so the routes keep the tag of the published contract.
+        // WHY: Clients group operations by tag, so the routes keep the tag of the published contract.
         endpoints.MapGroup(string.Empty).WithTags("BrandingEndpoints").MapBrandingEndpoints();
         return endpoints;
     }

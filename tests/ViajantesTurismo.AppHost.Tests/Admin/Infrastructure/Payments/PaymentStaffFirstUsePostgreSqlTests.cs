@@ -98,7 +98,7 @@ public sealed class PaymentStaffFirstUsePostgreSqlTests(AppHostPostgreSqlFixture
     public async Task Of_four_first_schedule_approvals_sent_at_once_one_creates_the_staff_directory_and_the_others_conflict()
     {
         // Arrange
-        // The pool of a test database has five connections, and the held lock uses one of them.
+        // WHY: the pool of a test database has five connections, and the held lock uses one of them.
         const int simultaneous = 4;
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);

@@ -56,7 +56,7 @@ public sealed class CatalogGalleryOperationsApiClient(HttpClient httpClient) : I
     private async Task<HttpOutcome<TValue>> Send<TValue>(
         string path, JsonTypeInfo<TValue> json, Func<TValue, bool> validateValue, string invalidValueMessage, CancellationToken ct)
     {
-        // Preserve the client hint for rejected values and the mapper's normal diagnostics for decoding and transport failures.
+        // WHY: Only a rejected value gets the client hint; decoding and transport failures keep the mapper diagnostics.
         var rejected = false;
         var uri = new Uri(path, UriKind.Relative);
         var outcome = await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, uri),

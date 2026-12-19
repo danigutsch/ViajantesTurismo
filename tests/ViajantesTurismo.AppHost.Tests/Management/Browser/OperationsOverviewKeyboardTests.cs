@@ -234,7 +234,7 @@ public sealed class OperationsOverviewKeyboardTests : ManagementWebBrowserTestBa
         await Expect(refresh).ToBeFocusedAsync();
 
         // Act
-        // The second press must reach the server while the first refresh is still held: released any earlier, the
+        // WHY: the second press must reach the server while the first refresh is still held: released any earlier, the
         // refresh can finish first and the press then starts a refresh of its own.
         var handledBefore = _circuit.Handled;
         await Page.Keyboard.PressAsync("Enter");

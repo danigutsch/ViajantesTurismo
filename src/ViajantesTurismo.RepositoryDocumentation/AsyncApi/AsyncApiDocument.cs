@@ -179,7 +179,7 @@ public static class AsyncApiDocument
         }
         else if (context.TypeInfo.Type == typeof(Uri))
         {
-            // Branding emits app-relative logo addresses and the Uri converter preserves them.
+            // WHY: Branding emits app-relative logo addresses and the Uri converter preserves them.
             property["format"] = "uri-reference";
         }
 

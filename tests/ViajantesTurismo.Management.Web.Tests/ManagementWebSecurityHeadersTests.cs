@@ -101,7 +101,7 @@ public sealed class ManagementWebSecurityHeadersTests
         var directives = policy.Split(';', StringSplitOptions.TrimEntries);
         directives.ShouldContain("connect-src 'self'");
         directives.ShouldContain("img-src 'self' data:");
-        // The nonce is random base64, which can itself contain "//" or "http"; the sources are checked without it.
+        // WHY: the nonce is random base64, which can itself contain "//" or "http"; the sources are checked without it.
         var sources = string.Join(' ', policy.Split(' ').Where(static token => !token.StartsWith("'nonce-", StringComparison.Ordinal)));
         policy.ShouldContain("'nonce-", StringComparison.Ordinal);
         sources.ShouldNotContain("http", StringComparison.Ordinal);

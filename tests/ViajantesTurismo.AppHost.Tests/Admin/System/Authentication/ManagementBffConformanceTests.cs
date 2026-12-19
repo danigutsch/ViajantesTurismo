@@ -131,7 +131,7 @@ public sealed partial class ManagementBffConformanceTests(AspireSystemTestFixtur
         // Act
         using var adminResponse = await adminApiClient.SendAsync(adminRequest, ct);
         using var catalogResponse = await catalogApiClient.SendAsync(catalogRequest, ct);
-        // Branding routes are hosted by Catalog and accept only Branding-audience tokens.
+        // WHY: Branding routes are hosted by Catalog and accept only Branding-audience tokens.
         using var brandingResponse = await catalogApiClient.SendAsync(brandingRequest, ct);
 
         // Assert
@@ -151,7 +151,7 @@ public sealed partial class ManagementBffConformanceTests(AspireSystemTestFixtur
         // Act
         await ManagementLogin.SignIn(Fixture.WebAppUrl, Fixture.ConformanceUserPassword);
 
-        // The server-rendered result exercises the authenticated read during browser navigation.
+        // WHY: the server-rendered result exercises the authenticated read during browser navigation.
         await Page.GotoAsync(documentUri.ToString(), new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
         await Expect(Page).ToHaveURLAsync(documentUri.ToString());
         var missingDocumentAlert = Page.GetByRole(AriaRole.Alert);

@@ -75,9 +75,6 @@ public class ErrorPageTests : BunitContext
     [Fact]
     public void Has_correct_page_route()
     {
-        // This test verifies the component has the correct route attribute
-        // by checking if it can be rendered (which validates the @page directive exists)
-
         // Act
         var cut = Render<Error>();
 

@@ -78,7 +78,7 @@ internal sealed class EfPublicMediaImageStore(
             ? stored.Property<string?>(PublicMediaImageSchema.UploadFingerprint).CurrentValue
             : null;
 
-        // The delete removes only the version that the caller read.
+        // WHY: The delete removes only the version that the caller read.
         stored.Property(current => current.Version).OriginalValue = image.Version;
 
         var transaction = await dbContext.Database.BeginTransactionAsync(ct).ConfigureAwait(false);

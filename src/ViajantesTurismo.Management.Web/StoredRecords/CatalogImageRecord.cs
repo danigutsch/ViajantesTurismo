@@ -20,7 +20,7 @@ internal sealed class CatalogImageRecord(Func<CancellationToken, Task<HttpOutcom
 
     /// <inheritdoc />
     public Task<HttpOutcome<CatalogImageText>> ReadStored(CatalogImageText request, CancellationToken ct) =>
-        // The answer to a repeated upload contains the stored image, so there is nothing more to read.
+        // WHY: The answer to a repeated upload contains the stored image, so there is nothing more to read.
         Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new CatalogImageText(_stored?.AltText, _stored?.Caption)));
 
     /// <inheritdoc />

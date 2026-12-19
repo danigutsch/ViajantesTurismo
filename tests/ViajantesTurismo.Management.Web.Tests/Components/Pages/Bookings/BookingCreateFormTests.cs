@@ -184,7 +184,7 @@ public class BookingCreateFormTests : BunitContext
         var bikeSelect = cut.FindAll(SelectSelector)
             .First(s => s.TextContent.Contains("Regular Bike", StringComparison.Ordinal) && s.TextContent.Contains("E-Bike", StringComparison.Ordinal));
         var options = bikeSelect.QuerySelectorAll("option");
-        options.Length.ShouldBe(3); // Placeholder + 2 bike types
+        options.Length.ShouldBe(3);
         options[1].TextContent.ShouldContain("Regular Bike", StringComparison.Ordinal);
         options[2].TextContent.ShouldContain("E-Bike", StringComparison.Ordinal);
     }
@@ -232,7 +232,7 @@ public class BookingCreateFormTests : BunitContext
         var companionSelect = cut.FindAll(SelectSelector)
             .First(s => s.TextContent.Contains("-- No Companion --", StringComparison.Ordinal));
         var options = companionSelect.QuerySelectorAll("option");
-        options.Length.ShouldBe(2); // "No Companion" + Bob (Alice excluded)
+        options.Length.ShouldBe(2);
         options.ShouldNotContain(o => o.TextContent.Contains(AliceDisplayName, StringComparison.Ordinal));
         options.ShouldContain(o => o.TextContent.Contains("Bob Smith", StringComparison.Ordinal));
     }

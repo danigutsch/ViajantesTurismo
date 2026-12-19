@@ -36,7 +36,8 @@ public sealed class PaymentAccountTests
         var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR account", recipient, "admin", now).Value;
         var revision = account.Current.Id;
 
-        // Act / Assert: saving never approves; verification is explicit and self-approval stays visible.
+        // Act
+        // Assert
         account.Status.ShouldBe(PaymentAccountStatus.Draft);
         account.CanDeliver(revision).ShouldBeFalse();
         account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, false, TestStaffing.SoleAdmin).IsFailure.ShouldBeTrue();

@@ -166,9 +166,9 @@ public class CustomerBookingCreateFormTests : BunitContext
             .Add(p => p.CurrentCustomerId, currentCustomerId));
 
         // Assert
-        var companionSelect = cut.FindAll("select.form-select")[1]; // Second select
+        var companionSelect = cut.FindAll("select.form-select")[1];
         var options = companionSelect.QuerySelectorAll("option");
-        options.Length.ShouldBe(2); // "No Companion" + 1 other customer
+        options.Length.ShouldBe(2);
         options[0].TextContent.ShouldBe("-- No Companion --");
         options.ShouldNotContain(o => o.TextContent.Contains("Current Customer", StringComparison.Ordinal));
         options.ShouldContain(o => o.TextContent.Contains("Companion Person", StringComparison.Ordinal));
@@ -197,7 +197,7 @@ public class CustomerBookingCreateFormTests : BunitContext
         // Assert
         var companionSelect = cut.FindAll("select.form-select")[1];
         var options = companionSelect.QuerySelectorAll("option");
-        options.Length.ShouldBe(3); // Placeholder + 2 other customers (Alice excluded)
+        options.Length.ShouldBe(3);
         options.ShouldNotContain(o => o.TextContent.Contains("Alice Brown", StringComparison.Ordinal));
         options.ShouldContain(o => o.TextContent.Contains("Bob Smith", StringComparison.Ordinal));
         options.ShouldContain(o => o.TextContent.Contains("Charlie Jones", StringComparison.Ordinal));

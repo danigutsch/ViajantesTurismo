@@ -21,7 +21,8 @@ public sealed class ImportGuardTests
             ("row", () => RowToCustomerMapper.MapCustomer(document, null!, new DateOnly(2026, 1, 1))),
         ];
 
-        // Act and assert
+        // Act
+        // Assert
         foreach (var (parameter, call) in cases)
         {
             call.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe(parameter);
@@ -80,7 +81,8 @@ public sealed class ImportGuardTests
         await cancellation.CancelAsync();
         Func<Task> handle = async () => await handler.Handle(new CustomerImportCommand(string.Empty, false), cancellation.Token);
 
-        // Act and assert
+        // Act
+        // Assert
         await handle.ShouldThrow<OperationCanceledException>();
     }
 

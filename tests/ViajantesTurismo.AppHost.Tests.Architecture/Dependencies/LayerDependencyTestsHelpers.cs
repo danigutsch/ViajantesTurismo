@@ -284,7 +284,7 @@ internal static class LayerDependencyTestsHelpers
                 && !IsSameContextLayerProjectName(referencingProjectName, referencedProjectName, "Domain");
         }
 
-        // A co-hosted HTTP module (for example Branding.AspNetCore) follows the API host rules for its own context.
+        // WHY: a co-hosted HTTP module (for example Branding.AspNetCore) follows the API host rules for its own context.
         if (IsApiProjectName(referencingProjectName) || IsHttpModuleProjectName(referencingProjectName))
         {
             return IsProductProjectName(referencedProjectName)

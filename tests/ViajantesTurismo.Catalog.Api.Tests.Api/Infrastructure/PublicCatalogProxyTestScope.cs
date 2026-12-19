@@ -39,7 +39,7 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
         this.frontendConfiguration = frontendConfiguration;
         this.sharedQuota = sharedQuota;
         catalogRoot = CatalogApiTestHost.Create(tours, media, objects, credits);
-        // Catalog co-hosts the Branding routes Public.Web reads; give them settings without a database.
+        // WHY: Catalog co-hosts the Branding routes Public.Web reads; give them settings without a database.
         var withBranding = BrandingApiTestHost.WithBranding(catalogRoot, TestBrandingSettingsStore.Seeded());
         catalog = withBranding.WithWebHostBuilder(builder =>
         {
@@ -192,7 +192,7 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
 
                 services.ConfigureAll<HttpStandardResilienceOptions>(options =>
                 {
-                    // Keep the real retry predicates and circuit breaker without wall-clock retry delays.
+                    // WHY: keeps the real retry predicates and circuit breaker without wall-clock retry delays.
                     options.Retry.Delay = TimeSpan.Zero;
                     options.Retry.UseJitter = false;
                     if (sensitiveCircuitBreaker)

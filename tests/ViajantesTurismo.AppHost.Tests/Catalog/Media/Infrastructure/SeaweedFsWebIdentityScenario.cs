@@ -67,7 +67,6 @@ internal sealed class SeaweedFsWebIdentityScenario : IAsyncDisposable
             var workloadSecret = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
             var builder = AspireTestApplication.CreateBuilder([.. AppHostTestArguments.CreateConfiguration().Arguments]);
 
-            // Use the pinned AppHost Keycloak image, with a separate realm and trust root for this test.
             var identity = builder.AddContainer(IdentityProvider, "keycloak/keycloak", "26.7.0")
                 .WithImageRegistry("quay.io")
                 .WithImageSHA256("2eb3cd316835c990e69e26ade292ffa78f6fb0db7d5fc6377463c162e1979ac0")
@@ -82,7 +81,6 @@ internal sealed class SeaweedFsWebIdentityScenario : IAsyncDisposable
                     "--https-certificate-key-file=" + IdentityConfig + "/tls.key")
                 .WithHttpsEndpoint(targetPort: 8443);
 
-            // Match the SharedKernel 4.39 pin while composing the TLS-only endpoint and IAM configuration.
             _ = builder.AddContainer(Storage, "chrislusf/seaweedfs", "4.39")
                 .WithImageRegistry("docker.io")
                 .WithImageSHA256("c7d6c721b30ae711db766bbbfd40192776e263d4e51e22f57baef7bef93c12c6")

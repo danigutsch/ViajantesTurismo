@@ -117,7 +117,7 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(AppHostPostgreSqlFi
         authoritative.Entries.Where(entry => entry.Kind == DocumentDispositionKind.AuditRecordPurged)
             .Select(entry => entry.TargetId).Order().ToArray().ShouldBe(expectedPurgedAudits);
 
-        // The stale restore and the source report the same successful purge at the same cutoff yet keep different audits.
+        // WHY: the stale restore and the source report the same successful purge at the same cutoff yet keep different audits.
         var expectedCounts = new DocumentPurgeCounts(2, 1);
         sourceCounts.ShouldBe(expectedCounts);
         staleCounts.ShouldBe(expectedCounts);
@@ -131,18 +131,16 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(AppHostPostgreSqlFi
         sourceSurvivors.ShouldBe(expectedSourceSurvivors);
         staleSurvivors.ShouldBe(expectedStaleSurvivors);
 
-        // Replaying the hold changes and release requests alone re-holds the third lineage and so reintroduces its purged audit.
+        // WHY: replaying the hold changes and release requests alone re-holds the third lineage and so reintroduces its purged audit.
         holdsOnlyReplay.Value.ShouldBe(new DocumentRestoreReplayReport(4, 0, 1, 0, laterHoldAt));
         holdsOnlyCounts.ShouldBe(new DocumentPurgeCounts(1, 2));
         holdsOnlySurvivors.ShouldBe(expectedHoldsOnlySurvivors);
 
-        // A replay without a covering watermark is refused and leaves the restore untouched.
         withoutWatermark.ShouldBe(DocumentDispositionHistoryErrors.WatermarkMissing().ConvertError<DocumentRestoreReplayReport>());
         notCovering.ShouldBe(DocumentDispositionHistoryErrors.WatermarkDoesNotCoverBackupPoint().ConvertError<DocumentRestoreReplayReport>());
         refusedHolds.ShouldBe([(firstHold, false)]);
         refusedEntries.ShouldHaveSingleItem().Kind.ShouldBe(DocumentDispositionKind.HoldPlaced);
 
-        // The full replay reproduces the source's surviving audits, holds and history, and a rerun changes nothing.
         replay.Value.ShouldBe(new DocumentRestoreReplayReport(6, 0, 1, 0, laterHoldAt));
         replayedCounts.ShouldBe(new DocumentPurgeCounts(0, 1));
         replayedSurvivors.ShouldBe(sourceSurvivors);
@@ -253,7 +251,6 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(AppHostPostgreSqlFi
         (purge.Kind, purge.IdempotencyScope, purge.IdempotencyKey, purge.DocumentLineageId, purge.OccurredAt)
             .ShouldBe((DocumentDispositionKind.IdempotencyEntryPurged, scope, "expired-1", (Guid?)lineage, purgedAt));
 
-        // The restore taken before the purge brings the purged entry back, and only the replay removes it again.
         restoredKeys.ShouldBe(["expired-1", "fresh-1"]);
         replay.Value.ShouldBe(new DocumentRestoreReplayReport(1, 0, 0, 0, purgedAt));
         replayedKeys.ShouldBe(sourceKeys);

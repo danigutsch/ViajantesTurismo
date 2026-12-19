@@ -15,7 +15,7 @@ public sealed class WizardProgressTests : BunitContext
     [Fact]
     public void Style_block_carries_the_cascaded_response_nonce()
     {
-        // Arrange & Act
+        // Arrange
         var cut = Render<CascadingValue<string>>(parameters => parameters
             .Add(cascade => cascade.Name, ManagementWebSecurityHeaders.NonceCascadeName)
             .Add(cascade => cascade.Value, "bm9uY2U=")

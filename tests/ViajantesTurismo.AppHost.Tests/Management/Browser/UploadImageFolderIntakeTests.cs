@@ -143,7 +143,7 @@ public sealed class UploadImageFolderIntakeTests : ManagementWebBrowserTestBase
         await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
         var zone = Page.Locator("[data-catalog-image-drop-zone]");
         var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
-        // Lower the browser aggregate bound to isolate it from the production count and per-file bounds.
+        // WHY: lowering the browser aggregate bound isolates it from the production count and per-file bounds.
         await zone.EvaluateAsync("element => element.dataset.maximumTotalBytes = '6'");
 
         // Act

@@ -54,7 +54,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         var services = builder.Services;
         services.AddMediator();
         services.AddUniqueViolationHandling(AdminUniqueRules.Map);
-        // The Branding projection tables belong to the Admin model that the migrations describe; only the store is replaced.
+        // WHY: the Branding projection tables belong to the Admin model that the migrations describe; only the store is replaced.
         services.AddBrandingProjectionPersistence();
         services.Replace(ServiceDescriptor.Singleton<SharedKernel.Branding.Projection.IBrandingProjectionStore, PaymentTestBrandingProjection>());
         services.AddSingleton(clock);
@@ -68,7 +68,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
         services.AddDbContext<AdminWriteDbContext>((provider, options) => options.UseNpgsql(connectionString).AddInterceptors(interceptors).UseRecordVersions());
         services.AddScoped<DbContext>(provider => provider.GetRequiredService<AdminWriteDbContext>());
-        // This fixture omits messaging mappings. Keep its model out of EF's shared provider cache.
+        // WHY: this fixture omits messaging mappings, so its model must stay out of EF's shared provider cache.
         services.AddDbContext<AdminReadDbContext>(options => options
             .UseNpgsql(connectionString)
             .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)

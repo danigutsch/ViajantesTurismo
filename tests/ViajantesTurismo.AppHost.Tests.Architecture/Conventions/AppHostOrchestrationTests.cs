@@ -86,7 +86,8 @@ public sealed class AppHostOrchestrationTests
             "ViajantesTurismo.AppHost",
             "AppHostResourceExtensions.cs"));
 
-        // Act and assert
+        // Act
+        // Assert
         resourceExtensionsText.ShouldContain("WithArgs(\"-c\", \"max_connections=200\")", StringComparison.Ordinal);
     }
 

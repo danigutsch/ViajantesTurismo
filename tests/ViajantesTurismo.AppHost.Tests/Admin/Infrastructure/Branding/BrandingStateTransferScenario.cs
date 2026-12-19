@@ -47,11 +47,11 @@ internal sealed class BrandingStateTransferScenario : IAsyncDisposable
             .AddAdminWorkerIntegrationEventDelivery(adminBuilder.Services);
         var adminWorkerHost = adminBuilder.Build();
 
-        // Production migrates through DatabaseInitializer, whose Admin composition the projection scenario mirrors.
+        // WHY: production migrates through DatabaseInitializer, whose Admin composition the projection scenario mirrors.
         await (await BrandingProjectionPostgreSqlScenario.Create(adminDatabase, ct)).DisposeAsync();
         await using (var scope = adminWorkerHost.Services.CreateAsyncScope())
         {
-            // The shared transport table belongs to Catalog migrations in production; the worker's transport
+            // WHY: the shared transport table belongs to Catalog migrations in production; the worker's transport
             // context maps exactly that table, so creating its model stands in for them here.
             await scope.ServiceProvider.GetRequiredService<AdminBrandingTransportDbContext>().Database.EnsureCreatedAsync(ct);
         }

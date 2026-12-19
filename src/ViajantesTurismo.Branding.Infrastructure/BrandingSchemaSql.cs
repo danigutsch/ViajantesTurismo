@@ -15,7 +15,7 @@ internal static class BrandingSchemaSql
     /// <param name="migrationBuilder">The builder of the migration that creates the Branding schema.</param>
     internal static void Apply(MigrationBuilder migrationBuilder)
     {
-        // The SharedKernel outbox storage configures this table, so the model does not declare its payload bound.
+        // WHY: The SharedKernel outbox storage configures this table, so the model does not declare its payload bound.
         migrationBuilder.AddCheckConstraint(
             name: OutboxPayloadLengthConstraint,
             schema: BrandingDbContext.SchemaName,

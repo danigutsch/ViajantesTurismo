@@ -1820,7 +1820,7 @@ public sealed class CatalogApiEndpointTests
         }
         else
         {
-            // Model persisted scalar metadata that lacks alternative text.
+            // WHY: models persisted scalar metadata that lacks alternative text.
             typeof(PublicMediaImage).GetProperty(nameof(PublicMediaImage.AltText)).ShouldNotBeNull().SetValue(image, string.Empty);
         }
         await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);

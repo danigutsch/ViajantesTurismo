@@ -38,7 +38,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
             tour.Pricing.EBikePrice,
             tour.Pricing.Currency,
             tour.Capacity,
-            // Match Tour.CurrentCustomerCount when counting travelers in SQL.
+            // WHY: Match Tour.CurrentCustomerCount when counting travelers in SQL.
             CurrentCustomerCount = tour.Bookings.Where(booking => booking.Status == BookingStatus.Confirmed || booking.Status == BookingStatus.Completed)
                 .Sum(booking => booking.CompanionCustomer == null ? 1 : 2)
         });
@@ -103,7 +103,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
         {
             Tour = tour,
             HasBookings = tour.Bookings.Any(),
-            // Match Tour.CurrentCustomerCount without materializing the booking history.
+            // WHY: Match Tour.CurrentCustomerCount without materializing the booking history.
             CurrentCustomerCount = tour.Bookings.Where(booking => booking.Status == BookingStatus.Confirmed || booking.Status == BookingStatus.Completed)
                 .Sum(booking => booking.CompanionCustomer == null ? 1 : 2)
         }).SingleOrDefaultAsync(ct);
@@ -302,7 +302,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
             Neighborhood = customer.Address.Neighborhood,
             PostalCode = customer.Address.PostalCode,
             City = customer.Address.City,
-            State = customer.Address.State!, // Required of every customer, see AddressDefinition.
+            State = customer.Address.State!, // WHY: Required of every customer, see AddressDefinition.
             Country = customer.Address.Country.Value
         },
         PhysicalInfo = new PhysicalInfoDto
@@ -393,7 +393,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
     {
         if (sort == BookingPageSort.TotalPrice)
         {
-            // SQL ordering mirrors the booking price breakdown; PostgreSQL rounds a numeric half away from zero, as the domain does.
+            // WHY: SQL ordering mirrors the booking price breakdown; PostgreSQL rounds a numeric half away from zero, as the domain does.
             // The DTO still reads the domain amount.
             var priced = bookings.Select(booking => new
             {

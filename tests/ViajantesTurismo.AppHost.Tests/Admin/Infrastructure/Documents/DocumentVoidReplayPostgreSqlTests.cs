@@ -34,7 +34,7 @@ public sealed class DocumentVoidReplayPostgreSqlTests(AppHostPostgreSqlFixture f
         var voidedBy = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds() + 1);
         var recoveryClock = new FakeTimeProvider(voidedBy + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1));
         await using var sourceHarness = DocumentHoldPostgreSqlHarness.Create(source.ConnectionString, timeProvider: recoveryClock);
-        // The restore already holds the finalization entry, so the snapshot starts before that entry, not at the backup point.
+        // WHY: the restore already holds the finalization entry, so the snapshot starts before that entry, not at the backup point.
         var since = DocumentDispositionHistorySnapshot.StartFor(beforeFinalization);
         var earlyWatermark = await sourceHarness.RecordWatermark(backupPoint, ct);
         var beforeVoid = await sourceHarness.ReadHistory(since, ct);
@@ -61,7 +61,6 @@ public sealed class DocumentVoidReplayPostgreSqlTests(AppHostPostgreSqlFixture f
         watermark.IsSuccess.ShouldBeTrue();
         sourceRevision.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Voided);
 
-        // The history names the revision and its lineage with the reason code and the time of the void, and nothing else.
         var entry = authoritative.Entries.Where(candidate => candidate.Kind == DocumentDispositionKind.RevisionVoided).ShouldHaveSingleItem();
         entry.TargetId.ShouldBe(draft.Id);
         entry.DocumentLineageId.ShouldBe(document.Id);
@@ -70,17 +69,14 @@ public sealed class DocumentVoidReplayPostgreSqlTests(AppHostPostgreSqlFixture f
         entry.ActorId.ShouldBeNull();
         entry.ContentSha256.ShouldBeNull();
 
-        // The restore taken before the void brings the revision back finalized and downloadable.
         restored.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         downloadable.ShouldNotBeNull();
 
-        // A watermark that ends before the void leaves it unapplied.
         uncovered.IsSuccess.ShouldBeTrue();
         uncovered.Value.Applied.ShouldBe(0);
         uncovered.Value.BeyondWatermark.ShouldBeGreaterThanOrEqualTo(1);
         afterUncovered.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
 
-        // The covering replay voids the revision with the reason and the time the source recorded.
         replay.IsSuccess.ShouldBeTrue();
         replay.Value.Applied.ShouldBe(1);
         afterReplay.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Voided);
@@ -128,7 +124,6 @@ public sealed class DocumentVoidReplayPostgreSqlTests(AppHostPostgreSqlFixture f
             .ShouldBe([DocumentDispositionKind.RevisionFinalized, DocumentDispositionKind.RevisionVoided]);
         restored.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.InReview);
 
-        // The replay seals the revision as the source did and then voids it, so the restore never presents it as issued.
         replay.IsSuccess.ShouldBeTrue();
         (replay.Value.Applied, replay.Value.RegenerationRequired).ShouldBe((2, 0));
         sourceRevision.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Voided);

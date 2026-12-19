@@ -227,7 +227,8 @@ public sealed class DocumentTemplateRegistryTests
     [Fact]
     public void IsCurrent_accepts_only_the_registered_current_version_of_a_known_template()
     {
-        // Act and Assert
+        // Act
+        // Assert
         DocumentTemplates.Registry.IsCurrent(DocumentTemplates.TourServiceContractId, DocumentTemplates.TourServiceContractVersion).ShouldBeTrue();
         DocumentTemplates.Registry.IsCurrent(DocumentTemplates.TourServiceContractId, "0").ShouldBeFalse();
         DocumentTemplates.Registry.IsCurrent("unknown-template", "1").ShouldBeFalse();

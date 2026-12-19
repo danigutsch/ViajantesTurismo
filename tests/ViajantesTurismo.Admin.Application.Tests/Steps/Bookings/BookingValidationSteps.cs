@@ -75,7 +75,6 @@ public sealed class BookingValidationSteps(
     {
         ResultError? errorDetails = null;
 
-        // Check typed properties (all paths should lead here with the new code)
         if (bookingContext.BookingCreationResult.HasValue)
         {
             errorDetails = bookingContext.BookingCreationResult.Value.ErrorDetails;

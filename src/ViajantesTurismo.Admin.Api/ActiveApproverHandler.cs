@@ -17,7 +17,7 @@ internal sealed class ActiveApproverHandler(IStaffDirectoryStore store) : Author
         var subjectId = context.User.GetSubjectId();
         if (string.IsNullOrWhiteSpace(subjectId))
         {
-            // A token without a subject is not a caller to look up; each endpoint answers it as unauthorized.
+            // WHY: A token without a subject is not a caller to look up; each endpoint answers it as unauthorized.
             context.Succeed(requirement);
             return;
         }

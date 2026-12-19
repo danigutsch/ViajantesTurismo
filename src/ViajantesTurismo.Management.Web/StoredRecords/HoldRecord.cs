@@ -23,7 +23,7 @@ internal sealed class HoldRecord(IDocumentsApiClient documents, Guid documentId)
 
     /// <inheritdoc />
     public Task<HttpOutcome<CreateDocumentHoldDto>> ReadStored(CreateDocumentHoldDto request, CancellationToken ct) =>
-        // The answer to a repeated placement contains the existing hold, so there is nothing more to read.
+        // WHY: The answer to a repeated placement contains the existing hold, so there is nothing more to read.
         Task.FromResult(Hold is { } hold
             ? HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, ToRequest(hold))
             : HttpOutcomeMapper.Status<CreateDocumentHoldDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound));

@@ -62,7 +62,6 @@ public sealed class ImportCustomersPreviewTests : BunitContext
     [Fact]
     public void Preview_highlights_row_with_empty_required_field()
     {
-        // FirstName (index 0) is required — a row starting with "," leaves it empty
         var rowWithEmptyFirst = "," + string.Join(",", CustomerImportHeaderMatcher.Fields.Skip(1).Select(_ => "v"));
         var csvContent = CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + rowWithEmptyFirst;
         var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, csvContent);

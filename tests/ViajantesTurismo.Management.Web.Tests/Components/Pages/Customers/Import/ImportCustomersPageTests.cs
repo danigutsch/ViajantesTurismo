@@ -170,7 +170,7 @@ public sealed class ImportCustomersPageTests : BunitContext
         var cut = Render<ImportCustomers>();
         var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
 
-        // Act — upload file → mapping step → preview step → confirm import
+        // Act
         cut.FindComponent<InputFile>().UploadFiles(file);
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").Click();
@@ -190,7 +190,7 @@ public sealed class ImportCustomersPageTests : BunitContext
         var cut = Render<ImportCustomers>();
         var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
 
-        // Act — upload file → mapping step → preview step → confirm import
+        // Act
         cut.FindComponent<InputFile>().UploadFiles(file);
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").Click();
@@ -210,7 +210,7 @@ public sealed class ImportCustomersPageTests : BunitContext
         var cut = Render<ImportCustomers>();
         var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
 
-        // Act — upload file → mapping step → preview step → confirm import
+        // Act
         cut.FindComponent<InputFile>().UploadFiles(file);
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").Click();
@@ -234,7 +234,7 @@ public sealed class ImportCustomersPageTests : BunitContext
         var cut = Render<ImportCustomers>();
         var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
 
-        // Act — upload file → mapping step → preview step → confirm import
+        // Act
         cut.FindComponent<InputFile>().UploadFiles(file);
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").Click();
@@ -260,7 +260,7 @@ public sealed class ImportCustomersPageTests : BunitContext
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Import another file", StringComparison.Ordinal));
 
-        // Act — click "Import another file" (btn-sm variant in the result alert)
+        // Act
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Import another file").Click();
 
         // Assert

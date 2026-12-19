@@ -70,9 +70,9 @@ internal static class AdminApiTestHost
         var configuration = CreateConfiguration(disableMalwareScanner);
         if (!string.Equals(hostEnvironment, Environments.Development, StringComparison.OrdinalIgnoreCase))
         {
-            // Outside Development the host refuses to start without an explicit host list; the test server answers as localhost.
+            // WHY: outside Development the host refuses to start without an explicit host list; the test server answers as localhost.
             configuration["AllowedHosts"] = "localhost";
-            // It also refuses to start until it knows where the client address comes from; test clients connect directly.
+            // WHY: the host also refuses to start until it knows where the client address comes from; test clients connect directly.
             configuration["Security:ForwardedHeaders:DirectClientConnections"] = bool.TrueString;
         }
 
@@ -89,7 +89,7 @@ internal static class AdminApiTestHost
                     .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
                     .Options;
                 services.Replace(ServiceDescriptor.Scoped(_ => new DbContext(transactionOptions)));
-                // An empty directory passes the active-approver requirement; tests of staffing replace it with their own.
+                // WHY: an empty directory passes the active-approver requirement; tests of staffing replace it with their own.
                 services.Replace(ServiceDescriptor.Singleton<IStaffDirectoryStore>(new InMemoryStaffDirectoryStore()));
                 configureTestServices?.Invoke(services);
             },

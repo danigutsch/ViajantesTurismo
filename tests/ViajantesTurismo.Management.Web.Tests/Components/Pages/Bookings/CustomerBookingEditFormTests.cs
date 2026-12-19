@@ -52,7 +52,7 @@ public class CustomerBookingEditFormTests : BunitContext
         var tourSelect = cut.Find("select.form-select[disabled]");
         tourSelect.HasAttribute("disabled").ShouldBeTrue();
         var options = tourSelect.QuerySelectorAll("option");
-        options.Length.ShouldBe(3); // Placeholder + 2 tours
+        options.Length.ShouldBe(3);
         options[1].TextContent.ShouldContain("Tour A (01/06/2025)", StringComparison.Ordinal);
         options[2].TextContent.ShouldContain("Tour B (01/07/2025)", StringComparison.Ordinal);
     }
@@ -79,10 +79,10 @@ public class CustomerBookingEditFormTests : BunitContext
 
         // Assert
         var companionSelects = cut.FindAll("select.form-select[disabled]");
-        var companionSelect = companionSelects[1]; // Second disabled select
+        var companionSelect = companionSelects[1];
         companionSelect.HasAttribute("disabled").ShouldBeTrue();
         var options = companionSelect.QuerySelectorAll("option");
-        options.Length.ShouldBe(2); // "No Companion" + 1 other customer
+        options.Length.ShouldBe(2);
         options[0].TextContent.ShouldBe("-- No Companion --");
         options.ShouldNotContain(o => o.TextContent.Contains("Current Customer", StringComparison.Ordinal));
         options.ShouldContain(o => o.TextContent.Contains("Companion Person", StringComparison.Ordinal));
@@ -113,7 +113,7 @@ public class CustomerBookingEditFormTests : BunitContext
         var companionSelects = cut.FindAll("select.form-select[disabled]");
         var companionSelect = companionSelects[1];
         var options = companionSelect.QuerySelectorAll("option");
-        options.Length.ShouldBe(3); // Placeholder + 2 other customers (Alice excluded)
+        options.Length.ShouldBe(3);
         options.ShouldNotContain(o => o.TextContent.Contains("Alice Brown", StringComparison.Ordinal));
         options.ShouldContain(o => o.TextContent.Contains("Bob Smith", StringComparison.Ordinal));
         options.ShouldContain(o => o.TextContent.Contains("Charlie Jones", StringComparison.Ordinal));

@@ -253,7 +253,6 @@ public sealed class TourManagementSteps(TourContext tourContext)
     [Then("I should not be able to create the tour")]
     public void ThenIShouldNotBeAbleToCreateTheTour()
     {
-        // Check either CreationResult (domain call) or CommandResult (command handler call)
         if (tourContext.CreationResult.HasValue)
         {
             tourContext.CreationResult.Value.IsFailure.ShouldBeTrue("Expected the tour creation to fail, but it succeeded.");

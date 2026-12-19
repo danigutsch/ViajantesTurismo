@@ -95,7 +95,8 @@ public sealed class CatalogEventSerializerTests
             (new CatalogTourUnpublished(catalogTourId), "catalog.tours.unpublished.v1")
         ];
 
-        // Act & assert
+        // Act
+        // Assert
         foreach (var (domainEvent, expectedEventType) in events)
         {
             var eventType = serializer.GetEventType(domainEvent);

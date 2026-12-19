@@ -101,7 +101,7 @@ public class BookingEditFormTests : BunitContext
         // Assert
         var companionSelect = cut.FindAll("select.form-select[disabled]")[1];
         var options = companionSelect.QuerySelectorAll("option");
-        options.Length.ShouldBe(3); // Placeholder + 2 non-selected customers
+        options.Length.ShouldBe(3);
         options.ShouldNotContain(opt => opt.TextContent.Contains("Alice Brown", StringComparison.Ordinal));
         options.ShouldContain(opt => opt.TextContent.Contains("Bob Smith", StringComparison.Ordinal));
         options.ShouldContain(opt => opt.TextContent.Contains("Charlie Davis", StringComparison.Ordinal));
@@ -377,7 +377,7 @@ public class BookingEditFormTests : BunitContext
 
         // Assert
         var validationMessages = cut.FindComponents<ValidationMessage<Guid?>>();
-        validationMessages.ShouldNotBeEmpty(); // CustomerId and CompanionId
+        validationMessages.ShouldNotBeEmpty();
     }
 
     [Fact]

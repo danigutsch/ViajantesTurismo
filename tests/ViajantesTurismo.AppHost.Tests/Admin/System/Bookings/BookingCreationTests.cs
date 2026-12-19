@@ -32,7 +32,6 @@ public class BookingCreationTests(AspireSystemTestFixture fixture) : AspireSyste
         await Expect(customerName).ToHaveCountAsync(1);
         await Expect(customerName).ToBeVisibleAsync();
 
-        // Click "Add Booking" to show the inline booking creation form
         await Page.GetButton("Add Booking").ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Create New Booking" }))
             .ToBeVisibleAsync();
@@ -40,19 +39,18 @@ public class BookingCreationTests(AspireSystemTestFixture fixture) : AspireSyste
         var bookingForm = Page.Locator("form:has(button:text('Create Booking'))");
         await Expect(bookingForm).ToBeVisibleAsync();
 
-        // Assert: bike type is pre-filled from the owned customer's EBike preference.
+        // Assert
         var bikeTypeSelect = bookingForm.Locator("div.mb-3")
             .Filter(new LocatorFilterOptions { HasText = "Bike Type" }).First.Locator("select");
         await Expect(bikeTypeSelect).ToHaveValueAsync("EBike");
 
-        // Assert: principal customer selector is not rendered on customer details page.
         var principalCustomerField = bookingForm.Locator("label", new LocatorLocatorOptions
         {
             HasText = "Principal Customer"
         });
         await Expect(principalCustomerField).ToHaveCountAsync(0);
 
-        // Act: narrow the bounded options to the owned tour before selecting it by ID.
+        // Act
         var tourSearch = bookingForm.GetByRole(AriaRole.Searchbox, new()
         {
             Name = "Search by tour name or identifier",
@@ -61,16 +59,16 @@ public class BookingCreationTests(AspireSystemTestFixture fixture) : AspireSyste
         await tourSearch.FillAsync(tour.Identifier);
         await bookingForm.Locator("select#tourId").SelectOptionAsync(tour.Id.ToString("D"));
 
-        // Assert: availability and price breakdown appear for the selected owned tour.
+        // Assert
         await Expect(bookingForm.GetByText("available")).ToBeVisibleAsync();
         await Expect(bookingForm.GetByText("Price Breakdown")).ToBeVisibleAsync();
 
-        // Act: submit the booking.
+        // Act
         await bookingForm.Locator("#notes").FillAsync("E2E test booking from customer details");
         var toastTask = UiFeedback.ExpectToast("Booking created successfully");
         await bookingForm.GetButton("Create Booking").ClickAsync();
 
-        // Assert: success toast and resulting customer-bookings row use the owned tour.
+        // Assert
         await toastTask;
         var tourLink = Page.Locator($"a[href='/tours/{tour.Id}']");
         await Expect(tourLink).ToHaveCountAsync(1);

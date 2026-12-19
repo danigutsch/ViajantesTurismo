@@ -402,7 +402,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         string databaseConnectionString, Action<IServiceCollection>? configure, bool addRuntimeBackgroundServices)
     {
         var builder = Host.CreateApplicationBuilder();
-        // CaptureBackup ends every server session, so a host must not inherit a pooled connection from an earlier one.
+        // WHY: CaptureBackup ends every server session, so a host must not inherit a pooled connection from an earlier one.
         builder.Configuration[$"ConnectionStrings:{ResourceNames.AdminDatabase}"] =
             new NpgsqlConnectionStringBuilder(databaseConnectionString) { Pooling = false }.ConnectionString;
         builder.Services.AddSingleton(TimeProvider.System);
@@ -1541,7 +1541,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         do
         {
             await using var dbContext = CreateDbContext();
-            // The wait event of a blocked session is empty for a moment when PostgreSQL checks for a deadlock; its lock request is not.
+            // WHY: the wait event of a blocked session is empty for a moment when PostgreSQL checks for a deadlock; its lock request is not.
             var hasBlockedSession = await dbContext.Database
                 .SqlQueryRaw<bool>(
                     """

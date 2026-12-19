@@ -514,7 +514,7 @@ public sealed class TravelDocument : IAggregateRoot<Guid>
 
         if (revision.FinalizedAt is null)
         {
-            // A revision marked for regeneration was finalized at the source and could not be sealed here, so there is nothing to void.
+            // WHY: A revision marked for regeneration was finalized at the source and could not be sealed here, so there is nothing to void.
             return Lineage.RegenerationRequiredRevisionId == revision.Id
                 ? DocumentReplayOutcome.AlreadyApplied
                 : DocumentReplayOutcome.Missing;
@@ -525,7 +525,7 @@ public sealed class TravelDocument : IAggregateRoot<Guid>
             return DocumentReplayOutcome.Missing;
         }
 
-        // The source voided the revision before a newer finalization of the same instant, which this replay may have applied first.
+        // WHY: The source voided the revision before a newer finalization of the same instant, which this replay may have applied first.
         // The lifecycle itself never voids a superseded revision, so the recorded state is restored instead.
         var snapshot = Lineage.Snapshot();
         _lineage = DocumentLineage.Restore(snapshot with
@@ -574,7 +574,7 @@ public sealed class TravelDocument : IAggregateRoot<Guid>
     private static DocumentManualReviewReasons ClassifyChanges(
         DocumentOrigin replacedOrigin, TravelDocumentRevision replaced, DocumentOrigin origin)
     {
-        // Changes nobody acknowledged on the replaced revision still await a decision.
+        // WHY: Changes nobody acknowledged on the replaced revision still await a decision.
         var reasons = replaced.RequiresManualReview ? replaced.ManualReviewReasons : DocumentManualReviewReasons.None;
         if (!string.Equals(replacedOrigin.SourceVersion, origin.SourceVersion, StringComparison.Ordinal))
         {

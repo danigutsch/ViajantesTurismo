@@ -49,7 +49,7 @@ public class ListInteractionTests(AspireSystemTestFixture fixture) : AspireSyste
         var toursTable = Page.Locator("table");
         var tourNameCells = toursTable.Locator("tbody tr td:nth-child(2)");
 
-        // Assert: tours sort by Name ascending / descending.
+        // Assert
         await toursTable.GetLink("Name", exact: true).ClickAsync();
         await Expect(toursTable.Locator(AscendingSortSelector)).ToContainTextAsync("Name");
         await Expect(toursTable.GetByText(

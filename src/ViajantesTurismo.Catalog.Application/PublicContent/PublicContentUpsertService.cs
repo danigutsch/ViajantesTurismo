@@ -44,7 +44,7 @@ public sealed class PublicContentUpsertService(IPublicContentStore store)
     {
         if (isExpectedVersion is not null)
         {
-            // The editor changed an entry that is not stored, so no version of it can match.
+            // WHY: The editor changed an entry that is not stored, so no version of it can match.
             return PublicContentErrors.ChangedSinceRead().ConvertError<EditablePublicContent>();
         }
 

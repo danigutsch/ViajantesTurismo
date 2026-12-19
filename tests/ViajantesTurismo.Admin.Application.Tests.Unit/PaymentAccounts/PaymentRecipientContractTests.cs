@@ -283,7 +283,8 @@ public sealed class PaymentRecipientContractTests
         Action recipient = () => PaymentAccountMappings.ToRecipient(null!);
         Action summary = () => PaymentAccountMappings.ToSummary(null!);
 
-        // Act and assert
+        // Act
+        // Assert
         recipient.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("dto");
         summary.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("account");
     }

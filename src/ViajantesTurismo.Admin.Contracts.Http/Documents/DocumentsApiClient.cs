@@ -170,7 +170,7 @@ public sealed class DocumentsApiClient(HttpClient httpClient) : IDocumentsApiCli
         };
         var outcome = await HttpOutcomeMapper.Send(httpClient, request, HttpStatusCode.OK, Json.GetDocumentHoldDto, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
 
-        // Another staff member can withdraw the release request before the read. The hold then shows no release.
+        // WHY: Another staff member can withdraw the release request before the read. The hold then shows no release.
         return outcome.ProblemCode == ResultErrorCodes.AlreadyCreated
             ? await ReadExistingHold(
                 outcome, documentId, hold => hold.Id == holdId && (hold.ReleasedAt is not null || hold.PendingRelease is not null), ct).ConfigureAwait(false)

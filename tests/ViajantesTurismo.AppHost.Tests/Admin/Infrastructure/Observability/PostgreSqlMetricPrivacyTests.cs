@@ -18,7 +18,7 @@ public sealed class PostgreSqlMetricPrivacyTests(AppHostPostgreSqlFixture server
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await server.CreateDatabase(ct);
-        // The lease's own pool also publishes observable metrics. Only the host should use this database.
+        // WHY: the lease's own pool also publishes observable metrics, and only the host should use this database.
         await database.DataSource.DisposeAsync();
         const string poolNameDimension = "db.client.connection.pool.name";
         const string stateDimension = "db.client.connection.state";

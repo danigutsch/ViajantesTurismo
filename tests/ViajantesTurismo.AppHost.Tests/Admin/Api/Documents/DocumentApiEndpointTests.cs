@@ -408,7 +408,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         var includedServicesBudget = DocumentLimits.MaxFinalizedArtifactBytes + SeparatorLength;
         var completeServiceCount = includedServicesBudget / escapedServiceLength;
         var tailLength = (includedServicesBudget % escapedServiceLength - SeparatorLength) / escapedAmpersandLength;
-        // Leave room for the joined services alone. The HTML shell also needs bytes.
+        // WHY: the budget covers the joined services alone, because the HTML shell needs bytes too.
         var services = Enumerable.Range(0, completeServiceCount)
             .Select(index => index.ToString("D4", CultureInfo.InvariantCulture) + serviceText)
             .Append(new string('&', tailLength))
@@ -1006,7 +1006,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         voided.Status.ShouldBe(DocumentStatusDto.Voided);
         superseded.ShouldNotBeNull().Status.ShouldBe(DocumentStatusDto.Superseded);
 
-        // The first edit begins the review at the same moment, so the rows of both operations have no order between them.
+        // WHY: the first edit begins the review at the same moment, so the rows of both operations have no order between them.
         originalAudits.Select(audit => audit.Operation).Order(StringComparer.Ordinal).ToArray().ShouldBe(
             ["Approve", "BeginReview", "Finalize", "Generate", "Read", "Supersede", "UpdateField"]);
         replacementAudits.Select(audit => audit.Operation).ShouldBe(

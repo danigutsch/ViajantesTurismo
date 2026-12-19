@@ -85,7 +85,7 @@ internal static class StaffDirectoryEndpoints
             return TypedResults.Unauthorized();
         }
 
-        // A role outside the contract becomes StaffRole.None, which registration rejects as a validation failure.
+        // WHY: A role outside the contract becomes StaffRole.None, which registration rejects as a validation failure.
         var role = Enum.IsDefined(input.Role) ? StaffRoleMappings.Map(input.Role) : default;
         var result = await sender.Send(new RegisterStaffMemberCommand(input.Id, input.SubjectId ?? string.Empty, input.DisplayName ?? string.Empty, role, input.RoleConfirmed, actorId), ct);
         return result.Status switch
@@ -107,7 +107,7 @@ internal static class StaffDirectoryEndpoints
             return TypedResults.Unauthorized();
         }
 
-        // A role outside the contract becomes StaffRole.None, which the change rejects as a validation failure.
+        // WHY: A role outside the contract becomes StaffRole.None, which the change rejects as a validation failure.
         var role = Enum.IsDefined(input.Role) ? StaffRoleMappings.Map(input.Role) : default;
         var result = await sender.Send(new ChangeStaffMemberRoleCommand(id, role, input.RoleConfirmed, actorId), ct);
         return result.Status switch

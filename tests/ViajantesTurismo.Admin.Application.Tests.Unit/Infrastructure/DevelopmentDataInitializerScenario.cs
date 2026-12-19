@@ -76,7 +76,6 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
         var bookings = await DbContext.Set<Booking>().ToArrayAsync(ct);
         var tours = await DbContext.Tours.ToArrayAsync(ct);
         var customers = await DbContext.Customers.OrderBy(static customer => customer.Id).ToArrayAsync(ct);
-        // This InMemory-only scenario deliberately constructs a partial synthetic seed checkpoint.
         DbContext.RemoveRange(bookings);
         DbContext.RemoveRange(tours);
         DbContext.RemoveRange(customers.Skip(1));
@@ -155,7 +154,6 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
     {
         var bookings = await DbContext.Set<Booking>().ToArrayAsync(ct);
         var customers = await DbContext.Customers.ToArrayAsync(ct);
-        // This InMemory-only scenario deliberately constructs a partial synthetic seed checkpoint.
         DbContext.RemoveRange(bookings);
         DbContext.RemoveRange(customers);
         await DbContext.SaveChangesAsync(ct);
@@ -176,7 +174,6 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
     public async Task RemoveBaselineBookings(CancellationToken ct)
     {
         var bookings = await DbContext.Set<Booking>().ToArrayAsync(ct);
-        // This InMemory-only scenario deliberately constructs a partial synthetic seed checkpoint.
         DbContext.RemoveRange(bookings);
         await DbContext.SaveChangesAsync(ct);
         DbContext.ChangeTracker.Clear();
