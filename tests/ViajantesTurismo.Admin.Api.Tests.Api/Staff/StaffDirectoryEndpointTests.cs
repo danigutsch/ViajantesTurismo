@@ -50,7 +50,7 @@ public sealed class StaffDirectoryEndpointTests
         var afterAdd = await client.GetFromJsonAsync<GetStaffDirectoryDto>(new Uri(Endpoint, UriKind.Relative), ct);
         using var duplicate = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
         var location = added.Headers.Location.ShouldNotBeNull();
-        using var deactivated = await client.PostAsync(new Uri(location + "/deactivate", UriKind.Relative), null, ct);
+        using var deactivated = await client.PostAsJsonAsync(new Uri(location + "/deactivate", UriKind.Relative), new DeactivateStaffMemberDto { Reason = StaffDeactivationReasonDto.LeftTheCompany }, ct);
         var afterDeactivation = await client.GetFromJsonAsync<GetStaffDirectoryDto>(new Uri(Endpoint, UriKind.Relative), ct);
 
         // Assert
@@ -75,11 +75,34 @@ public sealed class StaffDirectoryEndpointTests
         var memberId = store.Members.ShouldHaveSingleItem().Id;
 
         // Act
-        using var response = await client.PostAsync(new Uri($"{Endpoint}/{memberId}/deactivate", UriKind.Relative), null, ct);
+        using var response = await client.PostAsJsonAsync(new Uri($"{Endpoint}/{memberId}/deactivate", UriKind.Relative), new DeactivateStaffMemberDto { Reason = StaffDeactivationReasonDto.Other }, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         store.Members.ShouldHaveSingleItem().IsActive.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(StaffDeactivationReasonDto.None)]
+    [InlineData((StaffDeactivationReasonDto)99)]
+    public async Task Deactivating_without_a_named_reason_is_a_validation_problem_and_keeps_the_member_active(StaffDeactivationReasonDto reason)
+    {
+        // Arrange
+        var store = new InMemoryStaffDirectoryStore();
+        await using var factory = StaffDirectoryTestHost.Create(store);
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var ct = TestContext.Current.CancellationToken;
+        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "staff-0002", DisplayName = "Bruno", Role = StaffRoleDto.Operator };
+        using var added = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
+        var location = added.Headers.Location.ShouldNotBeNull();
+
+        // Act
+        using var response = await client.PostAsJsonAsync(new Uri(location + "/deactivate", UriKind.Relative), new DeactivateStaffMemberDto { Reason = reason }, ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        store.Members.Where(member => member.SubjectId == "staff-0002").ShouldHaveSingleItem().IsActive.ShouldBeTrue();
     }
 
     [Fact]
@@ -114,7 +137,7 @@ public sealed class StaffDirectoryEndpointTests
         using var ensured = await client.PostAsync(new Uri(Endpoint + "/initial-member", UriKind.Relative), null, ct);
 
         // Act
-        using var response = await client.PostAsync(new Uri($"{Endpoint}/{Guid.CreateVersion7()}/deactivate", UriKind.Relative), null, ct);
+        using var response = await client.PostAsJsonAsync(new Uri($"{Endpoint}/{Guid.CreateVersion7()}/deactivate", UriKind.Relative), new DeactivateStaffMemberDto { Reason = StaffDeactivationReasonDto.Other }, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -158,7 +181,7 @@ public sealed class StaffDirectoryEndpointTests
         using var addedOperator = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), operatorInput, ct);
         using var addedReader = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), readerInput, ct);
         var directory = await client.GetFromJsonAsync<GetStaffDirectoryDto>(new Uri(Endpoint, UriKind.Relative), ct);
-        using var deactivated = await client.PostAsync(new Uri(addedOperator.Headers.Location + "/deactivate", UriKind.Relative), null, ct);
+        using var deactivated = await client.PostAsJsonAsync(new Uri(addedOperator.Headers.Location + "/deactivate", UriKind.Relative), new DeactivateStaffMemberDto { Reason = StaffDeactivationReasonDto.Other }, ct);
 
         // Assert
         addedOperator.StatusCode.ShouldBe(HttpStatusCode.Created);
@@ -185,7 +208,7 @@ public sealed class StaffDirectoryEndpointTests
         using var added = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
 
         // Act
-        using var response = await client.PostAsync(new Uri($"{Endpoint}/{adminId}/deactivate", UriKind.Relative), null, ct);
+        using var response = await client.PostAsJsonAsync(new Uri($"{Endpoint}/{adminId}/deactivate", UriKind.Relative), new DeactivateStaffMemberDto { Reason = StaffDeactivationReasonDto.Other }, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);

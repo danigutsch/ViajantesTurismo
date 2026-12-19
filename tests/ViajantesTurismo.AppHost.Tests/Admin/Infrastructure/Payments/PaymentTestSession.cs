@@ -135,7 +135,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         _ = await Context.StaffDirectories.SingleAsync(ct);
         var members = await Context.StaffMembers.ToListAsync(ct);
         var current = ActiveStaff.Of(members.Where(member => member.IsActive).Select(member => member.SubjectId));
-        members.Single(member => member.SubjectId == subject).Deactivate(actorId, at, current).IsSuccess.ShouldBeTrue();
+        members.Single(member => member.SubjectId == subject).Deactivate(StaffDeactivationReason.Other, actorId, at, current).IsSuccess.ShouldBeTrue();
         await Context.SaveEntities(ct);
     }
 

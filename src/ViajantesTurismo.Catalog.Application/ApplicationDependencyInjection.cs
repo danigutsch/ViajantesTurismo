@@ -6,6 +6,7 @@ using ViajantesTurismo.Catalog.Application.PublicContent;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Tours;
+using ViajantesTurismo.Admin.Contracts.IntegrationEvents;
 
 namespace ViajantesTurismo.Catalog.Application;
 
@@ -30,6 +31,7 @@ public static class ApplicationDependencyInjection
             CatalogTourRetirementAppliedIntegrationEvent.EventType,
             CatalogIntegrationEventJsonContext.Default.CatalogTourRetirementAppliedIntegrationEvent);
         services.AddGeneratedIntegrationEvents();
+        services.LimitIntegrationEventPayloads(IntegrationEventLimits.Payloads());
         services.TryAddScoped<PublicContentUpsertService>();
 
         return services;

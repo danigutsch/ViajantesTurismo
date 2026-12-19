@@ -93,7 +93,7 @@ approve. Two rules keep the two apart:
   Admin may act, so the first one can register as the initial member.
 
 An Admin changes a member's role on the **Staff** page. The last active Admin cannot lose the Admin role, a role
-change on an inactive member is refused, and every change is audited with the number of active approvers after it.
+change on an inactive Admin is refused, and every change is audited with the number of active approvers after it.
 
 ### Customer data by role
 

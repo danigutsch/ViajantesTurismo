@@ -30,7 +30,7 @@ public sealed class StaffDirectoryQueryTests
         var operatorMember = StaffMember.Register(Guid.CreateVersion7(), "operator-0001", "Olga", StaffRole.Operator, "admin-0001", Now.AddMinutes(1), approvers).Value;
         var reader = StaffMember.Register(Guid.CreateVersion7(), "reader-0001", "Rui", StaffRole.Reader, "admin-0001", Now.AddMinutes(2), approvers).Value;
         var leaver = StaffMember.Register(Guid.CreateVersion7(), "admin-0002", "Bruno", StaffRole.Admin, "admin-0001", Now.AddMinutes(3), approvers).Value;
-        _ = leaver.Deactivate("admin-0001", Now.AddMinutes(4), ActiveStaff.Of(["admin-0001", "admin-0002"]));
+        _ = leaver.Deactivate(StaffDeactivationReason.Other, "admin-0001", Now.AddMinutes(4), ActiveStaff.Of(["admin-0001", "admin-0002"]));
         write.StaffDirectories.Add(StaffDirectory.Create());
         write.StaffMembers.AddRange(initial, operatorMember, reader, leaver);
         await write.SaveChangesAsync(ct);

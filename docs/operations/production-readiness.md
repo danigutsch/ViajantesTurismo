@@ -355,14 +355,16 @@ the same payment draft, and the record stores the count. With two or more, a dif
 Admin must approve or accept an independent review first. The
 [payment guide](../payments.md#staff-workflow) describes the confirmation and audit evidence.
 Hold release follows the same staffing rule: the sole Admin releases alone with a reason and audit,
-and with two or more active members a different member approves the request. The
+and with two or more active Admins a different Admin approves the request. The
 [legal-hold policy](document-retention-and-legal-hold.md#legal-hold) describes both modes.
 
-Register only people who hold the Admin role in the **Staff** directory: it cannot check roles, the **Staff** page warns
-about this above the registration form, and every active member counts toward the two-person control. The control looks only
-at the staff active now. If a member who cannot act was registered by mistake, deactivate that member and everything pending
-completes with the sole Admin. An Admin can also bypass the control by deactivating the other member. The deactivation is
-audited, and the owner accepts this because the company runs with one Admin.
+Give each person in the **Staff** directory the role that matches their duties: only an Admin counts toward the two-person
+control, and Operators and Readers never do, however many are listed. The directory cannot check the role at the identity
+provider, so registering an Admin or changing a member to Admin needs the confirmation that the person holds it there. The
+control looks only at the active Admins now. If an Admin who cannot act was registered by mistake, change the role or
+deactivate that member and everything pending completes with the sole Admin. An Admin can also bypass the control by
+deactivating the other Admin. The deactivation names a reason code and is audited without free text, and the owner accepts
+this because the company runs with one Admin.
 
 ## Management OIDC security store
 
@@ -430,7 +432,7 @@ Before the first production deployment of the co-hosted topology:
 ## Privacy incidents
 
 Follow the [privacy incident response runbook](privacy-incident-response.md). The Admin owns each
-incident. With two or more active staff members, a different active member acts as second
+incident. With two or more active Admins, a different active Admin acts as second
 responder. Record each tabletop drill with the
 [drill template](../templates/privacy-incident-tabletop-record.md). The
 [records of processing](records-of-processing.md) list the activities, owners and pending processor

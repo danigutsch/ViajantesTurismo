@@ -10,6 +10,8 @@ using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Application.Staff;
+using SharedKernel.Messaging.IntegrationEvents;
+using ViajantesTurismo.Admin.Contracts.IntegrationEvents;
 
 namespace ViajantesTurismo.Admin.Application;
 
@@ -66,6 +68,7 @@ public static class ApplicationDependencyInjection
 
         services.AddGeneratedAuditTrailMappings();
         services.AddGeneratedIntegrationEvents();
+        services.LimitIntegrationEventPayloads(IntegrationEventLimits.Payloads());
 
         return services;
     }

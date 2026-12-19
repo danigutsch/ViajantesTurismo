@@ -5,7 +5,7 @@
 | Status | Pending legal review |
 | Record identifier and version | `ROPA-1.0` |
 | Owner | Product, operated by the Admin |
-| Reviewer | A different active staff member when the **Staff** directory lists two or more |
+| Reviewer | A different active Admin when the **Staff** directory lists two or more |
 | Next review | On every new processing activity, processor or region, and at least once a year |
 
 > This record describes what the application processes. It is not legal advice and makes no claim
@@ -23,7 +23,7 @@ non-confidential implementation context. The field classes come from the
 ## Ownership
 
 One person holding only the `Admin` role can maintain this record, run each review and own every
-activity below. When two or more staff members are active, a different active member reviews each
+activity below. When two or more Admins are active, a different active Admin reviews each
 change before it is marked reviewed. The review uses the same staffing rule as hold release and
 payment approval. Record the reviewer's opaque subject identifier and the date in the governance
 record, not here.

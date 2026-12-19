@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218121510_InitialAdmin";
+    public override string LastMigrationId => "20261219102725_InitialAdmin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1300,6 +1300,10 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Change")
                     .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("DeactivationReason")
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 

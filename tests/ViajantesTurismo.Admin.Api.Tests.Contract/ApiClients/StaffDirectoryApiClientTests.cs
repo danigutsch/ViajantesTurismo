@@ -188,19 +188,38 @@ public sealed class StaffDirectoryApiClientTests
         // Arrange
         var memberId = Guid.Parse("11111111-1111-1111-1111-111111111111");
         var request = string.Empty;
+        var body = string.Empty;
         using var httpClient = ContractHttp.CreateClient(message =>
         {
             request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
+            body = message.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
             return new HttpResponseMessage(status);
         });
         var sut = new StaffDirectoryApiClient(httpClient);
 
         // Act
-        var outcome = await sut.Deactivate(memberId, TestContext.Current.CancellationToken);
+        var outcome = await sut.Deactivate(
+            memberId, new DeactivateStaffMemberDto { Reason = StaffDeactivationReasonDto.LeftTheCompany }, TestContext.Current.CancellationToken);
 
         // Assert
         request.ShouldBe($"POST /api/v1/staff/{memberId}/deactivate");
+        body.ShouldBe("""{"reason":"LeftTheCompany"}""");
         outcome.Kind.ShouldBe(expected);
         outcome.StatusCode.ShouldBe(status);
+    }
+
+    [Fact]
+    public async Task Deactivating_a_member_requires_a_request()
+    {
+        // Arrange
+        using var httpClient = ContractHttp.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        var sut = new StaffDirectoryApiClient(httpClient);
+        Func<Task> deactivate = async () => await sut.Deactivate(Guid.CreateVersion7(), null!, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await deactivate.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("request");
     }
 }

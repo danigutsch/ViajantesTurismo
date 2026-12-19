@@ -220,7 +220,7 @@
                                                     {
                                                         <p class="small mb-1" data-pending-release>
                                                             Release requested by @pendingRelease.ProposedBy on @FormatDate(pendingRelease.ProposedAt), reason @pendingRelease.ReasonCode.
-                                                            A different active staff member must approve it; the hold stays in effect.
+                                                            A different active Admin must approve it; the hold stays in effect.
                                                             Withdraw the request to make a new one under the current staffing.
                                                         </p>
                                                         <button type="button" class="btn btn-sm btn-outline-danger" disabled="@_holdBusy"
@@ -671,7 +671,7 @@
             {
                 _holdStatusMessage = released.PendingRelease is null
                     ? $"Hold {released.Id} released by {released.ReleasedBy} with reason {released.ReleaseReasonCode} and recorded in the audit trail."
-                    : $"Release of hold {released.Id} requested and recorded in the audit trail. The hold stays in effect until a different active staff member approves it.";
+                    : $"Release of hold {released.Id} requested and recorded in the audit trail. The hold stays in effect until a different active Admin approves it.";
                 _releasingHold = null;
                 await ReloadHoldsAndFocus(visitVersion);
             }
@@ -725,7 +725,7 @@
             else
             {
                 _holdErrorMessage = outcome.Kind == HttpOutcomeKind.Conflict
-                    ? "The release was not approved. Someone else may have decided it, or a different active staff member must approve it. Reload the page to see its current state."
+                    ? "The release was not approved. Someone else may have decided it, or a different active Admin must approve it. Reload the page to see its current state."
                     : new HttpOutcomeMessages("The hold release could not be approved.").For(outcome.Kind);
             }
         }

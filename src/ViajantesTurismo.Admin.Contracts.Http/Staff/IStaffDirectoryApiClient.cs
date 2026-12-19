@@ -31,7 +31,8 @@ public interface IStaffDirectoryApiClient
 
     /// <summary>Deactivates a member.</summary>
     /// <param name="memberId">The member to deactivate.</param>
+    /// <param name="request">Why the member is deactivated.</param>
     /// <param name="ct">Cancels the caller's request.</param>
     /// <returns>The Admin API outcome.</returns>
-    Task<HttpOutcome> Deactivate(Guid memberId, CancellationToken ct);
+    Task<HttpOutcome> Deactivate(Guid memberId, DeactivateStaffMemberDto request, CancellationToken ct);
 }

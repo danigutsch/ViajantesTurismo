@@ -165,7 +165,7 @@ Find the restricted case record by the case ID and keep the receipt there.
 | Identity verification | Three bounded methods and an opaque evidence reference; no evidence copy in the application, its audit or its logs. | Owner review pending |
 | Retention values | Today's technical values of `DOC-RET-1.0`: drafts 30 days, audit records 24 months, finalized revisions indefinitely. | `Pending legal review` |
 | Holds and finalized artifacts | A hold on any linked lineage refuses the erasure; finalized revisions are kept as a retention exception. | `Pending legal review` |
-| Erasure approval | Staffing-aware: alone with one active member, a different active member with two or more. | Owner review pending |
+| Erasure approval | Staffing-aware: alone with one active Admin, a different active Admin with two or more. | Owner review pending |
 | Subject linkage | The Admin customer ID, through the bookings that name it. | `Pending legal review` |
 | Customer data | Anonymized rather than deleted, so bookings, payments and documents keep a valid reference. | Owner review pending |
 | Payment and financial records | Restricted rather than erased; current behaviour is kept. | `Pending legal review` |

@@ -57,11 +57,14 @@ public sealed class StaffDirectoryApiClient(HttpClient httpClient) : IStaffDirec
     }
 
     /// <inheritdoc />
-    public async Task<HttpOutcome> Deactivate(Guid memberId, CancellationToken ct) =>
-        await HttpOutcomeMapper.Send(
-            httpClient,
-            new HttpRequestMessage(HttpMethod.Post, new Uri($"{StaffRoute}/{memberId}/deactivate", UriKind.Relative)),
-            HttpStatusCode.NoContent,
-            StaffDirectoryApiClientJsonContext.Default.ContractValidationProblemDto,
-            ct).ConfigureAwait(false);
+    public async Task<HttpOutcome> Deactivate(Guid memberId, DeactivateStaffMemberDto request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var json = StaffDirectoryApiClientJsonContext.Default;
+        var message = new HttpRequestMessage(HttpMethod.Post, new Uri($"{StaffRoute}/{memberId}/deactivate", UriKind.Relative))
+        {
+            Content = JsonContent.Create(request, json.DeactivateStaffMemberDto),
+        };
+        return await HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
+    }
 }

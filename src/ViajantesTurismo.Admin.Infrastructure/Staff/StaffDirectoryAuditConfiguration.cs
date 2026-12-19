@@ -16,6 +16,7 @@ internal sealed class StaffDirectoryAuditConfiguration : IEntityTypeConfiguratio
         entity.HasKey(record => record.Id);
         entity.Property(record => record.Id).ValueGeneratedNever();
         entity.Property(record => record.Change).HasConversion<string>().HasMaxLength(MaxChangeLength).IsRequired();
+        entity.Property(record => record.DeactivationReason).HasConversion<string>().HasMaxLength(MaxChangeLength);
         entity.Property(record => record.ActorId).HasMaxLength(StaffDirectoryLimits.MaxSubjectIdLength).IsRequired();
         entity.HasIndex(record => new { record.MemberId, record.OccurredAtUtc });
     }

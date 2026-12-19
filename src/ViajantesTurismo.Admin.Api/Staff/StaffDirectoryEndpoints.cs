@@ -49,7 +49,7 @@ internal static class StaffDirectoryEndpoints
             .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
             .Produces(StatusCodes.Status429TooManyRequests)
             .WithAdminMetadata("DeactivateStaffMember",
-                "Deactivates a staff member, who then no longer counts as an active approver or satisfies a second-person control. The last active Admin cannot be deactivated.",
+                "Deactivates a staff member, who then no longer counts as an active approver or satisfies a second-person control. The last active Admin cannot be deactivated. The request names why as a code, which the audit keeps instead of any free text.",
                 "Deactivates a staff member.");
     }
 
@@ -121,15 +121,18 @@ internal static class StaffDirectoryEndpoints
     }
 
     private static async Task<Results<NoContent, UnauthorizedHttpResult, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Deactivate(
-        [FromRoute] Guid id, [FromServices] ISender sender, HttpContext context, CancellationToken ct)
+        [FromRoute] Guid id, [FromBody] DeactivateStaffMemberDto input, [FromServices] ISender sender, HttpContext context, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(input);
         var actorId = context.User.GetSubjectId();
         if (string.IsNullOrWhiteSpace(actorId))
         {
             return TypedResults.Unauthorized();
         }
 
-        var result = await sender.Send(new DeactivateStaffMemberCommand(id, actorId), ct);
+        // WHY: A reason outside the contract becomes StaffDeactivationReason.None, which the deactivation rejects as a validation failure.
+        var reason = Enum.IsDefined(input.Reason) ? StaffDeactivationReasonMappings.Map(input.Reason) : default;
+        var result = await sender.Send(new DeactivateStaffMemberCommand(id, actorId, reason), ct);
         return result.Status switch
         {
             ResultStatus.Ok => TypedResults.NoContent(),

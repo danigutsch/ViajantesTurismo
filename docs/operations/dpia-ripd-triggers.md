@@ -5,7 +5,7 @@
 | Status | Pending legal review |
 | Procedure identifier and version | `DPIA-1.0` |
 | Owner | Product, operated by the Admin |
-| Reviewer | A different active staff member when the **Staff** directory lists two or more |
+| Reviewer | A different active Admin when the **Staff** directory lists two or more |
 
 > This procedure decides when to assess a change. It is not legal advice and makes no claim that a
 > particular change does or doesn't need a data protection impact assessment (DPIA) under GDPR
@@ -45,7 +45,7 @@ marked for counsel review.
 Keep the screening, the assessment, its approval and its review date in the access-controlled
 governance record. The change's pull request carries only an opaque reference to that record and
 the result: `Screened, no trigger`, `Assessment approved` or `Blocked`. One person holding only
-`Admin` can screen, assess and approve. With two or more active staff members, a different active
+`Admin` can screen, assess and approve. With two or more active Admins, a different active
 member approves the assessment. The approver isn't the person who wrote it.
 
 ## References

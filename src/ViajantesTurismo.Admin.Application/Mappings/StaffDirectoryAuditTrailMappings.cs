@@ -18,6 +18,7 @@ internal static class StaffDirectoryAuditTrailMappings
             domainEvent.Change,
             domainEvent.ActorId,
             domainEvent.ActiveStaffCount,
-            domainEvent.OccurredAt.UtcDateTime);
+            domainEvent.OccurredAt.UtcDateTime,
+            domainEvent.DeactivationReason);
     }
 }

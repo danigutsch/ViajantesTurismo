@@ -84,7 +84,7 @@ public sealed class StaffMemberTests
         var current = ActiveStaff.Of(["admin-0001", "staff-0002"]);
 
         // Act
-        var result = member.Deactivate("admin-0001", Now.AddMinutes(1), current);
+        var result = member.Deactivate(StaffDeactivationReason.LeftTheCompany, "admin-0001", Now.AddMinutes(1), current);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -93,6 +93,25 @@ public sealed class StaffMemberTests
         var change = member.GetDomainEvents().ShouldHaveSingleItem().ShouldBeOfType<StaffDirectoryChangedDomainEvent>();
         change.Change.ShouldBe(StaffDirectoryChange.Deactivated);
         change.ActiveStaffCount.ShouldBe(1);
+        change.DeactivationReason.ShouldBe(StaffDeactivationReason.LeftTheCompany);
+    }
+
+    [Theory]
+    [InlineData(StaffDeactivationReason.None)]
+    [InlineData((StaffDeactivationReason)99)]
+    public void Deactivating_without_a_named_reason_is_refused_and_changes_nothing(StaffDeactivationReason reason)
+    {
+        // Arrange
+        var member = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Operator, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
+        member.ClearDomainEvents();
+
+        // Act
+        var result = member.Deactivate(reason, "admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001"]));
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        member.IsActive.ShouldBeTrue();
+        member.GetDomainEvents().ShouldBeEmpty();
     }
 
     [Fact]
@@ -102,7 +121,7 @@ public sealed class StaffMemberTests
         var member = StaffMember.RegisterInitial("admin-0001", "Ana", Now).Value;
 
         // Act
-        var result = member.Deactivate("admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001"]));
+        var result = member.Deactivate(StaffDeactivationReason.Other, "admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001"]));
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
@@ -114,10 +133,10 @@ public sealed class StaffMemberTests
     {
         // Arrange
         var member = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
-        _ = member.Deactivate("admin-0001", Now, ActiveStaff.Of(["admin-0001", "staff-0002"]));
+        _ = member.Deactivate(StaffDeactivationReason.Other, "admin-0001", Now, ActiveStaff.Of(["admin-0001", "staff-0002"]));
 
         // Act
-        var result = member.Deactivate("admin-0001", Now, ActiveStaff.Of(["admin-0001", "staff-0003"]));
+        var result = member.Deactivate(StaffDeactivationReason.Other, "admin-0001", Now, ActiveStaff.Of(["admin-0001", "staff-0003"]));
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
@@ -199,8 +218,8 @@ public sealed class StaffMemberTests
         var current = ActiveStaff.Of(["admin-0001", "staff-0002"]);
 
         // Act
-        var blankActor = member.Deactivate("", Now.AddMinutes(1), current);
-        var local = member.Deactivate("admin-0001", Now.AddMinutes(1).ToOffset(TimeSpan.FromHours(2)), current);
+        var blankActor = member.Deactivate(StaffDeactivationReason.Other, "", Now.AddMinutes(1), current);
+        var local = member.Deactivate(StaffDeactivationReason.Other, "admin-0001", Now.AddMinutes(1).ToOffset(TimeSpan.FromHours(2)), current);
 
         // Assert
         blankActor.Status.ShouldBe(ResultStatus.Invalid);
@@ -219,7 +238,7 @@ public sealed class StaffMemberTests
         var current = ActiveStaff.Of(["admin-0001", "staff-0003"]);
 
         // Act
-        var result = member.Deactivate("admin-0001", Now.AddMinutes(1), current);
+        var result = member.Deactivate(StaffDeactivationReason.Other, "admin-0001", Now.AddMinutes(1), current);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -284,7 +303,7 @@ public sealed class StaffMemberTests
         admin.ClearDomainEvents();
 
         // Act
-        var result = admin.Deactivate("admin-0001", Now.AddMinutes(1), current);
+        var result = admin.Deactivate(StaffDeactivationReason.Other, "admin-0001", Now.AddMinutes(1), current);
 
         // Assert
         result.ShouldBe(StaffErrors.LastActiveAdmin());
@@ -301,7 +320,7 @@ public sealed class StaffMemberTests
         var current = ActiveStaff.Of(["admin-0001", "admin-0002"]);
 
         // Act
-        var result = admin.Deactivate("admin-0001", Now.AddMinutes(1), current);
+        var result = admin.Deactivate(StaffDeactivationReason.Other, "admin-0001", Now.AddMinutes(1), current);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -319,7 +338,7 @@ public sealed class StaffMemberTests
         var soleAdmin = ActiveStaff.Of(["admin-0001"]);
 
         // Act
-        var result = member.Deactivate("admin-0001", Now.AddMinutes(1), soleAdmin);
+        var result = member.Deactivate(StaffDeactivationReason.Other, "admin-0001", Now.AddMinutes(1), soleAdmin);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();

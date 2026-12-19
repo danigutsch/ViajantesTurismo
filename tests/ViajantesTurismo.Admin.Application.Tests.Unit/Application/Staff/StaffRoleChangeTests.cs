@@ -133,7 +133,7 @@ public sealed class StaffRoleChangeTests
         _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
         var memberId = (await harness.Register.Handle(
             new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, false, StaffDirectoryHarness.AdminId), ct)).Value;
-        _ = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(memberId, StaffDirectoryHarness.AdminId), ct);
+        _ = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(memberId, StaffDirectoryHarness.AdminId, StaffDeactivationReason.Other), ct);
 
         // Act
         var result = await harness.ChangeRole.Handle(new ChangeStaffMemberRoleCommand(memberId, StaffRole.Reader, false, StaffDirectoryHarness.AdminId), ct);

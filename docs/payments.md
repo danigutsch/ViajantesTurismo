@@ -19,7 +19,7 @@ The two-person control looks only at the approvers active now. A record created 
 more Admins were active needs no second person once one Admin is active, so a sole Admin creates,
 approves and completes every quote, refund, reconciliation, payment instruction, payment account and
 schedule alone. This also means an Admin can bypass the control by deactivating the other Admin. The
-deactivation is audited in the staff directory audit, and the owner accepts the bypass because the
+deactivation is audited in the staff directory audit with a reason code and no free text, and the owner accepts the bypass because the
 company runs with one Admin. A sole Admin cannot obtain an independent review, because none exists,
 and cannot deactivate the last active Admin.
 
@@ -38,7 +38,7 @@ instead. The Admin API still applies the rule to every completion.
 Saving a draft never approves it. Confirmation summaries show the current revision, amounts,
 recipient and relevant expiry before approval. Creator, approver, timestamps, reason codes and the
 active staff count remain in the history; self-approved records are visibly marked. Restoring a
-stored record rejects a self-approval that claims two or more active members without an accepted
+stored record rejects a self-approval that claims two or more active Admins without an accepted
 independent review.
 
 Reviews record the reviewer, immutable revision and outcome. A request for changes flags attention

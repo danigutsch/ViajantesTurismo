@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261218121510_InitialAdmin : Migration
+public partial class _20261219102725_InitialAdmin : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -100,7 +100,8 @@ public partial class _20261218121510_InitialAdmin : Migration
                 Change = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
                 ActorId = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
                 ActiveStaffCount = table.Column<int>(type: "integer", nullable: false),
-                OccurredAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                OccurredAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                DeactivationReason = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true)
             },
             constraints: table =>
             {

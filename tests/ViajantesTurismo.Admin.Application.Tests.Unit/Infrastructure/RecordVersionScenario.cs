@@ -67,7 +67,7 @@ internal sealed class RecordVersionScenario
         [(StaffRecord, "new member")] = static context => IsAdded(
             context, StaffMember.Register(Guid.CreateVersion7(), "staff-0003", "Carla", StaffRole.Admin, ActorId, Now, ActiveStaff.Of([ActorId, "staff-0002"])).Value),
         [(StaffRecord, "deactivated member")] = static context => context.StaffMembers.Local.Single(static member => member.SubjectId != ActorId)
-            .Deactivate(ActorId, Now.AddMinutes(1), ActiveStaff.Of([ActorId, "staff-0002"])).IsSuccess,
+            .Deactivate(StaffDeactivationReason.Other, ActorId, Now.AddMinutes(1), ActiveStaff.Of([ActorId, "staff-0002"])).IsSuccess,
         [(AccountRecord, "status")] = static context =>
             (context.Set<PaymentAccountRow>().Local.Single().Status = PaymentAccountStatus.Verified) == PaymentAccountStatus.Verified,
     };

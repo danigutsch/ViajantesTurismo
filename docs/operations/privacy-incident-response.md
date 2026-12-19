@@ -5,7 +5,7 @@
 | Status | Pending legal review |
 | Runbook identifier and version | `PIR-1.0` |
 | Incident owner | The Admin |
-| Second responder | A different active staff member when the **Staff** directory lists two or more |
+| Second responder | A different active Admin when the **Staff** directory lists two or more |
 | Drill | Tabletop at least once a year and after each material change, recorded with the [drill template](../templates/privacy-incident-tabletop-record.md) |
 
 > This runbook is an operational default. It is not legal advice. Counsel confirms which authority
@@ -18,8 +18,8 @@ backups, unauthorized access, corrupted records and a restore that reintroduced 
 
 ## Roles
 
-One person holding only `Admin` can run every step. With two or more active staff members, the Admin
-stays the incident owner. A different active member acts as second responder. That member checks
+One person holding only `Admin` can run every step. With two or more active Admins, the Admin
+stays the incident owner. A different active Admin acts as second responder. That Admin checks
 the evidence log and reviews every external notification before it is sent. Record roles by opaque
 subject identifier in the restricted incident record.
 
@@ -63,7 +63,7 @@ the ANPD record retention period is pending.
 ## Communication ownership
 
 The incident owner sends every external communication from the controller's official channel. With
-two or more active staff members, the second responder reviews the communication first. Processor
+two or more active Admins, the second responder reviews the communication first. Processor
 and region facts come from the [records of processing](records-of-processing.md). While that
 inventory is pending a platform choice, record the providers involved in the incident record.
 

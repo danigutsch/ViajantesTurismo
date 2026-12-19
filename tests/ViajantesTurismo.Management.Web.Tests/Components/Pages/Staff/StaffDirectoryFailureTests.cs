@@ -121,6 +121,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
 
         // Act
         component.Find("button[aria-label='Deactivate Bruno']").Click();
+        component.Find("form[data-deactivation]").Submit();
 
         // Assert
         component.Find("tr[data-member='01938a6e-0000-7000-8000-000000000003']").TextContent.ShouldContain("Inactive", StringComparison.Ordinal);

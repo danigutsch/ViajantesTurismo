@@ -39,7 +39,7 @@ public sealed class DetailsPageHoldReleaseApprovalTests : BunitContext
         await cut.Find("[role='dialog'] form").SubmitAsync();
 
         // Assert
-        cut.Find(".alert-success").TextContent.ShouldContain("stays in effect until a different active staff member approves it", StringComparison.Ordinal);
+        cut.Find(".alert-success").TextContent.ShouldContain("stays in effect until a different active Admin approves it", StringComparison.Ordinal);
         cut.Find("[data-pending-release]").TextContent.ShouldContain("Release requested by actor-release", StringComparison.Ordinal);
         cut.FindAll($"button[aria-label='Release hold {hold.Id}']").ShouldBeEmpty();
         cut.Find($"button[aria-label='Approve release of hold {hold.Id}']").ShouldNotBeNull();
@@ -83,7 +83,7 @@ public sealed class DetailsPageHoldReleaseApprovalTests : BunitContext
         await cut.Find($"button[aria-label='Approve release of hold {hold.Id}']").ClickAsync();
 
         // Assert
-        cut.Find(".alert-danger").TextContent.ShouldContain("a different active staff member must approve it", StringComparison.Ordinal);
+        cut.Find(".alert-danger").TextContent.ShouldContain("a different active Admin must approve it", StringComparison.Ordinal);
         cut.Find("[data-pending-release]").ShouldNotBeNull();
     }
 }

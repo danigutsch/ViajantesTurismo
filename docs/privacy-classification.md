@@ -75,7 +75,7 @@ also require limiting how it is accessed or processed. Review those controls sep
 ## Privacy governance records
 
 These records apply the classification above to processing decisions. Each one is `Pending legal
-review`. The Admin owns them, and with two or more active staff members a different active member
+review`. The Admin owns them, and with two or more active Admins a different active Admin
 reviews each change.
 
 | Record | Covers |
