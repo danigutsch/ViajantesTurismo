@@ -34,8 +34,8 @@ public sealed class StaffRoleMappingsTests
         Action fromContract = () => { _ = StaffRoleMappings.Map(contractRole); };
 
         // Assert
-        fromDomain.ShouldThrow<ArgumentOutOfRangeException>();
-        fromContract.ShouldThrow<ArgumentOutOfRangeException>();
+        fromDomain.ShouldThrow<ArgumentOutOfRangeException>().Message.ShouldContain("Unknown staff role.", StringComparison.Ordinal);
+        fromContract.ShouldThrow<ArgumentOutOfRangeException>().Message.ShouldContain("Unknown staff role.", StringComparison.Ordinal);
     }
 
     [Fact]

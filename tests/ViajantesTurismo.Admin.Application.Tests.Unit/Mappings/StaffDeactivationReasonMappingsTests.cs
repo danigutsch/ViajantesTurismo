@@ -33,5 +33,6 @@ public sealed class StaffDeactivationReasonMappingsTests
 
         // Assert
         exception.ParamName.ShouldBe("value");
+        exception.Message.ShouldContain("Unknown staff deactivation reason.", StringComparison.Ordinal);
     }
 }
