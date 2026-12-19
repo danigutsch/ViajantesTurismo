@@ -14,9 +14,7 @@ error=SC2086,SC2115,SC2154,SC2155
 # Severity threshold (error, warning, info, style)
 severity=style
 
-# Specific shell dialect (bash, sh, dash, ksh)
-# Using bash for our scripts
-shell=bash
+# Each script's shebang selects its shell dialect.
 
 # Resolve sourced files relative to the script that sources them
 source-path=SCRIPTDIR

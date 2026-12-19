@@ -37,7 +37,7 @@ sudo chown -R vscode:vscode \
 
 use_local_dotnet=false
 
-bash "${WORKSPACE_FOLDER}/scripts/ensure-dotnet-sdk.sh" \
+bash "${WORKSPACE_FOLDER}/scripts/bootstrap-dotnet.sh" \
     --install \
     --global-json "${WORKSPACE_FOLDER}/global.json" \
     --install-dir "${DOTNET_INSTALL_DIR}"

@@ -551,6 +551,7 @@ jobs:
           dotnet repo verify-msbuild-overrides --root .
           dotnet repo verify-analyzer-policy --root .
           dotnet repo verify --root .
+          dotnet repo baseline verify --root .
 
       - name: Check test taxonomy
         run: dotnet repo verify-test-taxonomy --root .

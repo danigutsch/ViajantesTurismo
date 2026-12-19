@@ -65,7 +65,7 @@ Use nested `AGENTS.md` files for scoped rules.
     give every new branch a test. See `docs/ci/quality-gates.md`.
 - Docs/scripts/spec quality checks run in the CI Lint job: shellcheck, markdownlint,
     `dotnet repo verify-text-encoding|verify-line-endings|verify-json|verify-links|verify-references`,
-    `dotnet repo verify-gherkin|verify-dependabot|verify-msbuild-overrides|verify`,
+    `dotnet repo verify-gherkin|verify-dependabot|verify-msbuild-overrides|verify`, `dotnet repo baseline verify`,
     and `dotnet docs verify|check`.
 
 ## Local worktrees

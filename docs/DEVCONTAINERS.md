@@ -64,7 +64,7 @@ Use this documented path when working locally with Visual Studio Code.
 - Dev Containers extension
 - A Docker-compatible container runtime available to the Dev Containers extension
 - Network access to `mcr.microsoft.com`, `ghcr.io`, `builds.dotnet.microsoft.com` (the SDK release metadata and
-  archive that `scripts/ensure-dotnet-sdk.sh` downloads, nothing else), `github.com` and
+  archive that `scripts/bootstrap-dotnet.sh` downloads, nothing else), `github.com` and
   `release-assets.githubusercontent.com` (the pinned SharedKernel source and
   candidate packages), `api.nuget.org`, and the Ubuntu and Microsoft package feeds used by Dev
   Container Features; the smoke validation below also downloads its Dev Container CLI from

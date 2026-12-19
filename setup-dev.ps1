@@ -31,15 +31,15 @@ function Test-DotNetSdkVersion {
     $globalJson = Get-Content $globalJsonPath | ConvertFrom-Json
     $requiredVersion = $globalJson.sdk.version
     $installDir = Join-Path $HOME ".dotnet"
-    $ensureParameters = @{
+    $bootstrapParameters = @{
         GlobalJson = $globalJsonPath
         InstallDir = $installDir
     }
     if ($InstallMissingSdk) {
-        $ensureParameters.Install = $true
+        $bootstrapParameters.Install = $true
     }
 
-    & (Join-Path $repoRoot "scripts/ensure-dotnet-sdk.ps1") @ensureParameters
+    & (Join-Path $repoRoot "scripts/bootstrap-dotnet.ps1") @bootstrapParameters
 
     if (Test-Path -Path (Join-Path $installDir "sdk/$requiredVersion/dotnet.dll") -PathType Leaf) {
         $env:DOTNET_ROOT = $installDir
