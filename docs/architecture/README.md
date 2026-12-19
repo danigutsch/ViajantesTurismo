@@ -188,8 +188,6 @@ Key patterns:
 
 - **CQRS**: Separate read (queries) and write (commands) operations
 - **Result Pattern**: Explicit error handling without exceptions
-- **Factory Methods**: Domain entities ensure a valid state from creation
-- **Aggregate Roots**: Tour manages all Booking operations
 - **AOT Compatibility**: Library projects prepared for Native AOT with trim analyzers enabled
 
 See the Native AOT Compatibility section in [CODING_GUIDELINES.md](../CODING_GUIDELINES.md) for Native AOT
