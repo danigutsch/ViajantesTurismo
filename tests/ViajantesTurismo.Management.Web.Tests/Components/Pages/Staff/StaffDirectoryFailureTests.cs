@@ -121,6 +121,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
 
         // Act
         component.Find("button[aria-label='Deactivate Bruno']").Click();
+        component.Find("#deactivation-reason").Change(nameof(StaffDeactivationReasonDto.LeftTheCompany));
         component.Find("form[data-deactivation]").Submit();
 
         // Assert

@@ -65,6 +65,46 @@ public sealed class DocumentReadModelMappingTests
     }
 
     [Fact]
+    public async Task A_received_file_with_a_missing_entry_among_present_ones_has_no_export_content()
+    {
+        // Arrange
+        var scenario = new DocumentDispositionExportScenario(BackupPoint.AddHours(3));
+        scenario.Source.Add(DocumentDispositionTestData.Removal(Guid.CreateVersion7(), BackupPoint.AddMinutes(1)));
+        scenario.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
+        var complete = (await scenario.Export(null, TestContext.Current.CancellationToken)).Value;
+        var partial = complete with
+        {
+            Entries = [.. complete.Entries, null!]
+        };
+
+        // Act
+        var mapped = DocumentDispositionHistoryExportMapper.MapToExport(partial);
+
+        // Assert
+        complete.Entries.ShouldNotBeEmpty();
+        mapped.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_received_file_that_lists_no_entries_still_has_export_content()
+    {
+        // Arrange
+        var scenario = new DocumentDispositionExportScenario(BackupPoint.AddHours(3));
+        scenario.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
+        var complete = (await scenario.Export(null, TestContext.Current.CancellationToken)).Value;
+        var empty = complete with
+        {
+            Entries = []
+        };
+
+        // Act
+        var mapped = DocumentDispositionHistoryExportMapper.MapToExport(empty);
+
+        // Assert
+        mapped.ShouldNotBeNull().Entries.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task A_replay_reports_how_many_entries_lie_beyond_the_watermark()
     {
         // Arrange

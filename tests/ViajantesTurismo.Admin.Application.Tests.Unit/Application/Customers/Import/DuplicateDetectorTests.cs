@@ -93,4 +93,20 @@ public class DuplicateDetectorTests
         // Assert
         duplicates.ShouldHaveSingleItem().ShouldBe(new DuplicateRow(4, 1));
     }
+
+    [Fact]
+    public void FindDuplicateNameRows_leaves_out_names_that_are_not_well_formed_text()
+    {
+        // Arrange
+        var malformed = "Jo" + '\uD800';
+        var document = CsvDocument.Create(
+            ["FirstName", "LastName"],
+            [CsvRow.Create([malformed, "Silva"]), CsvRow.Create([malformed, "Silva"])]).Value;
+
+        // Act
+        var duplicates = DuplicateDetector.FindDuplicateNameRows(document);
+
+        // Assert
+        duplicates.ShouldBeEmpty();
+    }
 }

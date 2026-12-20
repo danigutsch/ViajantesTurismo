@@ -230,6 +230,23 @@ public sealed class StaffDirectoryTests : BunitContext
     }
 
     [Fact]
+    public void A_member_is_not_deactivated_until_a_reason_is_chosen()
+    {
+        // Arrange
+        using var scenario = new StaffDirectoryScenario(this) { Directory = StaffDirectoryScenario.TwoMembers };
+        var component = Render<StaffDirectory>();
+        component.WaitForAssertion(() => component.Find("[data-active-count]").TextContent.ShouldContain("2 active Admins", StringComparison.Ordinal));
+        component.Find("button[aria-label='Deactivate Bruno']").Click();
+
+        // Act
+        component.Find("form[data-deactivation]").Submit();
+
+        // Assert
+        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("Choose why the staff member is deactivated."));
+        scenario.Requests.ShouldNotContain(request => request.EndsWith("/deactivate", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void An_admin_adds_a_member_by_subject_and_display_name()
     {
         // Arrange

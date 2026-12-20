@@ -76,6 +76,7 @@ public sealed class DocumentMapperTests
 
         // Assert
         exception.ParamName.ShouldBe("reasons");
+        exception.Message.ShouldStartWith("Invalid document manual review reasons value.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -89,6 +90,22 @@ public sealed class DocumentMapperTests
 
         // Assert
         exception.ParamName.ShouldBe("document");
+    }
+
+    [Fact]
+    public void A_document_projection_rejects_a_revision_of_another_document()
+    {
+        // Arrange
+        var document = TravelDocumentBuilder.Create();
+        var foreignRevision = TravelDocumentBuilder.Create().Latest();
+        Func<object?> map = () => DocumentMapper.MapToGetDocumentDto(document, foreignRevision, default);
+
+        // Act
+        var exception = map.ShouldThrow<ArgumentException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("revision");
+        exception.Message.ShouldStartWith("The revision belongs to another document.", StringComparison.Ordinal);
     }
 
     [Theory]

@@ -103,14 +103,20 @@ become flaky without improving mutation signal.
 
 ## Mutants that stay alive
 
-Four mutants in three places stay alive because no observable behavior differs. None is excluded in a Stryker config.
-They were recorded with `dotnet-stryker` 5.0.0; the other survivors of the 5.2.0 measurement above are not triaged yet.
+These mutants stay alive because no observable behavior differs. None is excluded in a Stryker config. The Admin
+application rows cover every survivor of that target with `dotnet-stryker` 5.2.0; the Catalog domain row was recorded
+with 5.0.0, and the other Catalog survivors are not triaged yet.
 
 | Config | Location | Mutation | Why it stays alive |
 | --- | --- | --- | --- |
 | Catalog domain | `CatalogTour.ApplyEvent` null check | Statement removed | `CatalogTour` is sealed and `ApplyEvent` is protected, so only the event-sourced aggregate base class calls it, and the base class rejects a null event first. Without the check a null event would reach the `default` arm. |
 | Admin application | `CustomerImportCommandHandler.ApplyOverwrite` failure branch | Statement and message removed | `Customer.Revise` runs the same validation as `Customer.Create`. The incoming customer was created from the same row with the same business date, so the revision cannot fail. The branch guards that invariant and throws instead of ignoring a failed `Result`. |
 | Admin application | `PaymentAccountMappings.Map(PixKeyTypeDto)` default arm | Message removed | `ToRecipient`, the only caller, rejects every undefined `PixKeyTypeDto` with `Enum.IsDefined` before it maps. The default arm exists for the exhaustive `switch`. |
+| Admin application | `CustomerImportConflictDetector` and `CustomerImportDecisions` document null checks | Statement removed | The next call, `DuplicateDetector`, rejects the same argument with the same exception and parameter name. |
+| Admin application | Sanitizer result checks in `CustomerImportConflictDetector` and `CustomerImportDecisions` | `&&` changed to `\|\|` | For a non-null input the sanitizer succeeds exactly when its output is not null. |
+| Admin application | `CustomerImportWorkflowService.GetValidationFieldAndMessage` | `First()` changed to `FirstOrDefault()` | The preceding pattern already requires at least one validation error. |
+| Admin application | `CustomerImportWorkflowService` command content | Empty string replaced | The command carries the parsed document, so the content is never read. |
+| Admin application | `CsvDocument` parse options | `SkipBlankLines` inverted | An existing blank-line test covers the behavior. The likely cause is that Stryker does not switch a static initializer at run time; this is not confirmed. |
 
 Rules for the code around these:
 

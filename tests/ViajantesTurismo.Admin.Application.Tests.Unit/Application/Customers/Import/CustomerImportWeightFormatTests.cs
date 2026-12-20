@@ -1,6 +1,7 @@
 using System.Globalization;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Customers.Import;
+using ViajantesTurismo.Admin.Application.Import;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Customers.Import;
 
@@ -51,5 +52,36 @@ public sealed class CustomerImportWeightFormatTests
         // Assert
         result.IsFailure.ShouldBeTrue();
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("WeightKg has invalid format.");
+    }
+
+    [Theory]
+    [InlineData(" 75 ", 75)]
+    [InlineData("+75", 75)]
+    public void A_weight_with_surrounding_spaces_or_a_plus_sign_is_read(string text, decimal expected)
+    {
+        // Arrange
+        var (document, row) = MappingInputs.Create();
+        var padded = CsvRow.Create(document.Headers.Select((header, index) => header == "WeightKg" ? text : row[index]));
+
+        // Act
+        var result = RowToCustomerMapper.MapCustomer(document, padded, Today);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.PhysicalInfo.WeightKg.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void A_negative_weight_is_read_as_a_number_and_refused_for_its_value()
+    {
+        // Arrange
+        var (document, row) = MappingInputs.Create(overrides: new Dictionary<string, string> { ["WeightKg"] = "-75" });
+
+        // Act
+        var result = RowToCustomerMapper.MapCustomer(document, row, Today);
+
+        // Assert
+        result.IsFailure.ShouldBeTrue();
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldNotContain("invalid format", StringComparison.Ordinal);
     }
 }

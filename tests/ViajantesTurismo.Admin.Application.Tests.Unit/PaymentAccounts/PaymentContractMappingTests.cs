@@ -138,8 +138,12 @@ public sealed class PaymentContractMappingTests
         Action project = () => PaymentAccountMappings.Map((UsAccountType)value);
 
         // Assert
-        parse.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("value");
-        project.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("value");
+        var parseError = parse.ShouldThrow<ArgumentOutOfRangeException>();
+        parseError.ParamName.ShouldBe("value");
+        parseError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
+        var projectError = project.ShouldThrow<ArgumentOutOfRangeException>();
+        projectError.ParamName.ShouldBe("value");
+        projectError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
     }
 
     [Theory]
