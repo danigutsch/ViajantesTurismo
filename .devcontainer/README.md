@@ -136,6 +136,7 @@ Environment variables are pre-configured in `devcontainer.json`:
 - `DOTNET_NOLOGO=1`: Suppress .NET welcome message
 - `ASPNETCORE_ENVIRONMENT=Development`: Set environment
 - `DOTNET_WATCH_RESTART_ON_RUDE_EDIT=1`: Enable hot reload for breaking changes
+- `SSL_CERT_DIR`: Includes the trust folder of the ASP.NET Core development certificate, so OpenSSL clients trust it
 
 ## Performance Optimizations
 

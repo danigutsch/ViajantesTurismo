@@ -61,7 +61,9 @@
     "DOTNET_NOLOGO": "1",
     "ASPNETCORE_ENVIRONMENT": "Development",
     "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "1",
-    "REMOTE_CONTAINERS": "true"
+    "REMOTE_CONTAINERS": "true",
+    // Lets OpenSSL clients trust the ASP.NET Core development certificate that post-start.sh trusts.
+    "SSL_CERT_DIR": "/home/vscode/.aspnet/dev-certs/trust:/usr/lib/ssl/certs"
   },
 
   "onCreateCommand": "bash .devcontainer/on-create.sh ${containerWorkspaceFolder}",

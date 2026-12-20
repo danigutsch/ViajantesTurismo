@@ -217,6 +217,36 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
         // Assert
         httpContext.Response.StatusCode.ShouldBe(403);
         httpContext.Response.Headers.Location.ShouldBeEmpty();
+        httpContext.Response.ContentType.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_denied_page_navigation_explains_the_refusal()
+    {
+        // Arrange
+        var configuration = ManagementAuthenticationTestConfiguration.Create();
+        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
+        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+        var options = host.CookieOptions;
+        using var body = new MemoryStream();
+        var httpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        httpContext.Request.Method = "GET";
+        httpContext.Request.Headers.Accept = "text/html,application/xhtml+xml";
+        httpContext.Response.Body = body;
+        var scheme = new Microsoft.AspNetCore.Authentication.AuthenticationScheme(
+            CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler));
+        var redirect = new Microsoft.AspNetCore.Authentication.RedirectContext<CookieAuthenticationOptions>(
+            httpContext, scheme, options, new Microsoft.AspNetCore.Authentication.AuthenticationProperties(), "/Account/AccessDenied");
+
+        // Act
+        await options.Events.RedirectToAccessDenied(redirect);
+
+        // Assert
+        httpContext.Response.StatusCode.ShouldBe(403);
+        httpContext.Response.ContentType.ShouldBe("text/html; charset=utf-8");
+        var page = System.Text.Encoding.UTF8.GetString(body.ToArray());
+        page.ShouldContain("<h1>Access denied</h1>", StringComparison.Ordinal);
+        page.ShouldContain("href=\"/\"", StringComparison.Ordinal);
     }
 
     [Fact]
