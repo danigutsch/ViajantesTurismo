@@ -95,11 +95,7 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
         options.SlidingExpiration = false;
         options.LoginPath = ManagementAuthenticationDefaults.LoginPath;
         options.ReturnUrlParameter = ManagementAuthenticationDefaults.ReturnUrlParameter;
-        options.Events.OnRedirectToAccessDenied = static context =>
-        {
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return Task.CompletedTask;
-        };
+        options.Events.OnRedirectToAccessDenied = static context => ManagementAccessDeniedResponse.Write(context.HttpContext);
     }
 
     private static void ConfigureOpenIdConnect(OpenIdConnectOptions options, ManagementAuthenticationSettings settings)
