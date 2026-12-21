@@ -17,6 +17,7 @@ internal static class PublicMediaImageRuleTestData
         MediaImageProcessingStatus status = MediaImageProcessingStatus.Ready,
         string altText = "Cyclists in the mountains",
         string? caption = null,
+        bool isDecorative = false,
         IReadOnlyList<string>? tags = null,
         IReadOnlyList<MediaImageTourLink>? tourLinks = null)
     {
@@ -31,7 +32,8 @@ internal static class PublicMediaImageRuleTestData
                 Dimensions = new MediaImageDimensions(width, 800),
                 ProcessingStatus = status,
                 AltText = altText,
-                Caption = caption
+                Caption = caption,
+                IsDecorative = isDecorative
             },
             [new MediaImageResponsiveVariant("media/one-640.jpg", 640, 427, "image/jpeg", 1024)],
             tags ?? ["catalog"],
@@ -41,4 +43,8 @@ internal static class PublicMediaImageRuleTestData
     /// <summary>Creates a valid image linked to the shared tour.</summary>
     public static PublicMediaImage CreateLinked() =>
         Create().Value;
+
+    /// <summary>Creates a valid decorative image with empty alternative text, linked to the shared tour.</summary>
+    public static PublicMediaImage CreateDecorative() =>
+        Create(altText: string.Empty, isDecorative: true).Value;
 }

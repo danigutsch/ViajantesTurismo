@@ -16,7 +16,7 @@ public sealed class CatalogInboxOperationsEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var observedAt = new DateTimeOffset(2026, 5, 4, 10, 0, 0, TimeSpan.Zero);
         var query = new StubCatalogInboxOperationsQuery(new GetCatalogInboxHealthDto(2, 7, observedAt), new([], null, null));
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         scenario.Replace<ICatalogInboxOperationsQuery>(query);
         using var client = scenario.CreateClient();
 
@@ -36,7 +36,7 @@ public sealed class CatalogInboxOperationsEndpointTests
         var afterEventId = Guid.CreateVersion7();
         var row = new CatalogInboxDuplicateRowDto(eventId, 3, new DateTimeOffset(2026, 5, 4, 10, 0, 0, TimeSpan.Zero));
         var query = new StubCatalogInboxOperationsQuery(new GetCatalogInboxHealthDto(0, 0, null), new([row], null, null));
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         scenario.Replace<ICatalogInboxOperationsQuery>(query);
         using var client = scenario.CreateClient();
         var path = $"{InboxPath}/duplicates?eventId={eventId}&afterObservedAt=2026-05-03T00:00:00Z&afterEventId={afterEventId}&limit=5";
@@ -56,7 +56,7 @@ public sealed class CatalogInboxOperationsEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var query = new StubCatalogInboxOperationsQuery(new GetCatalogInboxHealthDto(0, 0, null), new([], null, null));
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         scenario.Replace<ICatalogInboxOperationsQuery>(query);
         using var client = scenario.CreateClient();
 
@@ -80,7 +80,7 @@ public sealed class CatalogInboxOperationsEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var query = new StubCatalogInboxOperationsQuery(new GetCatalogInboxHealthDto(0, 0, null), new([], null, null));
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         scenario.Replace<ICatalogInboxOperationsQuery>(query);
         using var client = scenario.CreateClient();
 

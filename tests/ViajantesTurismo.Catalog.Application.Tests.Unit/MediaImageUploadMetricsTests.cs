@@ -37,7 +37,7 @@ public sealed class MediaImageUploadMetricsTests
 
         // Assert
         result.Status.ShouldBe(expectedStatus);
-        recorder.AssertMeasurements(expectedOutcome, expectedStages.Split(',', StringSplitOptions.RemoveEmptyEntries));
+        recorder.ShouldHaveRecorded(expectedOutcome, expectedStages.Split(',', StringSplitOptions.RemoveEmptyEntries));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class MediaImageUploadMetricsTests
         // Assert
         var exception = await accept.ShouldThrow<IOException>();
         exception.ShouldBeSameAs(failure);
-        recorder.AssertMeasurements("storage_failed", ["scan", "store"]);
+        recorder.ShouldHaveRecorded("storage_failed", ["scan", "store"]);
         objectStore.ObjectKeys.ShouldBeEmpty();
     }
 
@@ -91,6 +91,6 @@ public sealed class MediaImageUploadMetricsTests
         result.Status.ShouldBe(ResultStatus.Conflict);
         Equals(result.ErrorDetails, CreationResults.AlreadyCreated().ErrorDetails).ShouldBe(alreadyStored);
         objectStore.ObjectKeys.ShouldBeEmpty();
-        recorder.AssertMeasurements(expectedOutcome, ["scan", "store"]);
+        recorder.ShouldHaveRecorded(expectedOutcome, ["scan", "store"]);
     }
 }

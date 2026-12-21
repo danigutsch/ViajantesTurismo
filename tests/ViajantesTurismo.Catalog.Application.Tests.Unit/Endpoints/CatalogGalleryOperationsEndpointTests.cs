@@ -14,7 +14,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var host = await CatalogTourEndpointScenario.Draft(ct);
         var scenario = GalleryOperationsReads.Attach(host);
         using var client = host.CreateClient();
 
@@ -39,7 +39,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var host = await CatalogTourEndpointScenario.Draft(ct);
         var scenario = GalleryOperationsReads.Attach(host);
         using var client = host.CreateClient();
 
@@ -58,7 +58,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var host = await CatalogTourEndpointScenario.Draft(ct);
         var scenario = GalleryOperationsReads.Attach(host);
         using var client = host.CreateClient();
 
@@ -83,7 +83,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var host = await CatalogTourEndpointScenario.Draft(ct);
         var scenario = GalleryOperationsReads.Attach(host);
         using var client = host.CreateClient();
         var unknownWake = Guid.CreateVersion7();
@@ -105,7 +105,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var host = await CatalogTourEndpointScenario.Draft(ct);
         var scenario = GalleryOperationsReads.Attach(host);
         using var client = host.CreateClient();
 
@@ -132,7 +132,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var host = await CatalogTourEndpointScenario.Draft(ct);
         var scenario = GalleryOperationsReads.Attach(host);
         host.AuthenticateCallersAs(subject);
         using var client = host.CreateClient();

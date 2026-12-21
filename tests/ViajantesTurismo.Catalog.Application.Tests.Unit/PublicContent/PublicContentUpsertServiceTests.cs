@@ -1,5 +1,6 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.PublicContent;
+using ViajantesTurismo.Catalog.Application.Tests.Unit.DomainRules;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
@@ -15,24 +16,7 @@ public sealed class PublicContentUpsertServiceTests
         // Arrange
         var store = new TestPublicContentStore();
         var service = new PublicContentUpsertService(store);
-        var request = new UpsertPublicContentRequest
-        {
-            Id = Guid.CreateVersion7(),
-            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
-        };
-        request.Variants.Add(new PublicContentVariantDto
-        {
-            Language = PublicContentLanguageTags.EnglishUnitedStates,
-            Title = "Welcome",
-            Body = "Ride with us"
-        });
-        request.Variants.Add(new PublicContentVariantDto
-        {
-            Language = PublicContentLanguageTags.PortugueseBrazil,
-            Title = "Bem-vindo",
-            Body = "Pedale conosco",
-            RequiresHumanReview = true
-        });
+        var request = UpsertPublicContentRequestTestData.WithPortugueseNeedingReview();
 
         // Act
         var result = await service.Upsert(" home.hero ", request, isExpectedVersion: null, TestContext.Current.CancellationToken);
@@ -54,16 +38,7 @@ public sealed class PublicContentUpsertServiceTests
         // Arrange
         var store = new TestPublicContentStore();
         var service = new PublicContentUpsertService(store);
-        var request = new UpsertPublicContentRequest
-        {
-            Id = Guid.Empty,
-            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates,
-            Variants =
-            [
-                new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" },
-                new PublicContentVariantDto { Language = PublicContentLanguageTags.PortugueseBrazil, Title = "Bem-vindo", Body = "Pedale conosco" }
-            ]
-        };
+        var request = UpsertPublicContentRequestTestData.WithEmptyIdentifier();
 
         // Act
         var result = await service.Upsert("home.hero", request, isExpectedVersion: null, TestContext.Current.CancellationToken);
@@ -81,26 +56,8 @@ public sealed class PublicContentUpsertServiceTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var service = new PublicContentUpsertService(new TestPublicContentStore());
-        var request = new UpsertPublicContentRequest
-        {
-            Id = Guid.CreateVersion7(),
-            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates,
-            Variants =
-            [
-                new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" },
-                new PublicContentVariantDto { Language = PublicContentLanguageTags.PortugueseBrazil, Title = "Bem-vindo", Body = "Pedale conosco" }
-            ]
-        };
-        var other = new UpsertPublicContentRequest
-        {
-            Id = Guid.CreateVersion7(),
-            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates,
-            Variants =
-            [
-                new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" },
-                new PublicContentVariantDto { Language = PublicContentLanguageTags.PortugueseBrazil, Title = "Bem-vindo", Body = "Pedale conosco" }
-            ]
-        };
+        var request = UpsertPublicContentRequestTestData.WelcomeInBothLanguages();
+        var other = UpsertPublicContentRequestTestData.WelcomeInBothLanguages();
 
         // Act
         var created = await service.Upsert("home.hero", request, isExpectedVersion: null, ct);
@@ -128,12 +85,7 @@ public sealed class PublicContentUpsertServiceTests
         // Arrange
         var store = new TestPublicContentStore();
         var service = new PublicContentUpsertService(store);
-        var request = new UpsertPublicContentRequest
-        {
-            Id = Guid.CreateVersion7(),
-            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates,
-            Variants = null!
-        };
+        var request = UpsertPublicContentRequestTestData.WithoutVariants();
 
         // Act
         var result = await service.Upsert("home.hero", request, isExpectedVersion: null, TestContext.Current.CancellationToken);
@@ -141,8 +93,7 @@ public sealed class PublicContentUpsertServiceTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        errors[nameof(UpsertPublicContentRequest.Variants)].ShouldHaveSingleItem().ShouldBe("Variants are required.");
+        result.ShouldBeInvalidOn(nameof(UpsertPublicContentRequest.Variants), "Variants are required.");
         saved.Items.ShouldBeEmpty();
     }
 
@@ -152,18 +103,7 @@ public sealed class PublicContentUpsertServiceTests
         // Arrange
         var store = new TestPublicContentStore();
         var service = new PublicContentUpsertService(store);
-        var request = new UpsertPublicContentRequest
-        {
-            Id = Guid.CreateVersion7(),
-            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
-        };
-        request.Variants.Add(new PublicContentVariantDto
-        {
-            Language = PublicContentLanguageTags.EnglishUnitedStates,
-            Title = "Welcome",
-            Body = "Ride with us"
-        });
-        request.Variants.Add(null!);
+        var request = UpsertPublicContentRequestTestData.WithANullVariantEntry();
 
         // Act
         var result = await service.Upsert("home.hero", request, isExpectedVersion: null, TestContext.Current.CancellationToken);
@@ -171,8 +111,7 @@ public sealed class PublicContentUpsertServiceTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        errors[nameof(UpsertPublicContentRequest.Variants)].ShouldHaveSingleItem().ShouldBe("Variants cannot contain null entries.");
+        result.ShouldBeInvalidOn(nameof(UpsertPublicContentRequest.Variants), "Variants cannot contain null entries.");
         saved.Items.ShouldBeEmpty();
     }
 
@@ -182,17 +121,7 @@ public sealed class PublicContentUpsertServiceTests
         // Arrange
         var store = new TestPublicContentStore();
         var service = new PublicContentUpsertService(store);
-        var request = new UpsertPublicContentRequest
-        {
-            Id = Guid.CreateVersion7(),
-            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
-        };
-        request.Variants.Add(new PublicContentVariantDto
-        {
-            Language = PublicContentLanguageTags.EnglishUnitedStates,
-            Title = " ",
-            Body = "Ride with us"
-        });
+        var request = UpsertPublicContentRequestTestData.WithABlankTitle();
 
         // Act
         var result = await service.Upsert("home.hero", request, isExpectedVersion: null, TestContext.Current.CancellationToken);
@@ -210,23 +139,7 @@ public sealed class PublicContentUpsertServiceTests
         // Arrange
         IPublicContentStore store = new TestPublicContentStore();
         var service = new PublicContentUpsertService(store);
-        var request = new UpsertPublicContentRequest
-        {
-            Id = Guid.CreateVersion7(),
-            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
-        };
-        request.Variants.Add(new PublicContentVariantDto
-        {
-            Language = PublicContentLanguageTags.EnglishUnitedStates,
-            Title = "Welcome",
-            Body = "Ride with us"
-        });
-        request.Variants.Add(new PublicContentVariantDto
-        {
-            Language = PublicContentLanguageTags.PortugueseBrazil,
-            Title = "Bem-vindo",
-            Body = "Pedale conosco"
-        });
+        var request = UpsertPublicContentRequestTestData.WelcomeInBothLanguages();
         var upserted = await service.Upsert("home.hero", request, isExpectedVersion: null, TestContext.Current.CancellationToken);
         var key = PublicContentKey.Create("home.hero").Value;
         var otherKey = PublicContentKey.Create("home.footer").Value;

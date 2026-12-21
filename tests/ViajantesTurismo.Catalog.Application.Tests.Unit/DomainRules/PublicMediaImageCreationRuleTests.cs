@@ -15,8 +15,7 @@ public sealed class PublicMediaImageCreationRuleTests
         var result = PublicMediaImageRuleTestData.Create(fileSizeBytes: 0);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["FileSizeBytes"].ShouldBe(["File size must be positive."]);
+        result.ShouldBeInvalidOn("FileSizeBytes", "File size must be positive.");
     }
 
     [Fact]
@@ -26,8 +25,7 @@ public sealed class PublicMediaImageCreationRuleTests
         var result = PublicMediaImageRuleTestData.Create(width: 0);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["Dimensions"].ShouldBe(["Dimensions must be positive."]);
+        result.ShouldBeInvalidOn("Dimensions", "Dimensions must be positive.");
     }
 
     [Theory]
@@ -39,8 +37,7 @@ public sealed class PublicMediaImageCreationRuleTests
         var result = PublicMediaImageRuleTestData.Create(status: status);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["ProcessingStatus"].ShouldBe(["Processing status is required."]);
+        result.ShouldBeInvalidOn("ProcessingStatus", "Processing status is required.");
     }
 
     [Theory]
@@ -55,8 +52,7 @@ public sealed class PublicMediaImageCreationRuleTests
         var result = PublicMediaImageRuleTestData.Create(checksum: value);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["Checksum"].ShouldBe([message]);
+        result.ShouldBeInvalidOn("Checksum", message);
     }
 
     [Fact]
@@ -66,8 +62,7 @@ public sealed class PublicMediaImageCreationRuleTests
         var result = PublicMediaImageRuleTestData.Create(caption: new string('c', CatalogDomainLimits.MaxCaptionLength + 1));
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["Caption"].ShouldBe(["Caption cannot exceed 256 characters."]);
+        result.ShouldBeInvalidOn("Caption", "Caption cannot exceed 256 characters.");
     }
 
     [Fact]
@@ -77,9 +72,7 @@ public sealed class PublicMediaImageCreationRuleTests
         var result = PublicMediaImageRuleTestData.Create(altText: " ");
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["AltText"]
-            .ShouldBe(["Alt text is required unless the image is decorative."]);
+        result.ShouldBeInvalidOn("AltText", "Alt text is required unless the image is decorative.");
     }
 
     [Fact]
@@ -89,8 +82,7 @@ public sealed class PublicMediaImageCreationRuleTests
         var result = PublicMediaImageRuleTestData.Create(tags: ["catalog", " "]);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["Tags"].ShouldBe(["Tags cannot contain blank values."]);
+        result.ShouldBeInvalidOn("Tags", "Tags cannot contain blank values.");
     }
 
     [Fact]
@@ -100,8 +92,7 @@ public sealed class PublicMediaImageCreationRuleTests
         var result = PublicMediaImageRuleTestData.Create(tourLinks: [new MediaImageTourLink(Guid.Empty)]);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["TourLinks"].ShouldBe(["Tour links require a tour id."]);
+        result.ShouldBeInvalidOn("TourLinks", "Tour links require a tour id.");
     }
 
     [Fact]
@@ -115,9 +106,7 @@ public sealed class PublicMediaImageCreationRuleTests
         var result = PublicMediaImageRuleTestData.Create(tourLinks: [first, second]);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["TourLinks"]
-            .ShouldBe(["Tour links cannot contain duplicate tour ids."]);
+        result.ShouldBeInvalidOn("TourLinks", "Tour links cannot contain duplicate tour ids.");
     }
 
     [Theory]
@@ -166,9 +155,7 @@ public sealed class PublicMediaImageCreationRuleTests
         var result = image.SetDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, " ", null);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["AltText"]
-            .ShouldBe(["Alt text is required unless the image is decorative."]);
+        result.ShouldBeInvalidOn("AltText", "Alt text is required unless the image is decorative.");
         image.AltText.ShouldBe("Cyclists in the mountains");
         image.RequiresHumanReview.ShouldBeFalse();
     }

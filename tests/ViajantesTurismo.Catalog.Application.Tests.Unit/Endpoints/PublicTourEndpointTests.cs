@@ -13,17 +13,17 @@ public sealed class PublicTourEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Published(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.GetAsync(new Uri(path, UriKind.Relative), ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").GetProperty(field)[0].GetString().ShouldNotBeNull().ShouldContain("between 1 and", StringComparison.Ordinal);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        problem.ShouldHaveFieldErrorContaining(field, "between 1 and");
+        response.ShouldNotBeCached();
     }
 
     [Theory]
@@ -33,7 +33,7 @@ public sealed class PublicTourEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Published(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -48,7 +48,7 @@ public sealed class PublicTourEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Published(ct);
         using var client = scenario.CreateClient();
 
         // Act

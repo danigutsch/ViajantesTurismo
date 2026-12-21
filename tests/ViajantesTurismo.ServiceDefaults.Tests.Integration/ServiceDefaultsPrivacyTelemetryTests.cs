@@ -43,20 +43,14 @@ public sealed class ServiceDefaultsPrivacyTelemetryTests
     public void Host_defaults_keep_exporting_logs_through_open_telemetry()
     {
         // Arrange
-        var exportedLogs = new ConcurrentQueue<CapturedLogRecord>();
-        var builder = Host.CreateApplicationBuilder();
-        builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] = string.Empty;
-        HostDefaults.Add(builder);
-        builder.Logging.AddOpenTelemetry(logging =>
-            logging.AddProcessor(_ => new SimpleLogRecordExportProcessor(new CollectingLogRecordExporter(exportedLogs))));
-        using var host = HostDefaults.Build(builder);
+        using var host = new LogExportHost();
         var logger = host.Logger<ServiceDefaultsPrivacyTelemetryTests>();
 
         // Act
         PrivacyTestLogger.LogStructuredFailure(logger, new InvalidOperationException("failure"), "retryable");
 
         // Assert
-        var exported = exportedLogs.ShouldHaveSingleItem(item =>
+        var exported = host.ExportedLogs.ShouldHaveSingleItem(item =>
             string.Equals(item.CategoryName, typeof(ServiceDefaultsPrivacyTelemetryTests).FullName, StringComparison.Ordinal));
         exported.Attributes.ShouldContain(static attribute =>
             string.Equals(attribute.Key, "Outcome", StringComparison.Ordinal)
@@ -114,13 +108,7 @@ public sealed class ServiceDefaultsPrivacyTelemetryTests
     public void Log_export_removes_customer_identifiers_and_data_protection_key_identifiers()
     {
         // Arrange
-        var exportedLogs = new ConcurrentQueue<CapturedLogRecord>();
-        var builder = Host.CreateApplicationBuilder();
-        builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] = string.Empty;
-        HostDefaults.Add(builder);
-        builder.Logging.AddOpenTelemetry(logging =>
-            logging.AddProcessor(_ => new SimpleLogRecordExportProcessor(new CollectingLogRecordExporter(exportedLogs))));
-        using var host = HostDefaults.Build(builder);
+        using var host = new LogExportHost();
         var logger = host.Logger<ServiceDefaultsPrivacyTelemetryTests>();
         var customerId = Guid.CreateVersion7();
         var bookingId = Guid.CreateVersion7();
@@ -132,7 +120,7 @@ public sealed class ServiceDefaultsPrivacyTelemetryTests
         PrivacyTestLogger.LogDataProtectionKey(logger, keyId);
 
         // Assert
-        var exported = exportedLogs.Where(item =>
+        var exported = host.ExportedLogs.Where(item =>
             string.Equals(item.CategoryName, typeof(ServiceDefaultsPrivacyTelemetryTests).FullName, StringComparison.Ordinal)).ToArray();
         exported.Length.ShouldBe(2);
         var exportedText = string.Join('|', exported.SelectMany(static record => record.Attributes)

@@ -12,12 +12,11 @@ public sealed class EditablePublicContentTests
     {
         // Arrange
         var id = Guid.CreateVersion7();
-        var enUs = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.EnglishUnitedStates, requiresHumanReview: false);
-        var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: false);
+        var variants = EditablePublicContentTestFactory.CreateVariants();
 
         // Act
-        var created = EditablePublicContent.Create(id, "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
-        var empty = EditablePublicContent.Create(Guid.Empty, "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var created = EditablePublicContent.Create(id, "home.hero", PublicContentCultures.EnglishUnitedStates, variants);
+        var empty = EditablePublicContent.Create(Guid.Empty, "home.hero", PublicContentCultures.EnglishUnitedStates, variants);
 
         // Assert
         created.Value.Id.ShouldBe(id);
@@ -48,11 +47,10 @@ public sealed class EditablePublicContentTests
     public void Create_marks_content_as_review_required_when_translation_needs_review()
     {
         // Arrange
-        var enUs = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.EnglishUnitedStates, requiresHumanReview: false);
-        var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: true);
+        var variants = EditablePublicContentTestFactory.CreateVariants(portugueseRequiresReview: true);
 
         // Act
-        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, variants);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -63,11 +61,10 @@ public sealed class EditablePublicContentTests
     public void Create_rejects_empty_content_keys()
     {
         // Arrange
-        var enUs = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.EnglishUnitedStates, requiresHumanReview: false);
-        var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: false);
+        var variants = EditablePublicContentTestFactory.CreateVariants();
 
         // Act
-        var result = EditablePublicContent.Create(Guid.CreateVersion7(), " ", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), " ", PublicContentCultures.EnglishUnitedStates, variants);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -77,11 +74,10 @@ public sealed class EditablePublicContentTests
     public void Create_normalizes_content_key_casing()
     {
         // Arrange
-        var enUs = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.EnglishUnitedStates, requiresHumanReview: false);
-        var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: false);
+        var variants = EditablePublicContentTestFactory.CreateVariants();
 
         // Act
-        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "  Home.Hero  ", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "  Home.Hero  ", PublicContentCultures.EnglishUnitedStates, variants);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -92,11 +88,10 @@ public sealed class EditablePublicContentTests
     public void Create_rejects_unsupported_source_language()
     {
         // Arrange
-        var enUs = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.EnglishUnitedStates, requiresHumanReview: false);
-        var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: false);
+        var variants = EditablePublicContentTestFactory.CreateVariants();
 
         // Act
-        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", null, [enUs, ptBr]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", null, variants);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -137,9 +132,7 @@ public sealed class EditablePublicContentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull();
-        var validationKeys = result.ErrorDetails.ValidationErrors?.Keys ?? [];
-        validationKeys.ShouldContain(nameof(EditablePublicContent.Variants));
+        result.ErrorDetails.ShouldHaveValidationErrorFor(nameof(EditablePublicContent.Variants));
     }
 
     [Fact]
@@ -344,18 +337,16 @@ public sealed class EditablePublicContentTests
     public void Create_accepts_a_key_at_the_maximum_length_and_rejects_one_character_more()
     {
         // Arrange
-        var enUs = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.EnglishUnitedStates, requiresHumanReview: false);
-        var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: false);
+        var variants = EditablePublicContentTestFactory.CreateVariants();
 
         // Act
-        var atLimit = EditablePublicContent.Create(Guid.CreateVersion7(), new string('k', CatalogDomainLimits.MaxDefaultLength), PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
-        var overLimit = EditablePublicContent.Create(Guid.CreateVersion7(), new string('k', CatalogDomainLimits.MaxDefaultLength + 1), PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var atLimit = EditablePublicContent.Create(Guid.CreateVersion7(), new string('k', CatalogDomainLimits.MaxDefaultLength), PublicContentCultures.EnglishUnitedStates, variants);
+        var overLimit = EditablePublicContent.Create(Guid.CreateVersion7(), new string('k', CatalogDomainLimits.MaxDefaultLength + 1), PublicContentCultures.EnglishUnitedStates, variants);
 
         // Assert
         atLimit.IsSuccess.ShouldBeTrue();
         overLimit.IsFailure.ShouldBeTrue();
-        var validationErrors = overLimit.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors["key"].ShouldHaveSingleItem().ShouldBe($"Key cannot exceed {CatalogDomainLimits.MaxDefaultLength} characters.");
+        overLimit.ErrorDetails.ShouldHaveValidationError("key", $"Key cannot exceed {CatalogDomainLimits.MaxDefaultLength} characters.");
     }
 
     [Fact]
@@ -371,8 +362,7 @@ public sealed class EditablePublicContentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors["Variants"].ShouldHaveSingleItem().ShouldBe("Variants contains a duplicate language variant.");
+        result.ErrorDetails.ShouldHaveValidationError("Variants", "Variants contains a duplicate language variant.");
     }
 
     [Fact]
@@ -385,9 +375,8 @@ public sealed class EditablePublicContentTests
         var result = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs]);
 
         // Assert
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors["Variants"].ShouldHaveSingleItem().ShouldBe("Variants is missing a supported language variant.");
-        result.ErrorDetails.Detail.ShouldContain(PublicContentCultures.PortugueseBrazil.Value, StringComparison.Ordinal);
+        result.ErrorDetails.ShouldHaveValidationError("Variants", "Variants is missing a supported language variant.");
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldContain(PublicContentCultures.PortugueseBrazil.Value, StringComparison.Ordinal);
         result.ErrorDetails.Detail.ShouldNotContain(PublicContentCultures.EnglishUnitedStates.Value, StringComparison.Ordinal);
     }
 

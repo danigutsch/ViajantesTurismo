@@ -15,7 +15,7 @@ public sealed class CatalogOpenApiDocumentTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -35,7 +35,7 @@ public sealed class CatalogOpenApiDocumentTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act

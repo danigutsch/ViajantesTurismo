@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Endpoints;
@@ -12,7 +11,7 @@ public sealed class CatalogGalleryEditorEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
         var unknown = new Uri($"/api/v1/catalog/tours/{Guid.CreateVersion7()}/gallery-editor", UriKind.Relative);
 
@@ -29,7 +28,7 @@ public sealed class CatalogGalleryEditorEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -37,12 +36,12 @@ public sealed class CatalogGalleryEditorEndpointTests
             scenario.TourPath("/gallery-editor"),
             new QueueCatalogGalleryPlacementRequest { StreamVersion = scenario.Version, AcceptedPlacementSequence = 5, PhotoIds = [] },
             ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("detail").GetString().ShouldBe("Gallery placement changed. Read the current gallery before editing.");
-        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
+        problem.ShouldHaveDetail("Gallery placement changed. Read the current gallery before editing.");
+        problem.ShouldHaveCode("concurrency_conflict");
     }
 
     [Fact]
@@ -50,7 +49,7 @@ public sealed class CatalogGalleryEditorEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Published(ct);
         using var client = scenario.CreateClient("Operator");
 
         // Act
@@ -68,7 +67,7 @@ public sealed class CatalogGalleryEditorEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -81,11 +80,11 @@ public sealed class CatalogGalleryEditorEndpointTests
                 PhotoIds = [Guid.CreateVersion7()]
             },
             ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").EnumerateObject().ShouldNotBeEmpty();
+        problem.ShouldHaveErrors();
     }
 
     [Fact]
@@ -93,7 +92,7 @@ public sealed class CatalogGalleryEditorEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -101,11 +100,11 @@ public sealed class CatalogGalleryEditorEndpointTests
             scenario.TourPath("/gallery-editor"),
             new QueueCatalogGalleryPlacementRequest { StreamVersion = scenario.Version + 3, AcceptedPlacementSequence = 0, PhotoIds = [] },
             ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("detail").GetString().ShouldBe("The tour changed while this edit was in progress. Reload it and try again.");
-        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
+        problem.ShouldHaveDetail("The tour changed while this edit was in progress. Reload it and try again.");
+        problem.ShouldHaveCode("concurrency_conflict");
     }
 }

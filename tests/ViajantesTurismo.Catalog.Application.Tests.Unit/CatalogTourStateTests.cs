@@ -5,17 +5,6 @@ namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
 
 public sealed class CatalogTourStateTests
 {
-    private static readonly string[] PresentationValues =
-    [
-        "Camino Norte",
-        "camino-norte",
-        "Ride the Camino Norte.",
-        "A detailed customer-facing description.",
-        "Day one: depart by bicycle.",
-        "Camino Norte cycling tour",
-        "Cycle the Camino Norte with Viajantes Turismo.",
-    ];
-
     [Fact]
     public void An_empty_event_stream_rehydrates_to_an_unpublished_tour_with_empty_text()
     {
@@ -90,8 +79,8 @@ public sealed class CatalogTourStateTests
     public void ChangePresentation_rejects_a_missing_value(int index, string parameterName)
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
-        string?[] values = [.. PresentationValues];
+        var tour = CatalogTourStartingStates.Draft();
+        string?[] values = [.. CatalogTourStartingStates.CaminoNortePresentationValues()];
         values[index] = null;
 
         Action change = () => tour.ChangePresentation(
@@ -114,26 +103,12 @@ public sealed class CatalogTourStateTests
     public void ChangePresentation_with_unchanged_values_adds_no_event()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
-        tour.ChangePresentation(
-            PresentationValues[0],
-            PresentationValues[1],
-            PresentationValues[2],
-            PresentationValues[3],
-            PresentationValues[4],
-            PresentationValues[5],
-            PresentationValues[6]).IsSuccess.ShouldBeTrue();
+        var tour = CatalogTourStartingStates.DraftPresentedAsCaminoNorte();
         tour.ClearUncommittedEvents();
+        var values = CatalogTourStartingStates.CaminoNortePresentationValues();
 
         // Act
-        var result = tour.ChangePresentation(
-            PresentationValues[0],
-            PresentationValues[1],
-            PresentationValues[2],
-            PresentationValues[3],
-            PresentationValues[4],
-            PresentationValues[5],
-            PresentationValues[6]);
+        var result = tour.ChangePresentation(values[0], values[1], values[2], values[3], values[4], values[5], values[6]);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -151,17 +126,9 @@ public sealed class CatalogTourStateTests
     public void ChangePresentation_adds_an_event_when_only_one_value_changes(int index)
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
-        tour.ChangePresentation(
-            PresentationValues[0],
-            PresentationValues[1],
-            PresentationValues[2],
-            PresentationValues[3],
-            PresentationValues[4],
-            PresentationValues[5],
-            PresentationValues[6]).IsSuccess.ShouldBeTrue();
+        var tour = CatalogTourStartingStates.DraftPresentedAsCaminoNorte();
         tour.ClearUncommittedEvents();
-        string[] values = [.. PresentationValues];
+        string[] values = CatalogTourStartingStates.CaminoNortePresentationValues();
         values[index] = index == 1 ? "another-slug" : values[index] + " changed";
 
         // Act
@@ -279,19 +246,7 @@ public sealed class CatalogTourStateTests
         bool expected)
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
-        if (publishTour)
-        {
-            tour.ChangePresentation(
-                PresentationValues[0],
-                PresentationValues[1],
-                PresentationValues[2],
-                PresentationValues[3],
-                PresentationValues[4],
-                PresentationValues[5],
-                PresentationValues[6]).IsSuccess.ShouldBeTrue();
-            tour.Publish().IsSuccess.ShouldBeTrue();
-        }
+        var tour = publishTour ? CatalogTourStartingStates.PublishedCaminoNorte() : CatalogTourStartingStates.Draft();
 
         // Act
         var canEdit = tour.CanEditGallery(canPublish, isPubliclyVisible, projectionVersion);
@@ -304,16 +259,7 @@ public sealed class CatalogTourStateTests
     public void Publish_is_idempotent_for_a_published_tour()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
-        tour.ChangePresentation(
-            PresentationValues[0],
-            PresentationValues[1],
-            PresentationValues[2],
-            PresentationValues[3],
-            PresentationValues[4],
-            PresentationValues[5],
-            PresentationValues[6]).IsSuccess.ShouldBeTrue();
-        tour.Publish().IsSuccess.ShouldBeTrue();
+        var tour = CatalogTourStartingStates.PublishedCaminoNorte();
         tour.ClearUncommittedEvents();
 
         // Act
@@ -328,8 +274,7 @@ public sealed class CatalogTourStateTests
     public void Unpublish_adds_no_event_for_an_unpublished_tour()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
-        tour.ClearUncommittedEvents();
+        var tour = CatalogTourStartingStates.DraftWithoutUncommittedEvents();
 
         // Act
         tour.Unpublish();

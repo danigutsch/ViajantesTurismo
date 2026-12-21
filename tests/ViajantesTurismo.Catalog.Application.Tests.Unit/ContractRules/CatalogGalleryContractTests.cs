@@ -6,7 +6,7 @@ namespace ViajantesTurismo.Catalog.Application.Tests.Unit.ContractRules;
 /// <summary>Verifies the wire shape and retry rule of the gallery operations contracts and the media metadata contracts.</summary>
 public sealed class CatalogGalleryContractTests
 {
-    private static readonly DateTimeOffset ObservedAt = new(2026, 5, 4, 10, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset ObservedAt = CatalogGalleryPlacementStatusTestData.ObservedAt;
 
     [Fact]
     public void Placement_status_keeps_every_optional_detail_across_serialization()
@@ -46,8 +46,7 @@ public sealed class CatalogGalleryContractTests
     public void Placement_status_omits_optional_details_it_does_not_have()
     {
         // Arrange
-        var status = new GetCatalogGalleryPlacementStatusDto(
-            Guid.CreateVersion7(), 1, Guid.CreateVersion7(), CatalogGalleryPlacementStatusDto.Pending, null, ObservedAt, null);
+        var status = CatalogGalleryPlacementStatusTestData.Pending();
 
         // Act
         var json = JsonSerializer.SerializeToElement(status, JsonSerializerOptions.Web);
@@ -69,11 +68,8 @@ public sealed class CatalogGalleryContractTests
     {
         // Arrange
         DateTimeOffset? nextAttempt = nextAttemptInMinutes is { } minutes ? ObservedAt.AddMinutes(minutes) : null;
-        var status = new GetCatalogGalleryPlacementStatusDto(
-            Guid.CreateVersion7(), 1, Guid.CreateVersion7(), placementStatus, null, ObservedAt, null)
-        {
-            RelatedPendingWakes = [new CatalogGalleryPendingWakeDeliveryDto(Guid.CreateVersion7(), ObservedAt, failedAttempts, null, nextAttempt)]
-        };
+        var status = CatalogGalleryPlacementStatusTestData.WithStatus(
+            placementStatus, [new CatalogGalleryPendingWakeDeliveryDto(Guid.CreateVersion7(), ObservedAt, failedAttempts, null, nextAttempt)]);
 
         // Act
         var isDue = status.HasRepeatedWakeRetryDue(ObservedAt);
@@ -86,8 +82,7 @@ public sealed class CatalogGalleryContractTests
     public void Pending_placement_without_related_wakes_has_no_retry_due()
     {
         // Arrange
-        var status = new GetCatalogGalleryPlacementStatusDto(
-            Guid.CreateVersion7(), 1, Guid.CreateVersion7(), CatalogGalleryPlacementStatusDto.Pending, null, ObservedAt, null);
+        var status = CatalogGalleryPlacementStatusTestData.Pending();
 
         // Act
         var isDue = status.HasRepeatedWakeRetryDue(ObservedAt);

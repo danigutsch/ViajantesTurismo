@@ -34,17 +34,7 @@ public sealed class PublicMediaImageTests
     public void Create_rejects_responsive_variants_with_duplicate_normalized_width_and_content_type()
     {
         // Arrange
-        var metadata = new PublicMediaImageMetadata
-        {
-            Id = Guid.CreateVersion7(),
-            SourceObjectKey = "media/source.jpg",
-            Checksum = "sha256:abc",
-            ContentType = "image/jpeg",
-            FileSizeBytes = 2048,
-            Dimensions = new MediaImageDimensions(1200, 800),
-            ProcessingStatus = MediaImageProcessingStatus.Ready,
-            AltText = "Cyclists in the mountains"
-        };
+        var metadata = PublicMediaImageMetadataStates.Ready();
         var variants = new[]
         {
             new MediaImageResponsiveVariant("media/image-640-a.jpg", 640, 427, "image/jpeg", 640),
@@ -57,8 +47,7 @@ public sealed class PublicMediaImageTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors.ContainsKey(nameof(PublicMediaImage.ResponsiveVariants)).ShouldBeTrue();
+        result.ErrorDetails.ShouldHaveValidationErrorFor(nameof(PublicMediaImage.ResponsiveVariants));
     }
 
     [Fact]
@@ -465,17 +454,7 @@ public sealed class PublicMediaImageTests
     public void Create_rejects_ready_images_without_public_variants()
     {
         // Arrange
-        var metadata = new PublicMediaImageMetadata
-        {
-            Id = Guid.CreateVersion7(),
-            SourceObjectKey = "media/source.jpg",
-            Checksum = "sha256:abc",
-            ContentType = "image/jpeg",
-            FileSizeBytes = 2048,
-            Dimensions = new MediaImageDimensions(1200, 800),
-            ProcessingStatus = MediaImageProcessingStatus.Ready,
-            AltText = "Cyclists in the mountains",
-        };
+        var metadata = PublicMediaImageMetadataStates.Ready();
         var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7()) };
 
         // Act
@@ -483,9 +462,7 @@ public sealed class PublicMediaImageTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        var errorDetails = result.ErrorDetails ?? throw new InvalidOperationException("Expected validation error details.");
-        var validationErrors = errorDetails.ValidationErrors ?? throw new InvalidOperationException("Expected validation errors.");
-        validationErrors.ContainsKey(nameof(PublicMediaImage.ResponsiveVariants)).ShouldBe(true);
+        result.ErrorDetails.ShouldHaveValidationErrorFor(nameof(PublicMediaImage.ResponsiveVariants));
     }
 
     [Theory]
@@ -498,17 +475,7 @@ public sealed class PublicMediaImageTests
     public void Create_rejects_invalid_source_object_keys(string sourceObjectKey)
     {
         // Arrange
-        var metadata = new PublicMediaImageMetadata
-        {
-            Id = Guid.CreateVersion7(),
-            SourceObjectKey = sourceObjectKey,
-            Checksum = "sha256:abc",
-            ContentType = "image/jpeg",
-            FileSizeBytes = 2048,
-            Dimensions = new MediaImageDimensions(1200, 800),
-            ProcessingStatus = MediaImageProcessingStatus.Pending,
-            AltText = "Cyclists in the mountains",
-        };
+        var metadata = PublicMediaImageMetadataStates.Pending(sourceObjectKey);
         var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7()) };
 
         // Act
@@ -516,25 +483,14 @@ public sealed class PublicMediaImageTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors.ContainsKey(nameof(PublicMediaImageMetadata.SourceObjectKey)).ShouldBeTrue();
+        result.ErrorDetails.ShouldHaveValidationErrorFor(nameof(PublicMediaImageMetadata.SourceObjectKey));
     }
 
     [Fact]
     public void Create_rejects_source_object_keys_that_exceed_the_storage_limit()
     {
         // Arrange
-        var metadata = new PublicMediaImageMetadata
-        {
-            Id = Guid.CreateVersion7(),
-            SourceObjectKey = new string('a', 1025),
-            Checksum = "sha256:abc",
-            ContentType = "image/jpeg",
-            FileSizeBytes = 2048,
-            Dimensions = new MediaImageDimensions(1200, 800),
-            ProcessingStatus = MediaImageProcessingStatus.Pending,
-            AltText = "Cyclists in the mountains",
-        };
+        var metadata = PublicMediaImageMetadataStates.Pending(new string('a', 1025));
         var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7()) };
 
         // Act
@@ -542,8 +498,7 @@ public sealed class PublicMediaImageTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors.ContainsKey(nameof(PublicMediaImageMetadata.SourceObjectKey)).ShouldBeTrue();
+        result.ErrorDetails.ShouldHaveValidationErrorFor(nameof(PublicMediaImageMetadata.SourceObjectKey));
     }
 
     [Theory]
@@ -556,17 +511,7 @@ public sealed class PublicMediaImageTests
     public void Create_rejects_invalid_responsive_variant_object_keys(string objectKey)
     {
         // Arrange
-        var metadata = new PublicMediaImageMetadata
-        {
-            Id = Guid.CreateVersion7(),
-            SourceObjectKey = "media/source.jpg",
-            Checksum = "sha256:abc",
-            ContentType = "image/jpeg",
-            FileSizeBytes = 2048,
-            Dimensions = new MediaImageDimensions(1200, 800),
-            ProcessingStatus = MediaImageProcessingStatus.Ready,
-            AltText = "Cyclists in the mountains",
-        };
+        var metadata = PublicMediaImageMetadataStates.Ready();
         var variants = new[] { new MediaImageResponsiveVariant(objectKey, 640, 427, "image/jpeg", 1024) };
         var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7()) };
 
@@ -575,8 +520,7 @@ public sealed class PublicMediaImageTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors.ContainsKey(nameof(PublicMediaImage.ResponsiveVariants)).ShouldBeTrue();
+        result.ErrorDetails.ShouldHaveValidationErrorFor(nameof(PublicMediaImage.ResponsiveVariants));
     }
 
     [Fact]

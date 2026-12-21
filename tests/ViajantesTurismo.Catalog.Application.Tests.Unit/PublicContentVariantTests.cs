@@ -68,8 +68,7 @@ public sealed class PublicContentVariantTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors[field].ShouldHaveSingleItem().ShouldBe($"{field} is required.");
+        result.ErrorDetails.ShouldHaveValidationError(field, $"{field} is required.");
     }
 
     [Fact]

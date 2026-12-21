@@ -17,6 +17,13 @@ internal static class EditablePublicContentTestFactory
         return result.Value;
     }
 
+    /// <summary>Creates the en-US and pt-BR variants that a content needs; the pt-BR variant carries the human review flag.</summary>
+    public static PublicContentVariant[] CreateVariants(bool portugueseRequiresReview = false) =>
+    [
+        CreateVariant(PublicContentCultures.EnglishUnitedStates, requiresHumanReview: false),
+        CreateVariant(PublicContentCultures.PortugueseBrazil, portugueseRequiresReview)
+    ];
+
     /// <summary>Creates a valid variant for the language with fixed sample text.</summary>
     public static PublicContentVariant CreateVariant(ContentCulture language, bool requiresHumanReview)
     {

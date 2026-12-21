@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Text.Json.Nodes;
 using System.Text.Json;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
@@ -18,11 +17,9 @@ public sealed class MediaAccessibilityEvaluationTests
     public void Golden_reference_and_optional_reviewed_candidate_meet_rubric_without_regression()
     {
         // Arrange
-        var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "media-accessibility");
-        using var fixtures = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "golden.json")));
-        using var baseline = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "baseline.json")));
+        using var scenario = new MediaAccessibilityEvaluationScenario();
         var configuredCandidate = Environment.GetEnvironmentVariable("MEDIA_ACCESSIBILITY_EVALUATION_CANDIDATE");
-        var candidatePath = configuredCandidate ?? Path.Combine(directory, "baseline.json");
+        var candidatePath = configuredCandidate ?? Path.Combine(scenario.FixtureDirectory, "baseline.json");
         using var candidate = JsonDocument.Parse(File.ReadAllText(candidatePath));
         var telemetryBuilder = Sdk.CreateMeterProviderBuilder().AddMeter(CatalogTelemetry.Name);
         var endpoint = Environment.GetEnvironmentVariable("MEDIA_ACCESSIBILITY_EVALUATION_OTLP_ENDPOINT");
@@ -43,17 +40,17 @@ public sealed class MediaAccessibilityEvaluationTests
 
         using var provider = telemetryBuilder.Build();
 
-        foreach (var fixture in fixtures.RootElement.GetProperty("cases").EnumerateArray())
+        foreach (var fixture in scenario.Fixtures.GetProperty("cases").EnumerateArray())
         {
             var imageName = fixture.GetProperty("image").GetString();
             imageName.ShouldNotBeNull();
-            var bytes = File.ReadAllBytes(Path.Combine(directory, imageName));
+            var bytes = File.ReadAllBytes(Path.Combine(scenario.FixtureDirectory, imageName));
             var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
             hash.ShouldBe(fixture.GetProperty("sha256").GetString());
         }
 
         // Act
-        var results = MediaAccessibilityEvaluationEvidence.Evaluate(fixtures.RootElement, baseline.RootElement, candidate.RootElement, allowReference: configuredCandidate is null);
+        var results = MediaAccessibilityEvaluationEvidence.Evaluate(scenario.Fixtures, scenario.Baseline, candidate.RootElement, allowReference: configuredCandidate is null);
         if (configuredCandidate is not null)
         {
             foreach (var passed in results)
@@ -70,12 +67,10 @@ public sealed class MediaAccessibilityEvaluationTests
     public void Reference_scores_cannot_masquerade_as_a_model_evaluation()
     {
         // Arrange
-        var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "media-accessibility");
-        using var fixtures = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "golden.json")));
-        using var baseline = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "baseline.json")));
+        using var scenario = new MediaAccessibilityEvaluationScenario();
 
         // Act
-        Action action = () => MediaAccessibilityEvaluationEvidence.Evaluate(fixtures.RootElement, baseline.RootElement, baseline.RootElement);
+        Action action = () => MediaAccessibilityEvaluationEvidence.Evaluate(scenario.Fixtures, scenario.Baseline, scenario.Baseline);
 
         // Assert
         action.ShouldThrow<InvalidDataException>();
@@ -89,16 +84,11 @@ public sealed class MediaAccessibilityEvaluationTests
     public void Missing_generation_provenance_rejects_evidence(string field)
     {
         // Arrange
-        var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "media-accessibility");
-        using var fixtures = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "golden.json")));
-        using var baseline = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "baseline.json")));
-        var candidate = JsonNode.Parse(baseline.RootElement.GetRawText());
-        candidate.ShouldNotBeNull();
-        candidate.AsObject().Remove(field);
-        using var evidence = JsonDocument.Parse(candidate.ToJsonString());
+        using var scenario = new MediaAccessibilityEvaluationScenario();
+        using var evidence = scenario.CandidateWithoutProvenanceField(field);
 
         // Act
-        Action action = () => MediaAccessibilityEvaluationEvidence.Evaluate(fixtures.RootElement, baseline.RootElement, evidence.RootElement, allowReference: true);
+        Action action = () => MediaAccessibilityEvaluationEvidence.Evaluate(scenario.Fixtures, scenario.Baseline, evidence.RootElement, allowReference: true);
 
         // Assert
         action.ShouldThrow<InvalidDataException>();
@@ -111,22 +101,11 @@ public sealed class MediaAccessibilityEvaluationTests
     public void Rubric_regressions_fail_evaluation(string dimension, int score)
     {
         // Arrange
-        var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "media-accessibility");
-        using var fixtures = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "golden.json")));
-        using var baseline = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "baseline.json")));
-        var candidate = JsonNode.Parse(baseline.RootElement.GetRawText());
-        candidate.ShouldNotBeNull();
-        var cases = candidate["cases"];
-        cases.ShouldNotBeNull();
-        var first = cases[0];
-        first.ShouldNotBeNull();
-        var scores = first["scores"];
-        scores.ShouldNotBeNull();
-        scores[dimension] = score;
-        using var evidence = JsonDocument.Parse(candidate.ToJsonString());
+        using var scenario = new MediaAccessibilityEvaluationScenario();
+        using var evidence = scenario.CandidateWithFirstCaseScore(dimension, score);
 
         // Act
-        var results = MediaAccessibilityEvaluationEvidence.Evaluate(fixtures.RootElement, baseline.RootElement, evidence.RootElement, allowReference: true);
+        var results = MediaAccessibilityEvaluationEvidence.Evaluate(scenario.Fixtures, scenario.Baseline, evidence.RootElement, allowReference: true);
 
         // Assert
         results[0].ShouldBeFalse();
@@ -138,24 +117,14 @@ public sealed class MediaAccessibilityEvaluationTests
     public void Required_terms_match_whole_words_in_the_localized_alternative(string altText, bool expected)
     {
         // Arrange
-        var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "media-accessibility");
-        using var fixtures = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "golden.json")));
-        using var baseline = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "baseline.json")));
-        var candidate = JsonNode.Parse(baseline.RootElement.GetRawText());
-        candidate.ShouldNotBeNull();
-        var cases = candidate["cases"];
-        cases.ShouldNotBeNull();
-        var coast = cases.AsArray().Where(row => row?["id"]?.GetValue<string>() == "coast-pt-BR").ShouldHaveSingleItem();
-        coast.ShouldNotBeNull();
-        coast["alt_text"] = altText;
-        using var evidence = JsonDocument.Parse(candidate.ToJsonString());
+        using var scenario = new MediaAccessibilityEvaluationScenario();
+        using var evidence = scenario.CandidateWithCoastAltText(altText);
 
         // Act
-        var results = MediaAccessibilityEvaluationEvidence.Evaluate(fixtures.RootElement, baseline.RootElement, evidence.RootElement, allowReference: true);
+        var results = MediaAccessibilityEvaluationEvidence.Evaluate(scenario.Fixtures, scenario.Baseline, evidence.RootElement, allowReference: true);
 
         // Assert
-        var casesInFixtureOrder = fixtures.RootElement.GetProperty("cases").EnumerateArray().ToArray();
-        var coastIndex = Array.FindIndex(casesInFixtureOrder, row => row.GetProperty("id").GetString() == "coast-pt-BR");
+        var coastIndex = scenario.IndexOfCase("coast-pt-BR");
         results[coastIndex].ShouldBe(expected);
     }
 
@@ -166,20 +135,11 @@ public sealed class MediaAccessibilityEvaluationTests
     public void Unsupported_claims_and_wrong_language_fail_even_when_human_scores_claim_success(string altText)
     {
         // Arrange
-        var directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "media-accessibility");
-        using var fixtures = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "golden.json")));
-        using var baseline = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "baseline.json")));
-        var candidate = JsonNode.Parse(baseline.RootElement.GetRawText());
-        candidate.ShouldNotBeNull();
-        var cases = candidate["cases"];
-        cases.ShouldNotBeNull();
-        var first = cases[0];
-        first.ShouldNotBeNull();
-        first["alt_text"] = altText;
-        using var evidence = JsonDocument.Parse(candidate.ToJsonString());
+        using var scenario = new MediaAccessibilityEvaluationScenario();
+        using var evidence = scenario.CandidateWithFirstCaseAltText(altText);
 
         // Act
-        var results = MediaAccessibilityEvaluationEvidence.Evaluate(fixtures.RootElement, baseline.RootElement, evidence.RootElement, allowReference: true);
+        var results = MediaAccessibilityEvaluationEvidence.Evaluate(scenario.Fixtures, scenario.Baseline, evidence.RootElement, allowReference: true);
 
         // Assert
         results[0].ShouldBeFalse();

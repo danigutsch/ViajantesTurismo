@@ -1,3 +1,4 @@
+using ViajantesTurismo.Branding.Contracts.Http.Tests.Contract.Infrastructure;
 
 namespace ViajantesTurismo.Branding.Contracts.Http.Tests.Contract;
 
@@ -28,10 +29,7 @@ public sealed class BrandingOpenApiArtifactDriftGuardTests
     public void Branding_mutation_keeps_its_published_response_contract()
     {
         // Arrange
-        var document = BrandingOpenApiArtifactDriftGuard.CreateSnapshotSet().GetCanonicalSnapshot("branding").AsObject();
-        var operation = document["paths"].ShouldNotBeNull().AsObject()
-            ["/api/v1/branding/settings"].ShouldNotBeNull().AsObject()
-            ["put"].ShouldNotBeNull().AsObject();
+        var operation = BrandingOpenApiOperations.Find("branding", "/api/v1/branding/settings", "put");
 
         // Act
         var responses = operation["responses"].ShouldNotBeNull().AsObject();
@@ -40,8 +38,7 @@ public sealed class BrandingOpenApiArtifactDriftGuardTests
         // Assert
         responseStatuses.ShouldBe(["200", "400", "401", "403", "412", "428"]);
         responses["200"].ShouldNotBeNull().AsObject().ContainsKey("headers").ShouldBeFalse();
-        operation["parameters"].ShouldNotBeNull().AsArray()
-            .ShouldContain(parameter => parameter != null && parameter["name"] != null && parameter["name"]?.GetValue<string>() == "If-Match");
+        operation.ShouldRequireIfMatch();
     }
 
     [Fact]
@@ -50,22 +47,17 @@ public sealed class BrandingOpenApiArtifactDriftGuardTests
     public void Management_logo_upload_publishes_image_bodies_and_its_response_contract()
     {
         // Arrange
-        var document = BrandingOpenApiArtifactDriftGuard.CreateSnapshotSet().GetCanonicalSnapshot("branding").AsObject();
-        var operation = document["paths"].ShouldNotBeNull().AsObject()
-            ["/api/v1/branding/settings/logo"].ShouldNotBeNull().AsObject()
-            ["put"].ShouldNotBeNull().AsObject();
+        var operation = BrandingOpenApiOperations.Find("branding", "/api/v1/branding/settings/logo", "put");
 
         // Act
-        var responseStatuses = operation["responses"].ShouldNotBeNull().AsObject()
-            .Select(response => response.Key).Order(StringComparer.Ordinal).ToArray();
+        var responseStatuses = operation.ResponseStatuses();
         var bodyTypes = operation["requestBody"].ShouldNotBeNull().AsObject()["content"].ShouldNotBeNull().AsObject()
             .Select(content => content.Key).Order(StringComparer.Ordinal).ToArray();
 
         // Assert
         responseStatuses.ShouldBe(["200", "400", "401", "403", "412", "428", "503", "504"]);
         bodyTypes.ShouldBe(["image/jpeg", "image/png", "image/webp"]);
-        operation["parameters"].ShouldNotBeNull().AsArray()
-            .ShouldContain(parameter => parameter != null && parameter["name"] != null && parameter["name"]?.GetValue<string>() == "If-Match");
+        operation.ShouldRequireIfMatch();
     }
 
     [Fact]
@@ -106,18 +98,13 @@ public sealed class BrandingOpenApiArtifactDriftGuardTests
     public void Management_logo_removal_publishes_its_precondition_and_response_contract()
     {
         // Arrange
-        var document = BrandingOpenApiArtifactDriftGuard.CreateSnapshotSet().GetCanonicalSnapshot("branding").AsObject();
-        var operation = document["paths"].ShouldNotBeNull().AsObject()
-            ["/api/v1/branding/settings/logo"].ShouldNotBeNull().AsObject()
-            ["delete"].ShouldNotBeNull().AsObject();
+        var operation = BrandingOpenApiOperations.Find("branding", "/api/v1/branding/settings/logo", "delete");
 
         // Act
-        var responseStatuses = operation["responses"].ShouldNotBeNull().AsObject()
-            .Select(response => response.Key).Order(StringComparer.Ordinal).ToArray();
+        var responseStatuses = operation.ResponseStatuses();
 
         // Assert
         responseStatuses.ShouldBe(["200", "400", "401", "403", "412", "428", "503"]);
-        operation["parameters"].ShouldNotBeNull().AsArray()
-            .ShouldContain(parameter => parameter != null && parameter["name"] != null && parameter["name"]?.GetValue<string>() == "If-Match");
+        operation.ShouldRequireIfMatch();
     }
 }

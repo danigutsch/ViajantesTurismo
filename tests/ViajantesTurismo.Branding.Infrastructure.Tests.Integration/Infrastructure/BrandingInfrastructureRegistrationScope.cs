@@ -24,13 +24,7 @@ internal sealed class BrandingInfrastructureRegistrationScope : IDisposable
         string environmentName = "Production",
         bool addOutboxRelay = true)
     {
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
-        {
-            EnvironmentName = environmentName
-        });
-        builder.Configuration["ConnectionStrings:catalog-database"] = "Host=localhost;Database=catalog-database;Username=postgres";
-        builder.Services.AddOpenTelemetry().WithTracing(static _ => { });
-        builder.Services.AddSingleton(TimeProvider.System);
+        var builder = CreateBuilder(environmentName);
         builder.AddBrandingInfrastructure(addOutboxRelay);
 
         return new BrandingInfrastructureRegistrationScope(builder.Services.BuildServiceProvider());
@@ -39,13 +33,7 @@ internal sealed class BrandingInfrastructureRegistrationScope : IDisposable
     /// <summary>Creates a scope through the registration overload that takes no relay choice.</summary>
     public static BrandingInfrastructureRegistrationScope CreateWithDefaultRegistration()
     {
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
-        {
-            EnvironmentName = "Production"
-        });
-        builder.Configuration["ConnectionStrings:catalog-database"] = "Host=localhost;Database=catalog-database;Username=postgres";
-        builder.Services.AddOpenTelemetry().WithTracing(static _ => { });
-        builder.Services.AddSingleton(TimeProvider.System);
+        var builder = CreateBuilder("Production");
         builder.AddBrandingInfrastructure();
 
         return new BrandingInfrastructureRegistrationScope(builder.Services.BuildServiceProvider());
@@ -111,6 +99,18 @@ internal sealed class BrandingInfrastructureRegistrationScope : IDisposable
             outbox?.GetSchema(),
             transport?.GetSchema(),
             transport?.IsTableExcludedFromMigrations() ?? false);
+    }
+
+    private static HostApplicationBuilder CreateBuilder(string environmentName)
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            EnvironmentName = environmentName
+        });
+        builder.Configuration["ConnectionStrings:catalog-database"] = "Host=localhost;Database=catalog-database;Username=postgres";
+        builder.Services.AddOpenTelemetry().WithTracing(static _ => { });
+        builder.Services.AddSingleton(TimeProvider.System);
+        return builder;
     }
 
     /// <summary>Disposes the underlying service provider.</summary>

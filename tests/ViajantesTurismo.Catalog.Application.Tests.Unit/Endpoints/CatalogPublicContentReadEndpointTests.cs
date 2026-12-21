@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Endpoints;
@@ -18,7 +17,7 @@ public sealed class CatalogPublicContentReadEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
         using var saved = await client.PutAsJsonAsync(
             new Uri(ManagementPath + "/home.hero", UriKind.Relative), PublicContentEndpointTestData.CreateWelcomeRequest(), ct);
@@ -31,7 +30,7 @@ public sealed class CatalogPublicContentReadEndpointTests
         saved.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         variant.ShouldNotBeNull().Title.ShouldBe(expectedTitle);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeFalse();
+        response.ShouldAllowCaching();
     }
 
     [Fact]
@@ -39,7 +38,7 @@ public sealed class CatalogPublicContentReadEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
         using var saved = await client.PutAsJsonAsync(
             new Uri(ManagementPath + "/home.hero", UriKind.Relative), PublicContentEndpointTestData.CreateWelcomeRequest(), ct);
@@ -50,7 +49,7 @@ public sealed class CatalogPublicContentReadEndpointTests
         // Assert
         saved.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeCached();
     }
 
     [Theory]
@@ -60,7 +59,7 @@ public sealed class CatalogPublicContentReadEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
         if (savedInReview)
         {
@@ -74,7 +73,7 @@ public sealed class CatalogPublicContentReadEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeCached();
     }
 
     [Fact]
@@ -82,7 +81,7 @@ public sealed class CatalogPublicContentReadEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
         using var saved = await client.PutAsJsonAsync(
             new Uri(ManagementPath + "/home.hero", UriKind.Relative), PublicContentEndpointTestData.CreatePortugueseFirstWelcomeRequest(), ct);
@@ -105,7 +104,7 @@ public sealed class CatalogPublicContentReadEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -120,18 +119,18 @@ public sealed class CatalogPublicContentReadEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.PutAsJsonAsync(
             new Uri(ManagementPath + "/home.hero", UriKind.Relative), PublicContentEndpointTestData.CreateEnglishOnlyWelcomeRequest(), ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
         var saved = await scenario.PublicContent.ListOverviewPage(null, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").GetProperty("Variants").GetArrayLength().ShouldBe(1);
+        problem.ShouldHaveFieldErrorCount("Variants", 1);
         saved.Items.ShouldBeEmpty();
     }
 }

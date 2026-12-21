@@ -1,7 +1,6 @@
 using SharedKernel.AI;
 using SharedKernel.Testing.AI;
 using System.Net;
-using System.Text.Json;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
@@ -16,12 +15,12 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Published(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/api/v1/public/catalog/media/{image.Id}/640/jpg", UriKind.Relative), ct);
+        using var response = await client.GetAsync(MediaEndpointTestData.PublicRendition(image.Id, "640/jpg"), ct);
         var body = await response.Content.ReadAsByteArrayAsync(ct);
 
         // Assert
@@ -39,16 +38,16 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Published(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/api/v1/public/catalog/media/{image.Id}/{rendition}", UriKind.Relative), ct);
+        using var response = await client.GetAsync(MediaEndpointTestData.PublicRendition(image.Id, rendition), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeCached();
     }
 
     [Fact]
@@ -56,12 +55,12 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/api/v1/public/catalog/media/{image.Id}/640/jpg", UriKind.Relative), ct);
+        using var response = await client.GetAsync(MediaEndpointTestData.PublicRendition(image.Id, "640/jpg"), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -72,13 +71,13 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Published(ct);
         var image = await scenario.AddReadyImage(ct);
         await scenario.Objects.Delete(CatalogTourEndpointScenario.RenditionObjectKey, ct);
         using var client = scenario.CreateClient();
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/api/v1/public/catalog/media/{image.Id}/640/jpg", UriKind.Relative), ct);
+        using var response = await client.GetAsync(MediaEndpointTestData.PublicRendition(image.Id, "640/jpg"), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -89,7 +88,7 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
@@ -107,7 +106,7 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
         using var upload = MediaEndpointTestData.CreatePngUpload(CatalogTestImages.CreatePng(320, 240));
 
@@ -130,20 +129,19 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         scenario.Images.UpsertException = new MediaGalleryPlacementConflictException();
         using var client = scenario.CreateClient();
         using var upload = MediaEndpointTestData.CreatePngUpload(CatalogTestImages.CreatePng(320, 240));
 
         // Act
         using var response = await client.PostAsync(scenario.TourPath("/images"), upload, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("detail").GetString()
-            .ShouldBe("The tour or its gallery changed during this upload, and nothing was saved. Retry the upload.");
-        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
+        problem.ShouldHaveDetail("The tour or its gallery changed during this upload, and nothing was saved. Retry the upload.");
+        problem.ShouldHaveCode("concurrency_conflict");
         scenario.Images.CountByTour(scenario.TourId, ct).ShouldBe(0);
     }
 
@@ -157,7 +155,7 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
         var request = new PublicMediaImageAccessibilityDraftRequest
@@ -168,12 +166,12 @@ public sealed class CatalogMediaWorkflowEndpointTests
 
         // Act
         using var response = await client.PostIfMatch(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative), request, ConditionalRequests.FirstVersion, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+            MediaEndpointTestData.AccessibilityDraft(image.Id), request, ConditionalRequests.FirstVersion, ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").GetProperty(field)[0].GetString().ShouldBe(message);
+        problem.ShouldHaveFieldError(field, message);
     }
 
     [Fact]
@@ -181,7 +179,7 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         scenario.Objects.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:ride");
         scenario.Objects.FailNext(ObjectStoreOperation.OpenRead, new IOException("disk"), image.SourceObjectKey);
@@ -189,15 +187,15 @@ public sealed class CatalogMediaWorkflowEndpointTests
 
         // Act
         using var response = await client.PostIfMatch(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
+            MediaEndpointTestData.AccessibilityDraft(image.Id),
             new PublicMediaImageAccessibilityDraftRequest(),
             ConditionalRequests.FirstVersion,
             ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        problem.GetProperty("detail").GetString().ShouldBe("Media image source object is unavailable.");
+        problem.ShouldHaveDetail("Media image source object is unavailable.");
     }
 
     [Theory]
@@ -207,7 +205,7 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         scenario.Objects.Seed(image.SourceObjectKey, CatalogTestImages.CreatePng(64, 48), "image/png", "sha256:ride");
         scenario.Images.UpsertException = new MediaGalleryPlacementConflictException();
@@ -219,13 +217,12 @@ public sealed class CatalogMediaWorkflowEndpointTests
         using var response = operation == "accessibility-draft"
             ? await client.PostIfMatch(path, new PublicMediaImageAccessibilityDraftRequest(), ConditionalRequests.FirstVersion, ct)
             : await client.PutIfMatch(path, new PublicMediaImageAccessibilityReviewRequest { AltText = "Riders at dawn" }, ConditionalRequests.FirstVersion, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("detail").GetString()
-            .ShouldBe("The tour of this photo changed at the same moment, and nothing was saved. Send the same request again.");
-        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
+        problem.ShouldHaveDetail("The tour of this photo changed at the same moment, and nothing was saved. Send the same request again.");
+        problem.ShouldHaveCode("concurrency_conflict");
     }
 
     [Fact]
@@ -233,13 +230,13 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.PutIfMatch(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
+            MediaEndpointTestData.AccessibilityReview(image.Id),
             new PublicMediaImageAccessibilityReviewRequest { AltText = "Riders at dawn", Caption = "Dawn" },
             ConditionalRequests.FirstVersion,
             ct);
@@ -259,13 +256,13 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.PutIfMatch(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
+            MediaEndpointTestData.AccessibilityReview(image.Id),
             new PublicMediaImageAccessibilityReviewRequest
             {
                 Language = PublicContentLanguageTags.PortugueseBrazil,
@@ -288,14 +285,14 @@ public sealed class CatalogMediaWorkflowEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         scenario.Images.UpsertException = new IOException("The media database is unreachable.");
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.PutIfMatch(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
+            MediaEndpointTestData.AccessibilityReview(image.Id),
             new PublicMediaImageAccessibilityReviewRequest { AltText = "Riders at dawn" },
             ConditionalRequests.FirstVersion,
             ct);

@@ -1,7 +1,6 @@
 using SharedKernel.Testing.MalwareScanning;
 using SharedKernel.MalwareScanning;
 using System.Net;
-using System.Text.Json;
 using SharedKernel.AI;
 using SharedKernel.Testing.AI;
 using ViajantesTurismo.Catalog.Contracts.Application;
@@ -19,7 +18,7 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Published(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -27,7 +26,7 @@ public sealed class CatalogMediaEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeCached();
     }
 
     [Theory]
@@ -37,7 +36,7 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -52,7 +51,7 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -67,13 +66,13 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.GetAsync(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/preview/640/jpg", UriKind.Relative), ct);
+            MediaEndpointTestData.PreviewRendition(image.Id, "640/jpg"), ct);
         var body = await response.Content.ReadAsByteArrayAsync(ct);
 
         // Assert
@@ -91,13 +90,13 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.GetAsync(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/preview/{rendition}", UriKind.Relative), ct);
+            MediaEndpointTestData.PreviewRendition(image.Id, rendition), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -108,14 +107,14 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         await scenario.Objects.Delete(CatalogTourEndpointScenario.RenditionObjectKey, ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.GetAsync(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/preview/640/jpg", UriKind.Relative), ct);
+            MediaEndpointTestData.PreviewRendition(image.Id, "640/jpg"), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -128,7 +127,7 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         scenario.Objects.FailNext(
             ObjectStoreOperation.OpenRead,
@@ -138,7 +137,7 @@ public sealed class CatalogMediaEndpointTests
 
         // Act
         using var response = await client.GetAsync(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/preview/640/jpg", UriKind.Relative), ct);
+            MediaEndpointTestData.PreviewRendition(image.Id, "640/jpg"), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -149,17 +148,17 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
         using var upload = MediaEndpointTestData.CreatePngUpload(MediaEndpointTestData.NotAnImage);
 
         // Act
         using var response = await client.PostAsync(scenario.TourPath("/images"), upload, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").EnumerateObject().ShouldNotBeEmpty();
+        problem.ShouldHaveErrors();
         scenario.Images.CountByTour(scenario.TourId, ct).ShouldBe(0);
     }
 
@@ -168,18 +167,18 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         scenario.Replace<IMalwareScanner>(TestMalwareScanner.Returning(MalwareScanStatus.Failed));
         using var client = scenario.CreateClient();
         using var upload = MediaEndpointTestData.CreatePngUpload(MediaEndpointTestData.PngSignatureOnly);
 
         // Act
         using var response = await client.PostAsync(scenario.TourPath("/images"), upload, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        problem.GetProperty("detail").GetString().ShouldBe("Media upload scanner is unavailable.");
+        problem.ShouldHaveDetail("Media upload scanner is unavailable.");
         scenario.Images.CountByTour(scenario.TourId, ct).ShouldBe(0);
     }
 
@@ -190,7 +189,7 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
         using var request = new HttpRequestMessage(
             new HttpMethod(method), new Uri($"/api/v1/catalog/media/images/{EmptyId}{action}", UriKind.Relative))
@@ -215,7 +214,7 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
         var request = new PublicMediaImageAccessibilityDraftRequest
@@ -228,12 +227,12 @@ public sealed class CatalogMediaEndpointTests
 
         // Act
         using var response = await client.PostIfMatch(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative), request, ConditionalRequests.FirstVersion, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+            MediaEndpointTestData.AccessibilityDraft(image.Id), request, ConditionalRequests.FirstVersion, ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").GetProperty(field)[0].GetString().ShouldBe(message);
+        problem.ShouldHaveFieldError(field, message);
     }
 
     [Fact]
@@ -241,13 +240,13 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.PostIfMatch(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
+            MediaEndpointTestData.AccessibilityDraft(image.Id),
             new PublicMediaImageAccessibilityDraftRequest(),
             ConditionalRequests.FirstVersion,
             ct);
@@ -261,7 +260,7 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         scenario.Objects.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:ride");
         scenario.Replace<IImageTextGenerator>(new TestImageTextGenerator(new ImageTextGenerationResult(new string('a', 5_000), null)));
@@ -269,16 +268,16 @@ public sealed class CatalogMediaEndpointTests
 
         // Act
         using var response = await client.PostIfMatch(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
+            MediaEndpointTestData.AccessibilityDraft(image.Id),
             new PublicMediaImageAccessibilityDraftRequest(),
             ConditionalRequests.FirstVersion,
             ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
         var saved = await scenario.Images.GetImage(image.Id, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").EnumerateObject().ShouldNotBeEmpty();
+        problem.ShouldHaveErrors();
         saved.ShouldNotBeNull().AltText.ShouldBe("Riders on a mountain pass");
         saved.IsAiGenerated.ShouldBeFalse();
     }
@@ -288,7 +287,7 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         scenario.Objects.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:ride");
         scenario.Replace<IImageTextGenerator>(new TestImageTextGenerator(new ImageTextGenerationResult("Riders at dawn", "Dawn")));
@@ -320,13 +319,13 @@ public sealed class CatalogMediaEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.PutIfMatch(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
+            MediaEndpointTestData.AccessibilityReview(image.Id),
             new PublicMediaImageAccessibilityReviewRequest { AltText = altText, IsDecorative = isDecorative },
             ConditionalRequests.FirstVersion,
             ct);

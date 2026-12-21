@@ -41,7 +41,7 @@ public sealed class PublicContentKeyTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldContain("key");
+        result.ErrorDetails.ShouldHaveValidationErrorFor("key");
     }
 
     [Theory]
@@ -58,7 +58,7 @@ public sealed class PublicContentKeyTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldContain("key");
+        result.ErrorDetails.ShouldHaveValidationErrorFor("key");
     }
 
     [Fact]
