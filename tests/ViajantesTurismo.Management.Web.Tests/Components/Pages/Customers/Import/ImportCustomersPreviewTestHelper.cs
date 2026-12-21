@@ -12,8 +12,7 @@ internal static class ImportCustomersPreviewTestHelper
         string fileName = "customers.csv")
     {
         var cut = context.Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(csvContent, fileName);
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(csvContent, fileName);
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").Click();
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Confirm Import");

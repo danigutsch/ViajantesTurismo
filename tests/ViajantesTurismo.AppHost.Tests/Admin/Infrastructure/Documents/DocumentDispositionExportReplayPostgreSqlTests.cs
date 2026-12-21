@@ -22,7 +22,7 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(AppHostPostgr
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().AddMinutes(-5).ToUnixTimeSeconds());
+        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
         var purgedAt = backupPoint.AddMinutes(1);
         var laterHoldAt = purgedAt.AddMinutes(1);
         var recoveryAt = laterHoldAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);

@@ -21,8 +21,7 @@ public sealed class ImportCustomersPreviewTests : BunitContext
     public void Clicking_preview_advances_to_preview_step()
     {
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
 
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").Click();

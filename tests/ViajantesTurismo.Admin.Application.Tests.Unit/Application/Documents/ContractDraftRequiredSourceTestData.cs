@@ -1,4 +1,3 @@
-using SharedKernel.Idempotency;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Testing.Builders;
@@ -20,7 +19,7 @@ internal static class ContractDraftRequiredSourceTestData
 
     /// <summary>Creates a generation command for the current tour service contract template.</summary>
     public static GenerateContractDraftCommand CreateCommand(Guid bookingId) => new(
-        bookingId, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        bookingId, DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
     /// <summary>Creates a generation handler reading the given sources, with a fresh store.</summary>
     public static (GenerateContractDraftCommandHandler Handler, FakeDocumentStore Store) CreateHandler(

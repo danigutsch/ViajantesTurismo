@@ -46,10 +46,10 @@ public sealed class DocumentHoldHistoryTests
         // Arrange
         var harness = DocumentHoldHarness.Create();
         var ct = TestContext.Current.CancellationToken;
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
+        var holdId = await harness.PlaceHold(ct);
 
         // Act
-        var released = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
+        var released = await harness.Release.Handle(harness.CreateReleaseCommand(holdId), ct);
 
         // Assert
         released.IsSuccess.ShouldBeTrue();
@@ -62,11 +62,11 @@ public sealed class DocumentHoldHistoryTests
         var request = harness.Releases.Requests.ShouldHaveSingleItem();
         var proposal = harness.History.Entries[1];
         (proposal.TargetId, proposal.DocumentLineageId, proposal.ActorId, proposal.ReasonCode, proposal.OccurredAt)
-            .ShouldBe((placed.Value.Id, harness.LineageId, request.ProposedBy, request.ReasonCode, request.ProposedAt));
+            .ShouldBe((holdId, harness.LineageId, request.ProposedBy, request.ReasonCode, request.ProposedAt));
         (proposal.ReleaseRequestId, proposal.ActiveStaffCount).ShouldBe((request.Id, 1));
         var entry = harness.History.Entries[^1];
         (entry.TargetId, entry.DocumentLineageId, entry.ActorId, entry.ReasonCode, entry.OccurredAt)
-            .ShouldBe((placed.Value.Id, harness.LineageId, released.Value.ReleasedBy, released.Value.ReleaseReasonCode, released.Value.ReleasedAt!.Value));
+            .ShouldBe((holdId, harness.LineageId, released.Value.ReleasedBy, released.Value.ReleaseReasonCode, released.Value.ReleasedAt!.Value));
         (entry.ReleaseRequestId, entry.ActiveStaffCount).ShouldBe((request.Id, 1));
     }
 
@@ -74,15 +74,14 @@ public sealed class DocumentHoldHistoryTests
     public async Task With_two_active_members_the_request_appends_a_proposal_and_the_approval_a_release_that_names_it()
     {
         // Arrange
-        var harness = DocumentHoldHarness.Create();
+        var harness = DocumentHoldHarness.WithTwoAdmins();
         var ct = TestContext.Current.CancellationToken;
-        harness.AddActiveStaff(DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId);
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
+        var holdId = await harness.PlaceHold(ct);
 
         // Act
-        _ = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
+        _ = await harness.Release.Handle(harness.CreateReleaseCommand(holdId), ct);
         var afterProposal = harness.History.Entries.Count;
-        var approved = await harness.ApproveRelease.Handle(harness.CreateApproveReleaseCommand(placed.Value.Id, DocumentHoldHarness.SecondActorId), ct);
+        var approved = await harness.ApproveRelease.Handle(harness.CreateApproveReleaseCommand(holdId, DocumentHoldHarness.SecondActorId), ct);
 
         // Assert
         approved.IsSuccess.ShouldBeTrue();
@@ -100,10 +99,10 @@ public sealed class DocumentHoldHistoryTests
         // Arrange
         var harness = DocumentHoldHarness.Create();
         var ct = TestContext.Current.CancellationToken;
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
+        var holdId = await harness.PlaceHold(ct);
 
         // Act
-        var withdrawn = await harness.WithdrawRelease.Handle(harness.CreateWithdrawReleaseCommand(placed.Value.Id, DocumentHoldHarness.ActorId), ct);
+        var withdrawn = await harness.WithdrawRelease.Handle(harness.CreateWithdrawReleaseCommand(holdId, DocumentHoldHarness.ActorId), ct);
         var unknown = await harness.Release.Handle(harness.CreateReleaseCommand(Guid.CreateVersion7()), ct);
 
         // Assert

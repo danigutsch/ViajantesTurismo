@@ -67,8 +67,8 @@ public sealed class DocumentHoldReleaseApprovalRejectionTests
         var ct = TestContext.Current.CancellationToken;
         var otherDocument = Guid.CreateVersion7();
         harness.Query.LineageByDocument[otherDocument] = Guid.CreateVersion7();
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        var command = new ApproveDocumentHoldReleaseCommand(otherDocument, placed.Value.Id, DocumentHoldHarness.CreateAuditContext(DocumentHoldHarness.SecondActorId));
+        var holdId = await harness.PlaceHold(ct);
+        var command = new ApproveDocumentHoldReleaseCommand(otherDocument, holdId, DocumentHoldHarness.CreateAuditContext(DocumentHoldHarness.SecondActorId));
 
         // Act
         var result = await harness.ApproveRelease.Handle(command, ct);
@@ -85,9 +85,9 @@ public sealed class DocumentHoldReleaseApprovalRejectionTests
         // Arrange
         var harness = DocumentHoldHarness.Create();
         var ct = TestContext.Current.CancellationToken;
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        _ = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
-        var command = harness.CreateApproveReleaseCommand(placed.Value.Id, DocumentHoldHarness.SecondActorId);
+        var holdId = await harness.PlaceHold(ct);
+        await harness.RequestRelease(holdId, ct);
+        var command = harness.CreateApproveReleaseCommand(holdId, DocumentHoldHarness.SecondActorId);
 
         // Act
         var result = await harness.ApproveRelease.Handle(command, ct);
@@ -104,13 +104,12 @@ public sealed class DocumentHoldReleaseApprovalRejectionTests
     public async Task An_approval_dated_before_the_request_is_a_validation_rejection_and_keeps_the_hold()
     {
         // Arrange
-        var harness = DocumentHoldHarness.Create();
+        var harness = DocumentHoldHarness.WithTwoAdmins();
         var ct = TestContext.Current.CancellationToken;
-        harness.AddActiveStaff(DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId);
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        _ = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
+        var holdId = await harness.PlaceHold(ct);
+        await harness.RequestRelease(holdId, ct);
         harness.Clock.CurrentInstant = harness.Now.AddMinutes(-5);
-        var command = harness.CreateApproveReleaseCommand(placed.Value.Id, DocumentHoldHarness.SecondActorId);
+        var command = harness.CreateApproveReleaseCommand(holdId, DocumentHoldHarness.SecondActorId);
 
         // Act
         var result = await harness.ApproveRelease.Handle(command, ct);
@@ -126,11 +125,10 @@ public sealed class DocumentHoldReleaseApprovalRejectionTests
     public async Task A_release_request_with_an_invalid_reason_code_is_rejected_without_a_pending_request()
     {
         // Arrange
-        var harness = DocumentHoldHarness.Create();
+        var harness = DocumentHoldHarness.WithTwoAdmins();
         var ct = TestContext.Current.CancellationToken;
-        harness.AddActiveStaff(DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId);
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        var command = new ReleaseDocumentHoldCommand(harness.DocumentId, placed.Value.Id, Guid.CreateVersion7(), "reason closed", DocumentHoldHarness.CreateAuditContext(DocumentHoldHarness.ActorId));
+        var holdId = await harness.PlaceHold(ct);
+        var command = new ReleaseDocumentHoldCommand(harness.DocumentId, holdId, Guid.CreateVersion7(), "reason closed", DocumentHoldHarness.CreateAuditContext(DocumentHoldHarness.ActorId));
 
         // Act
         var result = await harness.Release.Handle(command, ct);

@@ -1,4 +1,3 @@
-using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
@@ -73,7 +72,7 @@ public sealed class ContractLegalTextGenerationTests
 
         // Act
         var generated = await generate.Handle(
-            new GenerateContractDraftCommand(tourData.BookingId, soleAdmin, IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))),
+            new GenerateContractDraftCommand(tourData.BookingId, soleAdmin, DocumentIdempotencyTestData.NewKey()),
             ct);
         var reviewed = await beginReview.Handle(new BeginDocumentReviewCommand(generated.Value, soleAdmin), ct);
         var editCommand = new UpdateDocumentFieldCommand(generated.Value, clause.FieldId, "Staff wording", soleAdmin);

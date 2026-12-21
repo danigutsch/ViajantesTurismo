@@ -2,7 +2,6 @@ using SharedKernel.DocumentWorkflow;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Builders;
-using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
@@ -23,16 +22,15 @@ public sealed class DocumentVoidReplayPostgreSqlTests(AppHostPostgreSqlFixture f
         var ct = TestContext.Current.CancellationToken;
         var audit = DocumentInfrastructureTestData.CreateAuditContext();
         await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var beforeFinalization = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
+        var beforeFinalization = DocumentReplayInstants.WholeSecondsNow();
         var document = await source.SeedReviewedDocument(TimeProvider.System.GetUtcNow(), ct);
         var draft = document.Latest();
-        var approved = await source.MutateDocument(DocumentAuditOperation.Approve, draft.Id, audit, default, ct);
-        var finalized = await source.MutateDocument(DocumentAuditOperation.Finalize, draft.Id, audit, default, ct);
+        var (approved, finalized) = await source.ApproveAndFinalize(draft.Id, audit, ct);
         await using var replayed = await source.CaptureBackup(fixture, ct);
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
+        var backupPoint = DocumentReplayInstants.WholeSecondsNow();
         var voided = await source.MutateDocument(DocumentAuditOperation.Void, draft.Id, audit, DocumentVoidReason.AdministrativeVoid, ct);
-        var voidedBy = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds() + 1);
-        var recoveryClock = new FakeTimeProvider(voidedBy + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1));
+        var voidedBy = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromSeconds(1));
+        var recoveryClock = DocumentReplayInstants.RecoveryClockAfter(voidedBy);
         await using var sourceHarness = DocumentHoldPostgreSqlHarness.Create(source.ConnectionString, timeProvider: recoveryClock);
         // WHY: the restore already holds the finalization entry, so the snapshot starts before that entry, not at the backup point.
         var since = DocumentDispositionHistorySnapshot.StartFor(beforeFinalization);
@@ -97,12 +95,11 @@ public sealed class DocumentVoidReplayPostgreSqlTests(AppHostPostgreSqlFixture f
         var document = await source.SeedReviewedDocument(TimeProvider.System.GetUtcNow(), ct);
         var draft = document.Latest();
         await using var replayed = await source.CaptureBackup(fixture, ct);
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
-        var approved = await source.MutateDocument(DocumentAuditOperation.Approve, draft.Id, audit, default, ct);
-        var finalized = await source.MutateDocument(DocumentAuditOperation.Finalize, draft.Id, audit, default, ct);
+        var backupPoint = DocumentReplayInstants.WholeSecondsNow();
+        var (approved, finalized) = await source.ApproveAndFinalize(draft.Id, audit, ct);
         var voided = await source.MutateDocument(DocumentAuditOperation.Void, draft.Id, audit, DocumentVoidReason.AdministrativeVoid, ct);
-        var voidedBy = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds() + 1);
-        var recoveryClock = new FakeTimeProvider(voidedBy + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1));
+        var voidedBy = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromSeconds(1));
+        var recoveryClock = DocumentReplayInstants.RecoveryClockAfter(voidedBy);
         await using var sourceHarness = DocumentHoldPostgreSqlHarness.Create(source.ConnectionString, timeProvider: recoveryClock);
         var watermark = await sourceHarness.RecordWatermark(voidedBy, ct);
         var authoritative = await sourceHarness.ReadHistory(DocumentDispositionHistorySnapshot.StartFor(backupPoint), ct);

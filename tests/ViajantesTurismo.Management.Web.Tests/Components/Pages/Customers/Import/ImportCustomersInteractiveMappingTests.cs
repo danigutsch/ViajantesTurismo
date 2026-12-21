@@ -22,10 +22,9 @@ public sealed class ImportCustomersInteractiveMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -40,10 +39,9 @@ public sealed class ImportCustomersInteractiveMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Optional", StringComparison.Ordinal));
@@ -59,10 +57,9 @@ public sealed class ImportCustomersInteractiveMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText("Email,FirstName\ntest@test.com,John", "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText("Email,FirstName\ntest@test.com,John", "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -79,15 +76,14 @@ public sealed class ImportCustomersInteractiveMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
 
         // Act
         cut.Find("select[data-field='Email']").Change("");
 
         // Assert
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeTrue();
+        cut.ShouldHavePreviewDisabled();
     }
 
     [Fact]
@@ -96,14 +92,13 @@ public sealed class ImportCustomersInteractiveMappingTests : BunitContext
         // Arrange
         const string optionalFieldName = "Instagram";
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
 
         // Act
         cut.Find($"select[data-field='{optionalFieldName}']").Change("");
 
         // Assert
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeFalse();
+        cut.ShouldHavePreviewEnabled();
     }
 }

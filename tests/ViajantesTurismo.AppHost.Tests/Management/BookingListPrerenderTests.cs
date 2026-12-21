@@ -58,7 +58,7 @@ public sealed class BookingListPrerenderTests(HostedTestFixture fixture)
         var customerItems = byCustomer.Value.ShouldNotBeNull().Items;
         customerItems.Count.ShouldBe(size);
         customerItems.All(row => row.CustomerName.StartsWith("PagingCustomer15 ", StringComparison.Ordinal)).ShouldBeTrue();
-        html.ShouldContain("<!--Blazor:", StringComparison.Ordinal);
+        html.ShouldBePrerendered();
         html.ShouldContain($"Total: {total}", StringComparison.Ordinal);
         html.ShouldContain($"/bookings/{expected[0].Id}", StringComparison.Ordinal);
         html.ShouldContain($"/bookings/{expected[size - 1].Id}", StringComparison.Ordinal);

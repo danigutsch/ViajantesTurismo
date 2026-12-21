@@ -36,7 +36,7 @@ public sealed class DocumentRequestFingerprintTests
         var coordinator = DocumentIdempotencyTestData.Over(new UnusedIdempotencyStore());
         var command = new GenerateContractDraftCommand(
             Guid.CreateVersion7(), templateId, version, DocumentAuditTestData.CreateContext(),
-            IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+            DocumentIdempotencyTestData.NewKey());
         Func<Task> action = async () => await coordinator.Execute(
             command,
             new DocumentCommandOperation(

@@ -4,7 +4,6 @@ using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Builders;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
@@ -20,21 +19,13 @@ public sealed class AudienceDocumentRegenerationTests
         var ct = TestContext.Current.CancellationToken;
         var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
         var booking = ContractDraftRequiredSourceTestData.CompanionBooking(tourData);
-        var sources = new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), DtoBuilders.BuildTourDto(id: tourData.TourId));
-        var store = new FakeDocumentStore();
-        var branding = DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings());
-        var generated = await new GeneratePartnerBriefingCommandHandler(
-                sources, tourData.TourStore, store, branding, TimeProvider.System, DocumentIdempotencyTestData.Create())
-            .Handle(new GeneratePartnerBriefingCommand(booking.Id, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key()), ct);
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store, sources, tourData.TourStore, branding, TimeProvider.System, DocumentIdempotencyTestData.Create());
+        var scenario = await AudienceDocumentScenario.PartnerBriefing(tourData, booking, DtoBuilders.BuildTourDto(id: tourData.TourId), ct);
 
         // Act
-        var result = await handler.Handle(
-            new RegenerateDocumentDraftCommand(generated.Value, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key()), ct);
+        var result = await scenario.RegenerateHandler.Handle(scenario.RegenerateCommand(), ct);
 
         // Assert
-        var document = store.LastLoadedDocument.ShouldNotBeNull();
+        var document = scenario.Store.LastLoadedDocument.ShouldNotBeNull();
         var replacement = document.Revision(result.Value);
         document.Type.ShouldBe(DocumentType.PartnerBriefing);
         replacement.Origin.TemplateId.ShouldBe(DocumentTemplates.TourPartnerBriefing.Id);
@@ -49,26 +40,18 @@ public sealed class AudienceDocumentRegenerationTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var tour = DtoBuilders.BuildTourDto(name: "Andes");
-        var store = new FakeDocumentStore();
-        var branding = DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings());
-        var generated = await new GenerateTourPresentationCommandHandler(
-                new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), tour), store, branding, TimeProvider.System,
-                DocumentIdempotencyTestData.Create())
-            .Handle(new GenerateTourPresentationCommand(tour.Id, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key()), ct);
+        var scenario = await AudienceDocumentScenario.TourPresentation(tour, ct);
         var repriced = tour with
         {
             Price = tour.Price + 100
         };
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store, new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), repriced), new FakeTourStore(), branding,
-            TimeProvider.System, DocumentIdempotencyTestData.Create());
+        scenario.Sources = new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), repriced);
 
         // Act
-        var result = await handler.Handle(
-            new RegenerateDocumentDraftCommand(generated.Value, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key()), ct);
+        var result = await scenario.RegenerateHandler.Handle(scenario.RegenerateCommand(), ct);
 
         // Assert
-        var document = store.LastLoadedDocument.ShouldNotBeNull();
+        var document = scenario.Store.LastLoadedDocument.ShouldNotBeNull();
         document.TourId.ShouldBe(tour.Id);
         document.BookingId.ShouldBeNull();
         document.Revision(result.Value).Origin.TemplateId.ShouldBe(DocumentTemplates.TourPresentation.Id);
@@ -81,19 +64,12 @@ public sealed class AudienceDocumentRegenerationTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var tour = DtoBuilders.BuildTourDto();
-        var store = new FakeDocumentStore();
-        var branding = DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings());
-        var generated = await new GenerateTourPresentationCommandHandler(
-                new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), tour), store, branding, TimeProvider.System,
-                DocumentIdempotencyTestData.Create())
-            .Handle(new GenerateTourPresentationCommand(tour.Id, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key()), ct);
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store, new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), null), new FakeTourStore(), branding,
-            TimeProvider.System, DocumentIdempotencyTestData.Create());
-        var command = new RegenerateDocumentDraftCommand(generated.Value, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key());
+        var scenario = await AudienceDocumentScenario.TourPresentation(tour, ct);
+        scenario.Sources = new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), null);
+        var command = scenario.RegenerateCommand();
 
         // Act
-        var result = await handler.Handle(command, ct);
+        var result = await scenario.RegenerateHandler.Handle(command, ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
@@ -101,7 +77,7 @@ public sealed class AudienceDocumentRegenerationTests
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.TourNotFound);
         audit.TourId.ShouldBe(tour.Id);
         audit.BookingId.ShouldBeNull();
-        store.LastLoadedDocument.ShouldNotBeNull().Revisions.ShouldHaveSingleItem();
+        scenario.Store.LastLoadedDocument.ShouldNotBeNull().Revisions.ShouldHaveSingleItem();
     }
 
     [Fact]
@@ -109,19 +85,12 @@ public sealed class AudienceDocumentRegenerationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var tour = DtoBuilders.BuildTourDto();
-        var sources = new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), tour);
-        var store = new FakeDocumentStore();
-        var branding = DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings());
-        var generated = await new GenerateTourPresentationCommandHandler(sources, store, branding, TimeProvider.System, DocumentIdempotencyTestData.Create())
-            .Handle(new GenerateTourPresentationCommand(tour.Id, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key()), ct);
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store, sources, new FakeTourStore(), branding, TimeProvider.System, DocumentIdempotencyTestData.Create());
+        var scenario = await AudienceDocumentScenario.TourPresentation(DtoBuilders.BuildTourDto(), ct);
         var command = new RegenerateDocumentDraftCommand(
-            generated.Value, DocumentTemplates.TourPresentation.Id, "0", DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key());
+            scenario.DocumentId, DocumentTemplates.TourPresentation.Id, "0", DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key());
 
         // Act
-        var result = await handler.Handle(command, ct);
+        var result = await scenario.RegenerateHandler.Handle(command, ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
@@ -137,36 +106,28 @@ public sealed class AudienceDocumentRegenerationTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var tour = DtoBuilders.BuildTourDto();
-        var store = new FakeDocumentStore();
-        var generated = await new GenerateTourPresentationCommandHandler(
-                new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), tour), store,
-                DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()), TimeProvider.System,
-                DocumentIdempotencyTestData.Create())
-            .Handle(new GenerateTourPresentationCommand(tour.Id, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key()), ct);
+        var scenario = await AudienceDocumentScenario.TourPresentation(tour, ct);
         var current = rejection == "blank-name" ? tour with
         {
             Name = " "
         } : tour;
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), current),
-            new FakeTourStore(),
-            rejection == "branding"
-                ? DocumentBrandingTestData.Projection(null)
-                : DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create());
-        var command = new RegenerateDocumentDraftCommand(generated.Value, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key());
+        scenario.Sources = new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), current);
+        if (rejection == "branding")
+        {
+            scenario.Branding = DocumentBrandingTestData.Projection(null);
+        }
+
+        var command = scenario.RegenerateCommand();
 
         // Act
-        var result = await handler.Handle(command, ct);
+        var result = await scenario.RegenerateHandler.Handle(command, ct);
 
         // Assert
         result.Status.ShouldBe(expectedStatus);
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(expectedReason);
         audit.TourId.ShouldBe(tour.Id);
-        store.LastLoadedDocument.ShouldNotBeNull().Revisions.ShouldHaveSingleItem();
+        scenario.Store.LastLoadedDocument.ShouldNotBeNull().Revisions.ShouldHaveSingleItem();
     }
 
     [Fact]
@@ -177,26 +138,15 @@ public sealed class AudienceDocumentRegenerationTests
         var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
         var booking = ContractDraftRequiredSourceTestData.CompanionBooking(tourData);
         var tour = DtoBuilders.BuildTourDto(id: tourData.TourId);
-        var store = new FakeDocumentStore();
-        var branding = DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings());
-        var generated = await new GeneratePartnerBriefingCommandHandler(
-                new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), tour), tourData.TourStore, store, branding,
-                TimeProvider.System, DocumentIdempotencyTestData.Create())
-            .Handle(new GeneratePartnerBriefingCommand(booking.Id, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key()), ct);
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), tour with
-            {
-                Name = string.Empty
-            }),
-            tourData.TourStore,
-            branding,
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create());
-        var command = new RegenerateDocumentDraftCommand(generated.Value, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key());
+        var scenario = await AudienceDocumentScenario.PartnerBriefing(tourData, booking, tour, ct);
+        scenario.Sources = new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), tour with
+        {
+            Name = string.Empty
+        });
+        var command = scenario.RegenerateCommand();
 
         // Act
-        var result = await handler.Handle(command, ct);
+        var result = await scenario.RegenerateHandler.Handle(command, ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);

@@ -3,7 +3,6 @@ using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Builders;
-using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
@@ -27,11 +26,10 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(AppHostPostgreSqlF
         var document = await source.SeedReviewedDocument(TimeProvider.System.GetUtcNow(), ct);
         var draft = document.Latest();
         await using var replayed = await source.CaptureBackup(fixture, ct);
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
-        var approved = await source.MutateDocument(DocumentAuditOperation.Approve, draft.Id, audit, default, ct);
-        var finalized = await source.MutateDocument(DocumentAuditOperation.Finalize, draft.Id, audit, default, ct);
-        var finalizedBy = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds() + 1);
-        var recoveryClock = new FakeTimeProvider(finalizedBy + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1));
+        var backupPoint = DocumentReplayInstants.WholeSecondsNow();
+        var (approved, finalized) = await source.ApproveAndFinalize(draft.Id, audit, ct);
+        var finalizedBy = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromSeconds(1));
+        var recoveryClock = DocumentReplayInstants.RecoveryClockAfter(finalizedBy);
         await using var sourceHarness = DocumentHoldPostgreSqlHarness.Create(source.ConnectionString, timeProvider: recoveryClock);
         var watermark = await sourceHarness.RecordWatermark(finalizedBy, ct);
         var authoritative = await sourceHarness.ReadHistory(DocumentDispositionHistorySnapshot.StartFor(backupPoint), ct);
@@ -81,12 +79,11 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(AppHostPostgreSqlF
         var document = await source.SeedReviewedDocument(TimeProvider.System.GetUtcNow(), ct);
         var draft = document.Latest();
         await using var replayed = await source.CaptureBackup(fixture, ct);
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
+        var backupPoint = DocumentReplayInstants.WholeSecondsNow();
         var edited = await source.MutateDocument(DocumentAuditOperation.UpdateField, draft.Id, audit, default, ct);
-        var approved = await source.MutateDocument(DocumentAuditOperation.Approve, draft.Id, audit, default, ct);
-        var finalized = await source.MutateDocument(DocumentAuditOperation.Finalize, draft.Id, audit, default, ct);
-        var finalizedBy = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds() + 1);
-        var recoveryClock = new FakeTimeProvider(finalizedBy + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1));
+        var (approved, finalized) = await source.ApproveAndFinalize(draft.Id, audit, ct);
+        var finalizedBy = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromSeconds(1));
+        var recoveryClock = DocumentReplayInstants.RecoveryClockAfter(finalizedBy);
         await using var sourceHarness = DocumentHoldPostgreSqlHarness.Create(source.ConnectionString, timeProvider: recoveryClock);
         var watermark = await sourceHarness.RecordWatermark(finalizedBy, ct);
         var authoritative = await sourceHarness.ReadHistory(DocumentDispositionHistorySnapshot.StartFor(backupPoint), ct);

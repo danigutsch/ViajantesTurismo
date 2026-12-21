@@ -15,8 +15,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
         DocumentMaintenanceControlAction action)
     {
         // Arrange
-        var store = new RecordingDocumentMaintenanceControlStore(Result.Ok());
-        var handler = new ControlDocumentMaintenanceCommandHandler(store);
+        var scenario = new DocumentMaintenanceControlScenario();
         var command = DocumentMaintenanceControlTestData.Command(
             action,
             DocumentMaintenanceControlTestData.ConfirmedInput() with
@@ -25,11 +24,11 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
             });
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var (appliedCommand, appliedReason) = store.Applied.ShouldHaveSingleItem();
+        var (appliedCommand, appliedReason) = scenario.Store.Applied.ShouldHaveSingleItem();
         appliedCommand.ShouldBeSameAs(command);
         appliedReason.ShouldBe("Storage is nearly full");
     }
@@ -38,18 +37,17 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
     public async Task Handle_applies_a_retry_that_names_the_failed_run()
     {
         // Arrange
-        var store = new RecordingDocumentMaintenanceControlStore(Result.Ok());
-        var handler = new ControlDocumentMaintenanceCommandHandler(store);
+        var scenario = new DocumentMaintenanceControlScenario();
         var command = DocumentMaintenanceControlTestData.Command(
             DocumentMaintenanceControlAction.Retry,
             DocumentMaintenanceControlTestData.ConfirmedInput(DocumentMaintenanceControlTestData.FailedRunId));
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        store.Applied.ShouldHaveSingleItem().Command.Input.FailedRunId
+        scenario.Store.Applied.ShouldHaveSingleItem().Command.Input.FailedRunId
             .ShouldBe(DocumentMaintenanceControlTestData.FailedRunId);
     }
 
@@ -58,18 +56,17 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
     {
         // Arrange
         var conflict = Result.Conflict(detail: "The request ID was already used for another control.");
-        var store = new RecordingDocumentMaintenanceControlStore(conflict);
-        var handler = new ControlDocumentMaintenanceCommandHandler(store);
+        var scenario = new DocumentMaintenanceControlScenario(conflict);
         var command = DocumentMaintenanceControlTestData.Command(
             DocumentMaintenanceControlAction.Pause,
             DocumentMaintenanceControlTestData.ConfirmedInput());
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(conflict);
-        store.Applied.ShouldHaveSingleItem();
+        scenario.Store.Applied.ShouldHaveSingleItem();
     }
 
     [Theory]
@@ -80,8 +77,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
         DocumentMaintenanceControlAction action)
     {
         // Arrange
-        var store = new RecordingDocumentMaintenanceControlStore(Result.Ok());
-        var handler = new ControlDocumentMaintenanceCommandHandler(store);
+        var scenario = new DocumentMaintenanceControlScenario();
         var command = new ControlDocumentMaintenanceCommand(
             job,
             action,
@@ -89,11 +85,11 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
             DocumentMaintenanceControlTestData.ActorId);
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
-        store.Applied.ShouldBeEmpty();
+        scenario.Store.Applied.ShouldBeEmpty();
     }
 
     [Theory]
@@ -104,8 +100,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
     public async Task Handle_rejects_a_missing_or_unsafe_reason_without_applying(string? reason)
     {
         // Arrange
-        var store = new RecordingDocumentMaintenanceControlStore(Result.Ok());
-        var handler = new ControlDocumentMaintenanceCommandHandler(store);
+        var scenario = new DocumentMaintenanceControlScenario();
         var command = DocumentMaintenanceControlTestData.Command(
             DocumentMaintenanceControlAction.Pause,
             DocumentMaintenanceControlTestData.ConfirmedInput() with
@@ -114,11 +109,11 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
             });
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        store.Applied.ShouldBeEmpty();
+        scenario.Store.Applied.ShouldBeEmpty();
     }
 
     [Theory]
@@ -127,8 +122,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
     public async Task Handle_accepts_a_reason_only_up_to_the_length_limit(int excess, bool accepted)
     {
         // Arrange
-        var store = new RecordingDocumentMaintenanceControlStore(Result.Ok());
-        var handler = new ControlDocumentMaintenanceCommandHandler(store);
+        var scenario = new DocumentMaintenanceControlScenario();
         var reason = new string('r', ContractConstants.MaxDocumentMaintenanceControlReasonLength + excess);
         var command = DocumentMaintenanceControlTestData.Command(
             DocumentMaintenanceControlAction.Pause,
@@ -138,19 +132,18 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
             });
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBe(accepted);
-        store.Applied.Count.ShouldBe(accepted ? 1 : 0);
+        scenario.Store.Applied.Count.ShouldBe(accepted ? 1 : 0);
     }
 
     [Fact]
     public async Task Handle_rejects_an_unconfirmed_control_without_applying()
     {
         // Arrange
-        var store = new RecordingDocumentMaintenanceControlStore(Result.Ok());
-        var handler = new ControlDocumentMaintenanceCommandHandler(store);
+        var scenario = new DocumentMaintenanceControlScenario();
         var command = DocumentMaintenanceControlTestData.Command(
             DocumentMaintenanceControlAction.Pause,
             DocumentMaintenanceControlTestData.ConfirmedInput() with
@@ -159,19 +152,18 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
             });
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        store.Applied.ShouldBeEmpty();
+        scenario.Store.Applied.ShouldBeEmpty();
     }
 
     [Fact]
     public async Task Handle_rejects_an_empty_request_ID_without_applying()
     {
         // Arrange
-        var store = new RecordingDocumentMaintenanceControlStore(Result.Ok());
-        var handler = new ControlDocumentMaintenanceCommandHandler(store);
+        var scenario = new DocumentMaintenanceControlScenario();
         var command = DocumentMaintenanceControlTestData.Command(
             DocumentMaintenanceControlAction.Pause,
             DocumentMaintenanceControlTestData.ConfirmedInput() with
@@ -180,11 +172,11 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
             });
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        store.Applied.ShouldBeEmpty();
+        scenario.Store.Applied.ShouldBeEmpty();
     }
 
     [Theory]
@@ -193,19 +185,18 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
     public async Task Handle_rejects_a_blank_actor_without_applying(string actorId)
     {
         // Arrange
-        var store = new RecordingDocumentMaintenanceControlStore(Result.Ok());
-        var handler = new ControlDocumentMaintenanceCommandHandler(store);
+        var scenario = new DocumentMaintenanceControlScenario();
         var command = DocumentMaintenanceControlTestData.Command(
             DocumentMaintenanceControlAction.Pause,
             DocumentMaintenanceControlTestData.ConfirmedInput(),
             actorId);
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        store.Applied.ShouldBeEmpty();
+        scenario.Store.Applied.ShouldBeEmpty();
     }
 
     [Theory]
@@ -214,19 +205,18 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
     public async Task Handle_accepts_an_actor_only_up_to_the_audit_length_limit(int excess, bool accepted)
     {
         // Arrange
-        var store = new RecordingDocumentMaintenanceControlStore(Result.Ok());
-        var handler = new ControlDocumentMaintenanceCommandHandler(store);
+        var scenario = new DocumentMaintenanceControlScenario();
         var command = DocumentMaintenanceControlTestData.Command(
             DocumentMaintenanceControlAction.Pause,
             DocumentMaintenanceControlTestData.ConfirmedInput(),
             new string('a', DocumentAuditLimits.MaxActorIdLength + excess));
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBe(accepted);
-        store.Applied.Count.ShouldBe(accepted ? 1 : 0);
+        scenario.Store.Applied.Count.ShouldBe(accepted ? 1 : 0);
     }
 
     [Theory]
@@ -240,8 +230,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
         bool emptyRun)
     {
         // Arrange
-        var store = new RecordingDocumentMaintenanceControlStore(Result.Ok());
-        var handler = new ControlDocumentMaintenanceCommandHandler(store);
+        var scenario = new DocumentMaintenanceControlScenario();
         Guid? failedRunId = namesRun
             ? emptyRun ? Guid.Empty : DocumentMaintenanceControlTestData.FailedRunId
             : null;
@@ -250,11 +239,11 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
             DocumentMaintenanceControlTestData.ConfirmedInput(failedRunId));
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        store.Applied.ShouldBeEmpty();
+        scenario.Store.Applied.ShouldBeEmpty();
     }
 
     [Fact]

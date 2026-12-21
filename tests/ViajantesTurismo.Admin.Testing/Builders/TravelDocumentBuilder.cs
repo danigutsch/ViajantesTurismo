@@ -87,6 +87,16 @@ public static class TravelDocumentBuilder
         return document;
     }
 
+    /// <summary>Creates a stored booking document whose only revision was reviewed and approved.</summary>
+    /// <param name="approvedAt">When the revision was approved; the draft keeps the default generation time.</param>
+    public static (TravelDocument Document, DocumentRevision Revision) CreateApproved(DateTimeOffset approvedAt)
+    {
+        var document = Create();
+        var revision = document.Latest();
+        _ = document.Approved(revision.Id, approvedAt);
+        return (document, revision);
+    }
+
     /// <summary>Creates an audit context of a synthetic staff member.</summary>
     public static DocumentAuditContext AuditContext() =>
         DocumentAuditContext.Create("synthetic-staff", Guid.CreateVersion7().ToString("N")).Value;

@@ -21,7 +21,7 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(AppHostPostgreSqlFi
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().AddMinutes(-5).ToUnixTimeSeconds());
+        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
         var purgedAt = backupPoint.AddMinutes(1);
         var laterHoldAt = purgedAt.AddMinutes(1);
         var recoveryAt = laterHoldAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
@@ -154,7 +154,7 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(AppHostPostgreSqlFi
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().AddMinutes(-5).ToUnixTimeSeconds());
+        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
         var purgedAt = backupPoint.AddMinutes(1);
         var recoveryAt = purgedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
         var created = backupPoint.AddDays(-DocumentLimits.DraftRetentionDays - 1);
@@ -218,7 +218,7 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(AppHostPostgreSqlFi
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().AddMinutes(-5).ToUnixTimeSeconds());
+        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
         var purgedAt = backupPoint.AddMinutes(1);
         var recoveryAt = purgedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
         var expired = backupPoint - DocumentCommandIdempotency.ReplayWindow - TimeSpan.FromDays(1);

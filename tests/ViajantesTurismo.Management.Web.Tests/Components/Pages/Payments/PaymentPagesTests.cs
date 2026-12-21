@@ -737,7 +737,7 @@ public sealed class PaymentPagesTests : BunitContext
         page.WaitForAssertion(() => Handler.Payloads.ShouldHaveSingleItem());
         using var payload = JsonDocument.Parse(Handler.Payloads.ShouldHaveSingleItem());
         payload.RootElement.GetProperty("accountId").GetString().ShouldBe(selectedId);
-        payload.RootElement.GetProperty("expectedAccountVersion").GetInt64().ShouldBe(7);
+        payload.ShouldPin("expectedAccountVersion", 7);
         var exactAccountReads = Handler.Transport.Requests.Count(request => request.Message.RequestUri?.AbsolutePath == $"/api/v1/payment-accounts/{selectedId}");
         exactAccountReads.ShouldBe(returnToFirstPage ? 0 : 1);
     }
@@ -798,17 +798,13 @@ public sealed class PaymentPagesTests : BunitContext
 
         // Act
         var section = page.Find("section[aria-labelledby='account-confirm-title']");
-        for (var index = 0; index < page.FindAll("section[aria-labelledby='account-confirm-title'] input[type=checkbox]").Count; index++)
-        {
-            page.FindAll("section[aria-labelledby='account-confirm-title'] input[type=checkbox]")[index].Change(true);
-        }
-        page.FindAll("section[aria-labelledby='account-confirm-title'] button").ShouldHaveSingleItem(item => item.TextContent.StartsWith("Confirm ", StringComparison.Ordinal)).Click();
+        page.ConfirmSection("account-confirm-title");
 
         // Assert
         page.WaitForAssertion(() => Handler.Keys.Count.ShouldBe(1));
         Handler.Paths[0].ShouldEndWith("/" + operation, StringComparison.Ordinal);
         using var payload = JsonDocument.Parse(Handler.Payloads[0]);
-        payload.RootElement.GetProperty("expectedVersion").GetInt64().ShouldBe(7);
+        payload.ShouldPin("expectedVersion", 7);
         if (operation != "review")
         {
             payload.RootElement.GetProperty("confirmed").GetBoolean().ShouldBeTrue();
@@ -885,9 +881,9 @@ public sealed class PaymentPagesTests : BunitContext
         });
         if (edit)
         {
-            payload.RootElement.GetProperty("expectedVersion").GetInt64().ShouldBe(7);
+            payload.ShouldPin("expectedVersion", 7);
         }
-        payload.RootElement.TryGetProperty("confirmed", out _).ShouldBeFalse();
+        payload.ShouldNotCarryConfirmation();
         if (kind != "Iban")
         {
             Handler.Payloads[0].ShouldNotContain("DE89370400440532013000", StringComparison.Ordinal);
@@ -977,24 +973,13 @@ public sealed class PaymentPagesTests : BunitContext
         section.QuerySelector("button").ShouldNotBeNull().HasAttribute("disabled").ShouldBeTrue();
 
         // Act
-        for (var index = 0; index < page.FindAll("section[aria-labelledby='financial-confirm'] input[type=checkbox]").Count; index++)
-        {
-            page.FindAll("section[aria-labelledby='financial-confirm'] input[type=checkbox]")[index].Change(true);
-        }
-        page.FindAll("section[aria-labelledby='financial-confirm'] button").ShouldHaveSingleItem(item => item.TextContent.StartsWith("Confirm ", StringComparison.Ordinal)).Click();
+        page.ConfirmSection("financial-confirm");
 
         // Assert
         page.WaitForAssertion(() => Handler.Keys.Count.ShouldBe(1));
         using var payload = JsonDocument.Parse(Handler.Payloads[0]);
-        payload.RootElement.GetProperty("expectedVersion").GetInt64().ShouldBe(12);
-        if (operation == "review")
-        {
-            payload.RootElement.GetProperty("changesRequested").GetBoolean().ShouldBeTrue();
-        }
-        else
-        {
-            payload.RootElement.GetProperty("confirmed").GetBoolean().ShouldBeTrue();
-        }
+        payload.ShouldPin("expectedVersion", 12);
+        payload.ShouldCarryTheDecisionFlag(operation == "review");
         page.WaitForAssertion(() => page.FindAll("#financial-confirm").Count.ShouldBe(0));
     }
 
@@ -1022,8 +1007,8 @@ public sealed class PaymentPagesTests : BunitContext
         page.WaitForAssertion(() => Handler.Keys.Count.ShouldBe(1));
         Handler.Paths[0].ShouldEndWith(suffix, StringComparison.Ordinal);
         using var payload = JsonDocument.Parse(Handler.Payloads[0]);
-        payload.RootElement.GetProperty("expectedVersion").GetInt64().ShouldBe(12);
-        payload.RootElement.TryGetProperty("confirmed", out _).ShouldBeFalse();
+        payload.ShouldPin("expectedVersion", 12);
+        payload.ShouldNotCarryConfirmation();
         string?[] instants =
         [
             payload.RootElement.TryGetProperty("agreedAt", out var agreedAt) ? agreedAt.GetString() : null,
@@ -1064,24 +1049,13 @@ public sealed class PaymentPagesTests : BunitContext
         Handler.Keys.Count.ShouldBe(0);
 
         // Act
-        for (var index = 0; index < page.FindAll("section[aria-labelledby='instruction-confirm'] input[type=checkbox]").Count; index++)
-        {
-            page.FindAll("section[aria-labelledby='instruction-confirm'] input[type=checkbox]")[index].Change(true);
-        }
-        page.FindAll("section[aria-labelledby='instruction-confirm'] button").ShouldHaveSingleItem(item => item.TextContent.StartsWith("Confirm ", StringComparison.Ordinal)).Click();
+        page.ConfirmSection("instruction-confirm");
 
         // Assert
         page.WaitForAssertion(() => Handler.Keys.Count.ShouldBe(1));
         using var payload = JsonDocument.Parse(Handler.Payloads[0]);
-        payload.RootElement.GetProperty("expectedDocumentVersion").GetInt64().ShouldBe(9);
-        if (operation == "review")
-        {
-            payload.RootElement.GetProperty("changesRequested").GetBoolean().ShouldBeTrue();
-        }
-        else
-        {
-            payload.RootElement.GetProperty("confirmed").GetBoolean().ShouldBeTrue();
-        }
+        payload.ShouldPin("expectedDocumentVersion", 9);
+        payload.ShouldCarryTheDecisionFlag(operation == "review");
         page.WaitForAssertion(() => page.FindAll("#instruction-confirm").Count.ShouldBe(0));
     }
 
@@ -1109,14 +1083,14 @@ public sealed class PaymentPagesTests : BunitContext
         // Assert
         page.WaitForAssertion(() => Handler.Keys.Count.ShouldBe(1));
         using var payload = JsonDocument.Parse(Handler.Payloads[0]);
-        payload.RootElement.GetProperty("expectedVersion").GetInt64().ShouldBe(12);
-        payload.RootElement.GetProperty("expectedAccountVersion").GetInt64().ShouldBe(7);
+        payload.ShouldPin("expectedVersion", 12);
+        payload.ShouldPin("expectedAccountVersion", 7);
         payload.RootElement.GetProperty("installmentIds").GetArrayLength().ShouldBe(1);
         if (regenerate)
         {
-            payload.RootElement.GetProperty("expectedDocumentVersion").GetInt64().ShouldBe(9);
+            payload.ShouldPin("expectedDocumentVersion", 9);
         }
-        payload.RootElement.TryGetProperty("confirmed", out _).ShouldBeFalse();
+        payload.ShouldNotCarryConfirmation();
     }
 
     [Theory]
@@ -1280,7 +1254,7 @@ public sealed class PaymentPagesTests : BunitContext
         using var payload = JsonDocument.Parse(Handler.Payloads[0]);
         payload.RootElement.GetProperty("instructionId").GetGuid().ShouldBe(Guid.Parse("00000022-1111-1111-1111-111111111111"));
         payload.RootElement.GetProperty("credit").GetDecimal().ShouldBe(50m);
-        payload.RootElement.TryGetProperty("confirmed", out _).ShouldBeFalse();
+        payload.ShouldNotCarryConfirmation();
     }
 
     [Fact]

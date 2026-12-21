@@ -13,6 +13,7 @@ using SharedKernel.Npgsql.Testing;
 using SharedKernel.Results;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Api;
+using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -125,6 +126,10 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
         await using var command = dataSource.CreateCommand("SELECT count(*) FROM staff.directory;");
         return (long)(await command.ExecuteScalarAsync(ct) ?? 0L);
     }
+
+    /// <summary>Builds an unverified euro account for the IBAN recipient used across payment tests, created at the scenario clock's current time.</summary>
+    public PaymentAccount EurIbanAccount(string createdBy = "owner") =>
+        PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, createdBy, Clock.GetUtcNow()).Value;
 
     /// <summary>Seeds a tour with an approved schedule and a 120 euro receipt against a 100 euro installment, leaving 20 euro of customer credit, and returns the booking, receipt and installment ids.</summary>
     public async Task<(Guid BookingId, Guid ReceiptId, Guid InstallmentId)> SeedCustomerCredit(CancellationToken ct)

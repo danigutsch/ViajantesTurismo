@@ -28,4 +28,18 @@ internal static class PaymentPageActions
         page.WaitForAssertion(() => page.Find(selector));
         return page;
     }
+
+    /// <summary>Checks every confirmation box of the confirmation section and presses its single Confirm button.</summary>
+    public static void ConfirmSection<TComponent>(this IRenderedComponent<TComponent> page, string sectionLabelledBy)
+        where TComponent : Microsoft.AspNetCore.Components.IComponent
+    {
+        var checkboxes = $"section[aria-labelledby='{sectionLabelledBy}'] input[type=checkbox]";
+        for (var index = 0; index < page.FindAll(checkboxes).Count; index++)
+        {
+            page.FindAll(checkboxes)[index].Change(true);
+        }
+
+        page.FindAll($"section[aria-labelledby='{sectionLabelledBy}'] button")
+            .ShouldHaveSingleItem(item => item.TextContent.StartsWith("Confirm ", StringComparison.Ordinal)).Click();
+    }
 }

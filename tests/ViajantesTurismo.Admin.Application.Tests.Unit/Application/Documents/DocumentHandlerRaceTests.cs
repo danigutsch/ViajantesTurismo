@@ -1,4 +1,3 @@
-using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
@@ -37,9 +36,9 @@ public sealed class DocumentHandlerRaceTests
         var document = scenario.AddDraftDocument();
         var replaced = document.Latest();
         var first = await scenario.RegenerateHandler.Handle(
-            new RegenerateDocumentDraftCommand(replaced.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))), ct);
+            new RegenerateDocumentDraftCommand(replaced.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey()), ct);
         scenario.Idempotency = DocumentIdempotencyTestData.Create();
-        var again = new RegenerateDocumentDraftCommand(replaced.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var again = new RegenerateDocumentDraftCommand(replaced.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act
         var result = await scenario.RegenerateHandler.Handle(again, ct);
@@ -60,7 +59,7 @@ public sealed class DocumentHandlerRaceTests
         var scenario = DocumentSourceScenario.WithBooking();
         var revision = scenario.AddDraftDocument().Latest();
         scenario.Branding = DocumentBrandingTestData.Projection(null);
-        var command = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var command = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act
         var result = await scenario.RegenerateHandler.Handle(command, TestContext.Current.CancellationToken);

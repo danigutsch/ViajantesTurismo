@@ -314,6 +314,14 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
+    /// <summary>Approves and then finalizes <paramref name="documentId" /> and returns the result of each step.</summary>
+    public async ValueTask<(Result Approved, Result Finalized)> ApproveAndFinalize(Guid documentId, DocumentAuditContext auditContext, CancellationToken ct)
+    {
+        var approved = await MutateDocument(DocumentAuditOperation.Approve, documentId, auditContext, default, ct);
+        var finalized = await MutateDocument(DocumentAuditOperation.Finalize, documentId, auditContext, default, ct);
+        return (approved, finalized);
+    }
+
     /// <summary>Runs a field update through the transaction and rejection audit.</summary>
     public async ValueTask<Result> UpdateField(UpdateDocumentFieldCommand command, CancellationToken ct) =>
         await RunDocumentDecision<UpdateDocumentFieldCommand, UpdateDocumentFieldCommandHandler>(command, null, ct);

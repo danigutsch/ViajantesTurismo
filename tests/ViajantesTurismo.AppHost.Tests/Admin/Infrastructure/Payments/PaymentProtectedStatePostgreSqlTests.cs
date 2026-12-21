@@ -113,8 +113,7 @@ public sealed class PaymentProtectedStatePostgreSqlTests(AppHostPostgreSqlFixtur
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban(
-            "Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", scenario.Clock.GetUtcNow()).Value;
+        var account = scenario.EurIbanAccount();
         await using (var writer = await scenario.OpenMigrated(ct))
         {
             await writer.SeedAccount(account, ct);

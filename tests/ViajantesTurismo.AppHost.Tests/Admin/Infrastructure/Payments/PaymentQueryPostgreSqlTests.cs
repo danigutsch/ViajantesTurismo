@@ -19,8 +19,7 @@ public sealed class PaymentQueryPostgreSqlTests(AppHostPostgreSqlFixture fixture
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
         await using var seed = await scenario.OpenMigrated(ct);
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban(
-            "Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", scenario.Clock.GetUtcNow()).Value;
+        var account = scenario.EurIbanAccount();
         await seed.SeedAccount(account, ct);
         var originalAudits = await seed.AuditCount(ct);
 

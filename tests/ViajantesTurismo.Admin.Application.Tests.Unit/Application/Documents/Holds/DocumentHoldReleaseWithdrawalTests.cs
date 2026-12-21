@@ -15,15 +15,14 @@ public sealed class DocumentHoldReleaseWithdrawalTests
     public async Task The_requester_or_another_admin_withdraws_a_pending_release_and_the_hold_stays_in_effect(string actorId)
     {
         // Arrange
-        var harness = DocumentHoldHarness.Create();
+        var harness = DocumentHoldHarness.WithTwoAdmins();
         var ct = TestContext.Current.CancellationToken;
-        harness.AddActiveStaff(DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId);
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        _ = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
+        var holdId = await harness.PlaceHold(ct);
+        await harness.RequestRelease(holdId, ct);
 
         // Act
-        var withdrawn = await harness.WithdrawRelease.Handle(harness.CreateWithdrawReleaseCommand(placed.Value.Id, actorId), ct);
-        var read = await harness.Get.Handle(new GetDocumentHoldQuery(harness.DocumentId, placed.Value.Id), ct);
+        var withdrawn = await harness.WithdrawRelease.Handle(harness.CreateWithdrawReleaseCommand(holdId, actorId), ct);
+        var read = await harness.Get.Handle(new GetDocumentHoldQuery(harness.DocumentId, holdId), ct);
 
         // Assert
         withdrawn.IsSuccess.ShouldBeTrue();
@@ -36,7 +35,7 @@ public sealed class DocumentHoldReleaseWithdrawalTests
         audit.Outcome.ShouldBe(DocumentAuditOutcome.Succeeded);
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.ManualHoldReleaseWithdrawal);
         audit.ActorId.ShouldBe(actorId);
-        audit.HoldId.ShouldBe(placed.Value.Id);
+        audit.HoldId.ShouldBe(holdId);
         harness.History.Entries.Select(entry => entry.Kind).ShouldBe(
         [
             DocumentDispositionKind.HoldPlaced,
@@ -46,7 +45,7 @@ public sealed class DocumentHoldReleaseWithdrawalTests
         var proposal = harness.History.Entries[1];
         var withdrawal = harness.History.Entries[2];
         (withdrawal.TargetId, withdrawal.DocumentLineageId, withdrawal.ActorId, withdrawal.ReleaseRequestId, withdrawal.OccurredAt)
-            .ShouldBe((placed.Value.Id, harness.LineageId, actorId, proposal.ReleaseRequestId.ShouldNotBeNull(), harness.Now));
+            .ShouldBe((holdId, harness.LineageId, actorId, proposal.ReleaseRequestId.ShouldNotBeNull(), harness.Now));
         withdrawal.ReasonCode.ShouldBeNull();
         withdrawal.ActiveStaffCount.ShouldBeNull();
     }
@@ -55,18 +54,17 @@ public sealed class DocumentHoldReleaseWithdrawalTests
     public async Task After_the_second_member_left_the_sole_member_withdraws_the_request_and_releases_alone()
     {
         // Arrange
-        var harness = DocumentHoldHarness.Create();
+        var harness = DocumentHoldHarness.WithTwoAdmins();
         var ct = TestContext.Current.CancellationToken;
-        harness.AddActiveStaff(DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId);
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        _ = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
+        var holdId = await harness.PlaceHold(ct);
+        await harness.RequestRelease(holdId, ct);
         harness.Clock.CurrentInstant += TimeSpan.FromHours(1);
         PendingApprovalStaffingTestData.DeactivateOthers(harness.StaffStore, DocumentHoldHarness.ActorId, harness.Clock.GetUtcNow());
         harness.Clock.CurrentInstant += TimeSpan.FromHours(1);
 
         // Act
-        var withdrawn = await harness.WithdrawRelease.Handle(harness.CreateWithdrawReleaseCommand(placed.Value.Id, DocumentHoldHarness.ActorId), ct);
-        var released = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
+        var withdrawn = await harness.WithdrawRelease.Handle(harness.CreateWithdrawReleaseCommand(holdId, DocumentHoldHarness.ActorId), ct);
+        var released = await harness.Release.Handle(harness.CreateReleaseCommand(holdId), ct);
 
         // Assert
         withdrawn.IsSuccess.ShouldBeTrue();
@@ -88,16 +86,15 @@ public sealed class DocumentHoldReleaseWithdrawalTests
     public async Task After_a_withdrawal_with_two_active_members_a_new_request_still_needs_a_second_person()
     {
         // Arrange
-        var harness = DocumentHoldHarness.Create();
+        var harness = DocumentHoldHarness.WithTwoAdmins();
         var ct = TestContext.Current.CancellationToken;
-        harness.AddActiveStaff(DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId);
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        _ = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
-        _ = await harness.WithdrawRelease.Handle(harness.CreateWithdrawReleaseCommand(placed.Value.Id, DocumentHoldHarness.ActorId), ct);
+        var holdId = await harness.PlaceHold(ct);
+        await harness.RequestRelease(holdId, ct);
+        _ = await harness.WithdrawRelease.Handle(harness.CreateWithdrawReleaseCommand(holdId, DocumentHoldHarness.ActorId), ct);
 
         // Act
-        var requested = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
-        var selfApproval = await harness.ApproveRelease.Handle(harness.CreateApproveReleaseCommand(placed.Value.Id, DocumentHoldHarness.ActorId), ct);
+        var requested = await harness.Release.Handle(harness.CreateReleaseCommand(holdId), ct);
+        var selfApproval = await harness.ApproveRelease.Handle(harness.CreateApproveReleaseCommand(holdId, DocumentHoldHarness.ActorId), ct);
 
         // Assert
         requested.IsSuccess.ShouldBeTrue();
@@ -112,8 +109,8 @@ public sealed class DocumentHoldReleaseWithdrawalTests
         // Arrange
         var harness = DocumentHoldHarness.Create();
         var ct = TestContext.Current.CancellationToken;
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        var command = harness.CreateWithdrawReleaseCommand(placed.Value.Id, DocumentHoldHarness.ActorId);
+        var holdId = await harness.PlaceHold(ct);
+        var command = harness.CreateWithdrawReleaseCommand(holdId, DocumentHoldHarness.ActorId);
 
         // Act
         var result = await harness.WithdrawRelease.Handle(command, ct);
@@ -132,9 +129,9 @@ public sealed class DocumentHoldReleaseWithdrawalTests
         // Arrange
         var harness = DocumentHoldHarness.Create();
         var ct = TestContext.Current.CancellationToken;
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        _ = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
-        var command = harness.CreateWithdrawReleaseCommand(placed.Value.Id, DocumentHoldHarness.ActorId);
+        var holdId = await harness.PlaceHold(ct);
+        await harness.RequestRelease(holdId, ct);
+        var command = harness.CreateWithdrawReleaseCommand(holdId, DocumentHoldHarness.ActorId);
 
         // Act
         var result = await harness.WithdrawRelease.Handle(command, ct);
@@ -168,14 +165,13 @@ public sealed class DocumentHoldReleaseWithdrawalTests
     public async Task Withdrawing_the_release_of_a_hold_of_another_lineage_is_not_found_and_keeps_the_request()
     {
         // Arrange
-        var harness = DocumentHoldHarness.Create();
+        var harness = DocumentHoldHarness.WithTwoAdmins();
         var ct = TestContext.Current.CancellationToken;
-        harness.AddActiveStaff(DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId);
         var otherDocument = Guid.CreateVersion7();
         harness.Query.LineageByDocument[otherDocument] = Guid.CreateVersion7();
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        _ = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
-        var command = new WithdrawDocumentHoldReleaseCommand(otherDocument, placed.Value.Id, DocumentHoldHarness.CreateAuditContext(DocumentHoldHarness.ActorId));
+        var holdId = await harness.PlaceHold(ct);
+        await harness.RequestRelease(holdId, ct);
+        var command = new WithdrawDocumentHoldReleaseCommand(otherDocument, holdId, DocumentHoldHarness.CreateAuditContext(DocumentHoldHarness.ActorId));
 
         // Act
         var result = await harness.WithdrawRelease.Handle(command, ct);
@@ -190,13 +186,12 @@ public sealed class DocumentHoldReleaseWithdrawalTests
     public async Task A_withdrawal_dated_before_the_request_is_a_validation_rejection_and_keeps_the_request()
     {
         // Arrange
-        var harness = DocumentHoldHarness.Create();
+        var harness = DocumentHoldHarness.WithTwoAdmins();
         var ct = TestContext.Current.CancellationToken;
-        harness.AddActiveStaff(DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId);
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        _ = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
+        var holdId = await harness.PlaceHold(ct);
+        await harness.RequestRelease(holdId, ct);
         harness.Clock.CurrentInstant = harness.Now.AddMinutes(-5);
-        var command = harness.CreateWithdrawReleaseCommand(placed.Value.Id, DocumentHoldHarness.ActorId);
+        var command = harness.CreateWithdrawReleaseCommand(holdId, DocumentHoldHarness.ActorId);
 
         // Act
         var result = await harness.WithdrawRelease.Handle(command, ct);

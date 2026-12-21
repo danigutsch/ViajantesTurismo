@@ -135,10 +135,9 @@ public sealed class ImportCustomersPageTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText("data", "report.xlsx");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText("data", "report.xlsx");
 
         // Assert
         cut.WaitForAssertion(() => cut.FindAll(".alert.alert-danger").ShouldNotBeEmpty());
@@ -435,7 +434,7 @@ public sealed class ImportCustomersPageTests : BunitContext
         });
         var cut = Render<ImportCustomers>();
         var csv = CustomerImportCsvTestData.AllCanonicalHeaders + ",Mail\n" + CustomerImportCsvTestData.AllCanonicalValues + ",mapped@example.com";
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(csv, "customers.csv"));
+        cut.UploadText(csv, "customers.csv");
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
         await cut.Find("select[data-field='Email']").ChangeAsync("Mail");
         await ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").ClickAsync();
@@ -459,7 +458,7 @@ public sealed class ImportCustomersPageTests : BunitContext
         _fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(0, 1));
         var cut = Render<ImportCustomers>();
         var csv = CustomerImportCsvTestData.AllCanonicalHeaders + ",Mail\n" + CustomerImportCsvTestData.AllCanonicalValues + ",mapped@example.com";
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(csv, "customers.csv"));
+        cut.UploadText(csv, "customers.csv");
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
         await cut.Find("select[data-field='Email']").ChangeAsync("Mail");
         await ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").ClickAsync();

@@ -1,4 +1,3 @@
-using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
@@ -35,7 +34,7 @@ public sealed class ContractDraftTemplateSelectionTests
             DocumentTemplates.TourServiceContractId,
             requestedVersion,
             DocumentAuditTestData.CreateContext(),
-            IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+            DocumentIdempotencyTestData.NewKey());
 
         // Act
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);

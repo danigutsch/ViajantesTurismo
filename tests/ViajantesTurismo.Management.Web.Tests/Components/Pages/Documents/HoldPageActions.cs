@@ -54,6 +54,24 @@ internal static class HoldPageActions
         });
     }
 
+    /// <summary>Clicks the release button of the hold to open the release dialog.</summary>
+    public static async Task OpenRelease(IRenderedComponent<Details> cut, Guid holdId)
+    {
+        await cut.Find($"button[aria-label='Release hold {holdId}']").ClickAsync();
+    }
+
+    /// <summary>Submits the release dialog form.</summary>
+    public static async Task SubmitRelease(IRenderedComponent<Details> cut)
+    {
+        await cut.Find("[role='dialog'] form").SubmitAsync();
+    }
+
+    /// <summary>Submits the place-hold form, which asks for confirmation.</summary>
+    public static async Task SubmitPlaceForm(IRenderedComponent<Details> cut)
+    {
+        await cut.Find("form[aria-labelledby='place-hold-title']").SubmitAsync();
+    }
+
     /// <summary>Requests the release of a hold through the release dialog with a valid synthetic reason code.</summary>
     public static async Task RequestRelease(IRenderedComponent<Details> cut, Guid holdId)
     {

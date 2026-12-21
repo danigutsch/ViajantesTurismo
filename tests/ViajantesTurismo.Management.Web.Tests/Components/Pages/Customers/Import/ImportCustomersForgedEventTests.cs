@@ -28,8 +28,8 @@ public sealed class ImportCustomersForgedEventTests : BunitContext
             return Task.FromResult(new ImportResultDto(1, 0));
         });
         var cut = Render<ImportCustomers>();
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("Foo,Bar\n1,2", "customers.csv"));
-        cut.WaitForAssertion(() => ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeTrue());
+        cut.UploadText("Foo,Bar\n1,2", "customers.csv");
+        cut.WaitForAssertion(() => cut.ShouldHavePreviewDisabled());
 
         // Act
         await ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").ClickAsync();
@@ -37,7 +37,7 @@ public sealed class ImportCustomersForgedEventTests : BunitContext
         // Assert
         cut.FindAll("select[data-field]").ShouldNotBeEmpty();
         cut.Markup.ShouldNotContain("Confirm Import", StringComparison.Ordinal);
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeTrue();
+        cut.ShouldHavePreviewDisabled();
         importCalls.ShouldBe(0);
     }
 

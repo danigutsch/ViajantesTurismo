@@ -62,11 +62,11 @@ public sealed class CustomerOptionsPrerenderTests(HostedTestFixture fixture)
 
         // Assert
         readsDuringPrerender.ShouldBe(0);
-        html.ShouldContain("<!--Blazor:", StringComparison.Ordinal);
+        html.ShouldBePrerendered();
         html.ShouldContain("id=\"companionSearch\"", StringComparison.Ordinal);
         html.ShouldNotContain("choice-799@example.test", StringComparison.Ordinal);
         PrerenderedComponentState.ShouldKeepServerStateBelow(html);
-        editHtml.ShouldContain("<!--Blazor:", StringComparison.Ordinal);
+        editHtml.ShouldBePrerendered();
         editHtml.ShouldContain("id=\"companionSearch\"", StringComparison.Ordinal);
         editHtml.ShouldContain("Retained Companion", StringComparison.Ordinal);
         PrerenderedComponentState.ShouldKeepServerStateBelow(editHtml);

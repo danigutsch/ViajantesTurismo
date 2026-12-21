@@ -35,7 +35,7 @@ public sealed class CustomerGridPrerenderTests(HostedTestFixture fixture)
 
         // Assert
         customerTotal.ShouldBe("800");
-        html.ShouldContain("<!--Blazor:", StringComparison.Ordinal);
+        html.ShouldBePrerendered();
         html.ShouldContain("choice-000@example.test", StringComparison.Ordinal);
         html.ShouldContain("choice-009@example.test", StringComparison.Ordinal);
         html.ShouldNotContain("choice-010@example.test", StringComparison.Ordinal);

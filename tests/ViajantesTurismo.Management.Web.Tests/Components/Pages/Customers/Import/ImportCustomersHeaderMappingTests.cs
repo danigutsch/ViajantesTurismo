@@ -22,10 +22,9 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.FindAll(".card-header").ShouldNotBeEmpty());
@@ -37,10 +36,9 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.FindAll(".alert-success").ShouldNotBeEmpty());
@@ -52,10 +50,9 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText("Col1,Col2,Col3\na,b,c", "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText("Col1,Col2,Col3\na,b,c", "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.FindAll(".alert-warning").ShouldNotBeEmpty());
@@ -67,10 +64,9 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText("Email\ntest@test.com", "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText("Email\ntest@test.com", "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.FindAll(".alert-warning").ShouldNotBeEmpty());
@@ -83,14 +79,13 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText("UnknownCol\ndata", "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText("UnknownCol\ndata", "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").ShouldNotBeNull());
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeTrue();
+        cut.ShouldHavePreviewDisabled();
     }
 
     [Fact]
@@ -98,14 +93,13 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").ShouldNotBeNull());
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeFalse();
+        cut.ShouldHavePreviewEnabled();
     }
 
     [Fact]
@@ -113,8 +107,7 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
         cut.WaitForAssertion(() => cut.FindAll(".card-header").ShouldNotBeEmpty());
 
         // Act
@@ -129,10 +122,9 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "my-import.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(CustomerImportCsvTestData.CanonicalCsv, "my-import.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.FindAll(".card-header").ShouldNotBeEmpty());
@@ -144,10 +136,9 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText("FirstName,LastName,Email\nAlice,Silva,example@example.test", "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText("FirstName,LastName,Email\nAlice,Silva,example@example.test", "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.FindAll(".card-header").ShouldNotBeEmpty());
@@ -167,15 +158,14 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
         var headers = string.Join(",", sourceHeaders);
         var values = string.Join(",", Enumerable.Repeat("v", sourceHeaders.Length));
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(headers + "\n" + values, "customers.csv");
 
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(headers + "\n" + values, "customers.csv");
         cut.WaitForAssertion(() => cut.FindAll("select.form-select-sm").ShouldNotBeEmpty());
 
         // Act
         cut.Find($"select[data-field='{requiredFieldName}']").Change("CustomCol");
 
         // Assert
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeFalse();
+        cut.ShouldHavePreviewEnabled();
     }
 }

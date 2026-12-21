@@ -146,6 +146,32 @@ internal sealed class DocumentHoldHarness
     /// <summary>Creates a harness at a fixed time.</summary>
     public static DocumentHoldHarness Create() => new(new DateTimeOffset(2026, 10, 31, 12, 0, 0, TimeSpan.Zero));
 
+    /// <summary>Creates a harness whose staff directory holds the two default admins.</summary>
+    public static DocumentHoldHarness WithTwoAdmins()
+    {
+        var harness = Create();
+        harness.AddActiveStaff(ActorId, SecondActorId);
+        return harness;
+    }
+
+    /// <summary>Places a hold on the synthetic document and returns its identifier; fails when the setup is refused.</summary>
+    public async Task<Guid> PlaceHold(CancellationToken ct)
+    {
+        var placed = await Place.Handle(CreatePlaceCommand(), ct);
+        return placed.IsSuccess
+            ? placed.Value.Id
+            : throw new InvalidOperationException($"The test hold was refused: {placed.Status}.");
+    }
+
+    /// <summary>Requests the release of a hold as the default actor; fails when the setup is refused.</summary>
+    public async Task RequestRelease(Guid holdId, CancellationToken ct)
+    {
+        var requested = await Release.Handle(CreateReleaseCommand(holdId), ct);
+        _ = requested.IsSuccess
+            ? requested
+            : throw new InvalidOperationException($"The test release request was refused: {requested.Status}.");
+    }
+
     /// <summary>Creates a valid place command for the synthetic document.</summary>
     public PlaceDocumentHoldCommand CreatePlaceCommand(string purposeCode = "purpose.claim-001") => new(
         DocumentId,

@@ -80,6 +80,16 @@ internal sealed class DocumentSourceScenario
         new(Store, new FakeQueryService(Booking, Tour), TourStore, Branding, TimeProvider.System, Idempotency,
             templates: DocumentTemplateTestData.BumpedRegistry);
 
+    /// <summary>Gets the review start handler over the document store.</summary>
+    public BeginDocumentReviewCommandHandler BeginReviewHandler => new(Store, TimeProvider.System);
+
+    /// <summary>Gets the field update handler over the document store.</summary>
+    public UpdateDocumentFieldCommandHandler UpdateFieldHandler => new(Store, TimeProvider.System);
+
+    /// <summary>Gets the approval handler, which compares the drafted source versions with the current sources.</summary>
+    public ApproveDocumentCommandHandler ApproveHandler =>
+        new(Store, TimeProvider.System, new DocumentSourceVersionReader(new FakeQueryService(Booking, Tour)));
+
     /// <summary>Creates a booking of the given status on a tour, a confirmed booking read model and valid branding.</summary>
     public static DocumentSourceScenario WithBooking(BookingStatus status = BookingStatus.Confirmed)
     {

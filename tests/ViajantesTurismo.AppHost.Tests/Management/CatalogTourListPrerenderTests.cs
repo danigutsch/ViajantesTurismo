@@ -78,7 +78,7 @@ public sealed class CatalogTourListPrerenderTests(HostedTestFixture fixture)
         page.Total.ShouldBe(tourCount);
         var identifiers = page.Items.Select(row => row.Identifier).ToArray();
         identifiers.ShouldBe([.. Enumerable.Range(10, 10).Select(index => $"SSRTOUR-{index:D3}")]);
-        html.ShouldContain("<!--Blazor:", StringComparison.Ordinal);
+        html.ShouldBePrerendered();
         html.ShouldContain("SSRTOUR-000", StringComparison.Ordinal);
         html.ShouldContain("SSRTOUR-009", StringComparison.Ordinal);
         html.ShouldNotContain("SSRTOUR-010", StringComparison.Ordinal);
@@ -88,7 +88,7 @@ public sealed class CatalogTourListPrerenderTests(HostedTestFixture fixture)
             .Skip(1)
             .Select(row => row.Split('<', 2)[0]);
         bookmarkedIdentifiers.ShouldBe(expectedBookmarkedIdentifiers);
-        bookmarkedHtml.ShouldContain("<!--Blazor:", StringComparison.Ordinal);
+        bookmarkedHtml.ShouldBePrerendered();
         bookmarkedHtml.ShouldContain("aria-sort=\"descending\"", StringComparison.Ordinal);
         bookmarkedHtml.ShouldNotContain("<em>Loading...</em>", StringComparison.Ordinal);
         PrerenderedComponentState.ShouldKeepServerStateBelow(bookmarkedHtml);
