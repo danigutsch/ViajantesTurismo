@@ -1,6 +1,5 @@
 using ViajantesTurismo.Catalog.Application.Media;
 using SharedKernel.Testing.Logging;
-using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Media;
 
@@ -12,16 +11,13 @@ public sealed class MediaObjectReconciliationServiceTests
     public async Task Reconcile_reports_metadata_keys_missing_from_storage()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1024);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var service = new MediaObjectReconciliationService(objectStore, imageStore);
+        var scenario = new MediaReconciliationScenario();
 
         // Act
-        var report = await service.Reconcile(deleteOrphans: false, TestContext.Current.CancellationToken);
+        var report = await scenario.Service.Reconcile(deleteOrphans: false, TestContext.Current.CancellationToken);
 
         // Assert
-        report.MissingObjectKeys.ShouldContain(image.SourceObjectKey);
+        report.MissingObjectKeys.ShouldContain(scenario.Image.SourceObjectKey);
         report.OrphanObjectKeys.ShouldBeEmpty();
         report.DeletedOrphanObjectKeys.ShouldBeEmpty();
         report.FailedDeleteObjectKeys.ShouldBeEmpty();
@@ -31,86 +27,65 @@ public sealed class MediaObjectReconciliationServiceTests
     public async Task Reconcile_reports_orphans_without_deleting_by_default()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1024);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed(image.SourceObjectKey, [1], "image/png");
-        objectStore.Seed("media/orphan.jpg", [2], "image/jpeg");
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var service = new MediaObjectReconciliationService(objectStore, imageStore);
+        var scenario = new MediaReconciliationScenario();
+        scenario.StoresSourceObject();
+        scenario.StoresOrphan("media/orphan.jpg");
 
         // Act
-        var report = await service.Reconcile(deleteOrphans: false, TestContext.Current.CancellationToken);
+        var report = await scenario.Service.Reconcile(deleteOrphans: false, TestContext.Current.CancellationToken);
 
         // Assert
         report.MissingObjectKeys.ShouldBeEmpty();
-        report.OrphanObjectKeys.ShouldContain("media/orphan.jpg");
-        report.DeletedOrphanObjectKeys.ShouldBeEmpty();
-        report.FailedDeleteObjectKeys.ShouldBeEmpty();
-        objectStore.ObjectKeys.ShouldContain("media/orphan.jpg");
+        report.ShouldHaveKeptOrphan("media/orphan.jpg");
+        scenario.ObjectStore.ObjectKeys.ShouldContain("media/orphan.jpg");
     }
 
     [Fact]
     public async Task Reconcile_deletes_orphans_only_when_explicitly_requested()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1024);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed(image.SourceObjectKey, [1], "image/png");
-        objectStore.Seed("media/orphan.jpg", [2], "image/jpeg");
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var service = new MediaObjectReconciliationService(objectStore, imageStore);
+        var scenario = new MediaReconciliationScenario();
+        scenario.StoresSourceObject();
+        scenario.StoresOrphan("media/orphan.jpg");
 
         // Act
-        var report = await service.Reconcile(deleteOrphans: true, TestContext.Current.CancellationToken);
+        var report = await scenario.Service.Reconcile(deleteOrphans: true, TestContext.Current.CancellationToken);
 
         // Assert
         report.MissingObjectKeys.ShouldBeEmpty();
-        report.OrphanObjectKeys.ShouldContain("media/orphan.jpg");
-        report.DeletedOrphanObjectKeys.ShouldContain("media/orphan.jpg");
-        report.FailedDeleteObjectKeys.ShouldBeEmpty();
-        objectStore.ObjectKeys.ShouldNotContain("media/orphan.jpg");
-        objectStore.CallCount(ObjectStoreOperation.Exists).ShouldBe(0);
+        report.ShouldHaveDeletedOrphan("media/orphan.jpg");
+        scenario.ObjectStore.ObjectKeys.ShouldNotContain("media/orphan.jpg");
+        scenario.ObjectStore.CallCount(ObjectStoreOperation.Exists).ShouldBe(0);
     }
 
     [Fact]
     public async Task Reconcile_preserves_recent_orphans_during_grace_period()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1024);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed("media/recent-orphan.jpg", [2], "image/jpeg");
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var service = new MediaObjectReconciliationService(objectStore, imageStore);
+        var scenario = new MediaReconciliationScenario();
+        scenario.StoresOrphan("media/recent-orphan.jpg");
 
         // Act
-        var report = await service.Reconcile(deleteOrphans: true, TimeSpan.FromDays(1), TestContext.Current.CancellationToken);
+        var report = await scenario.Service.Reconcile(deleteOrphans: true, TimeSpan.FromDays(1), TestContext.Current.CancellationToken);
 
         // Assert
-        report.OrphanObjectKeys.ShouldContain("media/recent-orphan.jpg");
-        report.DeletedOrphanObjectKeys.ShouldBeEmpty();
-        report.FailedDeleteObjectKeys.ShouldBeEmpty();
-        objectStore.ObjectKeys.ShouldContain("media/recent-orphan.jpg");
+        report.ShouldHaveKeptOrphan("media/recent-orphan.jpg");
+        scenario.ObjectStore.ObjectKeys.ShouldContain("media/recent-orphan.jpg");
     }
 
     [Fact]
     public async Task Reconcile_deletes_orphans_after_grace_period()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1024);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed("media/old-orphan.jpg", [2], "image/jpeg");
-        objectStore.SetLastModified("media/old-orphan.jpg", TimeProvider.System.GetUtcNow().AddDays(-2));
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var service = new MediaObjectReconciliationService(objectStore, imageStore);
+        var scenario = new MediaReconciliationScenario();
+        scenario.StoresOldOrphan("media/old-orphan.jpg");
 
         // Act
-        var report = await service.Reconcile(deleteOrphans: true, TimeSpan.FromDays(1), TestContext.Current.CancellationToken);
+        var report = await scenario.Service.Reconcile(deleteOrphans: true, TimeSpan.FromDays(1), TestContext.Current.CancellationToken);
 
         // Assert
-        report.OrphanObjectKeys.ShouldContain("media/old-orphan.jpg");
-        report.DeletedOrphanObjectKeys.ShouldContain("media/old-orphan.jpg");
-        report.FailedDeleteObjectKeys.ShouldBeEmpty();
-        objectStore.ObjectKeys.ShouldNotContain("media/old-orphan.jpg");
+        report.ShouldHaveDeletedOrphan("media/old-orphan.jpg");
+        scenario.ObjectStore.ObjectKeys.ShouldNotContain("media/old-orphan.jpg");
     }
 
     [Fact]
@@ -119,24 +94,22 @@ public sealed class MediaObjectReconciliationServiceTests
     {
         // Arrange
         const string objectKey = "media/traveler@example.com/private.jpg";
-        var image = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1024);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed(objectKey, [2], "image/jpeg");
-        objectStore.FailNext(ObjectStoreOperation.Delete, new IOException($"Delete failed for {objectKey}."), objectKey);
-        var imageStore = new InMemoryPublicMediaImageStore(image);
         var logger = new RecordingLogger<MediaObjectReconciliationService>();
-        var service = new MediaObjectReconciliationService(objectStore, imageStore, logger: logger);
+        var scenario = new MediaReconciliationScenario();
+        scenario.StoresOrphan(objectKey);
+        scenario.ObjectStore.FailNext(ObjectStoreOperation.Delete, new IOException($"Delete failed for {objectKey}."), objectKey);
+        scenario.LogsTo(logger);
 
         // Act
-        var failedReport = await service.Reconcile(deleteOrphans: true, TestContext.Current.CancellationToken);
-        var retryReport = await service.Reconcile(deleteOrphans: true, TestContext.Current.CancellationToken);
+        var failedReport = await scenario.Service.Reconcile(deleteOrphans: true, TestContext.Current.CancellationToken);
+        var retryReport = await scenario.Service.Reconcile(deleteOrphans: true, TestContext.Current.CancellationToken);
 
         // Assert
         failedReport.FailedDeleteObjectKeys.ShouldContain(objectKey);
         failedReport.DeletedOrphanObjectKeys.ShouldBeEmpty();
         retryReport.DeletedOrphanObjectKeys.ShouldContain(objectKey);
         retryReport.FailedDeleteObjectKeys.ShouldBeEmpty();
-        objectStore.ObjectKeys.ShouldNotContain(objectKey);
+        scenario.ObjectStore.ObjectKeys.ShouldNotContain(objectKey);
         var logMessage = logger.Records.Select(record => record.Message).ShouldHaveSingleItem();
         logMessage.ShouldContain(nameof(IOException), StringComparison.Ordinal);
         logMessage.ShouldNotContain(objectKey, StringComparison.Ordinal);
@@ -148,11 +121,10 @@ public sealed class MediaObjectReconciliationServiceTests
     public async Task Reconcile_rejects_negative_orphan_grace_period()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1024);
-        var service = new MediaObjectReconciliationService(MediaObjectStoreTestFactory.Create(), new InMemoryPublicMediaImageStore(image));
+        var scenario = new MediaReconciliationScenario();
 
         // Act
-        var action = () => service.Reconcile(deleteOrphans: true, TimeSpan.FromTicks(-1), TestContext.Current.CancellationToken).AsTask();
+        var action = () => scenario.Service.Reconcile(deleteOrphans: true, TimeSpan.FromTicks(-1), TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         var exception = await action.ShouldThrow<ArgumentOutOfRangeException>();

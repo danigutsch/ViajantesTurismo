@@ -1,4 +1,3 @@
-using SharedKernel.EventSourcing;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.Tours;
@@ -18,8 +17,7 @@ public sealed class CatalogTourReadModelGalleryProjectionTests
         await using var context = CatalogDbContextTestFactory.Create();
         var projection = new CatalogTourReadModelProjection(new EfCatalogTourReadModelStore(context));
         var changed = new CatalogTourGalleryChanged(Guid.CreateVersion7(), [], null);
-        var envelope = new EventEnvelope(CatalogTourStreamIds.FromAdminTourId(Guid.CreateVersion7()), 7, StreamRevision.From(2),
-            Guid.CreateVersion7(), "catalog.tours.gallery-changed.v1", changed, TimeProvider.System.GetUtcNow());
+        var envelope = CatalogTourEnvelopes.Of(changed, "catalog.tours.gallery-changed.v1", 7, 2, TimeProvider.System.GetUtcNow());
         Func<Task> apply = async () => await projection.Apply(envelope, ct);
 
         // Act
@@ -38,8 +36,7 @@ public sealed class CatalogTourReadModelGalleryProjectionTests
         var projection = new CatalogTourReadModelProjection(store);
         var catalogTourId = Guid.CreateVersion7();
         var rejected = new CatalogTourGalleryIntentRejected(catalogTourId, Guid.CreateVersion7(), 1);
-        var envelope = new EventEnvelope(CatalogTourStreamIds.FromAdminTourId(Guid.CreateVersion7()), 8, StreamRevision.From(4),
-            Guid.CreateVersion7(), "catalog.tours.gallery-intent-rejected.v1", rejected, TimeProvider.System.GetUtcNow());
+        var envelope = CatalogTourEnvelopes.Of(rejected, "catalog.tours.gallery-intent-rejected.v1", 8, 4, TimeProvider.System.GetUtcNow());
 
         // Act
         await projection.Apply(envelope, ct);
@@ -55,8 +52,7 @@ public sealed class CatalogTourReadModelGalleryProjectionTests
         var ct = TestContext.Current.CancellationToken;
         var projection = new CatalogTourReadModelProjection(new RecordingCatalogTourReadModelStore { TourIsProjected = false });
         var rejected = new CatalogTourGalleryIntentRejected(Guid.CreateVersion7(), Guid.CreateVersion7(), 1);
-        var envelope = new EventEnvelope(CatalogTourStreamIds.FromAdminTourId(Guid.CreateVersion7()), 8, StreamRevision.From(4),
-            Guid.CreateVersion7(), "catalog.tours.gallery-intent-rejected.v1", rejected, TimeProvider.System.GetUtcNow());
+        var envelope = CatalogTourEnvelopes.Of(rejected, "catalog.tours.gallery-intent-rejected.v1", 8, 4, TimeProvider.System.GetUtcNow());
         Func<Task> apply = async () => await projection.Apply(envelope, ct);
 
         // Act

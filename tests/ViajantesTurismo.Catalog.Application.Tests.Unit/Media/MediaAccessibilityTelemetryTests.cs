@@ -29,10 +29,7 @@ public sealed class MediaAccessibilityTelemetryTests
         MediaAccessibilityTelemetry.RecordReview(outcome, PublicContentCultures.PortugueseBrazil);
 
         // Assert
-        var decision = recorder.Measurements.ShouldHaveSingleItem();
-        decision.Instrument.ShouldBe("review.decisions");
-        decision.Value.ShouldBe(1);
-        decision.Tags[Outcome].ShouldBe(outcome);
+        var decision = recorder.Measurements.ShouldHaveCountedOnce("review.decisions", outcome);
         decision.Tags[Language].ShouldBe(PublicContentCultures.PortugueseBrazil.Value);
     }
 
@@ -115,10 +112,7 @@ public sealed class MediaAccessibilityTelemetryTests
         MediaAccessibilityTelemetry.RecordEvaluation(passed);
 
         // Assert
-        var evaluation = recorder.Measurements.ShouldHaveSingleItem();
-        evaluation.Instrument.ShouldBe("evaluation.cases");
-        evaluation.Value.ShouldBe(1);
-        evaluation.Tags[Outcome].ShouldBe(expectedOutcome);
+        recorder.Measurements.ShouldHaveCountedOnce("evaluation.cases", expectedOutcome);
     }
 
     [Theory]
@@ -133,9 +127,6 @@ public sealed class MediaAccessibilityTelemetryTests
         MediaAccessibilityTelemetry.RecordPublicationBlocker(missingAltText);
 
         // Assert
-        var blocker = recorder.Measurements.ShouldHaveSingleItem();
-        blocker.Instrument.ShouldBe("publication.blocked");
-        blocker.Value.ShouldBe(1);
-        blocker.Tags[Outcome].ShouldBe(expectedOutcome);
+        recorder.Measurements.ShouldHaveCountedOnce("publication.blocked", expectedOutcome);
     }
 }

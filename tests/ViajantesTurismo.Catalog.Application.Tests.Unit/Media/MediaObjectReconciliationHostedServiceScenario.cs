@@ -48,14 +48,7 @@ internal sealed class MediaObjectReconciliationHostedServiceScenario : IAsyncDis
         objectStore.Seed("media/hosted-orphan.jpg", [2], "image/jpeg");
         objectStore.SetLastModified("media/hosted-orphan.jpg", TimeProvider.System.GetUtcNow().AddDays(-2));
 
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var services = new ServiceCollection();
-        services.AddMetrics();
-        services.AddScoped<IObjectStore>(_ => objectStore);
-        services.AddScoped<IPublicMediaImageStore>(_ => imageStore);
-        services.AddScoped<MediaObjectReconciliationService>();
-
-        return new MediaObjectReconciliationHostedServiceScenario(services.BuildServiceProvider(), objectStore);
+        return Create(image, objectStore);
     }
 
     /// <summary>Creates a scenario whose store holds an unreferenced object that was just written.</summary>

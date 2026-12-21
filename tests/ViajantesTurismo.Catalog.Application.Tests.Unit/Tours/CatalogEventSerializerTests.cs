@@ -12,13 +12,7 @@ public sealed class CatalogEventSerializerTests
     {
         // Arrange
         var serializer = CatalogEventSerializer.Create();
-        var draftCreated = new CatalogTourDraftCreated(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "andes-2026",
-            "Andes 2026",
-            Guid.CreateVersion7(),
-            "andes-2026");
+        var draftCreated = CatalogTourEvents.DraftCreated();
 
         // Act
         var eventType = serializer.GetEventType(draftCreated);
@@ -32,13 +26,7 @@ public sealed class CatalogEventSerializerTests
     {
         // Arrange
         var serializer = CatalogEventSerializer.Create();
-        var draftCreated = new CatalogTourDraftCreated(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "andes-2026",
-            "Andes 2026",
-            Guid.CreateVersion7(),
-            "andes-2026");
+        var draftCreated = CatalogTourEvents.DraftCreated();
         var eventType = serializer.GetEventType(draftCreated);
 
         // Act
@@ -55,13 +43,7 @@ public sealed class CatalogEventSerializerTests
     {
         // Arrange
         var serializer = CatalogEventSerializer.Create();
-        var draftCreated = new CatalogTourDraftCreated(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "andes-2026",
-            "Andes 2026",
-            Guid.CreateVersion7(),
-            "andes-2026");
+        var draftCreated = CatalogTourEvents.DraftCreated();
         var payload = JsonNode.Parse(serializer.Serialize(draftCreated)).ShouldNotBeNull().AsObject();
         payload.Remove(nameof(CatalogTourDraftCreated.InitialSlug)).ShouldBeTrue();
 
@@ -127,13 +109,7 @@ public sealed class CatalogEventSerializerTests
     {
         // Arrange
         var serializer = CatalogEventSerializer.Create();
-        var draftCreated = new CatalogTourDraftCreated(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "andes-2026",
-            "Andes 2026",
-            Guid.CreateVersion7(),
-            "andes-2026");
+        var draftCreated = CatalogTourEvents.DraftCreated();
         var eventType = serializer.GetEventType(draftCreated);
 
         // Act
@@ -176,7 +152,7 @@ public sealed class CatalogEventSerializerTests
     {
         // Arrange
         var serializer = CatalogEventSerializer.Create();
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTourStates.NewDraft();
         var firstPhoto = Guid.CreateVersion7();
         var coverPhoto = Guid.CreateVersion7();
         var payload = JsonSerializer.Serialize(new
