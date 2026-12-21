@@ -1,6 +1,5 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking;
-using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Bookings.ConfirmBooking;
@@ -11,24 +10,18 @@ public sealed class ConfirmBookingCommandHandlerTests
     public async Task Handle_confirms_an_existing_booking_and_persists()
     {
         // Arrange
-        var tourStore = new FakeTourStore();
-        var tour = EntityBuilders.BuildTour();
-        var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value.ShouldNotBeNull();
-        tourStore.AddExistingTour(tour);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new ConfirmBookingCommandHandler(
-            tourStore,
-            unitOfWork);
+        var scenario = StoredTourScenario.WithPendingBooking();
+        var handler = new ConfirmBookingCommandHandler(scenario.Tours, scenario.UnitOfWork);
 
         // Act
         var result = await handler.Handle(
-            new ConfirmBookingCommand(booking.Id),
+            new ConfirmBookingCommand(scenario.Booking.Id),
             TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        booking.IsConfirmed.ShouldBeTrue();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        scenario.Booking.IsConfirmed.ShouldBeTrue();
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 
     [Fact]

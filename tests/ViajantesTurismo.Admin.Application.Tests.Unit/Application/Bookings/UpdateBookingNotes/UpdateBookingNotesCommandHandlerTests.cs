@@ -12,22 +12,18 @@ public sealed class UpdateBookingNotesCommandHandlerTests
     public async Task Handle_replaces_the_notes_of_an_existing_booking_and_persists()
     {
         // Arrange
-        var tourStore = new FakeTourStore();
-        var tour = EntityBuilders.BuildTour();
-        var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value.ShouldNotBeNull();
-        tourStore.AddExistingTour(tour);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateBookingNotesCommandHandler(tourStore, unitOfWork);
+        var scenario = StoredTourScenario.WithPendingBooking();
+        var handler = new UpdateBookingNotesCommandHandler(scenario.Tours, scenario.UnitOfWork);
 
         // Act
         var result = await handler.Handle(
-            new UpdateBookingNotesCommand(booking.Id, "Needs a late check-in"),
+            new UpdateBookingNotesCommand(scenario.Booking.Id, "Needs a late check-in"),
             TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        booking.Notes.ShouldBe("Needs a late check-in");
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        scenario.Booking.Notes.ShouldBe("Needs a late check-in");
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 
     [Fact]
@@ -51,24 +47,18 @@ public sealed class UpdateBookingNotesCommandHandlerTests
     public async Task Handle_returns_the_length_rejection_without_changing_or_persisting_the_notes()
     {
         // Arrange
-        var tourStore = new FakeTourStore();
-        var tour = EntityBuilders.BuildTour();
-        var booking = BookingTestHelpers.AddSingleCustomerBooking(
-            tour,
-            new SingleBookingOptions(SpecialRequests: "Original note")).Value.ShouldNotBeNull();
-        tourStore.AddExistingTour(tour);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateBookingNotesCommandHandler(tourStore, unitOfWork);
+        var scenario = StoredTourScenario.WithPendingBooking(new SingleBookingOptions(SpecialRequests: "Original note"));
+        var handler = new UpdateBookingNotesCommandHandler(scenario.Tours, scenario.UnitOfWork);
         var tooLong = new string('n', AdminDomainLimits.MaxBookingNotesLength + 1);
 
         // Act
         var result = await handler.Handle(
-            new UpdateBookingNotesCommand(booking.Id, tooLong),
+            new UpdateBookingNotesCommand(scenario.Booking.Id, tooLong),
             TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(BookingErrors.InvalidNotesLength(AdminDomainLimits.MaxBookingNotesLength, tooLong.Length));
-        booking.Notes.ShouldBe("Original note");
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.Booking.Notes.ShouldBe("Original note");
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 }

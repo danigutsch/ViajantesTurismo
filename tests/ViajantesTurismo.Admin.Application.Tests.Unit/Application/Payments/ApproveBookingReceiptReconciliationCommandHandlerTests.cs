@@ -77,8 +77,7 @@ public sealed class ApproveBookingReceiptReconciliationCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        result.ShouldBeInvalidFor(expectedField);
         scenario.Payments.Booking.AmountPaid.ShouldBe(0m);
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }
@@ -134,8 +133,7 @@ public sealed class ApproveBookingReceiptReconciliationCommandHandlerTests
         var result = await handler.Handle(command, ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["frozenReceiptEvidence"]);
+        result.ShouldBeInvalidFor("frozenReceiptEvidence");
         scenario.Payments.Booking.AmountPaid.ShouldBe(0m);
     }
 
@@ -158,8 +156,7 @@ public sealed class ApproveBookingReceiptReconciliationCommandHandlerTests
         var result = await handler.Handle(command, ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["frozenReceiptEvidence"]);
+        result.ShouldBeInvalidFor("frozenReceiptEvidence");
         scenario.Payments.Booking.AmountPaid.ShouldBe(0m);
     }
 
@@ -179,8 +176,7 @@ public sealed class ApproveBookingReceiptReconciliationCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["instruction"]);
+        result.ShouldBeInvalidFor("instruction");
         scenario.Payments.Booking.AmountPaid.ShouldBe(0m);
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }

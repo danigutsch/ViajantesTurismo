@@ -1,14 +1,11 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 public sealed class DocumentHoldReleaseRequestTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
-    private static readonly ActiveStaff Sole = ActiveStaff.Of(["admin-0001"]);
-    private static readonly ActiveStaff TwoStaff = ActiveStaff.Of(["admin-0001", "admin-0002"]);
 
     [Fact]
     public void A_sole_admin_request_is_approved_at_once_and_records_one_active_member()
@@ -17,7 +14,7 @@ public sealed class DocumentHoldReleaseRequestTests
         var holdId = Guid.CreateVersion7();
 
         // Act
-        var request = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), holdId, Guid.CreateVersion7(), "admin-0001", "reason.closed", Now, Sole);
+        var request = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), holdId, Guid.CreateVersion7(), "admin-0001", "reason.closed", Now, DocumentHoldReleaseRequestTestData.Sole);
 
         // Assert
         request.IsSuccess.ShouldBeTrue();
@@ -32,11 +29,11 @@ public sealed class DocumentHoldReleaseRequestTests
     public void With_two_active_members_a_request_stays_pending_until_another_member_approves()
     {
         // Arrange
-        var release = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", Now, TwoStaff).Value;
+        var release = DocumentHoldReleaseRequestTestData.Pending(Now);
 
         // Act
-        var self = release.Approve("admin-0001", Now.AddMinutes(1), TwoStaff);
-        var other = release.Approve("admin-0002", Now.AddMinutes(2), TwoStaff);
+        var self = release.Approve("admin-0001", Now.AddMinutes(1), DocumentHoldReleaseRequestTestData.TwoStaff);
+        var other = release.Approve("admin-0002", Now.AddMinutes(2), DocumentHoldReleaseRequestTestData.TwoStaff);
 
         // Assert
         self.ShouldBe(DocumentHoldReleaseErrors.IndependentApproverRequired());
@@ -51,10 +48,10 @@ public sealed class DocumentHoldReleaseRequestTests
     public void A_deactivated_member_cannot_approve_a_release()
     {
         // Arrange
-        var release = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", Now, TwoStaff).Value;
+        var release = DocumentHoldReleaseRequestTestData.Pending(Now);
 
         // Act
-        var result = release.Approve("former-0003", Now.AddMinutes(1), TwoStaff);
+        var result = release.Approve("former-0003", Now.AddMinutes(1), DocumentHoldReleaseRequestTestData.TwoStaff);
 
         // Assert
         result.ShouldBe(DocumentHoldReleaseErrors.IndependentApproverRequired());
@@ -65,10 +62,10 @@ public sealed class DocumentHoldReleaseRequestTests
     public void A_decided_release_cannot_be_approved_again()
     {
         // Arrange
-        var release = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", Now, Sole).Value;
+        var release = DocumentHoldReleaseRequestTestData.ApprovedBySoleAdmin(Now);
 
         // Act
-        var result = release.Approve("admin-0002", Now.AddMinutes(1), TwoStaff);
+        var result = release.Approve("admin-0002", Now.AddMinutes(1), DocumentHoldReleaseRequestTestData.TwoStaff);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
@@ -85,7 +82,7 @@ public sealed class DocumentHoldReleaseRequestTests
         var holdId = Guid.CreateVersion7();
 
         // Act
-        var result = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), holdId, Guid.CreateVersion7(), proposer, reason, Now, Sole);
+        var result = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), holdId, Guid.CreateVersion7(), proposer, reason, Now, DocumentHoldReleaseRequestTestData.Sole);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
@@ -103,7 +100,7 @@ public sealed class DocumentHoldReleaseRequestTests
         var lineageId = emptyLineage ? Guid.Empty : Guid.CreateVersion7();
 
         // Act
-        var result = DocumentHoldReleaseRequest.Request(id, holdId, lineageId, "admin-0001", "reason.closed", Now, Sole);
+        var result = DocumentHoldReleaseRequest.Request(id, holdId, lineageId, "admin-0001", "reason.closed", Now, DocumentHoldReleaseRequestTestData.Sole);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
@@ -116,8 +113,8 @@ public sealed class DocumentHoldReleaseRequestTests
         var local = new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.FromHours(-3));
 
         // Act
-        var unset = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", default, Sole);
-        var offset = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", local, Sole);
+        var unset = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", default, DocumentHoldReleaseRequestTestData.Sole);
+        var offset = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", local, DocumentHoldReleaseRequestTestData.Sole);
 
         // Assert
         unset.Status.ShouldBe(ResultStatus.Invalid);
@@ -161,13 +158,13 @@ public sealed class DocumentHoldReleaseRequestTests
     public void An_approval_must_name_a_valid_approver_at_a_UTC_instant_not_before_the_request()
     {
         // Arrange
-        var release = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", Now, TwoStaff).Value;
+        var release = DocumentHoldReleaseRequestTestData.Pending(Now);
 
         // Act
-        var blank = release.Approve(" ", Now.AddMinutes(1), TwoStaff);
-        var control = release.Approve("admin\u00010002", Now.AddMinutes(1), TwoStaff);
-        var earlier = release.Approve("admin-0002", Now.AddMinutes(-1), TwoStaff);
-        var local = release.Approve("admin-0002", Now.AddMinutes(1).ToOffset(TimeSpan.FromHours(1)), TwoStaff);
+        var blank = release.Approve(" ", Now.AddMinutes(1), DocumentHoldReleaseRequestTestData.TwoStaff);
+        var control = release.Approve("admin\u00010002", Now.AddMinutes(1), DocumentHoldReleaseRequestTestData.TwoStaff);
+        var earlier = release.Approve("admin-0002", Now.AddMinutes(-1), DocumentHoldReleaseRequestTestData.TwoStaff);
+        var local = release.Approve("admin-0002", Now.AddMinutes(1).ToOffset(TimeSpan.FromHours(1)), DocumentHoldReleaseRequestTestData.TwoStaff);
 
         // Assert
         blank.Status.ShouldBe(ResultStatus.Invalid);
@@ -183,8 +180,8 @@ public sealed class DocumentHoldReleaseRequestTests
     public void A_release_request_raises_no_domain_events_because_the_handlers_write_its_audit()
     {
         // Arrange
-        var release = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", Now, TwoStaff).Value;
-        _ = release.Approve("admin-0002", Now.AddMinutes(1), TwoStaff);
+        var release = DocumentHoldReleaseRequestTestData.Pending(Now);
+        _ = release.Approve("admin-0002", Now.AddMinutes(1), DocumentHoldReleaseRequestTestData.TwoStaff);
 
         // Act
         release.ClearDomainEvents();

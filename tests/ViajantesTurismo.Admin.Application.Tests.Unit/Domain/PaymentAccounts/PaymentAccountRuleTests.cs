@@ -52,8 +52,7 @@ public sealed class PaymentAccountRuleTests
         var result = PaymentAccount.Create(Guid.CreateVersion7(), label, recipient, actor, now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["account"]);
+        result.ShouldBeInvalidFor("account");
     }
 
     [Fact]
@@ -142,8 +141,7 @@ public sealed class PaymentAccountRuleTests
         var result = account.Review(version, actor, now, PaymentAccountReviewOutcome.Approved);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["action"]);
+        result.ShouldBeInvalidFor("action");
         account.ReviewOutcome.ShouldBe(PaymentAccountReviewOutcome.None);
         account.Version.ShouldBe(version);
     }
@@ -159,8 +157,7 @@ public sealed class PaymentAccountRuleTests
         var result = account.Revise(version, " padded ", account.Current.Recipient, "owner", PaymentScenario.Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["label"]);
+        result.ShouldBeInvalidFor("label");
         account.Label.ShouldBe("EUR account");
         account.Current.Number.ShouldBe(1);
         account.Version.ShouldBe(version);
@@ -195,8 +192,7 @@ public sealed class PaymentAccountRuleTests
         var result = account.Verify(account.Version, "owner", now, method, checkedAt, true, true, TestStaffing.SoleAdmin);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["attestation"]);
+        result.ShouldBeInvalidFor("attestation");
         account.Status.ShouldBe(PaymentAccountStatus.Draft);
         account.Current.VerifiedBy.ShouldBeNull();
     }
@@ -254,8 +250,7 @@ public sealed class PaymentAccountRuleTests
         var accepted = account.Review(account.Version, "reviewer", PaymentScenario.Now, PaymentAccountReviewOutcome.Approved);
 
         // Assert
-        undecided.Status.ShouldBe(ResultStatus.Invalid);
-        undecided.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["reviewOutcome"]);
+        undecided.ShouldBeInvalidFor("reviewOutcome");
         accepted.IsSuccess.ShouldBeTrue();
         account.ReviewOutcome.ShouldBe(PaymentAccountReviewOutcome.Approved);
         account.ReviewedBy.ShouldBe("reviewer");
@@ -282,8 +277,7 @@ public sealed class PaymentAccountRuleTests
         // Assert
         fromDraft.Status.ShouldBe(ResultStatus.Conflict);
         draft.Current.Number.ShouldBe(1);
-        unconfirmed.Status.ShouldBe(ResultStatus.Invalid);
-        unconfirmed.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["confirmation"]);
+        unconfirmed.ShouldBeInvalidFor("confirmation");
         withdrawn.IsSuccess.ShouldBeTrue();
         verified.Status.ShouldBe(PaymentAccountStatus.Draft);
         verified.Current.Number.ShouldBe(2);
@@ -308,8 +302,7 @@ public sealed class PaymentAccountRuleTests
         var result = account.Retire(account.Version, "owner", PaymentScenario.Now, reason, confirmed);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["retirement"]);
+        result.ShouldBeInvalidFor("retirement");
         account.Status.ShouldBe(PaymentAccountStatus.Verified);
         account.CanDeliver(revision).ShouldBeTrue();
     }

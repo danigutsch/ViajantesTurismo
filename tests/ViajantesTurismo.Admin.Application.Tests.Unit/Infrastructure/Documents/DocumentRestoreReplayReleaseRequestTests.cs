@@ -63,14 +63,13 @@ public sealed class DocumentRestoreReplayReleaseRequestTests
     {
         // Arrange
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
-        var first = DocumentRestoreReplayTargetScenario.ProposalFor(scenario.AddHold(Guid.CreateVersion7()));
+        var ct = TestContext.Current.CancellationToken;
+        var first = await scenario.AddRestoredReleaseRequest(ct);
         var second = first with
         {
             RequestId = Guid.CreateVersion7(),
             ProposedBy = "actor-0002"
         };
-        var ct = TestContext.Current.CancellationToken;
-        _ = await scenario.Target.RestoreHoldReleaseRequest(first, ct);
 
         // Act
         var withdrawn = await scenario.Target.WithdrawHoldReleaseRequest(first.RequestId, ct);
@@ -89,9 +88,8 @@ public sealed class DocumentRestoreReplayReleaseRequestTests
     {
         // Arrange
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
-        var proposal = DocumentRestoreReplayTargetScenario.ProposalFor(scenario.AddHold(Guid.CreateVersion7()));
         var ct = TestContext.Current.CancellationToken;
-        _ = await scenario.Target.RestoreHoldReleaseRequest(proposal, ct);
+        var proposal = await scenario.AddRestoredReleaseRequest(ct);
         _ = await scenario.Target.ApproveHoldReleaseRequest(proposal.RequestId, "actor-0002", proposal.ProposedAt.AddMinutes(1), 2, ct);
 
         // Act
@@ -107,10 +105,9 @@ public sealed class DocumentRestoreReplayReleaseRequestTests
     {
         // Arrange
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
-        var proposal = DocumentRestoreReplayTargetScenario.ProposalFor(scenario.AddHold(Guid.CreateVersion7()));
-        var approvedAt = proposal.ProposedAt.AddMinutes(5);
         var ct = TestContext.Current.CancellationToken;
-        _ = await scenario.Target.RestoreHoldReleaseRequest(proposal, ct);
+        var proposal = await scenario.AddRestoredReleaseRequest(ct);
+        var approvedAt = proposal.ProposedAt.AddMinutes(5);
 
         // Act
         var approved = await scenario.Target.ApproveHoldReleaseRequest(proposal.RequestId, "actor-0002", approvedAt, 2, ct);

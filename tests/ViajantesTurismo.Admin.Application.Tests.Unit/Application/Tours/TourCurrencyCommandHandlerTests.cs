@@ -1,6 +1,5 @@
 using ViajantesTurismo.Admin.Application.Tours.CreateTour;
 using ViajantesTurismo.Admin.Application.Tours.UpdateTour;
-using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Tours;
@@ -59,36 +58,31 @@ public sealed class TourCurrencyCommandHandlerTests
     public async Task Updating_a_tour_rejects_unsupported_and_malformed_currency_codes_with_a_currency_error(string code)
     {
         // Arrange
-        var tourStore = new FakeTourStore();
-        var tour = EntityBuilders.BuildTour();
-        tourStore.Add(tour);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateTourCommandHandler(tourStore, unitOfWork);
+        var scenario = StoredTourScenario.WithoutBookings();
+        var handler = new UpdateTourCommandHandler(scenario.Tours, scenario.UnitOfWork);
 
         // Act
-        var result = await handler.Handle(TourCommandFactory.Update(tour.Id, tour.Pricing.BasePrice, code), CancellationToken.None);
+        var result = await handler.Handle(TourCommandFactory.Update(scenario.Tour.Id, scenario.Tour.Pricing.BasePrice, code), CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["currency"]);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Updating_a_tour_stores_the_normalized_iso_code()
     {
         // Arrange
-        var tourStore = new FakeTourStore();
-        var tour = EntityBuilders.BuildTour();
-        tourStore.Add(tour);
-        var handler = new UpdateTourCommandHandler(tourStore, new FakeUnitOfWork());
+        var scenario = StoredTourScenario.WithoutBookings();
+        var handler = new UpdateTourCommandHandler(scenario.Tours, scenario.UnitOfWork);
 
         // Act
-        var result = await handler.Handle(TourCommandFactory.Update(tour.Id, tour.Pricing.BasePrice, "brl"), CancellationToken.None);
+        var result = await handler.Handle(TourCommandFactory.Update(scenario.Tour.Id, scenario.Tour.Pricing.BasePrice, "brl"), CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        tour.Pricing.Currency.Code.ShouldBe("BRL");
+        scenario.Tour.Pricing.Currency.Code.ShouldBe("BRL");
     }
 
 }

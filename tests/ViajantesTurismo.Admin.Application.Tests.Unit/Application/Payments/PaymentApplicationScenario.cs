@@ -135,6 +135,57 @@ internal sealed class PaymentApplicationScenario
     /// <summary>Gets the current version of the booking's financial history.</summary>
     public long HistoryVersion => Payments.History.Version;
 
+    /// <summary>A scenario holding an account that still awaits verification.</summary>
+    public static (PaymentApplicationScenario Scenario, PaymentAccount Account) WithDraftAccount()
+    {
+        var scenario = new PaymentApplicationScenario();
+        return (scenario, scenario.AddDraftAccount());
+    }
+
+    /// <summary>A scenario holding a verified EUR account.</summary>
+    public static (PaymentApplicationScenario Scenario, PaymentAccount Account) WithVerifiedAccount()
+    {
+        var scenario = new PaymentApplicationScenario();
+        return (scenario, scenario.AddVerifiedAccount());
+    }
+
+    /// <summary>A verified EUR account and an approved 100 EUR schedule, with no instruction generated yet.</summary>
+    public static (PaymentApplicationScenario Scenario, PaymentAccount Account, PaymentInstallment Installment) ReadyToGenerate()
+    {
+        var (scenario, account) = WithVerifiedAccount();
+        return (scenario, account, scenario.Payments.ApproveSchedule());
+    }
+
+    /// <summary>An approved 100 EUR schedule with one receipt recorded against its installment.</summary>
+    public static (PaymentApplicationScenario Scenario, Guid ReceiptId) WithReceipt(decimal gross, decimal fees)
+    {
+        var scenario = new PaymentApplicationScenario();
+        return (scenario, scenario.Payments.RecordReceipt(gross, fees, scenario.Payments.ApproveSchedule()));
+    }
+
+    /// <summary>A first instruction revision that <c>owner</c> generated and nobody has approved.</summary>
+    public static async Task<(PaymentApplicationScenario Scenario, Guid DocumentId)> WithDraftInstruction(CancellationToken ct)
+    {
+        var scenario = new PaymentApplicationScenario();
+        return (scenario, await scenario.GenerateEuroInstruction(ct));
+    }
+
+    /// <summary>An instruction that <c>owner</c> generated and approved.</summary>
+    public static async Task<(PaymentApplicationScenario Scenario, Guid DocumentId)> WithApprovedInstruction(CancellationToken ct)
+    {
+        var (scenario, documentId) = await WithDraftInstruction(ct);
+        await scenario.Approve(documentId, "owner", ct);
+        return (scenario, documentId);
+    }
+
+    /// <summary>An instruction that <c>owner</c> generated, approved and finalized.</summary>
+    public static async Task<(PaymentApplicationScenario Scenario, Guid DocumentId)> WithFinalizedInstruction(CancellationToken ct)
+    {
+        var (scenario, documentId) = await WithDraftInstruction(ct);
+        await scenario.ApproveAndFinalize(documentId, ct);
+        return (scenario, documentId);
+    }
+
     /// <summary>Creates the generation handler over the scenario stores.</summary>
     public GeneratePaymentInstructionsCommandHandler GenerateHandler() =>
         new(Idempotency, Tours, Accounts, Documents, Instructions, new DocumentBrandingSource(Branding), Clock);

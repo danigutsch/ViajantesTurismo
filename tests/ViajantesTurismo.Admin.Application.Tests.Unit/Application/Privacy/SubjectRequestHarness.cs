@@ -103,6 +103,13 @@ internal sealed class SubjectRequestHarness
         get;
     }
 
+    /// <summary>A harness holding an opened, identity-verified case of the given kind.</summary>
+    public static async Task<(SubjectRequestHarness Harness, Guid CaseId)> WithVerifiedCase(string kind, CancellationToken ct)
+    {
+        var harness = new SubjectRequestHarness();
+        return (harness, await SubjectRequestHandlerTestData.VerifiedCase(harness, kind, ct));
+    }
+
     /// <summary>Registers a second active staff member, so erasures need a different approver.</summary>
     public void AddSecondStaffMember()
     {

@@ -29,8 +29,7 @@ public sealed class FinancialReceiptRuleTests
     public void A_receipt_needs_a_past_payment_date_evidenced_UTC_settlement_a_clean_reference_and_distinct_installments(string invalid)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var businessDate = FinancialHistoryTestData.BusinessDate;
         var paymentDate = invalid switch
@@ -68,8 +67,7 @@ public sealed class FinancialReceiptRuleTests
             paymentDate, settledAt, PaymentMethod.BankTransfer, reference, allocations, "owner", now, businessDate);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["receipt"]);
+        result.ShouldBeInvalidFor("receipt");
         scenario.History.ExportState().Receipts.ShouldBeEmpty();
         scenario.History.Version.ShouldBe(version);
     }
@@ -99,8 +97,7 @@ public sealed class FinancialReceiptRuleTests
     public void Recording_a_receipt_raises_a_pending_receipt_event_without_financial_payload()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         scenario.History.ClearDomainEvents();
 
         // Act
@@ -128,9 +125,7 @@ public sealed class FinancialReceiptRuleTests
     public void A_reconciliation_draft_needs_a_known_receipt_exact_credit_and_allocations_within_credit_and_balance(string invalid)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(150m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(150m, 0m);
         var quote = FinancialHistoryTestData.ApproveQuote(scenario, 5m, false);
         var target = invalid == "unknown-receipt" ? Guid.CreateVersion7() : receipt;
         var credit = invalid switch
@@ -154,8 +149,7 @@ public sealed class FinancialReceiptRuleTests
         var result = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, version, target, credit, selectedQuote, allocations, "owner", PaymentScenario.Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["reconciliation"]);
+        result.ShouldBeInvalidFor("reconciliation");
         scenario.History.ExportState().Reconciliations.ShouldBeEmpty();
         scenario.History.Version.ShouldBe(version);
     }
@@ -169,8 +163,7 @@ public sealed class FinancialReceiptRuleTests
     public void A_real_receipt_is_reconciled_only_through_an_approved_payment_quote_that_can_convert_the_credit(string invalid)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var paymentQuote = FinancialHistoryTestData.ApproveQuote(scenario, 5m, false);
         var draftQuote = FinancialHistoryTestData.DraftQuote(scenario, 5m, false);
         var refundQuote = FinancialHistoryTestData.ApproveQuote(scenario, 5m, true);
@@ -190,8 +183,7 @@ public sealed class FinancialReceiptRuleTests
         var result = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, version, receipt, credit, quote, [], "owner", PaymentScenario.Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["reconciliation"]);
+        result.ShouldBeInvalidFor("reconciliation");
         scenario.History.IsReceiptPending(receipt).ShouldBeTrue();
         scenario.History.Version.ShouldBe(version);
     }
@@ -200,8 +192,7 @@ public sealed class FinancialReceiptRuleTests
     public void A_real_receipt_reconciled_at_the_agreed_rate_credits_euro_and_reports_the_settlement_difference()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var quote = FinancialHistoryTestData.ApproveQuote(scenario, 5m, false);
         var receipt = FinancialHistoryTestData.RecordBrlReceipt(scenario, 520m, installment, 100m);
 
@@ -222,8 +213,7 @@ public sealed class FinancialReceiptRuleTests
     public void A_later_credit_tranche_must_keep_the_conversion_basis_of_the_first_reconciliation()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var first = FinancialHistoryTestData.ApproveQuote(scenario, 5m, false);
         var other = FinancialHistoryTestData.ApproveQuote(scenario, 4m, false);
         var receipt = FinancialHistoryTestData.RecordBrlReceipt(scenario, 500m, installment, 100m);
@@ -235,8 +225,7 @@ public sealed class FinancialReceiptRuleTests
             [FinancialHistoryTestData.Select(installment.Id, 50m)], "owner", PaymentScenario.Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["reconciliation"]);
+        result.ShouldBeInvalidFor("reconciliation");
         scenario.History.GetReceiptApprovedCredit(receipt).ShouldBe(50m);
     }
 
@@ -244,9 +233,7 @@ public sealed class FinancialReceiptRuleTests
     public void A_later_credit_tranche_cannot_exceed_the_cash_remaining_on_the_receipt()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         FinancialHistoryTestData.Reconcile(scenario, receipt, 60m, null, FinancialHistoryTestData.Select(installment.Id, 60m));
         var version = scenario.History.Version;
 
@@ -255,10 +242,8 @@ public sealed class FinancialReceiptRuleTests
         var unrepresentable = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, version, receipt, decimal.MaxValue, null, [], "owner", PaymentScenario.Now);
 
         // Assert
-        excessive.Status.ShouldBe(ResultStatus.Invalid);
-        excessive.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["remainingCashCredit"]);
-        unrepresentable.Status.ShouldBe(ResultStatus.Invalid);
-        unrepresentable.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["remainingCashCredit"]);
+        excessive.ShouldBeInvalidFor("remainingCashCredit");
+        unrepresentable.ShouldBeInvalidFor("remainingCashCredit");
         scenario.History.GetReceiptApprovedCredit(receipt).ShouldBe(60m);
         scenario.History.Version.ShouldBe(version);
     }
@@ -267,9 +252,7 @@ public sealed class FinancialReceiptRuleTests
     public void A_first_credit_cannot_exceed_the_gross_cash_of_the_receipt()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 5m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 5m);
         var version = scenario.History.Version;
 
         // Act
@@ -277,8 +260,7 @@ public sealed class FinancialReceiptRuleTests
         var gross = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, version, receipt, 100m, null, [], "owner", PaymentScenario.Now);
 
         // Assert
-        excessive.Status.ShouldBe(ResultStatus.Invalid);
-        excessive.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["remainingCashCredit"]);
+        excessive.ShouldBeInvalidFor("remainingCashCredit");
         gross.IsSuccess.ShouldBeTrue();
     }
 
@@ -286,8 +268,7 @@ public sealed class FinancialReceiptRuleTests
     public void A_withdrawn_quote_can_no_longer_convert_a_receipt()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var quote = FinancialHistoryTestData.ApproveQuote(scenario, 5m, false);
         var receipt = FinancialHistoryTestData.RecordBrlReceipt(scenario, 500m, installment, 100m);
         var drafted = FinancialHistoryTestData.DraftReconciliation(scenario, receipt, 100m, quote, FinancialHistoryTestData.Select(installment.Id, 100m));
@@ -302,8 +283,7 @@ public sealed class FinancialReceiptRuleTests
 
         // Assert
         approval.Status.ShouldBe(ResultStatus.Conflict);
-        redraft.Status.ShouldBe(ResultStatus.Invalid);
-        redraft.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["remainingCashCredit"]);
+        redraft.ShouldBeInvalidFor("remainingCashCredit");
         scenario.History.IsReceiptPending(receipt).ShouldBeTrue();
         scenario.Booking.AmountPaid.ShouldBe(0m);
     }
@@ -317,9 +297,7 @@ public sealed class FinancialReceiptRuleTests
     public void A_reconciliation_is_approved_once_as_the_latest_draft_with_a_receipt_outcome_reason(string rejected)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         var other = scenario.RecordReceipt(50m, 0m, installment);
         var approved = FinancialHistoryTestData.Reconcile(scenario, other, 10m, null, FinancialHistoryTestData.Select(installment.Id, 10m));
         var earlier = FinancialHistoryTestData.DraftReconciliation(scenario, receipt, 90m, null, FinancialHistoryTestData.Select(installment.Id, 90m));
@@ -353,8 +331,7 @@ public sealed class FinancialReceiptRuleTests
     public void A_drafted_reconciliation_conflicts_when_its_installment_was_settled_by_another_receipt_meanwhile()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var first = scenario.RecordReceipt(100m, 0m, installment);
         var second = scenario.RecordReceipt(100m, 0m, installment);
         var drafted = FinancialHistoryTestData.DraftReconciliation(scenario, first, 100m, null, FinancialHistoryTestData.Select(installment.Id, 100m));
@@ -376,9 +353,7 @@ public sealed class FinancialReceiptRuleTests
     public void A_reversed_receipt_cannot_be_reconciled_and_reports_no_credit()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         var drafted = FinancialHistoryTestData.DraftReconciliation(scenario, receipt, 100m, null, FinancialHistoryTestData.Select(installment.Id, 100m));
         scenario.History.ClearDomainEvents();
         var reversal = scenario.Tour.ReverseBookingReceipt(scenario.Booking.Id, scenario.History.Version, receipt, FinancialHistoryTestData.Approval(FinancialReason.ReceiptError));
@@ -406,9 +381,7 @@ public sealed class FinancialReceiptRuleTests
     public void A_receipt_is_reversed_once_and_only_as_a_receipt_error(string rejected)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         var reversed = scenario.RecordReceipt(10m, 0m, installment);
         scenario.Tour.ReverseBookingReceipt(scenario.Booking.Id, scenario.History.Version, reversed, FinancialHistoryTestData.Approval(FinancialReason.ReceiptError)).IsSuccess.ShouldBeTrue();
         var target = rejected switch
@@ -434,9 +407,7 @@ public sealed class FinancialReceiptRuleTests
     public void Reversing_a_reconciled_receipt_cancels_the_credit_it_funded()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         FinancialHistoryTestData.Reconcile(scenario, receipt, 100m, null, FinancialHistoryTestData.Select(installment.Id, 100m));
         var allocation = scenario.History.ExportState().Allocations.ShouldHaveSingleItem();
 

@@ -51,8 +51,7 @@ public sealed class PaymentInstructionRuleTests
     public void A_real_instruction_freezes_the_agreed_quote_and_its_expiry()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var quote = FinancialHistoryTestData.ApproveQuote(scenario, 5.5m, false);
         var account = FinancialHistoryTestData.VerifiedPixAccount();
 
@@ -73,8 +72,7 @@ public sealed class PaymentInstructionRuleTests
     public void Restored_instruction_installments_equal_the_frozen_ones()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, FinancialHistoryTestData.VerifiedEuroAccount(), [installment.Id], null, "reference", PaymentScenario.Now).Value;
 
         // Act
@@ -98,8 +96,7 @@ public sealed class PaymentInstructionRuleTests
     public void An_instruction_needs_a_current_UTC_clock_distinct_installments_a_clean_reference_and_no_quote_for_euro(string invalid)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var quote = FinancialHistoryTestData.ApproveQuote(scenario, 5m, false);
         var account = FinancialHistoryTestData.VerifiedEuroAccount();
         var now = invalid switch
@@ -138,8 +135,7 @@ public sealed class PaymentInstructionRuleTests
     public void An_instruction_is_generated_only_for_a_verified_active_account_and_a_live_booking(string blocked)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var account = blocked == "draft-account"
             ? StaffingAwareReviewTestData.DraftAccount()
@@ -163,8 +159,7 @@ public sealed class PaymentInstructionRuleTests
     public void An_instruction_cannot_be_generated_after_the_approval_of_the_terms_was_withdrawn()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var account = FinancialHistoryTestData.VerifiedEuroAccount();
         scenario.Tour.WithdrawBookingFinancialApproval(scenario.Booking.Id, scenario.History.Version, scenario.History.ExportState().Schedules[0].Id,
             FinancialHistoryTestData.Approval(FinancialReason.ApprovalWithdrawn)).IsSuccess.ShouldBeTrue();
@@ -192,10 +187,8 @@ public sealed class PaymentInstructionRuleTests
         var open = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installments[1].Id], null, "reference", PaymentScenario.Now);
 
         // Assert
-        paid.Status.ShouldBe(ResultStatus.Invalid);
-        paid.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["installments"]);
-        unknown.Status.ShouldBe(ResultStatus.Invalid);
-        unknown.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["installments"]);
+        paid.ShouldBeInvalidFor("installments");
+        unknown.ShouldBeInvalidFor("installments");
         open.Value.ObligationAmount.ShouldBe(40m);
     }
 
@@ -209,8 +202,7 @@ public sealed class PaymentInstructionRuleTests
     public void A_real_instruction_needs_an_approved_unexpired_payment_quote(string invalid)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var draftQuote = FinancialHistoryTestData.DraftQuote(scenario, 5m, false);
         var refundQuote = FinancialHistoryTestData.ApproveQuote(scenario, 5m, true);
@@ -253,8 +245,7 @@ public sealed class PaymentInstructionRuleTests
         var result = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], quote, "reference", PaymentScenario.Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["settlement"]);
+        result.ShouldBeInvalidFor("settlement");
     }
 
     [Theory]
@@ -263,8 +254,7 @@ public sealed class PaymentInstructionRuleTests
     public void A_frozen_instruction_is_delivered_only_for_its_own_account_at_a_UTC_instant(string change)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var account = FinancialHistoryTestData.VerifiedEuroAccount();
         var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], null, "reference", now).Value;
@@ -283,8 +273,7 @@ public sealed class PaymentInstructionRuleTests
     public void A_frozen_instruction_is_not_delivered_after_its_account_was_revised_even_when_verified_again()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var account = FinancialHistoryTestData.VerifiedEuroAccount();
         var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], null, "reference", now).Value;
@@ -302,8 +291,7 @@ public sealed class PaymentInstructionRuleTests
     public void A_frozen_instruction_is_not_delivered_after_a_payment_changed_the_balance_it_froze()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var account = FinancialHistoryTestData.VerifiedEuroAccount();
         var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], null, "reference", now).Value;
@@ -321,8 +309,7 @@ public sealed class PaymentInstructionRuleTests
     public void A_frozen_instruction_is_not_delivered_after_its_terms_were_replaced()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var account = FinancialHistoryTestData.VerifiedEuroAccount();
         var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], null, "reference", now).Value;
@@ -342,8 +329,7 @@ public sealed class PaymentInstructionRuleTests
     public void An_exact_receipt_matching_the_frozen_instruction_settles_its_installment()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, FinancialHistoryTestData.VerifiedEuroAccount(), [installment.Id], null, "reference", now).Value;
         var instructionId = Guid.CreateVersion7();
@@ -379,8 +365,7 @@ public sealed class PaymentInstructionRuleTests
     public void A_receipt_is_exact_only_when_it_matches_the_pinned_frozen_instruction_in_full_and_on_time(string mismatch)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, FinancialHistoryTestData.VerifiedEuroAccount(), [installment.Id], null, "reference", now).Value;
         var settlement = ReceiptSettlement.Create(Currency.Eur, 100m, mismatch == "fees-deducted" ? 1m : 0m).Value;
@@ -416,8 +401,7 @@ public sealed class PaymentInstructionRuleTests
     public void A_real_receipt_settled_at_the_expiry_of_the_frozen_quote_is_not_exact()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var expiry = now.AddHours(1);
         var quote = FinancialHistoryTestData.ApproveQuote(scenario, 5m, false);

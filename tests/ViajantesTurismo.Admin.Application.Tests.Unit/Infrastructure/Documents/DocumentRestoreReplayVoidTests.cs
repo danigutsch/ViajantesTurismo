@@ -1,8 +1,8 @@
-using SharedKernel.DocumentWorkflow;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Builders;
+using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.Documents;
 
@@ -32,8 +32,7 @@ public sealed class DocumentRestoreReplayVoidTests
         outcome.ShouldBe(DocumentReplayOutcome.Applied);
         repeated.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
         var restored = document.Lineage.Revisions.ShouldHaveSingleItem();
-        restored.Status.ShouldBe(DocumentLifecycleStatus.Voided);
-        restored.VoidReason.ShouldBe(nameof(DocumentVoidReason.AdministrativeVoid));
+        restored.ShouldBeVoided(DocumentVoidReason.AdministrativeVoid);
         restored.UpdatedAt.ShouldBe(VoidedAt);
         restored.FinalizedAt.ShouldBe(DocumentRestoreReplayTargetScenario.Now);
     }
@@ -59,8 +58,7 @@ public sealed class DocumentRestoreReplayVoidTests
         finalized.ShouldBe(DocumentReplayOutcome.Applied);
         outcome.ShouldBe(DocumentReplayOutcome.Applied);
         var restored = document.Lineage.Revisions.ShouldHaveSingleItem();
-        restored.Status.ShouldBe(DocumentLifecycleStatus.Voided);
-        restored.VoidReason.ShouldBe(nameof(DocumentVoidReason.ApprovalWithdrawn));
+        restored.ShouldBeVoided(DocumentVoidReason.ApprovalWithdrawn);
         restored.FinalizedAt.ShouldBe(FinalizedAt);
         restored.Artifact.ShouldNotBeNull().Sha256.ShouldBe(digest);
         document.Lineage.RequiresRegeneration.ShouldBeFalse();

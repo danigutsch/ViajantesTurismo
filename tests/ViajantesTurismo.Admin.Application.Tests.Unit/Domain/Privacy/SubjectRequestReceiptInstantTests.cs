@@ -1,6 +1,7 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Testing;
+using ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Domain.Privacy;
 
@@ -27,8 +28,7 @@ public sealed class SubjectRequestReceiptInstantTests
             Guid.CreateVersion7(), SubjectRequestKind.Access, Guid.CreateVersion7(), "case-1", receivedAt, SubjectRequestTestData.AdminId, Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["receivedAt"]);
+        result.ShouldBeInvalidFor("receivedAt");
     }
 
     [Theory]

@@ -63,8 +63,7 @@ public sealed class PaymentInstructionRegenerationApprovalTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithDraftInstruction(ct);
 
         // Act
         var result = await scenario.Workflow.Change(documentId, scenario.Change(documentId, FinancialReasonDto.InstructionApproved), "owner",

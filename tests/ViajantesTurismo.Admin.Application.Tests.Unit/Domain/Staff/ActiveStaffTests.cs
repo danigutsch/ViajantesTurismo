@@ -1,4 +1,5 @@
 using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Application.Tests.Unit.Application.Staff;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Domain.Staff;
 
@@ -14,8 +15,7 @@ public sealed class ActiveStaffTests
         var satisfied = staff.SatisfiesSecondPersonRule("admin-0001", null);
 
         // Assert
-        staff.Count.ShouldBe(1);
-        staff.RequiresSecondPerson.ShouldBeFalse();
+        staff.ShouldCountOnlyTheSoleAdmin();
         satisfied.ShouldBeTrue();
     }
 
@@ -109,8 +109,7 @@ public sealed class ActiveStaffTests
         var former = staff.SatisfiesSecondPersonRule("admin-0001", "admin-0002");
 
         // Assert
-        staff.Count.ShouldBe(1);
-        staff.RequiresSecondPerson.ShouldBeFalse();
+        staff.ShouldCountOnlyTheSoleAdmin();
         alone.ShouldBeTrue();
         former.ShouldBeTrue();
     }
@@ -145,8 +144,7 @@ public sealed class ActiveStaffTests
         var staff = ActiveStaff.Of(members.Where(member => member.Role.CanApprove()).Select(member => member.Subject));
 
         // Assert
-        staff.Count.ShouldBe(1);
-        staff.RequiresSecondPerson.ShouldBeFalse();
+        staff.ShouldCountOnlyTheSoleAdmin();
         staff.SatisfiesSecondPersonRule("admin-0001", null).ShouldBeTrue();
         staff.Includes("operator-0001").ShouldBeFalse();
     }

@@ -1,5 +1,4 @@
 using SharedKernel.BuildingBlocks;
-using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Testing;
@@ -65,8 +64,7 @@ public sealed class FinancialValueTests
         var result = FinancialReviewDecision.Create(target, revision, creator, reviewer, now, false);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["independentReviewer"]);
+        result.ShouldBeInvalidFor("independentReviewer");
     }
 
     [Theory]
@@ -84,8 +82,7 @@ public sealed class FinancialValueTests
         var result = InstallmentAllocation.Create(target, amount);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["allocation"]);
+        result.ShouldBeInvalidFor("allocation");
     }
 
     [Fact]
@@ -125,8 +122,7 @@ public sealed class FinancialValueTests
         var result = PaymentScheduleRevision.Create(1, Currency.Eur, 100m, bookingPrice, installments, "owner", PaymentScenario.Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["schedule"]);
+        result.ShouldBeInvalidFor("schedule");
     }
 
     [Fact]
@@ -148,16 +144,14 @@ public sealed class FinancialValueTests
         draft.SelfApproved.ShouldBeFalse();
         restored.Value.Id.ShouldBe(draft.Id);
         restored.Value.Installments.ShouldHaveSingleItem().Id.ShouldBe(installment.Id);
-        inconsistent.Status.ShouldBe(ResultStatus.Invalid);
-        inconsistent.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["installments"]);
+        inconsistent.ShouldBeInvalidFor("installments");
     }
 
     [Fact]
     public void Financial_values_never_print_amounts_rates_or_references_in_diagnostics()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, FinancialHistoryTestData.VerifiedEuroAccount(), [installment.Id], null, "secret-reference", PaymentScenario.Now).Value;
         object[] values =
         [
@@ -212,8 +206,7 @@ public sealed class FinancialValueTests
     public void Stored_payment_instruction_terms_never_print_their_content_in_diagnostics()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var terms = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, FinancialHistoryTestData.VerifiedEuroAccount(), [installment.Id], null, "secret-reference", PaymentScenario.Now).Value.ExportState();
         object[] records = [terms, terms.Installments[0]];
 

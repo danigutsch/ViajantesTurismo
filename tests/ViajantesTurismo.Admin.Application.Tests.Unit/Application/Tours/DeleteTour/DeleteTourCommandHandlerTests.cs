@@ -1,8 +1,6 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Tours.DeleteTour;
 using ViajantesTurismo.Admin.Domain.Tours;
-using ViajantesTurismo.Admin.Testing.Behavior;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using TestTraits = ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.TestTraits;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Tours.DeleteTour;
@@ -18,20 +16,18 @@ public sealed class DeleteTourCommandHandlerTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var store = new FakeTourStore();
-        var tour = EntityBuilders.BuildTour();
-        store.Add(tour);
-        var handler = new DeleteTourCommandHandler(store, new FakeUnitOfWork());
+        var scenario = StoredTourScenario.WithoutBookings();
+        var handler = new DeleteTourCommandHandler(scenario.Tours, scenario.UnitOfWork);
 
         // Act
-        var result = await handler.Handle(new DeleteTourCommand(tour.Id, Guid.CreateVersion7(), "admin-subject", RequestedAt), ct);
+        var result = await handler.Handle(new DeleteTourCommand(scenario.Tour.Id, Guid.CreateVersion7(), "admin-subject", RequestedAt), ct);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var retained = await store.GetById(tour.Id, ct);
-        retained.ShouldBeSameAs(tour);
-        tour.RetiredAt.ShouldBe(RequestedAt);
-        tour.RetirementId.ShouldNotBeNull();
+        var retained = await scenario.Tours.GetById(scenario.Tour.Id, ct);
+        retained.ShouldBeSameAs(scenario.Tour);
+        scenario.Tour.RetiredAt.ShouldBe(RequestedAt);
+        scenario.Tour.RetirementId.ShouldNotBeNull();
     }
 
     [Theory]
@@ -41,24 +37,16 @@ public sealed class DeleteTourCommandHandlerTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var store = new FakeTourStore();
-        var tour = EntityBuilders.BuildTour();
-        var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value;
-        if (confirmed)
-        {
-            tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
-        }
-        store.Add(tour);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new DeleteTourCommandHandler(store, unitOfWork);
+        var scenario = confirmed ? StoredTourScenario.WithConfirmedBooking() : StoredTourScenario.WithPendingBooking();
+        var handler = new DeleteTourCommandHandler(scenario.Tours, scenario.UnitOfWork);
 
         // Act
-        var result = await handler.Handle(new DeleteTourCommand(tour.Id, Guid.CreateVersion7(), "admin-subject", RequestedAt), ct);
+        var result = await handler.Handle(new DeleteTourCommand(scenario.Tour.Id, Guid.CreateVersion7(), "admin-subject", RequestedAt), ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
-        tour.IsRetired.ShouldBeFalse();
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.Tour.IsRetired.ShouldBeFalse();
     }
 
     [Fact]
@@ -66,25 +54,22 @@ public sealed class DeleteTourCommandHandlerTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var store = new FakeTourStore();
-        var tour = EntityBuilders.BuildTour();
-        store.Add(tour);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new DeleteTourCommandHandler(store, unitOfWork);
+        var scenario = StoredTourScenario.WithoutBookings();
+        var handler = new DeleteTourCommandHandler(scenario.Tours, scenario.UnitOfWork);
 
         // Act
-        var first = await handler.Handle(new DeleteTourCommand(tour.Id, Guid.CreateVersion7(), "original-actor", RequestedAt), ct);
-        var marker = tour.RetirementId;
-        var second = await handler.Handle(new DeleteTourCommand(tour.Id, Guid.CreateVersion7(), "another-actor", RequestedAt.AddMinutes(1)), ct);
+        var first = await handler.Handle(new DeleteTourCommand(scenario.Tour.Id, Guid.CreateVersion7(), "original-actor", RequestedAt), ct);
+        var marker = scenario.Tour.RetirementId;
+        var second = await handler.Handle(new DeleteTourCommand(scenario.Tour.Id, Guid.CreateVersion7(), "another-actor", RequestedAt.AddMinutes(1)), ct);
 
         // Assert
         first.IsSuccess.ShouldBeTrue();
         second.ShouldBe(TourErrors.TourIsRetired());
-        tour.RetirementId.ShouldBe(marker);
-        tour.RetiredAt.ShouldBe(RequestedAt);
-        var retirement = tour.GetDomainEvents().OfType<TourRetiredDomainEvent>().ShouldHaveSingleItem();
+        scenario.Tour.RetirementId.ShouldBe(marker);
+        scenario.Tour.RetiredAt.ShouldBe(RequestedAt);
+        var retirement = scenario.Tour.GetDomainEvents().OfType<TourRetiredDomainEvent>().ShouldHaveSingleItem();
         retirement.RetirementId.ShouldBe(marker);
         retirement.ActorId.ShouldBe("original-actor");
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 }

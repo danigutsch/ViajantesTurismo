@@ -139,9 +139,8 @@ public sealed class SubjectCustomerErasureTests
     public async Task The_export_of_an_unknown_or_deleted_customer_has_no_profile()
     {
         // Arrange
-        var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
-        var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Access", ct);
+        var (harness, caseId) = await SubjectRequestHarness.WithVerifiedCase("Access", ct);
         harness.Customers.Delete(harness.Customer);
 
         // Act

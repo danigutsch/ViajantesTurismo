@@ -28,8 +28,7 @@ public sealed class TourBookingPaymentGuardTests
             (PaymentMethod)999, "receipt", [], "owner", PaymentScenario.Now, FinancialHistoryTestData.BusinessDate);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["method"]);
+        result.ShouldBeInvalidFor("method");
         scenario.Booking.HasFinancialHistory.ShouldBeFalse();
     }
 
@@ -85,8 +84,7 @@ public sealed class TourBookingPaymentGuardTests
     public void An_instruction_frozen_for_another_tours_booking_is_neither_deliverable_nor_reproducible()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var account = FinancialHistoryTestData.VerifiedEuroAccount();
         var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], null, "reference", PaymentScenario.Now).Value;
         var otherTour = new PaymentScenario().Tour;
@@ -142,8 +140,7 @@ public sealed class TourBookingPaymentGuardTests
     public void An_older_financial_history_cannot_replace_the_attached_one()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var older = BookingFinancialHistory.Restore(scenario.History.ExportState()).Value;
         scenario.RecordReceipt(50m, 0m, installment);
         var current = scenario.History;

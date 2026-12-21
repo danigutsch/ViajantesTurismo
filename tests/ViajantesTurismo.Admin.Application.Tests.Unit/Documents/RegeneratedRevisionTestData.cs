@@ -16,4 +16,18 @@ internal static class RegeneratedRevisionTestData
         return document.Regenerate(replaced.Id, TravelDocumentBuilder.Draft(document.Lineage.SourceId, "2", "source-version-2"),
             createdAt, context).Value;
     }
+
+    /// <summary>Regenerates with changes, begins the review and drops the audit entries written so far.</summary>
+    public static DocumentRevision UnderReviewWithChanges(TravelDocument document, DocumentAuditContext context, DateTimeOffset createdAt)
+    {
+        var revision = WithChanges(document, context, createdAt);
+        var review = document.BeginReview(revision.Id, createdAt);
+        if (review.IsFailure)
+        {
+            throw new InvalidOperationException("The review of the regenerated revision did not begin.");
+        }
+
+        document.Lineage.ClearPendingAuditEntries();
+        return revision;
+    }
 }

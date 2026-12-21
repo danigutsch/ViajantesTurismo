@@ -14,16 +14,7 @@ public sealed class CustomerCommandRetryAndEmailTests
     {
         // Arrange
         var dto = DtoBuilders.BuildCreateCustomerDto(email: "retry.traveler@example.com");
-        var command = new CreateCustomerCommand(
-            Guid.CreateVersion7(),
-            dto.PersonalInfo,
-            dto.IdentificationInfo,
-            dto.ContactInfo,
-            dto.Address,
-            dto.PhysicalInfo,
-            dto.AccommodationPreferences,
-            dto.EmergencyContact,
-            dto.MedicalInfo);
+        var command = CustomerCommands.Create(dto);
         var store = new FakeCustomerStore();
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CreateCustomerCommandHandler(store, unitOfWork, TimeProvider.System);
@@ -52,20 +43,13 @@ public sealed class CustomerCommandRetryAndEmailTests
         var unitOfWork = new FakeUnitOfWork();
         var handler = new UpdateCustomerCommandHandler(store, unitOfWork, TimeProvider.System);
         var dto = DtoBuilders.BuildUpdateCustomerDto(email: "placeholder@example.com");
-        var command = new UpdateCustomerCommand(
-            existing.Id,
-            static _ => true,
-            dto.PersonalInfo,
-            dto.IdentificationInfo,
-            dto.ContactInfo with
+        var command = CustomerCommands.Update(existing.Id, dto with
+        {
+            ContactInfo = dto.ContactInfo with
             {
                 Email = email
-            },
-            dto.Address,
-            dto.PhysicalInfo,
-            dto.AccommodationPreferences,
-            dto.EmergencyContact,
-            dto.MedicalInfo);
+            }
+        });
 
         // Act
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);

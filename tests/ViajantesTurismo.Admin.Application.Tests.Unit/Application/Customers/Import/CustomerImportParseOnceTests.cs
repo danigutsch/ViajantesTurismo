@@ -29,18 +29,16 @@ public sealed class CustomerImportParseOnceTests
     public async Task The_command_handler_imports_the_parsed_document_instead_of_the_CSV_text()
     {
         // Arrange
-        var store = new FakeCustomerStore();
-        var handler = new CustomerImportCommandHandler(store, new FakeUnitOfWork(), TimeProvider.System);
+        var scenario = CustomerImportHandlerScenario.Empty();
         var document = CsvDocument.Parse(TwoRowCsv).Value;
         var command = new CustomerImportCommand(string.Empty, false) { Document = document };
 
         // Act
-        var response = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var response = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         var result = response.ShouldBeSuccess();
-        result.SuccessCount.ShouldBe(2);
-        result.ErrorCount.ShouldBe(0);
+        result.ShouldHaveCounts(2, 0);
     }
 
     [Fact]
@@ -76,8 +74,7 @@ public sealed class CustomerImportParseOnceTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.SuccessCount.ShouldBe(2);
-        result.ErrorCount.ShouldBe(0);
+        result.ShouldHaveCounts(2, 0);
     }
 
     [Fact]

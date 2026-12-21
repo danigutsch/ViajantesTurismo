@@ -16,8 +16,7 @@ public sealed class BookingPaymentCorrectionCommandHandlerTests
     public async Task Correcting_an_approved_refund_makes_the_cash_refundable_again_and_keeps_the_refund_on_record()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var receipt = scenario.Payments.RecordReceipt(100m, 0m, scenario.Payments.ApproveSchedule());
+        var (scenario, receipt) = PaymentApplicationScenario.WithReceipt(100m, 0m);
         var refund = BookingPaymentTestData.ApproveRefund(scenario, receipt);
         var handler = new CorrectBookingPaymentRefundCommandHandler(scenario.BookingOperations, scenario.Clock);
         var input = PaymentApplicationInputs.Approval(scenario.HistoryVersion, FinancialReasonDto.RefundRecordError);
@@ -42,8 +41,7 @@ public sealed class BookingPaymentCorrectionCommandHandlerTests
     public async Task A_refund_correction_needs_the_confirmed_record_error_reason(FinancialReasonDto reason, bool confirmed, ResultStatus expected)
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var receipt = scenario.Payments.RecordReceipt(100m, 0m, scenario.Payments.ApproveSchedule());
+        var (scenario, receipt) = PaymentApplicationScenario.WithReceipt(100m, 0m);
         var refund = BookingPaymentTestData.ApproveRefund(scenario, receipt);
         var handler = new CorrectBookingPaymentRefundCommandHandler(scenario.BookingOperations, scenario.Clock);
         var input = PaymentApplicationInputs.Approval(scenario.HistoryVersion, reason, confirmed);
@@ -63,8 +61,7 @@ public sealed class BookingPaymentCorrectionCommandHandlerTests
     public async Task Reversing_a_receipt_recorded_in_error_leaves_no_refundable_cash_and_keeps_the_receipt_on_record()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var receipt = scenario.Payments.RecordReceipt(100m, 0m, scenario.Payments.ApproveSchedule());
+        var (scenario, receipt) = PaymentApplicationScenario.WithReceipt(100m, 0m);
         var handler = new ReverseBookingReceiptCommandHandler(scenario.BookingOperations, scenario.Clock);
         var input = PaymentApplicationInputs.Approval(scenario.HistoryVersion, FinancialReasonDto.ReceiptError);
         var command = new ReverseBookingReceiptCommand(scenario.BookingId, receipt, input, "owner", PaymentApplicationInputs.Key());
@@ -86,8 +83,7 @@ public sealed class BookingPaymentCorrectionCommandHandlerTests
     public async Task A_receipt_reversal_needs_the_confirmed_receipt_error_reason(FinancialReasonDto reason, bool confirmed, ResultStatus expected)
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var receipt = scenario.Payments.RecordReceipt(100m, 0m, scenario.Payments.ApproveSchedule());
+        var (scenario, receipt) = PaymentApplicationScenario.WithReceipt(100m, 0m);
         var handler = new ReverseBookingReceiptCommandHandler(scenario.BookingOperations, scenario.Clock);
         var input = PaymentApplicationInputs.Approval(scenario.HistoryVersion, reason, confirmed);
         var command = new ReverseBookingReceiptCommand(scenario.BookingId, receipt, input, "owner", PaymentApplicationInputs.Key());

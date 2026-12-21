@@ -22,9 +22,7 @@ public sealed class PaymentInstructionFinalizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
-        await scenario.Approve(documentId, "owner", ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithApprovedInstruction(ct);
         var input = scenario.Change(documentId, FinancialReasonDto.InstructionFinalized);
 
         // Act
@@ -57,8 +55,7 @@ public sealed class PaymentInstructionFinalizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithDraftInstruction(ct);
         var input = scenario.Change(documentId, FinancialReasonDto.InstructionFinalized);
 
         // Act
@@ -66,8 +63,7 @@ public sealed class PaymentInstructionFinalizationTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
-        scenario.DispositionHistory.Entries.ShouldBeEmpty();
+        scenario.ShouldHaveNoDisposition(documentId, DocumentLifecycleStatus.DraftGenerated);
     }
 
     [Fact]
@@ -75,9 +71,7 @@ public sealed class PaymentInstructionFinalizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
-        await scenario.Approve(documentId, "owner", ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithApprovedInstruction(ct);
         var withdrawn = await scenario.Workflow.Change(documentId, scenario.Change(documentId, FinancialReasonDto.ApprovalWithdrawn), "owner",
             PaymentApplicationInputs.Key(), PaymentInstructionAuditOperation.ApprovalWithdrawn, ct);
         var input = scenario.Change(documentId, FinancialReasonDto.InstructionFinalized);
@@ -97,8 +91,7 @@ public sealed class PaymentInstructionFinalizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithVerifiedAccount();
         var documentId = await scenario.GenerateInstruction(account, scenario.Payments.ApproveSchedule(), quoteId: null, ct);
         await scenario.Approve(documentId, "owner", ct);
         PaymentApplicationScenario.Retire(account);
@@ -109,8 +102,7 @@ public sealed class PaymentInstructionFinalizationTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        scenario.DispositionHistory.Entries.ShouldBeEmpty();
+        scenario.ShouldHaveNoDisposition(documentId, DocumentLifecycleStatus.Approved);
     }
 
     [Fact]
@@ -118,9 +110,7 @@ public sealed class PaymentInstructionFinalizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
-        await scenario.ApproveAndFinalize(documentId, ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithFinalizedInstruction(ct);
         var input = scenario.Change(documentId, FinancialReasonDto.InstructionFinalized);
 
         // Act
@@ -137,9 +127,7 @@ public sealed class PaymentInstructionFinalizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
-        await scenario.Approve(documentId, "owner", ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithApprovedInstruction(ct);
         var input = scenario.Change(documentId, FinancialReasonDto.ApprovalWithdrawn);
 
         // Act
@@ -147,8 +135,7 @@ public sealed class PaymentInstructionFinalizationTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.ChangesRequested);
-        scenario.DispositionHistory.Entries.ShouldBeEmpty();
+        scenario.ShouldHaveNoDisposition(documentId, DocumentLifecycleStatus.ChangesRequested);
         var audit = scenario.Instructions.Audits[^1];
         audit.Operation.ShouldBe(PaymentInstructionAuditOperation.ApprovalWithdrawn);
         audit.Reason.ShouldBe(FinancialReason.ApprovalWithdrawn);
@@ -160,8 +147,7 @@ public sealed class PaymentInstructionFinalizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithVerifiedAccount();
         var documentId = await scenario.GenerateInstruction(account, scenario.Payments.ApproveSchedule(), quoteId: null, ct);
         await scenario.ApproveAndFinalize(documentId, ct);
         PaymentApplicationScenario.Retire(account);
@@ -182,9 +168,7 @@ public sealed class PaymentInstructionFinalizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
-        await scenario.ApproveAndFinalize(documentId, ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithFinalizedInstruction(ct);
         var input = scenario.Change(documentId, FinancialReasonDto.InstructionVoided);
 
         // Act
@@ -206,8 +190,7 @@ public sealed class PaymentInstructionFinalizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithDraftInstruction(ct);
         var input = scenario.Change(documentId, FinancialReasonDto.InstructionVoided);
 
         // Act
@@ -215,8 +198,7 @@ public sealed class PaymentInstructionFinalizationTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
-        scenario.DispositionHistory.Entries.ShouldBeEmpty();
+        scenario.ShouldHaveNoDisposition(documentId, DocumentLifecycleStatus.DraftGenerated);
         scenario.Instructions.Audits.ShouldHaveSingleItem().Operation.ShouldBe(PaymentInstructionAuditOperation.Generated);
     }
 }

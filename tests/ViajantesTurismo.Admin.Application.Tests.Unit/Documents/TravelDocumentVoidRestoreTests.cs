@@ -30,8 +30,7 @@ public sealed class TravelDocumentVoidRestoreTests
         outcome.ShouldBe(DocumentReplayOutcome.Applied);
         revision = document.Revision(revision.Id);
         repeated.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
-        revision.Status.ShouldBe(DocumentLifecycleStatus.Voided);
-        revision.VoidReason.ShouldBe(nameof(DocumentVoidReason.ApprovalWithdrawn));
+        revision.ShouldBeVoided(DocumentVoidReason.ApprovalWithdrawn);
         revision.UpdatedAt.ShouldBe(VoidedAt);
         revision.FinalizedAt.ShouldBe(finalizedAt);
         revision.IsFinalized.ShouldBeFalse();
@@ -43,10 +42,7 @@ public sealed class TravelDocumentVoidRestoreTests
     public void A_revision_that_a_finalization_of_the_same_instant_superseded_on_the_restore_is_voided_as_at_the_source()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var first = document.Lineage.Revisions.ShouldHaveSingleItem();
-        DocumentFinalizationTestData.Finalize(document, first.Id, "older artifact"u8.ToArray());
-        var second = DocumentFinalizationTestData.AddRevision(document, first.Id);
+        var (document, first, second) = ReplacedRevisionScenario.Create();
         DocumentFinalizationTestData.Finalize(document, second.Id, DocumentFinalizationTestData.Artifact);
         var recorded = new DocumentVoidRecord(first.Id, document.Id, DocumentVoidReason.AdministrativeVoid, VoidedAt);
 
@@ -56,8 +52,7 @@ public sealed class TravelDocumentVoidRestoreTests
         // Assert
         outcome.ShouldBe(DocumentReplayOutcome.Applied);
         first = document.Revision(first.Id);
-        first.Status.ShouldBe(DocumentLifecycleStatus.Voided);
-        first.VoidReason.ShouldBe(nameof(DocumentVoidReason.AdministrativeVoid));
+        first.ShouldBeVoided(DocumentVoidReason.AdministrativeVoid);
         document.Revision(second.Id).Status.ShouldBe(DocumentLifecycleStatus.Finalized);
     }
 
@@ -81,8 +76,7 @@ public sealed class TravelDocumentVoidRestoreTests
         // Arrange
         var document = TravelDocumentBuilder.Create();
         var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
-        var finalization = DocumentFinalizationTestData.Recorded(document, revision.Id, DocumentFinalizationTestData.Artifact);
-        document.RestoreFinalization(finalization, new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version)).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+        DocumentFinalizationTestData.LoseFinalization(document, revision.Id);
         var recorded = new DocumentVoidRecord(revision.Id, document.Id, DocumentVoidReason.AdministrativeVoid, VoidedAt);
 
         // Act

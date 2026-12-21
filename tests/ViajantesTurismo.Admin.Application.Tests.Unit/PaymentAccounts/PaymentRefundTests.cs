@@ -14,8 +14,7 @@ public sealed class PaymentRefundTests
     public void Brl_refund_uses_a_new_quote_and_preserves_actual_cash_and_fx_difference()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var quote = scenario.Tour.DraftBookingPaymentQuote(scenario.Booking.Id, scenario.History.Version,
             AgreedFxQuote.Create(Currency.Brl, 5m, "recipient", "original", now, now.AddHours(1), now).Value, false, "owner", now).Value;
@@ -61,8 +60,7 @@ public sealed class PaymentRefundTests
     public void Correcting_a_refund_requires_releasing_conflicting_credit_before_restoring_original_allocations()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var receipt = scenario.RecordReceipt(100m, 0m, installment);
         var reconciliation = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, 100m, null,

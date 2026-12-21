@@ -1,14 +1,11 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 public sealed class DocumentHoldReleaseRequestRestoreTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
-    private static readonly ActiveStaff Sole = ActiveStaff.Of(["admin-0001"]);
-    private static readonly ActiveStaff TwoStaff = ActiveStaff.Of(["admin-0001", "admin-0002"]);
 
     [Fact]
     public void A_request_describes_itself_as_the_proposal_that_restores_it()
@@ -17,7 +14,7 @@ public sealed class DocumentHoldReleaseRequestRestoreTests
         var requestId = Guid.CreateVersion7();
         var holdId = Guid.CreateVersion7();
         var lineageId = Guid.CreateVersion7();
-        var request = DocumentHoldReleaseRequest.Request(requestId, holdId, lineageId, "admin-0001", "reason.closed", Now, TwoStaff).Value;
+        var request = DocumentHoldReleaseRequest.Request(requestId, holdId, lineageId, "admin-0001", "reason.closed", Now, DocumentHoldReleaseRequestTestData.TwoStaff).Value;
 
         // Act
         var proposal = request.ToProposal();
@@ -108,7 +105,7 @@ public sealed class DocumentHoldReleaseRequestRestoreTests
     {
         // Arrange
         var source = DocumentHoldReleaseRequest.Request(
-            Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", Now, Sole).Value;
+            Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", Now, DocumentHoldReleaseRequestTestData.Sole).Value;
 
         // Act
         var restored = DocumentHoldReleaseRequest.RestorePending(source.ToProposal()).Value;

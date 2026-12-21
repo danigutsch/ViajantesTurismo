@@ -25,8 +25,7 @@ public sealed class FinancialTermsRuleTests
         var result = scenario.Tour.DraftBookingPaymentSchedule(scenario.Booking.Id, 0, 100m, [installment], "owner", PaymentScenario.Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["installments"]);
+        result.ShouldBeInvalidFor("installments");
         scenario.Booking.HasFinancialHistory.ShouldBeFalse();
     }
 
@@ -61,8 +60,7 @@ public sealed class FinancialTermsRuleTests
         var result = scenario.Tour.DraftBookingPaymentSchedule(scenario.Booking.Id, version, 100m, [replacement], actor, now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["action"]);
+        result.ShouldBeInvalidFor("action");
         scenario.History.Version.ShouldBe(version);
         scenario.History.ExportState().Schedules.ShouldHaveSingleItem();
     }
@@ -86,8 +84,7 @@ public sealed class FinancialTermsRuleTests
     public void Every_financial_command_conflicts_when_it_was_prepared_against_a_stale_revision(string command)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var tour = scenario.Tour;
         var booking = scenario.Booking.Id;
         var now = PaymentScenario.Now;
@@ -262,8 +259,7 @@ public sealed class FinancialTermsRuleTests
         var result = scenario.Tour.DraftBookingPaymentQuote(scenario.Booking.Id, 0, terms, false, "owner", PaymentScenario.Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["agreementTime"]);
+        result.ShouldBeInvalidFor("agreementTime");
         scenario.Booking.HasFinancialHistory.ShouldBeFalse();
     }
 
@@ -420,9 +416,7 @@ public sealed class FinancialTermsRuleTests
     public void An_independent_reviewer_can_review_quotes_reconciliations_and_refunds(string record, bool changesRequested)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         var target = record switch
         {
             "quote" => FinancialHistoryTestData.DraftQuote(scenario, 5m, false),
@@ -459,8 +453,7 @@ public sealed class FinancialTermsRuleTests
         var result = scenario.Tour.ReviewBookingFinancialRecord(scenario.Booking.Id, version, Guid.CreateVersion7(), false, "reviewer", PaymentScenario.Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["independentReviewer"]);
+        result.ShouldBeInvalidFor("independentReviewer");
         scenario.History.ExportState().Reviews.ShouldBeEmpty();
         scenario.History.Version.ShouldBe(version);
     }

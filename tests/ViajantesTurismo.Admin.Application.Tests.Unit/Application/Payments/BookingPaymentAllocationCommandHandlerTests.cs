@@ -1,9 +1,9 @@
-using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
+using ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Payments;
 
@@ -51,8 +51,7 @@ public sealed class BookingPaymentAllocationCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        result.ShouldBeInvalidFor(expectedField);
         scenario.Payments.History.GetReceiptUnallocatedCredit(replaced.ReceiptId).ShouldBe(0m);
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }
@@ -98,8 +97,7 @@ public sealed class BookingPaymentAllocationCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        result.ShouldBeInvalidFor(expectedField);
         scenario.Payments.Booking.RemainingBalance.ShouldBe(80m);
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }

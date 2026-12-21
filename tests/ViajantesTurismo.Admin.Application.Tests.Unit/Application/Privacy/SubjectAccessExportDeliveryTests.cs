@@ -16,9 +16,8 @@ public sealed class SubjectAccessExportDeliveryTests
     public async Task An_access_export_requested_by_an_actor_that_is_not_an_opaque_identifier_is_not_delivered(string actorId)
     {
         // Arrange
-        var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
-        var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Access", ct);
+        var (harness, caseId) = await SubjectRequestHarness.WithVerifiedCase("Access", ct);
         var savesBefore = harness.UnitOfWork.SaveEntitiesCallCount;
 
         // Act
@@ -34,9 +33,8 @@ public sealed class SubjectAccessExportDeliveryTests
     public async Task Every_delivery_of_an_access_export_is_counted_and_lists_the_bookings_and_documents_in_creation_order()
     {
         // Arrange
-        var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
-        var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Access", ct);
+        var (harness, caseId) = await SubjectRequestHarness.WithVerifiedCase("Access", ct);
         var bookingId = Guid.CreateVersion7();
         var lineageId = Guid.CreateVersion7();
         var created = SubjectRequestTestData.Now.UtcDateTime.AddDays(-10);

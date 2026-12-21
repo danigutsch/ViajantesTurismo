@@ -62,8 +62,7 @@ public sealed class TourCurrencyPaymentTests
         var result = FinancialHistoryTestData.DraftQuote(scenario, FinancialHistoryTestData.Terms(Currency.Usd, 1m), false);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["settlementCurrency"]);
+        result.ShouldBeInvalidFor("settlementCurrency");
     }
 
     [Fact]

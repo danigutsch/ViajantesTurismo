@@ -46,20 +46,17 @@ public sealed class DocumentAuditRecordTests
     public void Create_allows_a_missing_document_rejection_without_booking_or_revision_metadata()
     {
         // Arrange
-        var occurredAt = new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc);
-        var actorId = "9c5ff2e6-8b35-4f78-9df3-ef15af8e92a4";
+        var draft = new DocumentAuditRecordDraft
+        {
+            DocumentId = null,
+            BookingId = null,
+            Revision = null,
+            Outcome = DocumentAuditOutcome.Rejected,
+            ReasonCode = DocumentAuditReasonCode.DocumentNotFound,
+        };
 
         // Act
-        var result = DocumentAuditRecord.Create(
-            actorId,
-            null,
-            null,
-            null,
-            DocumentAuditOperation.Read,
-            DocumentAuditOutcome.Rejected,
-            DocumentAuditReasonCode.DocumentNotFound,
-            "9a3ca841b4354928861c660a6e4e1b99",
-            occurredAt);
+        var result = draft.Create();
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -73,19 +70,10 @@ public sealed class DocumentAuditRecordTests
     public void Create_rejects_blank_actor_metadata()
     {
         // Arrange
-        var occurredAt = new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc);
+        var draft = new DocumentAuditRecordDraft { ActorId = " " };
 
         // Act
-        var result = DocumentAuditRecord.Create(
-            " ",
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            1,
-            DocumentAuditOperation.Read,
-            DocumentAuditOutcome.Succeeded,
-            DocumentAuditReasonCode.None,
-            "9a3ca841b4354928861c660a6e4e1b99",
-            occurredAt);
+        var result = draft.Create();
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -95,19 +83,10 @@ public sealed class DocumentAuditRecordTests
     public void Create_rejects_blank_correlation_metadata()
     {
         // Arrange
-        var occurredAt = new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc);
+        var draft = new DocumentAuditRecordDraft { CorrelationId = " " };
 
         // Act
-        var result = DocumentAuditRecord.Create(
-            "9c5ff2e6-8b35-4f78-9df3-ef15af8e92a4",
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            1,
-            DocumentAuditOperation.Read,
-            DocumentAuditOutcome.Succeeded,
-            DocumentAuditReasonCode.None,
-            " ",
-            occurredAt);
+        var result = draft.Create();
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -117,19 +96,10 @@ public sealed class DocumentAuditRecordTests
     public void Create_rejects_a_non_UTC_timestamp()
     {
         // Arrange
-        var occurredAt = new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Local);
+        var draft = new DocumentAuditRecordDraft { OccurredAtUtc = new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Local) };
 
         // Act
-        var result = DocumentAuditRecord.Create(
-            "9c5ff2e6-8b35-4f78-9df3-ef15af8e92a4",
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            1,
-            DocumentAuditOperation.Read,
-            DocumentAuditOutcome.Succeeded,
-            DocumentAuditReasonCode.None,
-            "9a3ca841b4354928861c660a6e4e1b99",
-            occurredAt);
+        var result = draft.Create();
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -141,20 +111,14 @@ public sealed class DocumentAuditRecordTests
     public void Create_rejects_empty_resource_identifiers(bool emptyDocumentId)
     {
         // Arrange
-        var documentId = emptyDocumentId ? Guid.Empty : Guid.CreateVersion7();
-        var bookingId = emptyDocumentId ? Guid.CreateVersion7() : Guid.Empty;
+        var draft = new DocumentAuditRecordDraft
+        {
+            DocumentId = emptyDocumentId ? Guid.Empty : Guid.CreateVersion7(),
+            BookingId = emptyDocumentId ? Guid.CreateVersion7() : Guid.Empty,
+        };
 
         // Act
-        var result = DocumentAuditRecord.Create(
-            "9c5ff2e6-8b35-4f78-9df3-ef15af8e92a4",
-            documentId,
-            bookingId,
-            1,
-            DocumentAuditOperation.Read,
-            DocumentAuditOutcome.Succeeded,
-            DocumentAuditReasonCode.None,
-            "9a3ca841b4354928861c660a6e4e1b99",
-            new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc));
+        var result = draft.Create();
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -166,19 +130,10 @@ public sealed class DocumentAuditRecordTests
     public void Create_rejects_non_positive_document_revisions(int revision)
     {
         // Arrange
-        var occurredAt = new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc);
+        var draft = new DocumentAuditRecordDraft { Revision = revision };
 
         // Act
-        var result = DocumentAuditRecord.Create(
-            "9c5ff2e6-8b35-4f78-9df3-ef15af8e92a4",
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            revision,
-            DocumentAuditOperation.Read,
-            DocumentAuditOutcome.Succeeded,
-            DocumentAuditReasonCode.None,
-            "9a3ca841b4354928861c660a6e4e1b99",
-            occurredAt);
+        var result = draft.Create();
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -188,41 +143,21 @@ public sealed class DocumentAuditRecordTests
     public void Create_rejects_undefined_audit_classifications()
     {
         // Arrange
-        var documentId = Guid.CreateVersion7();
-        var bookingId = Guid.CreateVersion7();
-        var occurredAt = new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc);
+        var draft = new DocumentAuditRecordDraft();
 
         // Act
-        var invalidOperation = DocumentAuditRecord.Create(
-            "actor",
-            documentId,
-            bookingId,
-            1,
-            (DocumentAuditOperation)int.MaxValue,
-            DocumentAuditOutcome.Succeeded,
-            DocumentAuditReasonCode.None,
-            "correlation",
-            occurredAt);
-        var invalidOutcome = DocumentAuditRecord.Create(
-            "actor",
-            documentId,
-            bookingId,
-            1,
-            DocumentAuditOperation.Read,
-            (DocumentAuditOutcome)int.MaxValue,
-            DocumentAuditReasonCode.None,
-            "correlation",
-            occurredAt);
-        var invalidReason = DocumentAuditRecord.Create(
-            "actor",
-            documentId,
-            bookingId,
-            1,
-            DocumentAuditOperation.Read,
-            DocumentAuditOutcome.Succeeded,
-            (DocumentAuditReasonCode)int.MaxValue,
-            "correlation",
-            occurredAt);
+        var invalidOperation = (draft with
+        {
+            Operation = (DocumentAuditOperation)int.MaxValue
+        }).Create();
+        var invalidOutcome = (draft with
+        {
+            Outcome = (DocumentAuditOutcome)int.MaxValue
+        }).Create();
+        var invalidReason = (draft with
+        {
+            ReasonCode = (DocumentAuditReasonCode)int.MaxValue
+        }).Create();
 
         // Assert
         invalidOperation.IsFailure.ShouldBeTrue();
@@ -241,20 +176,18 @@ public sealed class DocumentAuditRecordTests
         DocumentAuditReasonCode reasonCode)
     {
         // Arrange
-        var documentId = operation == DocumentAuditOperation.Generate ? null : (Guid?)Guid.CreateVersion7();
-        Guid? bookingId = operation == DocumentAuditOperation.Generate ? Guid.CreateVersion7() : null;
+        var draft = new DocumentAuditRecordDraft
+        {
+            DocumentId = operation == DocumentAuditOperation.Generate ? null : Guid.CreateVersion7(),
+            BookingId = operation == DocumentAuditOperation.Generate ? Guid.CreateVersion7() : null,
+            Revision = null,
+            Operation = operation,
+            Outcome = outcome,
+            ReasonCode = reasonCode,
+        };
 
         // Act
-        var result = DocumentAuditRecord.Create(
-            "actor",
-            documentId,
-            bookingId,
-            null,
-            operation,
-            outcome,
-            reasonCode,
-            "correlation",
-            new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc));
+        var result = draft.Create();
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -277,19 +210,10 @@ public sealed class DocumentAuditRecordTests
         DocumentAuditReasonCode reasonCode)
     {
         // Arrange
-        var occurredAt = new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc);
+        var draft = new DocumentAuditRecordDraft { Operation = operation, ReasonCode = reasonCode };
 
         // Act
-        var result = DocumentAuditRecord.Create(
-            "actor",
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            1,
-            operation,
-            DocumentAuditOutcome.Succeeded,
-            reasonCode,
-            "correlation",
-            occurredAt);
+        var result = draft.Create();
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -336,20 +260,18 @@ public sealed class DocumentAuditRecordTests
     {
         // Arrange
         var unresolved = reasonCode == DocumentAuditReasonCode.DocumentNotFound;
-        var documentId = operation == DocumentAuditOperation.Generate || unresolved ? null : (Guid?)Guid.CreateVersion7();
-        Guid? bookingId = operation == DocumentAuditOperation.Generate ? Guid.CreateVersion7() : null;
+        var draft = new DocumentAuditRecordDraft
+        {
+            DocumentId = operation == DocumentAuditOperation.Generate || unresolved ? null : Guid.CreateVersion7(),
+            BookingId = operation == DocumentAuditOperation.Generate ? Guid.CreateVersion7() : null,
+            Revision = null,
+            Operation = operation,
+            Outcome = DocumentAuditOutcome.Rejected,
+            ReasonCode = reasonCode,
+        };
 
         // Act
-        var result = DocumentAuditRecord.Create(
-            "actor",
-            documentId,
-            bookingId,
-            null,
-            operation,
-            DocumentAuditOutcome.Rejected,
-            reasonCode,
-            "correlation",
-            new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc));
+        var result = draft.Create();
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -365,21 +287,15 @@ public sealed class DocumentAuditRecordTests
         bool omitRevision)
     {
         // Arrange
-        var documentId = omitDocument ? null : (Guid?)Guid.CreateVersion7();
-        var bookingId = omitBooking ? null : (Guid?)Guid.CreateVersion7();
-        int? revision = omitRevision ? null : 1;
+        var draft = new DocumentAuditRecordDraft
+        {
+            DocumentId = omitDocument ? null : Guid.CreateVersion7(),
+            BookingId = omitBooking ? null : Guid.CreateVersion7(),
+            Revision = omitRevision ? null : 1,
+        };
 
         // Act
-        var result = DocumentAuditRecord.Create(
-            "actor",
-            documentId,
-            bookingId,
-            revision,
-            DocumentAuditOperation.Read,
-            DocumentAuditOutcome.Succeeded,
-            DocumentAuditReasonCode.None,
-            "correlation",
-            new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc));
+        var result = draft.Create();
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -389,19 +305,15 @@ public sealed class DocumentAuditRecordTests
     public void Create_rejects_revision_without_complete_resource_identifiers()
     {
         // Arrange
-        var occurredAt = new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc);
+        var draft = new DocumentAuditRecordDraft
+        {
+            BookingId = null,
+            Outcome = DocumentAuditOutcome.Rejected,
+            ReasonCode = DocumentAuditReasonCode.DocumentNotFound,
+        };
 
         // Act
-        var result = DocumentAuditRecord.Create(
-            "actor",
-            Guid.CreateVersion7(),
-            null,
-            1,
-            DocumentAuditOperation.Read,
-            DocumentAuditOutcome.Rejected,
-            DocumentAuditReasonCode.DocumentNotFound,
-            "correlation",
-            occurredAt);
+        var result = draft.Create();
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -411,19 +323,18 @@ public sealed class DocumentAuditRecordTests
     public void Create_rejects_rejection_without_a_requested_resource()
     {
         // Arrange
-        var occurredAt = new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc);
+        var draft = new DocumentAuditRecordDraft
+        {
+            DocumentId = null,
+            BookingId = null,
+            Revision = null,
+            Operation = DocumentAuditOperation.Generate,
+            Outcome = DocumentAuditOutcome.Rejected,
+            ReasonCode = DocumentAuditReasonCode.BookingNotFound,
+        };
 
         // Act
-        var result = DocumentAuditRecord.Create(
-            "actor",
-            null,
-            null,
-            null,
-            DocumentAuditOperation.Generate,
-            DocumentAuditOutcome.Rejected,
-            DocumentAuditReasonCode.BookingNotFound,
-            "correlation",
-            occurredAt);
+        var result = draft.Create();
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -466,21 +377,15 @@ public sealed class DocumentAuditRecordTests
     {
         // Arrange
         var holdId = Guid.CreateVersion7();
+        var placementWithBooking = DocumentAuditRecordDraft.OfHold(DocumentAuditOperation.PlaceHold, DocumentAuditReasonCode.ManualHoldPlacement, holdId) with
+        {
+            BookingId = Guid.CreateVersion7(),
+            Revision = 1,
+        };
 
         // Act
         var lifecycleReason = DocumentAuditTestData.CreateHoldRecord(DocumentAuditOutcome.Succeeded, DocumentAuditReasonCode.ManualOperation, holdId, "LegalClaim");
-        var withBooking = DocumentAuditRecord.Create(
-            "actor-0001",
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            1,
-            DocumentAuditOperation.PlaceHold,
-            DocumentAuditOutcome.Succeeded,
-            DocumentAuditReasonCode.ManualHoldPlacement,
-            "9a3ca841b4354928861c660a6e4e1b99",
-            new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc),
-            holdId,
-            "LegalClaim");
+        var withBooking = placementWithBooking.Create();
 
         // Assert
         lifecycleReason.IsFailure.ShouldBeTrue();
@@ -491,18 +396,16 @@ public sealed class DocumentAuditRecordTests
     public void Create_rejects_hold_metadata_on_a_non_hold_operation()
     {
         // Arrange
-        var result = DocumentAuditRecord.Create(
-            "actor-0001",
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            1,
-            DocumentAuditOperation.Finalize,
-            DocumentAuditOutcome.Succeeded,
-            DocumentAuditReasonCode.ManualFinalize,
-            "9a3ca841b4354928861c660a6e4e1b99",
-            new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc),
-            Guid.CreateVersion7(),
-            "LegalClaim");
+        var draft = new DocumentAuditRecordDraft
+        {
+            Operation = DocumentAuditOperation.Finalize,
+            ReasonCode = DocumentAuditReasonCode.ManualFinalize,
+            HoldId = Guid.CreateVersion7(),
+            HoldBasis = "LegalClaim",
+        };
+
+        // Act
+        var result = draft.Create();
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -513,17 +416,18 @@ public sealed class DocumentAuditRecordTests
     [InlineData(DocumentAuditOperation.ReleaseHold, DocumentAuditReasonCode.ArtifactUnavailable)]
     public void Create_rejects_a_hold_rejection_with_an_unsupported_reason(DocumentAuditOperation operation, DocumentAuditReasonCode reasonCode)
     {
+        // Arrange
+        var draft = new DocumentAuditRecordDraft
+        {
+            BookingId = null,
+            Revision = null,
+            Operation = operation,
+            Outcome = DocumentAuditOutcome.Rejected,
+            ReasonCode = reasonCode,
+        };
+
         // Act
-        var result = DocumentAuditRecord.Create(
-            "actor-0001",
-            Guid.CreateVersion7(),
-            null,
-            null,
-            operation,
-            DocumentAuditOutcome.Rejected,
-            reasonCode,
-            "9a3ca841b4354928861c660a6e4e1b99",
-            new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc));
+        var result = draft.Create();
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -536,15 +440,21 @@ public sealed class DocumentAuditRecordTests
     public void Create_requires_no_resource_IDs_on_a_not_found_rejection(DocumentAuditOperation operation)
     {
         // Arrange
-        var occurredAt = new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc);
+        var draft = new DocumentAuditRecordDraft
+        {
+            BookingId = null,
+            Revision = null,
+            Operation = operation,
+            Outcome = DocumentAuditOutcome.Rejected,
+            ReasonCode = DocumentAuditReasonCode.DocumentNotFound,
+        };
 
         // Act
-        var withId = DocumentAuditRecord.Create(
-            "actor", Guid.CreateVersion7(), null, null, operation, DocumentAuditOutcome.Rejected,
-            DocumentAuditReasonCode.DocumentNotFound, "correlation", occurredAt);
-        var withoutId = DocumentAuditRecord.Create(
-            "actor", null, null, null, operation, DocumentAuditOutcome.Rejected,
-            DocumentAuditReasonCode.DocumentNotFound, "correlation", occurredAt);
+        var withId = draft.Create();
+        var withoutId = (draft with
+        {
+            DocumentId = null
+        }).Create();
 
         // Assert
         withId.IsFailure.ShouldBeTrue();

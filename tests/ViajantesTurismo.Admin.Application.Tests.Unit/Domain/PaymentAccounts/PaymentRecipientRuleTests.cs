@@ -5,6 +5,7 @@ using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
+using ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Domain.PaymentAccounts;
 
@@ -113,8 +114,7 @@ public sealed class PaymentRecipientRuleTests
         var result = PaymentRecipientDetails.CreateIban(name, "DE89370400440532013000", "COBADEFFXXX", Currency.Eur);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipientName"]);
+        result.ShouldBeInvalidFor("recipientName");
     }
 
     [Theory]
@@ -131,8 +131,7 @@ public sealed class PaymentRecipientRuleTests
         var result = PaymentRecipientDetails.CreateIban(name, iban, bic, Currency.Eur);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipient"]);
+        result.ShouldBeInvalidFor("recipient");
     }
 
     [Theory]
@@ -186,8 +185,7 @@ public sealed class PaymentRecipientRuleTests
         var result = PaymentRecipientDetails.CreateBrazilian("Recipient", ispb, branch, accountNumber, accountType, taxId);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipient"]);
+        result.ShouldBeInvalidFor("recipient");
     }
 
     [Theory]

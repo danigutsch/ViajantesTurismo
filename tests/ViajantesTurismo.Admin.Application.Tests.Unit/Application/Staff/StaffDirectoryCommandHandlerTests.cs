@@ -23,8 +23,7 @@ public sealed class StaffDirectoryCommandHandlerTests
         ensured.IsSuccess.ShouldBeTrue();
         again.IsSuccess.ShouldBeTrue();
         harness.Store.Members.ShouldHaveSingleItem().DisplayName.ShouldBe("Ana Admin");
-        staff.Count.ShouldBe(1);
-        staff.RequiresSecondPerson.ShouldBeFalse();
+        staff.ShouldCountOnlyTheSoleAdmin();
     }
 
     [Fact]
@@ -111,9 +110,8 @@ public sealed class StaffDirectoryCommandHandlerTests
     public async Task Deactivating_an_unknown_member_is_not_found_and_the_sole_member_stays_active()
     {
         // Arrange
-        var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
+        var harness = await StaffDirectoryHarness.WithInitialAdmin(ct);
         var initialId = harness.Store.Members.ShouldHaveSingleItem().Id;
 
         // Act
@@ -193,8 +191,7 @@ public sealed class StaffDirectoryCommandHandlerTests
         // Assert
         added.IsSuccess.ShouldBeTrue();
         harness.Store.Members.Count(member => member.IsActive).ShouldBe(2);
-        staff.Count.ShouldBe(1);
-        staff.RequiresSecondPerson.ShouldBeFalse();
+        staff.ShouldCountOnlyTheSoleAdmin();
         staff.Includes(StaffDirectoryHarness.SecondStaffId).ShouldBeFalse();
         staff.SatisfiesSecondPersonRule(StaffDirectoryHarness.AdminId, null).ShouldBeTrue();
     }
@@ -203,9 +200,8 @@ public sealed class StaffDirectoryCommandHandlerTests
     public async Task The_last_admin_cannot_be_deactivated_while_an_operator_is_active_and_the_operator_can_be()
     {
         // Arrange
-        var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
+        var harness = await StaffDirectoryHarness.WithInitialAdmin(ct);
         var adminId = harness.Store.Members.ShouldHaveSingleItem().Id;
         var operatorId = (await harness.Register.Handle(
             new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, true, StaffDirectoryHarness.AdminId), ct)).Value;

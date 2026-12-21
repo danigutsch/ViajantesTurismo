@@ -1,4 +1,3 @@
-using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
@@ -21,8 +20,7 @@ public sealed class PaymentInstructionSourceLossTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithDraftInstruction(ct);
         var tours = tourGone ? new FakeTourStore() : scenario.Tours;
         var accounts = accountGone ? new InMemoryPaymentAccountStore() : scenario.Accounts;
         var workflow = new PaymentInstructionWorkflow(
@@ -36,8 +34,7 @@ public sealed class PaymentInstructionSourceLossTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
-        scenario.Instructions.Audits.ShouldHaveSingleItem().Operation.ShouldBe(PaymentInstructionAuditOperation.Generated);
+        scenario.ShouldHaveOnlyGenerated(documentId);
     }
 
     [Fact]
@@ -45,9 +42,7 @@ public sealed class PaymentInstructionSourceLossTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var first = await scenario.GenerateInstruction(account, installment, quoteId: null, ct);
         var regenerate = new GeneratePaymentInstructionsCommand(scenario.BookingId, first,
             scenario.GenerateInput(account, [installment.Id], expectedDocumentVersion: scenario.DocumentVersion(first)), "owner", PaymentApplicationInputs.Key());
@@ -72,9 +67,7 @@ public sealed class PaymentInstructionSourceLossTests
         var ct = TestContext.Current.CancellationToken;
         var other = new PaymentApplicationScenario();
         var foreign = await other.GenerateEuroInstruction(ct);
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         scenario.Documents.Add(other.Document(foreign));
         var command = new GeneratePaymentInstructionsCommand(scenario.BookingId, foreign,
             scenario.GenerateInput(account, [installment.Id], expectedDocumentVersion: other.DocumentVersion(foreign)), "owner", PaymentApplicationInputs.Key());

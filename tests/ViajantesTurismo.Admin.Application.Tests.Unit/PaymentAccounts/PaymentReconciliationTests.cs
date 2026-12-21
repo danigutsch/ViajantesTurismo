@@ -13,9 +13,7 @@ public sealed class PaymentReconciliationTests
     public void Residual_customer_cash_can_be_explicitly_credited_and_allocated_later()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(120m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(120m, 0m);
         var first = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, 60m, null,
             [InstallmentAllocation.Create(installment.Id, 60m).Value], "owner", PaymentScenario.Now).Value;
         scenario.Tour.ApproveBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, first,
@@ -40,9 +38,7 @@ public sealed class PaymentReconciliationTests
     public void Pending_receipt_refund_prevents_crediting_the_returned_cash()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         var refund = scenario.Tour.DraftBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, receipt, 50m, 0m, 50m, null, [], "return", PaymentScenario.Now, "owner", PaymentScenario.Now).Value;
         scenario.Tour.ApproveBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, refund,
             FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.RefundPerformed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
@@ -84,9 +80,7 @@ public sealed class PaymentReconciliationTests
     public void A_full_refund_may_include_the_original_processing_fee_without_overrefunding()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 5m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 5m);
         var reconciliation = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, 95m, null,
             [InstallmentAllocation.Create(installment.Id, 95m).Value], "owner", PaymentScenario.Now).Value;
         scenario.Tour.ApproveBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, reconciliation,

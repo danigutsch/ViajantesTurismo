@@ -21,110 +21,76 @@ public sealed class FinalizeDocumentCommandHandlerTests
     public async Task Handle_finalizes_approved_document_and_saves()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var scenario = DocumentRevisionScenario.Approved();
 
         // Act
-        var result = await handler.Handle(new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
+        var result = await scenario.FinalizeHandler.Handle(new FinalizeDocumentCommand(scenario.Revision.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        revision.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
-        revision.Artifact.ShouldNotBeNull().RendererVersion.ShouldNotBeNull();
-        revision.Artifact.ShouldNotBeNull().MediaType.ShouldBe("text/html; charset=utf-8");
-        revision.Artifact.ShouldNotBeNull().RetentionPolicyId.ShouldBe("DOC-RET-1.0");
-        revision.RetentionExpiresAt.ShouldBeNull();
-        var finalizedArtifact = document.GetFacts(revision.Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull();
-        var html = Encoding.UTF8.GetString(finalizedArtifact.Span);
+        scenario.Revision.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
+        scenario.Revision.Artifact.ShouldNotBeNull().RendererVersion.ShouldNotBeNull();
+        scenario.Revision.Artifact.ShouldNotBeNull().MediaType.ShouldBe("text/html; charset=utf-8");
+        scenario.Revision.Artifact.ShouldNotBeNull().RetentionPolicyId.ShouldBe("DOC-RET-1.0");
+        scenario.Revision.RetentionExpiresAt.ShouldBeNull();
+        var html = scenario.Document.ShouldHaveArtifactHtml(scenario.Revision.Id);
         html.ShouldBeWellFormedHtmlDocument();
-        store.SaveCount.ShouldBe(1);
+        scenario.Store.SaveCount.ShouldBe(1);
     }
 
     [Fact]
     public async Task Handle_honors_cancellation_before_sealing_the_rendered_artifact()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, new FakeDocumentSourceVersionReader());
-        var command = new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext());
+        var scenario = DocumentRevisionScenario.Approved();
+        var command = new FinalizeDocumentCommand(scenario.Revision.Id, DocumentAuditTestData.CreateContext());
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await cancellation.CancelAsync();
 
         // Act
-        var finalize = () => handler.Handle(command, cancellation.Token).AsTask();
+        var finalize = () => scenario.FinalizeHandler.Handle(command, cancellation.Token).AsTask();
 
         // Assert
         var exception = await finalize.ShouldThrow<OperationCanceledException>();
         exception.CancellationToken.ShouldBe(cancellation.Token);
-        revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        revision.IsFinalized.ShouldBeFalse();
+        scenario.Revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
+        scenario.Revision.IsFinalized.ShouldBeFalse();
         command.TakeRejectionAudit().ShouldBeNull();
-        store.SaveCount.ShouldBe(0);
+        scenario.Store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Handle_rejects_a_stale_source_and_defers_rejection_evidence_without_sealing()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
-            TimeProvider.System,
-            new FakeDocumentSourceVersionReader("CHANGED-SOURCE-VERSION"));
-
-        var command = new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext());
+        var scenario = DocumentRevisionScenario.Approved();
+        scenario.Sources.Version = "CHANGED-SOURCE-VERSION";
+        var command = new FinalizeDocumentCommand(scenario.Revision.Id, DocumentAuditTestData.CreateContext());
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.FinalizeHandler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(SharedKernel.Results.ResultStatus.Conflict);
-        revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+        scenario.Revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
+        command.TakeRejectionAudit().ShouldRecord(DocumentAuditReasonCode.StateConflict);
     }
 
     [Fact]
     public async Task Handle_rejects_a_stale_template_and_defers_rejection_evidence_without_sealing()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now, templateVersion: "0");
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
-            TimeProvider.System,
-            new FakeDocumentSourceVersionReader());
-
-        var command = new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext());
+        var scenario = DocumentRevisionScenario.Approved(templateVersion: "0");
+        var command = new FinalizeDocumentCommand(scenario.Revision.Id, DocumentAuditTestData.CreateContext());
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.FinalizeHandler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(SharedKernel.Results.ResultStatus.Conflict);
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(DocumentErrors.TemplateChangedSinceDraft().ErrorDetails!.Detail);
-        revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+        scenario.Revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
+        command.TakeRejectionAudit().ShouldRecord(DocumentAuditReasonCode.StateConflict);
     }
 
     [Theory]
@@ -133,85 +99,52 @@ public sealed class FinalizeDocumentCommandHandlerTests
     public async Task Handle_reports_the_state_conflict_before_a_changed_source_for_a_retired_document(bool voided)
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Finalize(revision.Id, "artifact"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
-        if (voided)
-        {
-            document.Void(revision.Id, DocumentVoidReason.AdministrativeVoid, now, DocumentAuditTestData.CreateContext()).IsSuccess.ShouldBeTrue();
-        }
-
-        var status = revision.Status;
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
-            TimeProvider.System,
-            new FakeDocumentSourceVersionReader("CHANGED-SOURCE-VERSION"));
-
-        var command = new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext());
+        var scenario = voided ? DocumentRevisionScenario.Voided() : DocumentRevisionScenario.Finalized();
+        var status = scenario.Revision.Status;
+        scenario.Sources.Version = "CHANGED-SOURCE-VERSION";
+        var command = new FinalizeDocumentCommand(scenario.Revision.Id, DocumentAuditTestData.CreateContext());
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.FinalizeHandler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(SharedKernel.Results.ResultStatus.Conflict);
-        revision.Status.ShouldBe(status);
-        command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+        scenario.Revision.Status.ShouldBe(status);
+        command.TakeRejectionAudit().ShouldRecord(DocumentAuditReasonCode.StateConflict);
     }
 
     [Fact]
     public async Task Handle_reports_a_missing_tour_with_the_tour_not_found_audit_reason()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
-            TimeProvider.System,
-            new FakeDocumentSourceVersionReader { MissingSource = DocumentSourceKind.Tour });
-
-        var command = new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext());
+        var scenario = DocumentRevisionScenario.Approved();
+        scenario.Sources.MissingSource = DocumentSourceKind.Tour;
+        var command = new FinalizeDocumentCommand(scenario.Revision.Id, DocumentAuditTestData.CreateContext());
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.FinalizeHandler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(SharedKernel.Results.ResultStatus.NotFound);
-        revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.TourNotFound);
+        scenario.Revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
+        command.TakeRejectionAudit().ShouldRecord(DocumentAuditReasonCode.TourNotFound);
     }
 
     [Fact]
     public async Task Handle_reports_a_missing_source_and_defers_rejection_evidence_without_sealing()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
-            TimeProvider.System,
-            new FakeDocumentSourceVersionReader { MissingSource = DocumentSourceKind.Booking });
-
-        var command = new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext());
+        var scenario = DocumentRevisionScenario.Approved();
+        scenario.Sources.MissingSource = DocumentSourceKind.Booking;
+        var command = new FinalizeDocumentCommand(scenario.Revision.Id, DocumentAuditTestData.CreateContext());
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.FinalizeHandler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(SharedKernel.Results.ResultStatus.NotFound);
-        revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.BookingNotFound);
+        scenario.Revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
+        command.TakeRejectionAudit().ShouldRecord(DocumentAuditReasonCode.BookingNotFound);
     }
 
     [Fact]
@@ -234,12 +167,10 @@ public sealed class FinalizeDocumentCommandHandlerTests
         }
 
         document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var scenario = DocumentRevisionScenario.Holding(document, revision);
 
         // Act
-        var result = await handler.Handle(new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
+        var result = await scenario.FinalizeHandler.Handle(new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -250,22 +181,14 @@ public sealed class FinalizeDocumentCommandHandlerTests
     public async Task Handle_embeds_the_branding_logo_data_URI_in_the_finalized_artifact()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var scenario = DocumentRevisionScenario.Approved();
 
         // Act
-        var result = await handler.Handle(new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
+        var result = await scenario.FinalizeHandler.Handle(new FinalizeDocumentCommand(scenario.Revision.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var finalizedArtifact = document.GetFacts(revision.Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull();
-        var html = Encoding.UTF8.GetString(finalizedArtifact.Span);
+        var html = scenario.Document.ShouldHaveArtifactHtml(scenario.Revision.Id);
         html.ShouldContain("<img", StringComparison.Ordinal);
         html.ShouldContain(DocumentLogoTestData.DataUri.OriginalString, StringComparison.Ordinal);
     }
@@ -274,57 +197,42 @@ public sealed class FinalizeDocumentCommandHandlerTests
     public async Task Handle_queues_metadata_only_audit_event_for_finalized_document()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var scenario = DocumentRevisionScenario.Approved();
         var auditContext = DocumentAuditTestData.CreateContext();
 
-        var command = new FinalizeDocumentCommand(revision.Id, auditContext);
+        var command = new FinalizeDocumentCommand(scenario.Revision.Id, auditContext);
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.FinalizeHandler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         command.TakeRejectionAudit().ShouldBeNull();
-        var auditEvent = store.AuditEntries.ShouldHaveSingleItem();
+        var auditEvent = scenario.Store.AuditEntries.ShouldHaveSingleItem();
         auditEvent.ActorPseudonym.ShouldBe(auditContext.ActorId);
-        auditEvent.RevisionId.ShouldBe(revision.Id);
-        auditEvent.RevisionNumber.ShouldBe(revision.Number);
+        auditEvent.RevisionId.ShouldBe(scenario.Revision.Id);
+        auditEvent.RevisionNumber.ShouldBe(scenario.Revision.Number);
         auditEvent.Operation.ShouldBe(DocumentLifecycleOperation.Finalize);
         auditEvent.CorrelationId.ShouldBe(auditContext.CorrelationId);
-        store.SaveCount.ShouldBe(1);
+        scenario.Store.SaveCount.ShouldBe(1);
     }
 
     [Fact]
     public async Task Handle_does_not_save_finalization_without_audit_metadata()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, new FakeDocumentSourceVersionReader());
-        var command = new FinalizeDocumentCommand(revision.Id, null!);
+        var scenario = DocumentRevisionScenario.Approved();
+        var command = new FinalizeDocumentCommand(scenario.Revision.Id, null!);
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.FinalizeHandler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        document.GetFacts(revision.Id).ShouldNotBeNull().CopyArtifactContent().ShouldBeNull();
-        store.LastLoadedDocument.ShouldBeNull();
+        scenario.Revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
+        scenario.Document.GetFacts(scenario.Revision.Id).ShouldNotBeNull().CopyArtifactContent().ShouldBeNull();
+        scenario.Store.ShouldBeUntouched();
         command.TakeRejectionAudit().ShouldBeNull();
-        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
@@ -340,17 +248,14 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var document = TravelDocumentBuilder.Create(createdAt: now, draft: TravelDocumentBuilder.Draft(Guid.CreateVersion7(), content: content));
         var revision = document.Latest();
         _ = document.Approved(revision.Id, now);
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var scenario = DocumentRevisionScenario.Holding(document, revision);
 
         // Act
-        var result = await handler.Handle(new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
+        var result = await scenario.FinalizeHandler.Handle(new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var finalizedArtifact = document.GetFacts(revision.Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull();
-        var html = Encoding.UTF8.GetString(finalizedArtifact.Span);
+        var html = document.ShouldHaveArtifactHtml(revision.Id);
         var firstIndex = html.IndexOf("Template first", StringComparison.Ordinal);
         var secondIndex = html.IndexOf("Template second", StringComparison.Ordinal);
         firstIndex.ShouldBeGreaterThanOrEqualTo(0);
@@ -361,28 +266,19 @@ public sealed class FinalizeDocumentCommandHandlerTests
     public async Task Handle_rejects_unapproved_document_without_saving()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow());
-        var revision = document.Latest();
-        var store = new FakeDocumentStore();
-        store.Add(document);
+        var scenario = DocumentRevisionScenario.Draft();
         var auditContext = DocumentAuditTestData.CreateContext();
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, new FakeDocumentSourceVersionReader());
-
-        var command = new FinalizeDocumentCommand(revision.Id, auditContext);
+        var command = new FinalizeDocumentCommand(scenario.Revision.Id, auditContext);
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
-        var audit = command.TakeRejectionAudit().ShouldNotBeNull();
+        var result = await scenario.FinalizeHandler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        revision.Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
-        store.AuditEntries.ShouldBeEmpty();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(revision.Id);
-        audit.BookingId.ShouldBe(document.BookingId);
-        audit.DocumentRevision.ShouldBe(revision.Number);
-        store.SaveCount.ShouldBe(0);
+        scenario.Revision.Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
+        scenario.Store.AuditEntries.ShouldBeEmpty();
+        command.TakeRejectionAudit().ShouldRecordForRevision(DocumentAuditReasonCode.StateConflict, scenario.Document, scenario.Revision);
+        scenario.Store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
@@ -398,14 +294,10 @@ public sealed class FinalizeDocumentCommandHandlerTests
 
         // Act
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
-        var audit = command.TakeRejectionAudit().ShouldNotBeNull();
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.DocumentNotFound);
-        audit.DocumentId.ShouldBeNull();
-        audit.BookingId.ShouldBeNull();
-        audit.DocumentRevision.ShouldBeNull();
+        command.TakeRejectionAudit().ShouldBeRedactedNotFound();
         store.SaveCount.ShouldBe(0);
     }
 
@@ -413,11 +305,10 @@ public sealed class FinalizeDocumentCommandHandlerTests
     public async Task Handle_keeps_a_finalized_artifact_unchanged_when_a_replacement_is_finalized_with_new_branding()
     {
         // Arrange
+        var scenario = DocumentRevisionScenario.Approved();
+        var document = scenario.Document;
+        var previous = scenario.Revision;
         var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var previous = document.Latest();
-        document.BeginReview(previous.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(previous.Id, now).IsSuccess.ShouldBeTrue();
         var content = TravelDocumentBuilder.Content(
             [TravelDocumentBuilder.Greeting("Dear customer")],
             TravelDocumentBuilder.Branding with
@@ -426,21 +317,17 @@ public sealed class FinalizeDocumentCommandHandlerTests
                 BrandName = "Renamed Travel Brand",
                 LogoUri = new Uri($"data:image/webp;base64,{Convert.ToBase64String(DocumentLogoTestData.OtherContent)}", UriKind.Absolute),
             });
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var sourceVersions = new FakeDocumentSourceVersionReader();
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, sourceVersions);
         var context = DocumentAuditTestData.CreateContext();
-        var firstFinalization = await handler.Handle(new FinalizeDocumentCommand(previous.Id, context), CancellationToken.None);
+        var firstFinalization = await scenario.FinalizeHandler.Handle(new FinalizeDocumentCommand(previous.Id, context), CancellationToken.None);
         firstFinalization.IsSuccess.ShouldBeTrue();
         var finalizedBefore = document.GetFacts(previous.Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull().ToArray();
         var replacement = document.Regenerated(
             previous.Id, now, TravelDocumentBuilder.Draft(document.Lineage.SourceId, sourceVersion: "SOURCE-VERSION-2", content: content));
         _ = document.Approved(replacement.Id, now);
-        sourceVersions.Version = "SOURCE-VERSION-2";
+        scenario.Sources.Version = "SOURCE-VERSION-2";
 
         // Act
-        var result = await handler.Handle(new FinalizeDocumentCommand(replacement.Id, context), CancellationToken.None);
+        var result = await scenario.FinalizeHandler.Handle(new FinalizeDocumentCommand(replacement.Id, context), CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -458,21 +345,14 @@ public sealed class FinalizeDocumentCommandHandlerTests
     public async Task Handle_finalizes_an_artifact_without_HTTP_or_root_relative_resource_references()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var scenario = DocumentRevisionScenario.Approved();
 
         // Act
-        var result = await handler.Handle(new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
+        var result = await scenario.FinalizeHandler.Handle(new FinalizeDocumentCommand(scenario.Revision.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var html = Encoding.UTF8.GetString(document.GetFacts(revision.Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull().Span);
+        var html = scenario.Document.ShouldHaveArtifactHtml(scenario.Revision.Id);
         html.ShouldNotContain("http://", StringComparison.OrdinalIgnoreCase);
         html.ShouldNotContain("https://", StringComparison.OrdinalIgnoreCase);
         html.ShouldNotContain("@import", StringComparison.OrdinalIgnoreCase);
@@ -487,26 +367,21 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var now = TimeProvider.System.GetUtcNow();
         var document = TravelDocumentBuilder.Create(createdAt: now);
         var previous = document.Latest();
-        document.BeginReview(previous.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(previous.Id, now).IsSuccess.ShouldBeTrue();
-        document.Finalize(previous.Id, "previous"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        _ = document.Finalized(previous.Id, "previous"u8.ToArray(), now);
         var replacement = document.Regenerated(
             previous.Id, now, TravelDocumentBuilder.Draft(document.Lineage.SourceId, DocumentTemplates.TourServiceContractVersion, "SOURCE-VERSION-2"));
-        document.BeginReview(replacement.Id, now).IsSuccess.ShouldBeTrue();
-        document.AcknowledgeChanges(replacement.Id, DocumentAuditTestData.CreateContext()).IsSuccess.ShouldBeTrue();
-        document.Approve(replacement.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, new FakeDocumentSourceVersionReader("SOURCE-VERSION-2"));
+        _ = document.Approved(replacement.Id, now);
+        var scenario = DocumentRevisionScenario.Holding(document, replacement);
+        scenario.Sources.Version = "SOURCE-VERSION-2";
 
         // Act
-        var result = await handler.Handle(new FinalizeDocumentCommand(replacement.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
+        var result = await scenario.FinalizeHandler.Handle(new FinalizeDocumentCommand(replacement.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         replacement.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         previous.Status.ShouldBe(DocumentLifecycleStatus.Superseded);
-        store.SaveCount.ShouldBe(1);
+        scenario.Store.SaveCount.ShouldBe(1);
     }
 
     [Fact]
@@ -516,24 +391,17 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var now = TimeProvider.System.GetUtcNow();
         var document = TravelDocumentBuilder.Create(createdAt: now);
         var first = document.Latest();
-        document.BeginReview(first.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(first.Id, now).IsSuccess.ShouldBeTrue();
-        document.Finalize(first.Id, "first"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        _ = document.Finalized(first.Id, "first"u8.ToArray(), now);
         var second = document.Regenerated(
             first.Id, now, TravelDocumentBuilder.Draft(document.Lineage.SourceId, DocumentTemplates.TourServiceContractVersion, "SOURCE-VERSION-2"));
         var third = document.Regenerated(
             second.Id, now, TravelDocumentBuilder.Draft(document.Lineage.SourceId, DocumentTemplates.TourServiceContractVersion, "SOURCE-VERSION-3"));
-        document.BeginReview(third.Id, now).IsSuccess.ShouldBeTrue();
-        document.AcknowledgeChanges(third.Id, DocumentAuditTestData.CreateContext()).IsSuccess.ShouldBeTrue();
-        document.Approve(third.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
-            TimeProvider.System,
-            new FakeDocumentSourceVersionReader("SOURCE-VERSION-3"));
+        _ = document.Approved(third.Id, now);
+        var scenario = DocumentRevisionScenario.Holding(document, third);
+        scenario.Sources.Version = "SOURCE-VERSION-3";
 
         // Act
-        var result = await handler.Handle(
+        var result = await scenario.FinalizeHandler.Handle(
             new FinalizeDocumentCommand(third.Id, DocumentAuditTestData.CreateContext()),
             CancellationToken.None);
 
@@ -542,7 +410,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         first.Status.ShouldBe(DocumentLifecycleStatus.Superseded);
         second.Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
         third.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
-        store.SaveCount.ShouldBe(1);
+        scenario.Store.SaveCount.ShouldBe(1);
     }
 
     [Fact]
@@ -554,20 +422,17 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var previous = document.Latest();
         var replacement = document.Regenerated(
             previous.Id, now, TravelDocumentBuilder.Draft(document.Lineage.SourceId, DocumentTemplates.TourServiceContractVersion, "SOURCE-VERSION-2"));
-        document.BeginReview(replacement.Id, now).IsSuccess.ShouldBeTrue();
-        document.AcknowledgeChanges(replacement.Id, DocumentAuditTestData.CreateContext()).IsSuccess.ShouldBeTrue();
-        document.Approve(replacement.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, new FakeDocumentSourceVersionReader("SOURCE-VERSION-2"));
+        _ = document.Approved(replacement.Id, now);
+        var scenario = DocumentRevisionScenario.Holding(document, replacement);
+        scenario.Sources.Version = "SOURCE-VERSION-2";
 
         // Act
-        var result = await handler.Handle(new FinalizeDocumentCommand(replacement.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
+        var result = await scenario.FinalizeHandler.Handle(new FinalizeDocumentCommand(replacement.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         replacement.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
-        store.SaveCount.ShouldBe(1);
+        scenario.Store.SaveCount.ShouldBe(1);
     }
 
     [Fact]
@@ -579,29 +444,20 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var older = document.Latest();
         var newer = document.Regenerated(
             older.Id, now, TravelDocumentBuilder.Draft(document.Lineage.SourceId, DocumentTemplates.TourServiceContractVersion, "SOURCE-VERSION-2"));
-        document.BeginReview(newer.Id, now).IsSuccess.ShouldBeTrue();
-        document.AcknowledgeChanges(newer.Id, DocumentAuditTestData.CreateContext()).IsSuccess.ShouldBeTrue();
-        document.Approve(newer.Id, now).IsSuccess.ShouldBeTrue();
-        document.Finalize(newer.Id, "newer"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
-        document.BeginReview(older.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(older.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
-            TimeProvider.System,
-            new FakeDocumentSourceVersionReader());
-
+        _ = document.Finalized(newer.Id, "newer"u8.ToArray(), now);
+        _ = document.Approved(older.Id, now);
+        var scenario = DocumentRevisionScenario.Holding(document, older);
         var command = new FinalizeDocumentCommand(older.Id, DocumentAuditTestData.CreateContext());
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.FinalizeHandler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
         older.Status.ShouldBe(DocumentLifecycleStatus.Approved);
         newer.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
-        command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        store.SaveCount.ShouldBe(0);
+        command.TakeRejectionAudit().ShouldRecord(DocumentAuditReasonCode.StateConflict);
+        scenario.Store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
@@ -613,30 +469,20 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var older = document.Latest();
         var newer = document.Regenerated(
             older.Id, now, TravelDocumentBuilder.Draft(document.Lineage.SourceId, DocumentTemplates.TourServiceContractVersion, "SOURCE-VERSION-2"));
-        document.BeginReview(newer.Id, now).IsSuccess.ShouldBeTrue();
-        document.AcknowledgeChanges(newer.Id, DocumentAuditTestData.CreateContext()).IsSuccess.ShouldBeTrue();
-        document.Approve(newer.Id, now).IsSuccess.ShouldBeTrue();
-        document.Finalize(newer.Id, "newer"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        _ = document.Finalized(newer.Id, "newer"u8.ToArray(), now);
         document.Void(newer.Id, DocumentVoidReason.AdministrativeVoid, now, DocumentAuditTestData.CreateContext()).IsSuccess.ShouldBeTrue();
-        document.BeginReview(older.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(older.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
-            TimeProvider.System,
-            new FakeDocumentSourceVersionReader());
-
+        _ = document.Approved(older.Id, now);
+        var scenario = DocumentRevisionScenario.Holding(document, older);
         var command = new FinalizeDocumentCommand(older.Id, DocumentAuditTestData.CreateContext());
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.FinalizeHandler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
         older.Status.ShouldBe(DocumentLifecycleStatus.Approved);
         newer.Status.ShouldBe(DocumentLifecycleStatus.Voided);
-        command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        store.SaveCount.ShouldBe(0);
+        command.TakeRejectionAudit().ShouldRecord(DocumentAuditReasonCode.StateConflict);
+        scenario.Store.SaveCount.ShouldBe(0);
     }
-
 }

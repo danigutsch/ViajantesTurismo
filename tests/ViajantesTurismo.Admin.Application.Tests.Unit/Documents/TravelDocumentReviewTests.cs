@@ -211,8 +211,7 @@ public sealed class TravelDocumentReviewTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        revision.Status.ShouldBe(DocumentLifecycleStatus.Voided);
-        revision.VoidReason.ShouldBe(nameof(DocumentVoidReason.ApprovalWithdrawn));
+        revision.ShouldBeVoided(DocumentVoidReason.ApprovalWithdrawn);
     }
 
     [Fact]

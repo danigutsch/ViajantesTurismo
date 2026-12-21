@@ -1,4 +1,3 @@
-using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Testing;
@@ -67,8 +66,7 @@ public sealed class FinancialStoredHistoryShapeTests
         var restored = BookingFinancialHistory.Restore(corrupt);
 
         // Assert
-        restored.Status.ShouldBe(ResultStatus.Invalid);
-        restored.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["storedFinancialHistory"]);
+        restored.ShouldBeInvalidFor("storedFinancialHistory");
         BookingFinancialHistory.Restore(state).IsSuccess.ShouldBeTrue();
     }
 
@@ -76,9 +74,7 @@ public sealed class FinancialStoredHistoryShapeTests
     public void A_reconciliation_reports_when_its_receipt_settled_and_an_unknown_one_reports_nothing()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         var reconciliation = FinancialHistoryTestData.DraftReconciliation(scenario, receipt, 100m, null, FinancialHistoryTestData.Select(installment.Id, 100m));
 
         // Act

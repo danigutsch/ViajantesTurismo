@@ -119,8 +119,7 @@ public sealed class PaymentRecipientContractTests
         var recipient = PaymentAccountMappings.ToRecipient(input);
 
         // Assert
-        recipient.IsFailure.ShouldBeTrue();
-        recipient.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipient"]);
+        recipient.ShouldFailFor("recipient");
         recipient.ToString().ShouldNotContain("DE89370400440532013000", StringComparison.Ordinal);
     }
 
@@ -174,8 +173,7 @@ public sealed class PaymentRecipientContractTests
         var recipient = PaymentAccountMappings.ToRecipient(input);
 
         // Assert
-        recipient.IsFailure.ShouldBeTrue();
-        recipient.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipient"]);
+        recipient.ShouldFailFor("recipient");
     }
 
     [Theory]
@@ -233,8 +231,7 @@ public sealed class PaymentRecipientContractTests
         var recipient = PaymentAccountMappings.ToRecipient(input);
 
         // Assert
-        recipient.IsFailure.ShouldBeTrue();
-        recipient.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipient"]);
+        recipient.ShouldFailFor("recipient");
     }
 
     [Fact]

@@ -23,8 +23,7 @@ public sealed class PaymentInstructionReviewTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithDraftInstruction(ct);
         var version = scenario.DocumentVersion(documentId);
         var input = new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = version, ChangesRequested = changesRequested };
 
@@ -50,16 +49,14 @@ public sealed class PaymentInstructionReviewTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithDraftInstruction(ct);
         var input = new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = scenario.DocumentVersion(documentId), ChangesRequested = false };
 
         // Act
         var result = await scenario.Workflow.Review(documentId, input, "owner", PaymentApplicationInputs.Key(), ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["independentReviewer"]);
+        result.ShouldBeInvalidFor("independentReviewer");
         scenario.Instructions.Audits.ShouldHaveSingleItem().Operation.ShouldBe(PaymentInstructionAuditOperation.Generated);
     }
 
@@ -68,8 +65,7 @@ public sealed class PaymentInstructionReviewTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithDraftInstruction(ct);
         var input = new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = scenario.DocumentVersion(documentId) + 1, ChangesRequested = false };
 
         // Act

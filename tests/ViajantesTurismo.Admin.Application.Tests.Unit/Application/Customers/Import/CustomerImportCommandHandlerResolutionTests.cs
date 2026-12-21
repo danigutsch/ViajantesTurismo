@@ -1,5 +1,4 @@
 using ViajantesTurismo.Admin.Application.Customers.Import;
-using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Customers.Import;
 
@@ -11,34 +10,27 @@ public sealed class CustomerImportCommandHandlerResolutionTests
     public async Task Handle_counts_a_row_for_an_existing_email_as_an_error_when_no_resolutions_are_given()
     {
         // Arrange
-        var store = new FakeCustomerStore();
-        var handler = new CustomerImportCommandHandler(store, new FakeUnitOfWork(), TimeProvider.System);
-        var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Ana", "Silva", Email));
-        var initialImport = await handler.Handle(new CustomerImportCommand(csv, false), TestContext.Current.CancellationToken);
-        initialImport.ShouldBeSuccess().SuccessCount.ShouldBe(1);
-        var again = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Beatriz", "Silva", Email));
+        var scenario = await CustomerImportHandlerScenario.WithImported("Ana", "Silva", Email);
+        var again = CustomerImportWorkflowScenario.CsvFor("Beatriz", "Silva", Email);
 
         // Act
-        var response = await handler.Handle(new CustomerImportCommand(again, false), TestContext.Current.CancellationToken);
+        var response = await scenario.Handler.Handle(new CustomerImportCommand(again, false), TestContext.Current.CancellationToken);
 
         // Assert
         var result = response.ShouldBeSuccess();
-        result.SuccessCount.ShouldBe(0);
-        result.ErrorCount.ShouldBe(1);
-        store.AllCustomers.ShouldHaveSingleItem().PersonalInfo.FirstName.ShouldBe("Ana");
+        result.ShouldHaveCounts(0, 1);
+        scenario.Store.AllCustomers.ShouldHaveSingleItem().PersonalInfo.FirstName.ShouldBe("Ana");
     }
 
     [Fact]
     public async Task Handle_counts_an_overwrite_as_an_error_when_the_existing_customer_cannot_be_loaded()
     {
         // Arrange
-        var store = new FakeCustomerStore([Email]);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new CustomerImportCommandHandler(store, unitOfWork, TimeProvider.System);
-        var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Ana", "Silva", Email));
+        var scenario = CustomerImportHandlerScenario.WithSeededEmail(Email);
+        var csv = CustomerImportWorkflowScenario.CsvFor("Ana", "Silva", Email);
 
         // Act
-        var response = await handler.Handle(
+        var response = await scenario.Handler.Handle(
             new CustomerImportCommand(csv, false)
             {
                 ConflictResolutions = new Dictionary<string, string> { [Email] = "overwrite" },
@@ -47,9 +39,8 @@ public sealed class CustomerImportCommandHandlerResolutionTests
 
         // Assert
         var result = response.ShouldBeSuccess();
-        result.SuccessCount.ShouldBe(0);
-        result.ErrorCount.ShouldBe(1);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        result.ShouldHaveCounts(0, 1);
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 
     [Fact]
@@ -57,21 +48,19 @@ public sealed class CustomerImportCommandHandlerResolutionTests
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
-        var inner = new FakeCustomerStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var store = new CancellingCustomerStore(inner, cancellation, cancelOnAdd: false);
-        var handler = new CustomerImportCommandHandler(store, unitOfWork, TimeProvider.System);
+        CancellingCustomerStore store = null!;
+        var scenario = CustomerImportHandlerScenario.Reading(inner => store = new CancellingCustomerStore(inner, cancellation, cancelOnAdd: false));
         var csv = CustomerImportWorkflowScenario.Csv(
             CustomerImportWorkflowCsvRows.Build("Ana", "Silva", "ana@example.com"),
             CustomerImportWorkflowCsvRows.Build("Bia", "Souza", "bia@example.com"));
-        Func<Task> handle = async () => await handler.Handle(new CustomerImportCommand(csv, false), cancellation.Token);
+        Func<Task> handle = async () => await scenario.Handler.Handle(new CustomerImportCommand(csv, false), cancellation.Token);
 
         // Act
         await handle.ShouldThrow<OperationCanceledException>();
 
         // Assert
-        inner.AllCustomers.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.Store.AllCustomers.ShouldBeEmpty();
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
         store.EmailExistsCallCount.ShouldBe(1);
     }
 
@@ -80,18 +69,16 @@ public sealed class CustomerImportCommandHandlerResolutionTests
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
-        var inner = new FakeCustomerStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new CustomerImportCommandHandler(new CancellingCustomerStore(inner, cancellation, cancelOnAdd: false), unitOfWork, TimeProvider.System);
-        var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Ana", "Silva", "ana@example.com"));
-        Func<Task> handle = async () => await handler.Handle(new CustomerImportCommand(csv, false), cancellation.Token);
+        var scenario = CustomerImportHandlerScenario.Reading(inner => new CancellingCustomerStore(inner, cancellation, cancelOnAdd: false));
+        var csv = CustomerImportWorkflowScenario.CsvFor("Ana", "Silva", "ana@example.com");
+        Func<Task> handle = async () => await scenario.Handler.Handle(new CustomerImportCommand(csv, false), cancellation.Token);
 
         // Act
         await handle.ShouldThrow<OperationCanceledException>();
 
         // Assert
-        inner.AllCustomers.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.Store.AllCustomers.ShouldBeEmpty();
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 
     [Fact]
@@ -99,16 +86,14 @@ public sealed class CustomerImportCommandHandlerResolutionTests
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
-        var inner = new FakeCustomerStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new CustomerImportCommandHandler(new CancellingCustomerStore(inner, cancellation, cancelOnAdd: true), unitOfWork, TimeProvider.System);
-        var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Ana", "Silva", "ana@example.com"));
-        Func<Task> handle = async () => await handler.Handle(new CustomerImportCommand(csv, false), cancellation.Token);
+        var scenario = CustomerImportHandlerScenario.Reading(inner => new CancellingCustomerStore(inner, cancellation, cancelOnAdd: true));
+        var csv = CustomerImportWorkflowScenario.CsvFor("Ana", "Silva", "ana@example.com");
+        Func<Task> handle = async () => await scenario.Handler.Handle(new CustomerImportCommand(csv, false), cancellation.Token);
 
         // Act
         await handle.ShouldThrow<OperationCanceledException>();
 
         // Assert
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 }

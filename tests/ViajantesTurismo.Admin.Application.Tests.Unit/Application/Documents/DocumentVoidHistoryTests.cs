@@ -3,7 +3,6 @@ using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 using ViajantesTurismo.Admin.Testing;
 
@@ -17,30 +16,21 @@ public sealed class DocumentVoidHistoryTests
     public async Task A_void_records_the_revision_its_lineage_the_reason_and_the_time()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Finalize(revision.Id, "artifact"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var history = new FakeDocumentDispositionHistoryStore();
-        var handler = new VoidDocumentCommandHandler(history, store, TimeProvider.System);
+        var scenario = DocumentRevisionScenario.Finalized();
 
         // Act
-        var result = await handler.Handle(
-            new VoidDocumentCommand(revision.Id, DocumentVoidReason.AdministrativeVoid, DocumentAuditTestData.CreateContext()),
+        var result = await scenario.VoidHandler.Handle(
+            new VoidDocumentCommand(scenario.Revision.Id, DocumentVoidReason.AdministrativeVoid, DocumentAuditTestData.CreateContext()),
             TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var entry = history.Entries.ShouldHaveSingleItem();
+        var entry = scenario.History.Entries.ShouldHaveSingleItem();
         entry.Kind.ShouldBe(DocumentDispositionKind.RevisionVoided);
-        entry.TargetId.ShouldBe(revision.Id);
-        entry.DocumentLineageId.ShouldBe(document.Id);
+        entry.TargetId.ShouldBe(scenario.Revision.Id);
+        entry.DocumentLineageId.ShouldBe(scenario.Document.Id);
         entry.ReasonCode.ShouldBe("AdministrativeVoid");
-        entry.OccurredAt.ShouldBe(revision.UpdatedAt);
+        entry.OccurredAt.ShouldBe(scenario.Revision.UpdatedAt);
         entry.ActorId.ShouldBeNull();
         entry.ContentSha256.ShouldBeNull();
     }
@@ -49,21 +39,16 @@ public sealed class DocumentVoidHistoryTests
     public async Task A_refused_void_records_nothing()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow());
-        var revision = document.Latest();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var history = new FakeDocumentDispositionHistoryStore();
-        var handler = new VoidDocumentCommandHandler(history, store, TimeProvider.System);
+        var scenario = DocumentRevisionScenario.Draft();
 
         // Act
-        var result = await handler.Handle(
-            new VoidDocumentCommand(revision.Id, DocumentVoidReason.AdministrativeVoid, DocumentAuditTestData.CreateContext()),
+        var result = await scenario.VoidHandler.Handle(
+            new VoidDocumentCommand(scenario.Revision.Id, DocumentVoidReason.AdministrativeVoid, DocumentAuditTestData.CreateContext()),
             TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        history.Entries.ShouldBeEmpty();
+        scenario.History.Entries.ShouldBeEmpty();
     }
 
     [Fact]
