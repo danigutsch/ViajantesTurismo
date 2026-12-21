@@ -44,8 +44,7 @@ internal static class BookingFinancialHistoryFixture
 
         var otherReceipt = tour.RecordBookingReceipt(other.Id, 0, settlement, today, now,
             PaymentMethod.BankTransfer, "synthetic-other-booking-receipt", [], "owner", now, today).Value;
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         await session.Seed(tour, ct);
         return (booking.Id, other.Id, otherReceipt, receipts);
     }

@@ -13,9 +13,8 @@ public sealed class CatalogDeliveryPostgreSqlTests(AppHostPostgreSqlFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingHealthPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var rows = await MessagingHealthTransportRows.Seed(database.ConnectionString, ct);
+        await using var scenario = await MessagingHealthPostgreSqlScenario.OnNewDatabase(fixture, ct);
+        await using var rows = await MessagingHealthTransportRows.Seed(scenario.ConnectionString, ct);
         var request = new CatalogDeliveryRequest(null, null, null, null, null, 2);
 
         // Act
@@ -42,9 +41,8 @@ public sealed class CatalogDeliveryPostgreSqlTests(AppHostPostgreSqlFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingHealthPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var rows = await MessagingHealthTransportRows.Seed(database.ConnectionString, ct);
+        await using var scenario = await MessagingHealthPostgreSqlScenario.OnNewDatabase(fixture, ct);
+        await using var rows = await MessagingHealthTransportRows.Seed(scenario.ConnectionString, ct);
         var request = new CatalogDeliveryRequest(rows.Ids[0].ToString(), "test.messaging.health",
             TimeProvider.System.GetUtcNow().AddHours(-1), null, null, 1);
 

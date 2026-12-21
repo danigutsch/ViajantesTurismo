@@ -25,9 +25,8 @@ public sealed class PaymentStaffFirstUsePostgreSqlTests(AppHostPostgreSqlFixture
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var first = scenario.Open();
+        await using var first = await scenario.OpenMigrated(ct);
         await using var second = scenario.Open();
-        await first.Migrate(ct);
         var now = scenario.Clock.GetUtcNow();
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
         var pausedAccount = PaymentAccount.Create(Guid.CreateVersion7(), "Paused", recipient, "creator", now).Value;
@@ -74,9 +73,8 @@ public sealed class PaymentStaffFirstUsePostgreSqlTests(AppHostPostgreSqlFixture
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var first = scenario.Open();
+        await using var first = await scenario.OpenMigrated(ct);
         await using var second = scenario.Open();
-        await first.Migrate(ct);
         var pausedApproval = await first.DraftSchedule("paused", ct);
         var racingApproval = await first.DraftSchedule("racing", ct);
         await using var inserts = await scenario.HoldStaffMemberInserts(ct);
@@ -102,8 +100,7 @@ public sealed class PaymentStaffFirstUsePostgreSqlTests(AppHostPostgreSqlFixture
         const int simultaneous = 4;
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var setup = scenario.Open();
-        await setup.Migrate(ct);
+        await using var setup = await scenario.OpenMigrated(ct);
         var approvals = new List<ApproveBookingPaymentScheduleCommand>();
         for (var index = 0; index < simultaneous; index++)
         {

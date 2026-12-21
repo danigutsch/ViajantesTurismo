@@ -1,6 +1,4 @@
 using System.Net;
-using System.Text.Json;
-using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Catalog.Api;
@@ -16,8 +14,7 @@ public sealed class PublicContentEditApiTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogEditApiScenario.Start(database.ConnectionString, ct);
+        await using var scenario = await CatalogEditApiScenario.Start(shared, ct);
         var id = Guid.CreateVersion7();
         using var created = await scenario.SaveContent(CatalogEditApiScenario.ContentOf(id, "First"), ifMatch: null, ct);
         var (_, loaded) = await scenario.ReadContent(ct);
@@ -45,28 +42,21 @@ public sealed class PublicContentEditApiTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogEditApiScenario.Start(database.ConnectionString, ct);
+        await using var scenario = await CatalogEditApiScenario.Start(shared, ct);
         var id = Guid.CreateVersion7();
         using var created = await scenario.SaveContent(CatalogEditApiScenario.ContentOf(id, "First"), ifMatch: null, ct);
         var (_, loaded) = await scenario.ReadContent(ct);
-        await using var writes = await TableInsertLock.Take(database.DataSource, ["PublicContent", "PublicContentVariants"], ct);
 
         // Act
-        var firstSave = scenario.SaveContent(CatalogEditApiScenario.ContentOf(id, "Second"), loaded, ct);
-        var secondSave = scenario.SaveContent(CatalogEditApiScenario.ContentOf(id, "Third"), loaded, ct);
-        await writes.WaitForWaiters(2, ct);
-        await writes.Commit(ct);
-        using var first = await firstSave;
-        using var second = await secondSave;
-        var (won, lost) = first.IsSuccessStatusCode ? (first, second) : (second, first);
-        var problem = await lost.Content.ReadFromJsonAsync<JsonElement>(ct);
+        using var edits = await scenario.EditAtOnce(
+            ["PublicContent", "PublicContentVariants"],
+            () => scenario.SaveContent(CatalogEditApiScenario.ContentOf(id, "Second"), loaded, ct),
+            () => scenario.SaveContent(CatalogEditApiScenario.ContentOf(id, "Third"), loaded, ct),
+            ct);
         var (stored, _) = await scenario.ReadContent(ct);
 
         // Assert
-        won.StatusCode.ShouldBe(HttpStatusCode.OK);
-        lost.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
-        problem.GetProperty("code").GetString().ShouldBe("precondition_failed");
-        stored.ShouldBe(first.IsSuccessStatusCode ? "Second" : "Third");
+        edits.ShouldHaveOneWinner(HttpStatusCode.PreconditionFailed, "precondition_failed");
+        stored.ShouldBe(edits.FirstWon ? "Second" : "Third");
     }
 }

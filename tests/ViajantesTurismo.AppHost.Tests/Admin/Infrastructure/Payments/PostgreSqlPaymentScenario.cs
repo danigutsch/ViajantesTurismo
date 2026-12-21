@@ -42,6 +42,22 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
     public PaymentTestSession Open(params IInterceptor[] interceptors) =>
         PaymentTestSession.Create(_database.ConnectionString, _protection, Clock, interceptors);
 
+    /// <summary>Opens a session after bringing the scenario database to the current schema.</summary>
+    public async Task<PaymentTestSession> OpenMigrated(CancellationToken ct)
+    {
+        var session = Open();
+        try
+        {
+            await session.Migrate(ct);
+            return session;
+        }
+        catch
+        {
+            await session.DisposeAsync();
+            throw;
+        }
+    }
+
     /// <summary>
     /// Runs <paramref name="first"/> while <paramref name="overtaken"/>, which relies on an unchanged booking, has read its sources and is about
     /// to save. The save has sent nothing at that point, so it holds no lock that <paramref name="first"/> waits for. Returns the error of each.
@@ -127,8 +143,7 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
         var reconciliation = tour.DraftBookingReceiptReconciliation(booking.Id, booking.FinancialHistory?.Version ?? 0, receipt, 120m, null, [], "owner", now).Value;
         tour.ApproveBookingReceiptReconciliation(booking.Id, booking.FinancialHistory?.Version ?? 0, reconciliation,
             ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.ExcessReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
-        await using var session = Open();
-        await session.Migrate(ct);
+        await using var session = await OpenMigrated(ct);
         await session.Seed(tour, ct);
         return (booking.Id, receipt, installment.Id);
     }
@@ -170,8 +185,7 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
             ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.LateReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         history.ReverseReceipt(history.Version, erroneous,
             ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.ReceiptError, true).Value).IsSuccess.ShouldBeTrue();
-        await using var session = Open();
-        await session.Migrate(ct);
+        await using var session = await OpenMigrated(ct);
         await session.Seed(tour, ct);
         return booking.Id;
     }

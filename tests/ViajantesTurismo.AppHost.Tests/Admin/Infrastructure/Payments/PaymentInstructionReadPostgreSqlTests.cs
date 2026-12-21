@@ -43,9 +43,8 @@ public sealed class PaymentInstructionReadPostgreSqlTests(AppHostPostgreSqlFixtu
         var probe = new DocumentContentQueryProbe();
         Guid firstId;
         Guid lastId;
-        await using (var writer = scenario.Open())
+        await using (var writer = await scenario.OpenMigrated(ct))
         {
-            await writer.Migrate(ct);
             await writer.Seed(tour, ct);
             await writer.SeedAccount(account, ct);
             var first = await writer.Send(new GeneratePaymentInstructionsCommand(booking.Id, null, request, "owner", IdempotencyKey.From("first")), ct);

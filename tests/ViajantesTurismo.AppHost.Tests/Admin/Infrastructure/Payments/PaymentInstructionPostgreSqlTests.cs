@@ -48,9 +48,8 @@ public sealed class PaymentInstructionPostgreSqlTests(AppHostPostgreSqlFixture f
         var account = PaymentAccount.Create(Guid.CreateVersion7(), "Recipient", recipient, "owner", now).Value;
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         Guid documentId;
-        await using (var first = scenario.Open())
+        await using (var first = await scenario.OpenMigrated(ct))
         {
-            await first.Migrate(ct);
             await first.Seed(tour, ct);
             await first.SeedAccount(account, ct);
             var generated = await first.Send(new GeneratePaymentInstructionsCommand(booking.Id, null,
@@ -331,8 +330,7 @@ public sealed class PaymentInstructionPostgreSqlTests(AppHostPostgreSqlFixture f
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
         var account = PaymentAccount.Create(Guid.CreateVersion7(), "Recipient", recipient, "owner", now).Value;
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         await session.Seed(tour, ct);
         await session.SeedAccount(account, ct);
         await session.SeedStaff(["owner", "reviewer"], now, ct);

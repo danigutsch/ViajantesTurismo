@@ -22,6 +22,8 @@ internal sealed class BrandingProjectionPostgreSqlScenario : IAsyncDisposable
     private readonly PostgreSqlTestDatabase database;
     private readonly List<AdminWriteDbContext> contexts = [];
 
+    private bool ownsDatabase;
+
     private BrandingProjectionPostgreSqlScenario(PostgreSqlTestDatabase database)
     {
         this.database = database;
@@ -34,6 +36,23 @@ internal sealed class BrandingProjectionPostgreSqlScenario : IAsyncDisposable
         await using var dbContext = scenario.CreateDbContext();
         await dbContext.Database.MigrateAsync(ct);
         return scenario;
+    }
+
+    /// <summary>Starts from a new, migrated database that the scenario owns and drops.</summary>
+    public static async ValueTask<BrandingProjectionPostgreSqlScenario> OnNewDatabase(AppHostPostgreSqlFixture fixture, CancellationToken ct)
+    {
+        var database = await fixture.CreateDatabase(ct);
+        try
+        {
+            var scenario = await Create(database, ct);
+            scenario.ownsDatabase = true;
+            return scenario;
+        }
+        catch
+        {
+            await database.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>Creates a projection store with its own unit of work, like one worker delivery.</summary>
@@ -85,6 +104,11 @@ internal sealed class BrandingProjectionPostgreSqlScenario : IAsyncDisposable
         foreach (var dbContext in contexts)
         {
             await dbContext.DisposeAsync();
+        }
+
+        if (ownsDatabase)
+        {
+            await database.DisposeAsync();
         }
     }
 

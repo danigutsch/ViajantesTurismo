@@ -15,8 +15,7 @@ public sealed class CatalogGalleryPhotoCreditReadPostgreSqlTests(HostedTestFixtu
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
         var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover");
         var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second-640.jpg", "sha256:second", "Second");

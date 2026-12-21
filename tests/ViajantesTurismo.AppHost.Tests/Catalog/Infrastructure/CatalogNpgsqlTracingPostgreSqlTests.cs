@@ -19,8 +19,7 @@ public sealed class CatalogNpgsqlTracingPostgreSqlTests(HostedTestFixture shared
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var connection = scenario.Database.Database.GetDbConnection();
         await scenario.Database.Database.OpenConnectionAsync(ct);
         await using var command = (NpgsqlCommand)connection.CreateCommand();

@@ -63,12 +63,7 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
-        await using (var bootstrap = scenario.CreateStore())
-        {
-            await bootstrap.Bootstrap(ct);
-        }
+        await scenario.ResetToBootstrapped(ct);
         await scenario.ReplaceOutboxPayload(new string('é', 32 * 1024), ct);
 
         // Act
@@ -84,12 +79,7 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
-        await using (var bootstrap = scenario.CreateStore())
-        {
-            await bootstrap.Bootstrap(ct);
-        }
+        await scenario.ResetToBootstrapped(ct);
         await scenario.InsertCompetingRevision(revision: 2, ct);
         await using var writer = scenario.CreateStore();
         var logo = BrandingLogo.FromEncodedBytes(new byte[] { 1, 3, 5 });
@@ -142,12 +132,7 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
-        await using (var bootstrap = scenario.CreateStore())
-        {
-            await bootstrap.Bootstrap(ct);
-        }
+        await scenario.ResetToBootstrapped(ct);
         await using var writerA = scenario.CreateStore();
         await using var writerB = scenario.CreateStore();
         _ = await writerA.Settings.GetSettings(ct);
@@ -168,12 +153,7 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
-        await using (var bootstrap = scenario.CreateStore())
-        {
-            await bootstrap.Bootstrap(ct);
-        }
+        await scenario.ResetToBootstrapped(ct);
         await scenario.InsertCompetingRevision(revision: 2, ct);
         await using var writer = scenario.CreateStore();
 

@@ -489,11 +489,7 @@ public sealed class DocumentStorePostgreSqlTests(AppHostPostgreSqlFixture fixtur
     {
         // Arrange
         var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
-        var document = DocumentInfrastructureTestData.CreateApprovedDocument(now);
-        var documentId = document.Latest().Id;
-        document.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
-        document.Lineage.ClearPendingAuditEntries();
-        await Scenario.Seed(document);
+        var documentId = await Scenario.SeedFinalizedDocument(now, "sealed artifact"u8.ToArray());
 
         // Act
         var ct = TestContext.Current.CancellationToken;
@@ -512,11 +508,7 @@ public sealed class DocumentStorePostgreSqlTests(AppHostPostgreSqlFixture fixtur
     {
         // Arrange
         var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
-        var document = DocumentInfrastructureTestData.CreateApprovedDocument(now);
-        var documentId = document.Latest().Id;
-        document.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
-        document.Lineage.ClearPendingAuditEntries();
-        await Scenario.Seed(document);
+        var documentId = await Scenario.SeedFinalizedDocument(now, "sealed artifact"u8.ToArray());
         var ct = TestContext.Current.CancellationToken;
         await using var connection = new NpgsqlConnection(Scenario.ConnectionString);
         await connection.OpenAsync(ct);
@@ -541,11 +533,7 @@ public sealed class DocumentStorePostgreSqlTests(AppHostPostgreSqlFixture fixtur
     {
         // Arrange
         var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
-        var document = DocumentInfrastructureTestData.CreateApprovedDocument(now);
-        var documentId = document.Latest().Id;
-        document.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
-        document.Lineage.ClearPendingAuditEntries();
-        await Scenario.Seed(document);
+        var documentId = await Scenario.SeedFinalizedDocument(now, "sealed artifact"u8.ToArray());
         var ct = TestContext.Current.CancellationToken;
         await using var connection = new NpgsqlConnection(Scenario.ConnectionString);
         await connection.OpenAsync(ct);
@@ -574,11 +562,7 @@ public sealed class DocumentStorePostgreSqlTests(AppHostPostgreSqlFixture fixtur
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
-        var document = DocumentInfrastructureTestData.CreateApprovedDocument(now);
-        var documentId = document.Latest().Id;
-        document.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
-        document.Lineage.ClearPendingAuditEntries();
-        await Scenario.Seed(document);
+        var documentId = await Scenario.SeedFinalizedDocument(now, "sealed artifact"u8.ToArray());
         var original = await Scenario.ReadFinalizedArtifactContent(documentId, ct);
         await using var connection = new NpgsqlConnection(Scenario.ConnectionString);
         await connection.OpenAsync(ct);

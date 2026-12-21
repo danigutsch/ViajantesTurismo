@@ -34,8 +34,7 @@ public sealed class BookingHistoryPrerenderTests(HostedTestFixture fixture)
         var expected = ordered.ThenBy(item => item.Id).ToArray();
         var probe = new BookingPageMaterializationProbe();
         await using var api = BookingPagePostgreSqlScenario.Host(database.ConnectionString, probe);
-        using var adminHttp = api.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, BookingPagePostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = api.CreateClientAs("Reader");
         await using var management = await ManagementWebBrowserHost.StartWithClients(
             ct, bookings: new BookingsApiClient(adminHttp),
             customers: new CustomersApiClient(adminHttp, NullLogger<CustomersApiClient>.Instance),
@@ -75,8 +74,7 @@ public sealed class BookingHistoryPrerenderTests(HostedTestFixture fixture)
         var expected = ordered.ThenBy(item => item.Id).ToArray();
         var probe = new BookingPageMaterializationProbe();
         await using var api = BookingPagePostgreSqlScenario.Host(database.ConnectionString, probe);
-        using var adminHttp = api.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, BookingPagePostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = api.CreateClientAs("Reader");
         var client = new BookingsApiClient(adminHttp);
         var size = ContractConstants.BookingListPageSize;
 
@@ -112,8 +110,7 @@ public sealed class BookingHistoryPrerenderTests(HostedTestFixture fixture)
         var (_, full) = await TourGridSortPostgreSqlScenario.Seed(database.ConnectionString, ct);
         var probe = new BookingPageMaterializationProbe();
         await using var api = BookingPagePostgreSqlScenario.Host(database.ConnectionString, probe);
-        using var adminHttp = api.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, BookingPagePostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = api.CreateClientAs("Reader");
         var client = new ToursApiClient(adminHttp);
 
         // Act

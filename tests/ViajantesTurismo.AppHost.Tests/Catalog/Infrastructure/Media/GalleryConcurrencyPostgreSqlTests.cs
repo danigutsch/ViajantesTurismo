@@ -25,9 +25,8 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var editor = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var publisher = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var editor = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
+        await using var publisher = await editor.OpenPeer(ct);
         var tour = await editor.SeedPublishableDraft(ct);
         var seeded = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");
         await editor.Images.Upsert(seeded, GalleryEditPermit.Unrestricted, ct);
@@ -60,8 +59,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
         await scenario.Writer.Publish(tour.Id, 2, ct);
         await scenario.Writer.Unpublish(tour.Id, 3, ct);
@@ -82,8 +80,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
         var first = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");
         var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "two.jpg", "two-640.jpg", "sha256:two", "Two");
@@ -106,8 +103,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
         using var image = new MagickImage(MagickColors.Blue, 320, 160);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
@@ -142,8 +138,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
         using var image = new MagickImage(MagickColors.Blue, 320, 160);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
@@ -183,8 +178,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
         using var image = new MagickImage(MagickColors.Blue, 320, 160);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
@@ -201,7 +195,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         };
         var scanner = new ExactGalleryUploadScanner(bytes);
         var objects = MediaObjectStoreTestFactory.Create();
-        await using var gate = await TableInsertLock.Take(database.DataSource, ["CatalogGalleryPlacementIntents"], ct);
+        await using var gate = await TableInsertLock.Take(scenario.DataSource, ["CatalogGalleryPlacementIntents"], ct);
 
         // Act
         var pending = Task.WhenAll(
@@ -238,13 +232,12 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var first = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var second = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var first = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
+        await using var second = await first.OpenPeer(ct);
         var tour = await first.SeedDraft(ct);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");
         await first.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
-        await using var gate = await TableInsertLock.Take(database.DataSource, ["CatalogGalleryPlacementIntents"], ct);
+        await using var gate = await TableInsertLock.Take(first.DataSource, ["CatalogGalleryPlacementIntents"], ct);
 
         // Act
         var pending = Task.WhenAll(
@@ -270,9 +263,8 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var worker = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var editor = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var worker = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
+        await using var editor = await worker.OpenPeer(ct);
         using var picture = new MagickImage(MagickColors.Blue, 320, 160);
         var tour = await editor.SeedDraft(ct);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");

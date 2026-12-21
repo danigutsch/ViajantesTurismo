@@ -6,12 +6,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.ContentRights;
 using SharedKernel.EventSourcing;
 using SharedKernel.Idempotency;
 using SharedKernel.IntegrationTesting;
 using SharedKernel.MalwareScanning.ClamAv;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.ObjectStorage;
@@ -36,8 +38,17 @@ namespace ViajantesTurismo.AppHost.Tests.Catalog.Infrastructure.Tours;
 
 /// <summary>Uses the real Catalog journal, EF outbox and event store on a disposable database.</summary>
 internal sealed class CatalogGalleryIntentPostgreSqlScenario(
-    ServiceProvider provider, AsyncServiceScope scope) : IAsyncDisposable
+    ServiceProvider provider, AsyncServiceScope scope, string connectionString) : IAsyncDisposable
 {
+    private PostgreSqlTestDatabaseLease? ownedDatabase;
+
+    /// <summary>Gets the connection string of the Catalog database this scenario uses.</summary>
+    public string ConnectionString => connectionString;
+
+    /// <summary>Gets the data source of the database that this scenario issued and owns.</summary>
+    public NpgsqlDataSource DataSource => ownedDatabase?.DataSource
+        ?? throw new InvalidOperationException("Only a scenario that issued its own database has a data source.");
+
     /// <summary>Gets the scoped Catalog database.</summary>
     public CatalogDbContext Database => scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
 
@@ -188,6 +199,16 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         return (intent.ShouldNotBeNull().Id, sequence);
     }
 
+    /// <summary>Stores the photo and queues it as the cover of a new tour's gallery; returns the answer and the wake it queued.</summary>
+    public async Task<(Result<long> Accepted, CatalogGalleryPlacementQueuedIntegrationEvent Wake)> QueuePlacement(
+        Guid tourId, PublicMediaImage photo, CancellationToken ct)
+    {
+        await Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
+        var accepted = await Writer.QueueGallery(tourId, [photo.Id], photo.Id, 1, 0, canPublish: false, ct);
+        var intent = await Intents.GetIntent(tourId, accepted.Value, ct);
+        return (accepted, await GetWake(intent.ShouldNotBeNull().Id, ct));
+    }
+
     /// <summary>Queues a gallery for the current tour revision and applies it.</summary>
     public async Task PlaceGallery(Guid tourId, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, CancellationToken ct)
     {
@@ -272,6 +293,26 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         return clock.CurrentInstant;
     }
 
+    /// <summary>Starts from a new, migrated and empty Catalog database that the scenario owns and drops.</summary>
+    public static async ValueTask<CatalogGalleryIntentPostgreSqlScenario> WithEmptyCatalog(HostedTestFixture shared, CancellationToken ct)
+    {
+        var database = await shared.Databases.Create(ct);
+        try
+        {
+            var scenario = await Create(database.ConnectionString, ct);
+            scenario.ownedDatabase = database;
+            return scenario;
+        }
+        catch
+        {
+            await database.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>Opens another independent application instance on the same database, for concurrent callers.</summary>
+    public async ValueTask<CatalogGalleryIntentPostgreSqlScenario> OpenPeer(CancellationToken ct) => await Create(connectionString, ct);
+
     /// <summary>Creates an isolated scenario with the Catalog migrations and event-store schema applied.</summary>
     public static async ValueTask<CatalogGalleryIntentPostgreSqlScenario> Create(string connectionString, CancellationToken ct)
     {
@@ -284,7 +325,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         builder.AddCatalogInfrastructure(addOutboxRelay: false);
         builder.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(TimeProvider.System.GetUtcNow()));
         var provider = builder.Services.BuildServiceProvider();
-        var scenario = new CatalogGalleryIntentPostgreSqlScenario(provider, provider.CreateAsyncScope());
+        var scenario = new CatalogGalleryIntentPostgreSqlScenario(provider, provider.CreateAsyncScope(), connectionString);
         try
         {
             await scenario.Database.Database.MigrateAsync(ct);
@@ -346,6 +387,10 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     {
         await scope.DisposeAsync();
         await provider.DisposeAsync();
+        if (ownedDatabase is not null)
+        {
+            await ownedDatabase.DisposeAsync();
+        }
     }
 
     private async Task<CatalogTour> AppendDraft(string identifier, string title, CancellationToken ct)

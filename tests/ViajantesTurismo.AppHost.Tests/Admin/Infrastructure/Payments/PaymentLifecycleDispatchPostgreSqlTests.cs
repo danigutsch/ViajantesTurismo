@@ -20,8 +20,7 @@ public sealed class PaymentLifecycleDispatchPostgreSqlTests(AppHostPostgreSqlFix
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         var tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
         var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value;
         await session.Seed(tour, ct);
@@ -113,8 +112,7 @@ public sealed class PaymentLifecycleDispatchPostgreSqlTests(AppHostPostgreSqlFix
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         var now = scenario.Clock.GetUtcNow();
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
         var account = PaymentAccount.Create(Guid.CreateVersion7(), "Original", recipient, "owner", now).Value;

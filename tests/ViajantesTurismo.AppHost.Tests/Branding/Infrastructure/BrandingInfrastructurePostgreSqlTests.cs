@@ -14,8 +14,7 @@ public sealed class BrandingInfrastructurePostgreSqlTests(BrandingPostgreSqlMigr
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
+        await scenario.ResetToMigrated(ct);
         await using var store = scenario.CreateStore();
         await store.Bootstrap(ct);
         var logo = BrandingLogo.FromEncodedBytes(new byte[] { 4, 5, 6 });
@@ -40,8 +39,7 @@ public sealed class BrandingInfrastructurePostgreSqlTests(BrandingPostgreSqlMigr
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
+        await scenario.ResetToMigrated(ct);
         await using (var bootstrap = scenario.CreateStore())
         {
             await bootstrap.Bootstrap(ct);

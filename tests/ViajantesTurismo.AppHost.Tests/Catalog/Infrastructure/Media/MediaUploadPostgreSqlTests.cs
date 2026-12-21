@@ -20,8 +20,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await GalleryPlacementPostgreSqlScenario.Create(shared, ct);
-        await scenario.MigrateToLatest(ct);
+        await using var scenario = await GalleryPlacementPostgreSqlScenario.Migrated(shared, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         var scanner = new ConcurrentUploadScanner(2);
         var tourId = Guid.CreateVersion7();
@@ -76,8 +75,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await GalleryPlacementPostgreSqlScenario.Create(shared, ct);
-        await scenario.MigrateToLatest(ct);
+        await using var scenario = await GalleryPlacementPostgreSqlScenario.Migrated(shared, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         var scanner = new ConcurrentUploadScanner(2);
         var tourId = Guid.CreateVersion7();
@@ -115,8 +113,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await GalleryPlacementPostgreSqlScenario.Create(shared, ct);
-        await scenario.MigrateToLatest(ct);
+        await using var scenario = await GalleryPlacementPostgreSqlScenario.Migrated(shared, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         var scanner = new ConcurrentUploadScanner(1);
         var tourId = Guid.CreateVersion7();
@@ -157,8 +154,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await GalleryPlacementPostgreSqlScenario.Create(shared, ct);
-        await scenario.MigrateToLatest(ct);
+        await using var scenario = await GalleryPlacementPostgreSqlScenario.Migrated(shared, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         var scanner = new ConcurrentUploadScanner(1);
         var tourId = Guid.CreateVersion7();
@@ -212,8 +208,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await GalleryPlacementPostgreSqlScenario.Create(shared, ct);
-        await scenario.MigrateToLatest(ct);
+        await using var scenario = await GalleryPlacementPostgreSqlScenario.Migrated(shared, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         var deniedScanner = new ConcurrentUploadScanner(1, verdict);
         using var image = new MagickImage(MagickColors.Blue, 320, 160);
@@ -248,8 +243,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await GalleryPlacementPostgreSqlScenario.Create(shared, ct);
-        await scenario.MigrateToLatest(ct);
+        await using var scenario = await GalleryPlacementPostgreSqlScenario.Migrated(shared, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         var scanner = new ConcurrentUploadScanner(1);
         var tourId = Guid.CreateVersion7();
@@ -311,8 +305,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await GalleryPlacementPostgreSqlScenario.Create(shared, ct);
-        await scenario.MigrateToLatest(ct);
+        await using var scenario = await GalleryPlacementPostgreSqlScenario.Migrated(shared, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         var scanner = new ConcurrentUploadScanner(1);
         using var image = new MagickImage(MagickColors.Blue, 320, 160);

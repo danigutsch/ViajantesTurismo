@@ -1,6 +1,4 @@
 using System.Net;
-using System.Text.Json;
-using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Catalog.Api;
@@ -16,8 +14,7 @@ public sealed class ImageReviewEditApiTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogEditApiScenario.Start(database.ConnectionString, ct);
+        await using var scenario = await CatalogEditApiScenario.Start(shared, ct);
         var imageId = await scenario.SeedPendingImage(ct);
         var (_, loaded) = await scenario.ReadImage(imageId, ct);
 
@@ -42,27 +39,20 @@ public sealed class ImageReviewEditApiTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogEditApiScenario.Start(database.ConnectionString, ct);
+        await using var scenario = await CatalogEditApiScenario.Start(shared, ct);
         var imageId = await scenario.SeedPendingImage(ct);
         var (_, loaded) = await scenario.ReadImage(imageId, ct);
-        await using var writes = await TableInsertLock.Take(database.DataSource, ["PublicMediaImages"], ct);
 
         // Act
-        var firstReview = scenario.Review(imageId, "Riders at dawn", loaded, ct);
-        var secondReview = scenario.Review(imageId, "Riders at dusk", loaded, ct);
-        await writes.WaitForWaiters(2, ct);
-        await writes.Commit(ct);
-        using var first = await firstReview;
-        using var second = await secondReview;
-        var (won, lost) = first.IsSuccessStatusCode ? (first, second) : (second, first);
-        var problem = await lost.Content.ReadFromJsonAsync<JsonElement>(ct);
+        using var edits = await scenario.EditAtOnce(
+            ["PublicMediaImages"],
+            () => scenario.Review(imageId, "Riders at dawn", loaded, ct),
+            () => scenario.Review(imageId, "Riders at dusk", loaded, ct),
+            ct);
         var (stored, _) = await scenario.ReadImage(imageId, ct);
 
         // Assert
-        won.StatusCode.ShouldBe(HttpStatusCode.OK);
-        lost.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
-        problem.GetProperty("code").GetString().ShouldBe("precondition_failed");
-        stored.ShouldBe(first.IsSuccessStatusCode ? "Riders at dawn" : "Riders at dusk");
+        edits.ShouldHaveOneWinner(HttpStatusCode.PreconditionFailed, "precondition_failed");
+        stored.ShouldBe(edits.FirstWon ? "Riders at dawn" : "Riders at dusk");
     }
 }

@@ -27,8 +27,7 @@ public sealed class BookingListPrerenderTests(HostedTestFixture fixture)
             .ToArray();
         var materialization = new BookingPageMaterializationProbe();
         await using var adminApi = BookingPagePostgreSqlScenario.Host(database.ConnectionString, materialization);
-        using var adminHttp = adminApi.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, BookingPagePostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = adminApi.CreateClientAs("Reader");
         var client = new BookingsApiClient(adminHttp);
         await using var management = await ManagementWebBrowserHost.StartWithClients(ct, bookings: client);
         using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(15) };

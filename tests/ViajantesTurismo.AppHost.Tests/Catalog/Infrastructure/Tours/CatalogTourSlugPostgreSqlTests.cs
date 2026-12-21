@@ -19,8 +19,7 @@ public sealed class CatalogTourSlugPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var holder = await scenario.SeedDraft("andes", "Andes", ct);
         var mover = await scenario.SeedDraft("alps", "Alps", ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(mover.AdminTourId);
@@ -43,13 +42,12 @@ public sealed class CatalogTourSlugPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var first = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var second = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var first = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
+        await using var second = await first.OpenPeer(ct);
         var andes = await first.SeedDraft("andes", "Andes", ct);
         var alps = await first.SeedDraft("alps", "Alps", ct);
         var update = new CatalogTourPresentationUpdate("Summer ride", "summer-ride", "Ride with us.", "", "", "", "");
-        await using var gate = await TableInsertLock.Take(database.DataSource, [EventTable], ct);
+        await using var gate = await TableInsertLock.Take(first.DataSource, [EventTable], ct);
 
         // Act
         var moveAndes = Record.ExceptionAsync(async () => _ = await first.Writer.UpdatePresentation(andes.Id, update, 1, ct)).AsTask();
@@ -70,9 +68,8 @@ public sealed class CatalogTourSlugPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var reader = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var editor = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var reader = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
+        await using var editor = await reader.OpenPeer(ct);
         var andes = await reader.SeedDraft("andes", "Andes", ct);
         var update = new CatalogTourPresentationUpdate("Summer ride", "summer-ride", "Ride with us.", "", "", "", "");
         var moved = await editor.Writer.UpdatePresentation(andes.Id, update, 1, ct);
@@ -90,13 +87,12 @@ public sealed class CatalogTourSlugPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var first = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var second = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var first = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
+        await using var second = await first.OpenPeer(ct);
         var now = TimeProvider.System.GetUtcNow();
         var andes = new AdminTourCreatedIntegrationEvent(Guid.CreateVersion7(), now, Guid.CreateVersion7(), "andes", "Andes");
         var other = new AdminTourCreatedIntegrationEvent(Guid.CreateVersion7(), now, Guid.CreateVersion7(), "andes", "Andes again");
-        await using var gate = await TableInsertLock.Take(database.DataSource, [EventTable], ct);
+        await using var gate = await TableInsertLock.Take(first.DataSource, [EventTable], ct);
 
         // Act
         var deliverFirst = first.Deliver(andes, ct).AsTask();
@@ -118,8 +114,7 @@ public sealed class CatalogTourSlugPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var andes = await scenario.SeedDraft("andes", "Andes", ct);
         var alps = await scenario.SeedDraft("alps", "Alps", ct);
         var away = new CatalogTourPresentationUpdate("Andes", "andes-classic", "", "", "", "", "");

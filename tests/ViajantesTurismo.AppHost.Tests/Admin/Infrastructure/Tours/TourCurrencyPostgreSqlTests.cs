@@ -20,8 +20,7 @@ public sealed class TourCurrencyPostgreSqlTests(AppHostPostgreSqlFixture fixture
         var ct = TestContext.Current.CancellationToken;
         var currency = Currency.Create(code).Value;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         var tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: currency)));
         var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value;
 

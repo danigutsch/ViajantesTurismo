@@ -47,6 +47,22 @@ internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
         return new GalleryPlacementPostgreSqlScenario(app, connectionString, serviceProvider);
     }
 
+    /// <summary>Starts from a leased test database with every Catalog migration applied.</summary>
+    public static async ValueTask<GalleryPlacementPostgreSqlScenario> Migrated(HostedTestFixture shared, CancellationToken ct)
+    {
+        var scenario = await Create(shared, ct);
+        try
+        {
+            await scenario.MigrateToLatest(ct);
+            return scenario;
+        }
+        catch
+        {
+            await scenario.DisposeAsync();
+            throw;
+        }
+    }
+
     /// <summary>Gets the connection string of the scenario database.</summary>
     public string ConnectionString => connectionString;
 

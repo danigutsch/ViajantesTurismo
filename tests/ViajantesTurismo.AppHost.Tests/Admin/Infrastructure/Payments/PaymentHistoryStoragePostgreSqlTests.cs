@@ -20,8 +20,7 @@ public sealed class PaymentHistoryStoragePostgreSqlTests(AppHostPostgreSqlFixtur
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", scenario.Clock.GetUtcNow()).Value;
         await session.SeedAccount(account, ct);
         _ = await session.Accounts.GetSensitiveDetails(account.Id, "admin", ct);

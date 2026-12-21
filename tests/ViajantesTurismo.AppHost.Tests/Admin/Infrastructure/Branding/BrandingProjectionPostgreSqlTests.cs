@@ -14,8 +14,7 @@ public sealed class BrandingProjectionPostgreSqlTests(AppHostPostgreSqlFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await BrandingProjectionPostgreSqlScenario.Create(database, ct);
+        await using var scenario = await BrandingProjectionPostgreSqlScenario.OnNewDatabase(fixture, ct);
         await scenario.Apply(BrandingProjectionTestEvents.Create(revision: 1, brandName: "First"), ct);
         var workerA = scenario.CreateStore();
         var workerB = scenario.CreateStore();
@@ -43,8 +42,7 @@ public sealed class BrandingProjectionPostgreSqlTests(AppHostPostgreSqlFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await BrandingProjectionPostgreSqlScenario.Create(database, ct);
+        await using var scenario = await BrandingProjectionPostgreSqlScenario.OnNewDatabase(fixture, ct);
         await scenario.Apply(BrandingProjectionTestEvents.CreateWithLogo(1, "Logo", DocumentLogoTestData.Content), ct);
 
         // Act
@@ -62,8 +60,7 @@ public sealed class BrandingProjectionPostgreSqlTests(AppHostPostgreSqlFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await BrandingProjectionPostgreSqlScenario.Create(database, ct);
+        await using var scenario = await BrandingProjectionPostgreSqlScenario.OnNewDatabase(fixture, ct);
         await scenario.Apply(BrandingProjectionTestEvents.Create(revision: 1, brandName: "First"), ct);
         await scenario.Apply(BrandingProjectionTestEvents.Create(revision: 2, brandName: "Second"), ct);
         var redelivered = BrandingProjectionTestEvents.Create(revision: 3, brandName: "Third");
@@ -82,8 +79,7 @@ public sealed class BrandingProjectionPostgreSqlTests(AppHostPostgreSqlFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await BrandingProjectionPostgreSqlScenario.Create(database, ct);
+        await using var scenario = await BrandingProjectionPostgreSqlScenario.OnNewDatabase(fixture, ct);
         await scenario.Apply(BrandingProjectionTestEvents.Create(revision: 3, brandName: "Before restore"), ct);
         var newEpoch = Guid.CreateVersion7();
         var reseed = BrandingProjectionTestEvents.Create(revision: 1, brandName: "Restored", epoch: newEpoch);

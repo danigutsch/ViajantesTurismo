@@ -24,9 +24,16 @@ internal static class DocumentApiTestSetup
     public static async Task<GetBookingDto> CreateAcceptedBooking(
         ApiFixture fixture, string tourIdentifier, string tourName, string customerLastName, CancellationToken ct)
     {
+        return await CreateAcceptedBooking(fixture, tourIdentifier, tourName, null, customerLastName, ct);
+    }
+
+    /// <summary>Starting state: like the other overload, on a tour with the given included services.</summary>
+    public static async Task<GetBookingDto> CreateAcceptedBooking(
+        ApiFixture fixture, string tourIdentifier, string tourName, string[]? includedServices, string customerLastName, CancellationToken ct)
+    {
         ArgumentNullException.ThrowIfNull(fixture);
 
-        var tour = await fixture.Client.CreateTestTour(tourIdentifier, tourName, ct);
+        var tour = await fixture.Client.CreateTestTour(tourIdentifier, tourName, includedServices, ct);
         var customer = await fixture.Client.CreateTestCustomer("Document", customerLastName, ct);
         var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, ct);
         using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, ct);

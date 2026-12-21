@@ -17,8 +17,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
         var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover");
         await scenario.Images.Upsert(cover, GalleryEditPermit.Unrestricted, ct);
@@ -84,8 +83,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
         using var image = new MagickImage(MagickColors.Blue, 320, 160);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
@@ -135,8 +133,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
         var unplaced = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "unplaced.jpg", "unplaced-640.jpg", "sha256:unplaced", "Unplaced");
         await scenario.Images.Upsert(unplaced, GalleryEditPermit.Unrestricted, ct);

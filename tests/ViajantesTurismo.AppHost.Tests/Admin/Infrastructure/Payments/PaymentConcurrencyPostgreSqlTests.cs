@@ -82,9 +82,8 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var first = scenario.Open();
+        await using var first = await scenario.OpenMigrated(ct);
         await using var second = scenario.Open();
-        await first.Migrate(ct);
         var command = new CreatePaymentAccountCommand(new CreatePaymentAccountDto
         {
             Label = "EUR",
@@ -129,9 +128,8 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var first = scenario.Open();
+        await using var first = await scenario.OpenMigrated(ct);
         await using var second = scenario.Open();
-        await first.Migrate(ct);
         var now = scenario.Clock.GetUtcNow();
         var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "first", now).Value;
         await first.SeedAccount(account, ct);
@@ -252,8 +250,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         var now = scenario.Clock.GetUtcNow();
         var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
         await session.SeedAccount(account, ct);

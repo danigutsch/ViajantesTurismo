@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Testing;
-using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.Http;
 
@@ -22,8 +21,7 @@ public sealed class MaskedCustomerReadTests(HostedTestFixture fixture)
         await CustomerOptionPostgreSqlScenario.Seed(database.ConnectionString, total: 3, matching: 3, ct);
         var probe = new CustomerOptionQueryProbe();
         await using var adminApi = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, probe);
-        using var adminHttp = adminApi.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, CustomerOptionPostgreSqlScenario.Audience, role);
+        using var adminHttp = adminApi.CreateClientAs(role);
         var client = new CustomersApiClient(adminHttp, NullLogger<CustomersApiClient>.Instance);
 
         // Act

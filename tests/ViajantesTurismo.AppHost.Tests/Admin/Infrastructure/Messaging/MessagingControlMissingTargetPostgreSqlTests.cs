@@ -18,8 +18,7 @@ public sealed class MessagingControlMissingTargetPostgreSqlTests(AppHostPostgreS
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingControlPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingControlPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var eventId = Guid.CreateVersion7().ToString();
 
         // Act

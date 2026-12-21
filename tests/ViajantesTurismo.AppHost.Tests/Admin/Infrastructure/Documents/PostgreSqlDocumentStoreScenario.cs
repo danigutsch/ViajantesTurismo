@@ -203,6 +203,20 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             .ToArrayAsync(ct);
     }
 
+    /// <summary>Stores an approved document that was finalized one minute after <paramref name="approvedAt" />, with no pending audit entries.</summary>
+    /// <param name="approvedAt">The approval instant.</param>
+    /// <param name="artifact">The sealed artifact bytes.</param>
+    /// <returns>The finalized revision.</returns>
+    public async ValueTask<Guid> SeedFinalizedDocument(DateTimeOffset approvedAt, byte[] artifact)
+    {
+        var document = DocumentInfrastructureTestData.CreateApprovedDocument(approvedAt);
+        var documentId = document.Latest().Id;
+        document.Finalize(documentId, artifact, approvedAt.AddMinutes(1)).IsSuccess.ShouldBeTrue();
+        document.Lineage.ClearPendingAuditEntries();
+        await Seed(document);
+        return documentId;
+    }
+
     /// <summary>Migrates the database, seeds confirmed bookings and stores the documents, whatever point of their lifecycle they reached.</summary>
     public async ValueTask Seed(params TravelDocument[] documents)
     {

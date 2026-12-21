@@ -59,9 +59,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         namedAudits.ShouldBeEmpty();
         var audit = audits.ShouldHaveSingleItem();
-        audit.Operation.ShouldBe("Read");
-        audit.Outcome.ShouldBe("Rejected");
-        audit.ReasonCode.ShouldBe("DocumentNotFound");
+        audit.ShouldRecordRejection("Read", "DocumentNotFound");
         audit.DocumentId.ShouldBeNull();
         audit.BookingId.ShouldBeNull();
         audit.DocumentRevision.ShouldBeNull();
@@ -343,15 +341,8 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
             .Select(index => $"Service {index:D2} {new string('x', 230)}")
             .ToArray();
         var expectedValue = string.Join(", ", includedServices);
-        var tour = await fixture.Client.CreateTestTour(
-            "document-long-services",
-            "Document long services",
-            includedServices,
-            cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Long services", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(
+            fixture, "document-long-services", "Document long services", includedServices, "Long services", cancellationToken);
         var documents = new DocumentsApiClient(fixture.Client);
 
         // Act
@@ -385,11 +376,8 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
             .Select(index => index.ToString("D4", CultureInfo.InvariantCulture) + serviceText)
             .Append(new string('&', tailLength))
             .ToArray();
-        var tour = await fixture.Client.CreateTestTour("document-artifact-limit", "Document artifact limit", services, ct);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Artifact limit", ct);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, ct);
-        using var confirm = await fixture.Client.ConfirmBooking(booking.Id, ct);
-        confirm.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(
+            fixture, "document-artifact-limit", "Document artifact limit", services, "Artifact limit", ct);
         var documents = new DocumentsApiClient(fixture.Client);
         var draft = await documents.GenerateContractDraft(booking.Id, Guid.CreateVersion7().ToString("N"), ct).RequireSucceededValue();
         await documents.BeginReview(draft.Id, ct).RequireSucceededValue();
@@ -412,8 +400,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         current.HasFinalizedArtifact.ShouldBeFalse();
         current.FinalizedAt.ShouldBeNull();
         var audit = audits.ShouldHaveSingleItem(entry => entry.Operation == "Finalize");
-        audit.Outcome.ShouldBe("Rejected");
-        audit.ReasonCode.ShouldBe("StateConflict");
+        audit.ShouldRecordRejection("Finalize", "StateConflict");
         audit.ActorId.ShouldBe(fixture.ConformanceUserId);
         Guid.TryParseExact(audit.CorrelationId, "N", out _).ShouldBeTrue();
     }
@@ -442,9 +429,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var audit = audits.ShouldHaveSingleItem(entry => entry.Operation == "UpdateField");
-        audit.Operation.ShouldBe("UpdateField");
-        audit.Outcome.ShouldBe("Rejected");
-        audit.ReasonCode.ShouldBe("ValidationRejected");
+        audit.ShouldRecordRejection("UpdateField", "ValidationRejected");
     }
 
     [Theory]
@@ -478,9 +463,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         draftCount.ShouldBe(0);
         var audit = audits.ShouldHaveSingleItem();
-        audit.Operation.ShouldBe("Generate");
-        audit.Outcome.ShouldBe("Rejected");
-        audit.ReasonCode.ShouldBe("StateConflict");
+        audit.ShouldRecordRejection("Generate", "StateConflict");
         audit.DocumentId.ShouldBeNull();
         audit.BookingId.ShouldBe(booking.Id);
         audit.DocumentRevision.ShouldBeNull();
@@ -514,8 +497,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         draftCount.ShouldBe(0);
         var audit = audits.ShouldHaveSingleItem(audit => audit.Operation == "Generate");
-        audit.Outcome.ShouldBe("Rejected");
-        audit.ReasonCode.ShouldBe("StateConflict");
+        audit.ShouldRecordRejection("Generate", "StateConflict");
         audit.BookingId.ShouldBe(booking.Id);
         audit.DocumentId.ShouldBeNull();
         audit.DocumentRevision.ShouldBeNull();
@@ -543,8 +525,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var reviewAudit = audits.ShouldHaveSingleItem(audit => audit.Operation == "BeginReview");
-        reviewAudit.Outcome.ShouldBe("Rejected");
-        reviewAudit.ReasonCode.ShouldBe("StateConflict");
+        reviewAudit.ShouldRecordRejection("BeginReview", "StateConflict");
         reviewAudit.DocumentId.ShouldBe(document.Id);
         reviewAudit.ActorId.ShouldBe(fixture.ConformanceUserId);
         string.IsNullOrWhiteSpace(reviewAudit.CorrelationId).ShouldBeFalse();
@@ -879,8 +860,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         draftCount.ShouldBe(1);
         var audit = audits.ShouldHaveSingleItem(audit => audit.Operation == "Regenerate");
-        audit.Outcome.ShouldBe("Rejected");
-        audit.ReasonCode.ShouldBe("StateConflict");
+        audit.ShouldRecordRejection("Regenerate", "StateConflict");
         audit.BookingId.ShouldBe(booking.Id);
         audit.DocumentId.ShouldBe(document.Id);
         audit.DocumentRevision.ShouldBe(1);

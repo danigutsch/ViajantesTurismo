@@ -26,8 +26,7 @@ public sealed class CustomerOptionsPrerenderTests(HostedTestFixture fixture)
         var matching = await CustomerOptionPostgreSqlScenario.Seed(database.ConnectionString, customerCount, matchingCount, ct);
         var query = new CustomerOptionQueryProbe();
         await using var adminApi = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, query);
-        using var adminHttp = adminApi.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, CustomerOptionPostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = adminApi.CreateClientAs("Reader");
         var client = new CustomersApiClient(adminHttp, NullLogger<CustomersApiClient>.Instance);
         var booking = DtoBuilders.BuildBookingDto(customerId: matching[0], companionId: matching[^1], companionName: "Retained Companion");
         var bookings = new FakeBookingsApiClient();

@@ -17,8 +17,7 @@ public sealed class BrandingLogoRevisionPostgreSqlTests(BrandingPostgreSqlMigrat
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
+        await scenario.ResetToMigrated(ct);
         await using var store = scenario.CreateStore();
         await store.Bootstrap(ct);
         var logo = BrandingLogo.FromEncodedBytes(new byte[] { 1, 2, 3 });
@@ -46,8 +45,7 @@ public sealed class BrandingLogoRevisionPostgreSqlTests(BrandingPostgreSqlMigrat
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
+        await scenario.ResetToMigrated(ct);
         await using var store = scenario.CreateStore();
         await store.Settings.SaveSettings(BrandingPostgreSqlTestData.CreateSettings("Viajantes"), ct);
         var logo = BrandingLogo.FromEncodedBytes(new byte[] { 1, 2, 3 });
@@ -70,8 +68,7 @@ public sealed class BrandingLogoRevisionPostgreSqlTests(BrandingPostgreSqlMigrat
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
+        await scenario.ResetToMigrated(ct);
         await using var store = scenario.CreateStore();
         await store.Settings.SaveSettings(BrandingPostgreSqlTestData.CreateSettings("Viajantes"), ct);
         var logo = BrandingLogo.FromEncodedBytes(new byte[BrandingLogoLimits.MaxEncodedBytes]);
