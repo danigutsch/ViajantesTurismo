@@ -19,14 +19,12 @@ public sealed class ImportCustomersFieldSourceTests : BunitContext
         customers.SetImportCustomersResult(new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
         customers.SetCommitImportResult(new ImportResultDto(1, 0));
         ImportCustomersDuplicateResolutionTestHelper.SeedExistingCustomer(customers, "a@example.com", "ExistingFirst", "ExistingLast");
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.BuildCsvWithOverrides(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithOverrides(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["FirstName"] = "IncomingFirst",
             ["LastName"] = "IncomingLast",
             ["Email"] = "a@example.com",
         }));
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
         cut.Find("button[data-action='mixed']").Click();
         cut.WaitForAssertion(() => cut.FindAll("button[data-action='field-incoming']").ShouldNotBeEmpty());
         const string rows = "table.table.table-sm.mb-0 tbody tr";

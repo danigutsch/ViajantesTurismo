@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Operations;
 
@@ -9,7 +8,6 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Operations;
 [TestScope(TestScope.Component)]
 public sealed class BrandingRecoveryGuardTests : BunitContext
 {
-    private const string Unknown = "The request outcome is unknown. You can resend the same confirmed request.";
     private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     [Fact]
@@ -42,7 +40,7 @@ public sealed class BrandingRecoveryGuardTests : BunitContext
         var api = new GatedBrandingRecoveryApiClient(new GetBrandingProjectionRecoveryDto { IsRecovering = false });
         Services.AddSingleton<IBrandingProjectionRecoveryApiClient>(api);
         var page = Render<BrandingRecovery>();
-        await page.Find("#branding-recovery-begin-reason").InputAsync(new ChangeEventArgs { Value = "Projection lost after restore" });
+        await page.EnterBeginReason("Projection lost after restore");
         var confirm = page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm begin recovery");
         api.ActionGate = _gate.Task;
         var first = confirm.ClickAsync();
@@ -55,8 +53,7 @@ public sealed class BrandingRecoveryGuardTests : BunitContext
 
         // Assert
         api.BeginRequests.ShouldBe(1);
-        page.WaitForAssertion(() => page.Find("[role='alert']").TextContent.ShouldBe(Unknown));
-        page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Resend same request").HasAttribute("disabled").ShouldBeFalse();
+        page.ShouldOfferToResend();
     }
 
     [Fact]
@@ -70,11 +67,7 @@ public sealed class BrandingRecoveryGuardTests : BunitContext
         });
         Services.AddSingleton<IBrandingProjectionRecoveryApiClient>(api);
         var page = Render<BrandingRecovery>();
-        await page.Find("#branding-reseed-event").InputAsync(new ChangeEventArgs { Value = "0199f0aa-0000-7000-8000-0000000000e1" });
-        await page.Find("#branding-reseed-epoch").InputAsync(new ChangeEventArgs { Value = "0199f0aa-0000-7000-8000-0000000000e2" });
-        await page.Find("#branding-reseed-revision").InputAsync(new ChangeEventArgs { Value = "1" });
-        await page.Find("#branding-reseed-incident").InputAsync(new ChangeEventArgs { Value = "INC-42" });
-        await page.Find("#branding-reseed-reason").InputAsync(new ChangeEventArgs { Value = "Republish the restored settings" });
+        await page.FillReseed("0199f0aa-0000-7000-8000-0000000000e1", "0199f0aa-0000-7000-8000-0000000000e2", "1", "INC-42", "Republish the restored settings");
         var confirm = page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm reseed authorization");
         api.ActionGate = _gate.Task;
         var first = confirm.ClickAsync();
@@ -87,7 +80,6 @@ public sealed class BrandingRecoveryGuardTests : BunitContext
 
         // Assert
         api.ReseedRequests.ShouldBe(1);
-        page.WaitForAssertion(() => page.Find("[role='alert']").TextContent.ShouldBe(Unknown));
-        page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Resend same request").HasAttribute("disabled").ShouldBeFalse();
+        page.ShouldOfferToResend();
     }
 }

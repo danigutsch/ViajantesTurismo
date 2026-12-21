@@ -1,7 +1,5 @@
 using SharedKernel.Testing;
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using ViajantesTurismo.Management.Web.Components.Pages.Bookings;
 using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 using ViajantesTurismo.Resources;
 
@@ -14,17 +12,9 @@ public sealed class EditPageSaveFailureTests : BunitContext
 {
     private const string UpdateFailedMessage = "We couldn't update the booking right now. Please try again.";
 
-    private readonly FakeBookingsApiClient fakeBookingsApi = new();
-    private readonly FakeCustomersApiClient fakeCustomersApi = new();
-    private readonly RecordingUiFailureReporter failures = new();
+    private readonly BookingEditPageScenario _page;
 
-    public EditPageSaveFailureTests()
-    {
-        Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(failures);
-        Services.AddSingleton(TimeProvider.System);
-        Services.AddSingleton<IBookingsApiClient>(fakeBookingsApi);
-        Services.AddSingleton<ICustomersApiClient>(fakeCustomersApi);
-    }
+    public EditPageSaveFailureTests() => _page = new BookingEditPageScenario(this);
 
     [Fact]
     public async Task Unknown_booking_shows_the_not_found_message_with_a_way_back()
@@ -33,27 +23,25 @@ public sealed class EditPageSaveFailureTests : BunitContext
         var unknownId = Guid.NewGuid();
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, unknownId));
+        var cut = _page.Render(unknownId);
         await cut.WaitForAssertionAsync(() => cut.Find(".alert.alert-danger"));
 
         // Assert
         cut.Find(".alert.alert-danger").TextContent.Trim().ShouldBe("Booking not found.");
         cut.Find("a[href='/bookings']").TextContent.Trim().ShouldBe("Back to Bookings");
         cut.FindAll("form").ShouldBeEmpty();
-        failures.Reports.ShouldBeEmpty();
+        _page.Failures.Reports.ShouldBeEmpty();
     }
 
     [Fact]
     public async Task Rejected_details_update_shows_fixed_copy_skips_later_updates_and_reloads_the_booking()
     {
         // Arrange
-        var booking = BuildBookingDto(notes: "Original notes", principalBikeType: BikeTypeDto.Regular);
-        fakeBookingsApi.AddBooking(booking);
-        fakeBookingsApi.SetUpdateBookingDetailsOutcome(FakeApiClientOutcomes.TransportFailure());
-        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("form"));
-        await cut.Find("#principalBikeType").ChangeAsync(new ChangeEventArgs { Value = nameof(BikeTypeDto.EBike) });
-        await cut.Find("#notes").ChangeAsync(new ChangeEventArgs { Value = "Attempted notes" });
+        var booking = _page.Stored(BuildBookingDto(notes: "Original notes", principalBikeType: BikeTypeDto.Regular));
+        _page.Bookings.SetUpdateBookingDetailsOutcome(FakeApiClientOutcomes.TransportFailure());
+        var cut = await _page.Open(booking);
+        await cut.Choose("#principalBikeType", nameof(BikeTypeDto.EBike));
+        await cut.Choose("#notes", "Attempted notes");
 
         // Act
         await cut.Find("form").SubmitAsync();
@@ -61,13 +49,13 @@ public sealed class EditPageSaveFailureTests : BunitContext
         // Assert
         cut.Find(".alert.alert-danger").TextContent.Trim().ShouldBe(UpdateFailedMessage);
         cut.Markup.ShouldNotContain("HTTP transport failed.", StringComparison.Ordinal);
-        fakeBookingsApi.UpdateBookingDetailsCallCount.ShouldBe(1);
-        fakeBookingsApi.UpdateBookingDiscountCallCount.ShouldBe(0);
-        fakeBookingsApi.UpdateBookingNotesCallCount.ShouldBe(0);
-        fakeBookingsApi.GetBookingByIdCallCount.ShouldBe(2);
+        _page.Bookings.UpdateBookingDetailsCallCount.ShouldBe(1);
+        _page.Bookings.UpdateBookingDiscountCallCount.ShouldBe(0);
+        _page.Bookings.UpdateBookingNotesCallCount.ShouldBe(0);
+        _page.Bookings.GetBookingByIdCallCount.ShouldBe(2);
         cut.Find("#notes").GetAttribute("value").ShouldBe("Attempted notes");
         cut.Find("button[type='submit']").HasAttribute("disabled").ShouldBeFalse();
-        failures.Reports.ShouldBeEmpty();
+        _page.Failures.Reports.ShouldBeEmpty();
     }
 
     [Theory]
@@ -76,12 +64,10 @@ public sealed class EditPageSaveFailureTests : BunitContext
     public async Task A_conflict_of_an_update_says_whether_to_save_again_or_to_check_the_booking_and_keeps_the_typed_values(string code, string expected)
     {
         // Arrange
-        var booking = BuildBookingDto(notes: "Original notes");
-        fakeBookingsApi.AddBooking(booking);
-        fakeBookingsApi.SetUpdateBookingNotesOutcome(ConflictOutcomes.Create(code));
-        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("form"));
-        await cut.Find("#notes").ChangeAsync(new ChangeEventArgs { Value = "Attempted notes" });
+        var booking = _page.Stored(BuildBookingDto(notes: "Original notes"));
+        _page.Bookings.SetUpdateBookingNotesOutcome(ConflictOutcomes.Create(code));
+        var cut = await _page.Open(booking);
+        await cut.Choose("#notes", "Attempted notes");
 
         // Act
         await cut.Find("form").SubmitAsync();
@@ -90,48 +76,43 @@ public sealed class EditPageSaveFailureTests : BunitContext
         cut.Find(".alert.alert-danger").TextContent.Trim().ShouldBe(expected);
         cut.Find("#notes").GetAttribute("value").ShouldBe("Attempted notes");
         cut.Find("button[type='submit']").HasAttribute("disabled").ShouldBeFalse();
-        failures.Reports.ShouldBeEmpty();
+        _page.Failures.Reports.ShouldBeEmpty();
     }
 
     [Fact]
     public async Task Changed_discount_is_updated_and_the_new_discount_survives_the_refresh()
     {
         // Arrange
-        var booking = BuildBookingDto(discountType: DiscountTypeDto.None, discountReason: null);
-        fakeBookingsApi.AddBooking(booking);
-        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("#discountType"));
-        await cut.Find("#discountType").ChangeAsync(new ChangeEventArgs { Value = nameof(DiscountTypeDto.Percentage) });
-        await cut.Find("#discountAmount").ChangeAsync(new ChangeEventArgs { Value = "10" });
-        await cut.Find("#discountReason").ChangeAsync(new ChangeEventArgs { Value = "Early bird discount offer" });
+        var booking = _page.Stored(BuildBookingDto(discountType: DiscountTypeDto.None, discountReason: null));
+        var cut = await _page.Open(booking, "#discountType");
+        await cut.Choose("#discountType", nameof(DiscountTypeDto.Percentage));
+        await cut.Choose("#discountAmount", "10");
+        await cut.Choose("#discountReason", "Early bird discount offer");
 
         // Act
         var submitTask = cut.Find("form").SubmitAsync();
         await cut.WaitForAssertionAsync(() => cut.FindAll(".alert.alert-info").ShouldHaveSingleItem().TextContent.ShouldContain("Redirecting", StringComparison.Ordinal));
 
         // Assert
-        fakeBookingsApi.UpdateBookingDiscountCallCount.ShouldBe(1);
-        fakeBookingsApi.UpdateBookingDetailsCallCount.ShouldBe(0);
-        fakeBookingsApi.UpdateBookingNotesCallCount.ShouldBe(0);
+        _page.Bookings.UpdateBookingDiscountCallCount.ShouldBe(1);
+        _page.Bookings.UpdateBookingDetailsCallCount.ShouldBe(0);
+        _page.Bookings.UpdateBookingNotesCallCount.ShouldBe(0);
         cut.Find("#discountType").GetAttribute("value").ShouldBe(nameof(DiscountTypeDto.Percentage));
         cut.Find("#discountReason").GetAttribute("value").ShouldBe("Early bird discount offer");
-        await cut.Find(".alert.alert-info button").ClickAsync();
-        await submitTask;
+        await cut.CancelRedirect(submitTask);
     }
 
     [Fact]
     public async Task Rejected_discount_update_shows_fixed_copy_skips_the_notes_update_and_reloads_the_booking()
     {
         // Arrange
-        var booking = BuildBookingDto(notes: "Original notes", discountType: DiscountTypeDto.None, discountReason: null);
-        fakeBookingsApi.AddBooking(booking);
-        fakeBookingsApi.SetUpdateBookingDiscountOutcome(FakeApiClientOutcomes.TransportFailure());
-        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("#discountType"));
-        await cut.Find("#discountType").ChangeAsync(new ChangeEventArgs { Value = nameof(DiscountTypeDto.Percentage) });
-        await cut.Find("#discountAmount").ChangeAsync(new ChangeEventArgs { Value = "10" });
-        await cut.Find("#discountReason").ChangeAsync(new ChangeEventArgs { Value = "Early bird discount offer" });
-        await cut.Find("#notes").ChangeAsync(new ChangeEventArgs { Value = "Attempted notes" });
+        var booking = _page.Stored(BuildBookingDto(notes: "Original notes", discountType: DiscountTypeDto.None, discountReason: null));
+        _page.Bookings.SetUpdateBookingDiscountOutcome(FakeApiClientOutcomes.TransportFailure());
+        var cut = await _page.Open(booking, "#discountType");
+        await cut.Choose("#discountType", nameof(DiscountTypeDto.Percentage));
+        await cut.Choose("#discountAmount", "10");
+        await cut.Choose("#discountReason", "Early bird discount offer");
+        await cut.Choose("#notes", "Attempted notes");
 
         // Act
         await cut.Find("form").SubmitAsync();
@@ -139,25 +120,22 @@ public sealed class EditPageSaveFailureTests : BunitContext
         // Assert
         cut.Find(".alert.alert-danger").TextContent.Trim().ShouldBe(UpdateFailedMessage);
         cut.Markup.ShouldNotContain("HTTP transport failed.", StringComparison.Ordinal);
-        fakeBookingsApi.UpdateBookingDiscountCallCount.ShouldBe(1);
-        fakeBookingsApi.UpdateBookingNotesCallCount.ShouldBe(0);
-        fakeBookingsApi.GetBookingByIdCallCount.ShouldBe(2);
+        _page.Bookings.UpdateBookingDiscountCallCount.ShouldBe(1);
+        _page.Bookings.UpdateBookingNotesCallCount.ShouldBe(0);
+        _page.Bookings.GetBookingByIdCallCount.ShouldBe(2);
         cut.Find("#notes").GetAttribute("value").ShouldBe("Attempted notes");
-        failures.Reports.ShouldBeEmpty();
+        _page.Failures.Reports.ShouldBeEmpty();
     }
 
     [Fact]
     public async Task Go_to_bookings_after_cancelling_the_redirect_navigates_to_the_bookings_list()
     {
         // Arrange
-        var booking = BuildBookingDto();
-        fakeBookingsApi.AddBooking(booking);
-        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("form"));
+        var booking = _page.Stored(BuildBookingDto());
+        var cut = await _page.Open(booking);
         var submitTask = cut.Find("form").SubmitAsync();
         await cut.WaitForAssertionAsync(() => cut.Find(".alert.alert-info button"));
-        await cut.Find(".alert.alert-info button").ClickAsync();
-        await submitTask;
+        await cut.CancelRedirect(submitTask);
 
         // Act
         await cut.Find(".alert.alert-success button").ClickAsync();
@@ -171,46 +149,32 @@ public sealed class EditPageSaveFailureTests : BunitContext
     {
         // Arrange
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var booking = BuildBookingDto(notes: "Original notes");
-        fakeBookingsApi.AddBooking(booking);
-        fakeBookingsApi.SetUpdateBookingNotesGate(gate.Task);
-        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("form"));
-        await cut.Find("#notes").ChangeAsync(new ChangeEventArgs { Value = "Updated notes" });
+        var booking = _page.Stored(BuildBookingDto(notes: "Original notes"));
+        _page.Bookings.SetUpdateBookingNotesGate(gate.Task);
+        var cut = await _page.Open(booking);
+        await cut.Choose("#notes", "Updated notes");
         var firstSubmit = cut.Find("form").SubmitAsync();
-        await cut.WaitForAssertionAsync(() => fakeBookingsApi.UpdateBookingNotesCallCount.ShouldBe(1));
+        await cut.WaitForAssertionAsync(() => _page.Bookings.UpdateBookingNotesCallCount.ShouldBe(1));
 
         // Act
         await cut.Find("form").SubmitAsync();
         gate.SetResult();
         await cut.WaitForAssertionAsync(() => cut.Find(".alert.alert-info button"));
-        await cut.Find(".alert.alert-info button").ClickAsync();
-        await firstSubmit;
+        await cut.CancelRedirect(firstSubmit);
 
         // Assert
-        fakeBookingsApi.UpdateBookingNotesCallCount.ShouldBe(1);
+        _page.Bookings.UpdateBookingNotesCallCount.ShouldBe(1);
     }
 
     [Fact]
     public async Task Removing_the_companion_removes_the_companion_bike_choice()
     {
         // Arrange
-        var principal = BuildCustomerDto(firstName: "Alice", lastName: "Principal");
-        var companion = BuildCustomerDto(firstName: "Bob", lastName: "Companion");
-        fakeCustomersApi.AddCustomer(principal);
-        fakeCustomersApi.AddCustomer(companion);
-        var booking = BuildBookingDto(
-            customerId: principal.Id,
-            companionId: companion.Id,
-            companionName: "Bob Companion",
-            companionBikeType: BikeTypeDto.Regular,
-            roomType: RoomTypeDto.DoubleOccupancy);
-        fakeBookingsApi.AddBooking(booking);
-        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("#companionBikeType"));
+        var (_, _, booking) = _page.StoredWithCompanion();
+        var cut = await _page.Open(booking, "#companionBikeType");
 
         // Act
-        await cut.Find("#companionId").ChangeAsync(new ChangeEventArgs { Value = string.Empty });
+        await cut.Choose("#companionId", string.Empty);
 
         // Assert
         cut.FindAll("#companionBikeType").ShouldBeEmpty();
@@ -222,14 +186,12 @@ public sealed class EditPageSaveFailureTests : BunitContext
         // Arrange
         var principal = BuildCustomerDto(firstName: "Alice", lastName: "Principal");
         var companion = BuildCustomerDto(firstName: "Bob", lastName: "Companion", bikeType: BikeTypeDto.Regular);
-        fakeCustomersApi.AddCustomer(principal);
-        fakeCustomersApi.AddCustomer(companion);
-        var booking = BuildBookingDto(customerId: principal.Id, roomType: RoomTypeDto.DoubleOccupancy, principalBikeType: BikeTypeDto.Regular);
-        fakeBookingsApi.AddBooking(booking);
-        fakeBookingsApi.SetGetBookingByIdOutcomeOnCall(2, FakeApiClientOutcomes.TransportFailure<GetBookingDto>());
-        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("#companionId"));
-        await cut.Find("#companionId").ChangeAsync(new ChangeEventArgs { Value = companion.Id.ToString() });
+        _page.Customers.AddCustomer(principal);
+        _page.Customers.AddCustomer(companion);
+        var booking = _page.Stored(BuildBookingDto(customerId: principal.Id, roomType: RoomTypeDto.DoubleOccupancy, principalBikeType: BikeTypeDto.Regular));
+        _page.Bookings.SetGetBookingByIdOutcomeOnCall(2, FakeApiClientOutcomes.TransportFailure<GetBookingDto>());
+        var cut = await _page.Open(booking, "#companionId");
+        await cut.Choose("#companionId", companion.Id.ToString());
 
         // Act
         var submitTask = cut.Find("form").SubmitAsync();
@@ -238,9 +200,8 @@ public sealed class EditPageSaveFailureTests : BunitContext
         // Assert
         cut.Markup.ShouldContain("The change was saved, but we couldn't refresh the booking", StringComparison.Ordinal);
         cut.Markup.ShouldContain("Bob Companion", StringComparison.Ordinal);
-        fakeBookingsApi.LastUpdatedDetails.ShouldNotBeNull().CompanionCustomerId.ShouldBe(companion.Id);
-        await cut.Find(".alert.alert-info button").ClickAsync();
-        await submitTask;
+        _page.Bookings.LastUpdatedDetails.ShouldNotBeNull().CompanionCustomerId.ShouldBe(companion.Id);
+        await cut.CancelRedirect(submitTask);
     }
 
     [Fact]
@@ -248,18 +209,16 @@ public sealed class EditPageSaveFailureTests : BunitContext
     {
         // Arrange
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var booking = BuildBookingDto(status: BookingStatusDto.Confirmed, notes: "Original notes");
-        fakeBookingsApi.AddBooking(booking);
-        fakeBookingsApi.SetUpdateBookingNotesGate(gate.Task);
-        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find(".card.border-danger"));
+        var booking = _page.Stored(BuildBookingDto(status: BookingStatusDto.Confirmed, notes: "Original notes"));
+        _page.Bookings.SetUpdateBookingNotesGate(gate.Task);
+        var cut = await _page.Open(booking, ".card.border-danger");
         var cancelButton = cut.FindAll(".card.border-danger button")
             .ShouldHaveSingleItem(button => button.TextContent.Contains("Cancel Booking", StringComparison.Ordinal));
         var cancelClick = Task.Run(async () => await cancelButton.ClickAsync(new MouseEventArgs()), Xunit.TestContext.Current.CancellationToken);
         await cut.WaitForAssertionAsync(() => cut.Find(".confirm-dialog"));
-        await cut.Find("#notes").ChangeAsync(new ChangeEventArgs { Value = "Updated notes" });
+        await cut.Choose("#notes", "Updated notes");
         var submit = cut.Find("form").SubmitAsync();
-        await cut.WaitForAssertionAsync(() => fakeBookingsApi.UpdateBookingNotesCallCount.ShouldBe(1));
+        await cut.WaitForAssertionAsync(() => _page.Bookings.UpdateBookingNotesCallCount.ShouldBe(1));
 
         // Act
         var confirmButton = cut.FindAll(".confirm-dialog button")
@@ -268,25 +227,22 @@ public sealed class EditPageSaveFailureTests : BunitContext
         await cancelClick;
         gate.SetResult();
         await cut.WaitForAssertionAsync(() => cut.Find(".alert.alert-info button"));
-        await cut.Find(".alert.alert-info button").ClickAsync();
-        await submit;
+        await cut.CancelRedirect(submit);
 
         // Assert
-        fakeBookingsApi.BookingActionCallCount.ShouldBe(0);
+        _page.Bookings.BookingActionCallCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Switching_from_single_to_double_room_offers_the_companion_choice()
     {
         // Arrange
-        var booking = BuildBookingDto(roomType: RoomTypeDto.SingleOccupancy);
-        fakeBookingsApi.AddBooking(booking);
-        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("#roomType"));
+        var booking = _page.Stored(BuildBookingDto(roomType: RoomTypeDto.SingleOccupancy));
+        var cut = await _page.Open(booking, "#roomType");
         cut.FindAll("#companionId").ShouldBeEmpty();
 
         // Act
-        await cut.Find("#roomType").ChangeAsync(new ChangeEventArgs { Value = nameof(RoomTypeDto.DoubleOccupancy) });
+        await cut.Choose("#roomType", nameof(RoomTypeDto.DoubleOccupancy));
 
         // Assert
         cut.Find("label[for='companionId']").TextContent.Trim().ShouldBe("Companion (Optional)");

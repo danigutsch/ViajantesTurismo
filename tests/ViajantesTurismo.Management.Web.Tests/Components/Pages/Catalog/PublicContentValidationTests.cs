@@ -23,13 +23,8 @@ public sealed class PublicContentValidationTests : BunitContext
     public void A_language_title_is_saved_only_within_its_length_limit(int titleLength, bool saved)
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
-        cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change(new string('t', titleLength));
-        cut.Find("#en-us-body").Change("Ride with us");
-        cut.Find("#pt-br-title").Change("Bem-vindo");
-        cut.Find("#pt-br-body").Change("Pedale conosco");
+        var cut = this.RenderEmptyEditor();
+        cut.EnterCompleteEntry(new string('t', titleLength));
 
         // Act
         cut.Find("form").Submit();

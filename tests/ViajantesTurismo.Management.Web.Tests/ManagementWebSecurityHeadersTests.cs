@@ -21,27 +21,15 @@ public sealed class ManagementWebSecurityHeadersTests
     public async Task Management_web_security_header_middleware_emits_critical_headers()
     {
         // Arrange
-        using var host = await new HostBuilder()
-            .ConfigureWebHost(webBuilder => webBuilder
-                .UseTestServer()
-                .ConfigureServices(static services => services.AddTestRequestBindingDefaults().AddCspNonce())
-                .Configure(app =>
-                {
-                    app.UseManagementWebSecurityHeaders();
-                    app.Run(static context => Results.Ok().ExecuteAsync(context));
-                }))
-            .StartAsync(Xunit.TestContext.Current.CancellationToken);
-        using var client = host.GetTestClient();
+        using var site = await ManagementSecurityHeadersSite.Answering(Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/", UriKind.Relative), Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.GetRoot(Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem().ShouldContain("default-src 'self';", StringComparison.Ordinal);
-        response.Headers.GetValues("X-Frame-Options").ShouldHaveSingleItem().ShouldBe("DENY");
+        response.ShouldCarryTheSitePolicyFramingAndSniffingHeaders();
         response.Headers.GetValues("Referrer-Policy").ShouldHaveSingleItem().ShouldBe("no-referrer");
-        response.Headers.GetValues("X-Content-Type-Options").ShouldHaveSingleItem().ShouldBe("nosniff");
         response.Headers.GetValues("Permissions-Policy").ShouldHaveSingleItem().ShouldContain("geolocation=()", StringComparison.Ordinal);
     }
 
@@ -49,52 +37,32 @@ public sealed class ManagementWebSecurityHeadersTests
     public async Task Management_web_security_header_middleware_overwrites_downstream_headers()
     {
         // Arrange
-        using var host = await new HostBuilder()
-            .ConfigureWebHost(webBuilder => webBuilder
-                .UseTestServer()
-                .ConfigureServices(static services => services.AddTestRequestBindingDefaults().AddCspNonce())
-                .Configure(app =>
-                {
-                    app.UseManagementWebSecurityHeaders();
-                    app.Run(static async context =>
-                    {
-                        context.Response.Headers["Content-Security-Policy"] = "default-src 'none'";
-                        context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
-                        context.Response.Headers["X-Content-Type-Options"] = "unsafe";
-                        await Results.Ok().ExecuteAsync(context);
-                    });
-                }))
-            .StartAsync(Xunit.TestContext.Current.CancellationToken);
-        using var client = host.GetTestClient();
+        using var site = await ManagementSecurityHeadersSite.Serving(
+            static async context =>
+            {
+                context.Response.Headers["Content-Security-Policy"] = "default-src 'none'";
+                context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+                context.Response.Headers["X-Content-Type-Options"] = "unsafe";
+                await Results.Ok().ExecuteAsync(context);
+            },
+            Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/", UriKind.Relative), Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.GetRoot(Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem().ShouldContain("default-src 'self';", StringComparison.Ordinal);
-        response.Headers.GetValues("X-Frame-Options").ShouldHaveSingleItem().ShouldBe("DENY");
-        response.Headers.GetValues("X-Content-Type-Options").ShouldHaveSingleItem().ShouldBe("nosniff");
+        response.ShouldCarryTheSitePolicyFramingAndSniffingHeaders();
     }
 
     [Fact]
     public async Task Management_web_image_and_connection_policies_admit_only_the_site()
     {
         // Arrange
-        using var host = await new HostBuilder()
-            .ConfigureWebHost(webBuilder => webBuilder
-                .UseTestServer()
-                .ConfigureServices(static services => services.AddTestRequestBindingDefaults().AddCspNonce())
-                .Configure(app =>
-                {
-                    app.UseManagementWebSecurityHeaders();
-                    app.Run(static context => Results.Ok().ExecuteAsync(context));
-                }))
-            .StartAsync(Xunit.TestContext.Current.CancellationToken);
-        using var client = host.GetTestClient();
+        using var site = await ManagementSecurityHeadersSite.Answering(Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/", UriKind.Relative), Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.GetRoot(Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         var policy = response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem();
@@ -118,21 +86,10 @@ public sealed class ManagementWebSecurityHeadersTests
     public async Task Management_web_connection_policy_admits_only_the_site_in_every_environment(string environment)
     {
         // Arrange
-        using var host = await new HostBuilder()
-            .UseEnvironment(environment)
-            .ConfigureWebHost(webBuilder => webBuilder
-                .UseTestServer()
-                .ConfigureServices(static services => services.AddTestRequestBindingDefaults().AddCspNonce())
-                .Configure(app =>
-                {
-                    app.UseManagementWebSecurityHeaders();
-                    app.Run(static context => Results.Ok().ExecuteAsync(context));
-                }))
-            .StartAsync(Xunit.TestContext.Current.CancellationToken);
-        using var client = host.GetTestClient();
+        using var site = await ManagementSecurityHeadersSite.Answering(Xunit.TestContext.Current.CancellationToken, environment);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/", UriKind.Relative), Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.GetRoot(Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         var policy = response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem();
@@ -148,21 +105,13 @@ public sealed class ManagementWebSecurityHeadersTests
     public async Task Management_web_script_and_style_policies_admit_only_the_site_and_the_response_nonce()
     {
         // Arrange
-        using var host = await new HostBuilder()
-            .ConfigureWebHost(webBuilder => webBuilder
-                .UseTestServer()
-                .ConfigureServices(static services => services.AddTestRequestBindingDefaults().AddCspNonce())
-                .Configure(app =>
-                {
-                    app.UseManagementWebSecurityHeaders();
-                    app.Run(ManagementWebEndpointTestHost.WriteCspNonce);
-                }))
-            .StartAsync(Xunit.TestContext.Current.CancellationToken);
-        using var client = host.GetTestClient();
+        using var site = await ManagementSecurityHeadersSite.Serving(
+            ManagementWebEndpointTestHost.WriteCspNonce,
+            Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var first = await client.GetAsync(new Uri("/", UriKind.Relative), Xunit.TestContext.Current.CancellationToken);
-        using var second = await client.GetAsync(new Uri("/", UriKind.Relative), Xunit.TestContext.Current.CancellationToken);
+        using var first = await site.GetRoot(Xunit.TestContext.Current.CancellationToken);
+        using var second = await site.GetRoot(Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         var nonce = await first.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
@@ -230,7 +179,7 @@ public sealed class ManagementWebSecurityHeadersTests
 
         // Assert
         viewer.StatusCode.ShouldBe(status);
-        viewer.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        viewer.ShouldNotBeStored();
         outsideIsNoStore.ShouldBeFalse();
     }
 }

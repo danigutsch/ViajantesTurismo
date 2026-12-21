@@ -21,8 +21,7 @@ public sealed class EditPresentationProgressTests : BunitContext
     {
         // Arrange
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
         catalogApi.TourReadGate = gate.Task;
 
         // Act
@@ -43,8 +42,7 @@ public sealed class EditPresentationProgressTests : BunitContext
     {
         // Arrange
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
         cut.WaitForAssertion(() => cut.Find("#title").GetAttribute("value").ShouldBe("Draft Tour"));
         cut.Find("#title").Change("Renamed Tour");

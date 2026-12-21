@@ -30,13 +30,11 @@ public sealed class CustomerOptionPickerTests : BunitContext
         var changes = 0;
         var model = new TestFormModel();
         var editContext = new EditContext(model);
-        var cut = Render<CustomerOptionPicker>(parameters => parameters
+        var cut = this.RenderCustomerPicker(value, parameters => parameters
             .AddCascadingValue(editContext)
             .Add(picker => picker.IsPrincipal, isPrincipal)
-            .Add(picker => picker.Value, value)
-            .Add(picker => picker.ValueChanged, EventCallback.Factory.Create<Guid?>(this, _ => changes++))
-            .Add(picker => picker.ValueExpression, () => value));
-        cut.WaitForAssertion(() => cut.Find(field).HasAttribute("disabled").ShouldBeFalse());
+            .Add(picker => picker.ValueChanged, EventCallback.Factory.Create<Guid?>(this, _ => changes++)));
+        cut.WaitUntilEnabled(field);
 
         // Act
         await cut.Find(field).ChangeAsync(new ChangeEventArgs { Value = "not-a-customer" });
@@ -57,10 +55,7 @@ public sealed class CustomerOptionPickerTests : BunitContext
             HttpOutcomeMapper.Status<GetCustomerOptionsDto>(HttpOutcomeKind.Forbidden, HttpStatusCode.Forbidden)));
 
         // Act
-        var cut = Render<CustomerOptionPicker>(parameters => parameters
-            .Add(picker => picker.IsPrincipal, isPrincipal)
-            .Add(picker => picker.Value, value)
-            .Add(picker => picker.ValueExpression, () => value));
+        var cut = this.RenderCustomerPicker(value, parameters => parameters.Add(picker => picker.IsPrincipal, isPrincipal));
         cut.WaitForAssertion(() => cut.Find("[role='alert']"));
 
         // Assert
@@ -77,9 +72,7 @@ public sealed class CustomerOptionPickerTests : BunitContext
             HttpOutcomeMapper.Status<GetCustomerOptionsDto>(HttpOutcomeKind.TimedOut, HttpStatusCode.GatewayTimeout)));
 
         // Act
-        var cut = Render<CustomerOptionPicker>(parameters => parameters
-            .Add(picker => picker.Value, value)
-            .Add(picker => picker.ValueExpression, () => value)
+        var cut = this.RenderCustomerPicker(value, parameters => parameters
             .Add(picker => picker.SavedSelectionLabel, "Saved Companion")
             .Add(picker => picker.UnavailableMessage, "Companion choices are unavailable."));
         cut.WaitForAssertion(() => cut.Find(".option-picker__unavailable"));
@@ -102,10 +95,7 @@ public sealed class CustomerOptionPickerTests : BunitContext
             : Task.FromException<HttpOutcome<GetCustomerOptionsDto>>(new InvalidOperationException("customer index host leaked")));
 
         // Act
-        var cut = Render<CustomerOptionPicker>(parameters => parameters
-            .Add(picker => picker.IsPrincipal, isPrincipal)
-            .Add(picker => picker.Value, value)
-            .Add(picker => picker.ValueExpression, () => value));
+        var cut = this.RenderCustomerPicker(value, parameters => parameters.Add(picker => picker.IsPrincipal, isPrincipal));
         cut.WaitForAssertion(() => failures.Reports.ShouldNotBeEmpty());
 
         // Assert
@@ -126,10 +116,7 @@ public sealed class CustomerOptionPickerTests : BunitContext
             string.IsNullOrEmpty(request.Query) ? new GetCustomerOptionsDto([], 0) : new GetCustomerOptionsDto([selected], 1))));
 
         // Act
-        var cut = Render<CustomerOptionPicker>(parameters => parameters
-            .Add(picker => picker.ShowEmail, showEmail)
-            .Add(picker => picker.Value, value)
-            .Add(picker => picker.ValueExpression, () => value));
+        var cut = this.RenderCustomerPicker(value, parameters => parameters.Add(picker => picker.ShowEmail, showEmail));
 
         // Assert
         cut.WaitForAssertion(() => cut.Find($"#companionId option[value='{value}']").TextContent.ShouldBe(expected));
@@ -149,9 +136,7 @@ public sealed class CustomerOptionPickerTests : BunitContext
             await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetCustomerOptionsDto([], 0));
         });
-        Render<CustomerOptionPicker>(parameters => parameters
-            .Add(picker => picker.Value, value)
-            .Add(picker => picker.ValueExpression, () => value));
+        this.RenderCustomerPicker(value);
         var searchToken = await started.Task.WaitAsync(testCancellation);
 
         // Act
@@ -166,9 +151,8 @@ public sealed class CustomerOptionPickerTests : BunitContext
     public async Task Selecting_a_choice_updates_the_value_and_reports_the_chosen_customer()
     {
         // Arrange
-        var chosen = new GetCustomerOptionDto(Guid.NewGuid(), "Chosen", "Rider", "chosen@example.test", BikeTypeDto.Regular);
-        customersApi.SetSearchCustomerOptionsHandler((_, _) => Task.FromResult(
-            HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetCustomerOptionsDto([chosen], 1))));
+        var chosen = CustomerChoices.ChosenRider();
+        customersApi.OffersOnly(chosen);
         Guid? value = null;
         GetCustomerOptionDto? reported = null;
         var cut = Render<CustomerOptionPicker>(parameters => parameters
@@ -176,7 +160,7 @@ public sealed class CustomerOptionPickerTests : BunitContext
             .Add(picker => picker.ValueChanged, changed => value = changed)
             .Add(picker => picker.ValueExpression, () => value)
             .Add(picker => picker.ChoiceChanged, choice => reported = choice));
-        cut.WaitForAssertion(() => cut.Find("#companionId").HasAttribute("disabled").ShouldBeFalse());
+        cut.WaitUntilEnabled("#companionId");
 
         // Act
         await cut.Find("#companionId").ChangeAsync(new ChangeEventArgs { Value = chosen.Id.ToString("D") });
@@ -192,9 +176,8 @@ public sealed class CustomerOptionPickerTests : BunitContext
     public void A_choice_shows_its_email_address_only_when_the_search_returned_one(string? email, string expectedLabel)
     {
         // Arrange
-        var chosen = new GetCustomerOptionDto(Guid.NewGuid(), "Chosen", "Rider", email, BikeTypeDto.Regular);
-        customersApi.SetSearchCustomerOptionsHandler((_, _) => Task.FromResult(
-            HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetCustomerOptionsDto([chosen], 1))));
+        var chosen = CustomerChoices.ChosenRider(email);
+        customersApi.OffersOnly(chosen);
         Guid? value = null;
 
         // Act
@@ -211,9 +194,8 @@ public sealed class CustomerOptionPickerTests : BunitContext
     public async Task Clearing_the_choice_reports_no_customer()
     {
         // Arrange
-        var chosen = new GetCustomerOptionDto(Guid.NewGuid(), "Chosen", "Rider", "chosen@example.test", BikeTypeDto.Regular);
-        customersApi.SetSearchCustomerOptionsHandler((_, _) => Task.FromResult(
-            HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetCustomerOptionsDto([chosen], 1))));
+        var chosen = CustomerChoices.ChosenRider();
+        customersApi.OffersOnly(chosen);
         Guid? value = chosen.Id;
         var calls = 0;
         GetCustomerOptionDto? reported = chosen;
@@ -226,7 +208,7 @@ public sealed class CustomerOptionPickerTests : BunitContext
                 calls++;
                 reported = choice;
             }));
-        cut.WaitForAssertion(() => cut.Find("#companionId").HasAttribute("disabled").ShouldBeFalse());
+        cut.WaitUntilEnabled("#companionId");
 
         // Act
         await cut.Find("#companionId").ChangeAsync(new ChangeEventArgs { Value = string.Empty });
@@ -249,11 +231,8 @@ public sealed class CustomerOptionPickerTests : BunitContext
             return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetCustomerOptionsDto([], 0)));
         });
         Guid? value = null;
-        var cut = Render<CustomerOptionPicker>(parameters => parameters
-            .Add(picker => picker.ExcludedCustomerId, excluded)
-            .Add(picker => picker.Value, value)
-            .Add(picker => picker.ValueExpression, () => value));
-        cut.WaitForAssertion(() => cut.Find("#companionSearch").HasAttribute("disabled").ShouldBeFalse());
+        var cut = this.RenderCustomerPicker(value, parameters => parameters.Add(picker => picker.ExcludedCustomerId, excluded));
+        cut.WaitUntilEnabled("#companionSearch");
 
         // Act
         await cut.Find("#companionSearch").InputAsync(new ChangeEventArgs { Value = "ana" });

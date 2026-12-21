@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Mvc.Testing;
-
 namespace ViajantesTurismo.Public.Web.Tests.Hosting;
 
 [Trait(TestTraitNames.CategoryName, TestTraitValues.EndpointCategory)]
@@ -18,16 +16,14 @@ public sealed class PublicWebCachingTests
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient();
         catalogApi.AddTour(PublicTourTestData.CreateDetails("camino-norte", "Camino Norte"));
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
     }
 
     [Fact]
@@ -36,11 +32,10 @@ public sealed class PublicWebCachingTests
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient();
         catalogApi.AddTour(PublicTourTestData.CreateDetails("camino-norte", "Camino Norte"));
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/theme.css", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/theme.css");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -54,14 +49,11 @@ public sealed class PublicWebCachingTests
     public async Task Culture_redirect_is_not_publicly_cacheable()
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false
-        });
+        await using var site = PublicSite.Start();
+        site.WithoutFollowingRedirects();
 
         // Act
-        using var response = await client.GetAsync(new Uri("/gallery", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/gallery");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
@@ -76,22 +68,19 @@ public sealed class PublicWebCachingTests
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient();
         catalogApi.AddTour(PublicTourTestData.CreateDetails("camino-norte", "Camino Norte"));
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var firstResponse = await client.GetAsync(new Uri("/en/group-bike-tours", UriKind.Relative), TestContext.Current.CancellationToken);
-        var firstContent = await firstResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var firstResponse = await site.Get("/en/group-bike-tours");
         catalogApi.AddTour(PublicTourTestData.CreateDetails("atlantic-way", "Atlantic Way"));
-        using var updatedResponse = await client.GetAsync(new Uri("/en/group-bike-tours", UriKind.Relative), TestContext.Current.CancellationToken);
-        var updatedContent = await updatedResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var updatedResponse = await site.Get("/en/group-bike-tours");
 
         // Assert
         firstResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        firstContent.ShouldContain("Camino Norte", StringComparison.Ordinal);
+        firstResponse.Text.ShouldContain("Camino Norte", StringComparison.Ordinal);
         updatedResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        updatedContent.ShouldContain("Camino Norte", StringComparison.Ordinal);
-        updatedContent.ShouldContain("Atlantic Way", StringComparison.Ordinal);
+        updatedResponse.Text.ShouldContain("Camino Norte", StringComparison.Ordinal);
+        updatedResponse.Text.ShouldContain("Atlantic Way", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -99,23 +88,15 @@ public sealed class PublicWebCachingTests
     {
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { FailListRequests = true };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/en/group-bike-tours", UriKind.Relative), TestContext.Current.CancellationToken);
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.Get("/en/group-bike-tours");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
-        content.ShouldContain("Tours could not be loaded right now.", StringComparison.Ordinal);
+        response.ShouldForbidEveryCache();
+        response.Text.ShouldContain("Tours could not be loaded right now.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -123,44 +104,28 @@ public sealed class PublicWebCachingTests
     {
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { FailListRequests = true };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/sitemap.xml", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/sitemap.xml");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidEveryCache();
     }
 
     [Fact]
     public async Task Error_endpoint_is_not_cacheable()
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false
-        });
+        await using var site = PublicSite.Start();
+        site.WithoutFollowingRedirects();
 
         // Act
-        using var response = await client.GetAsync(new Uri("/Error", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/Error");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidEveryCache();
     }
 }

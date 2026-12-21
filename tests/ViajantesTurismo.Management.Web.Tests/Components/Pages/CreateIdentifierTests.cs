@@ -50,9 +50,7 @@ public sealed class CreateIdentifierTests : BunitContext
         await CreateFormActions.SubmitTour(cut);
 
         // Assert
-        tours.CreateTourRequests.ShouldHaveCount(2);
-        tours.CreateTourRequests[0].Id.ShouldNotBe(Guid.Empty);
-        tours.CreateTourRequests[1].Id.ShouldBe(tours.CreateTourRequests[0].Id);
+        tours.CreateTourRequests.Select(request => request.Id).ShouldRepeatOneIdentifier();
     }
 
     [Fact]
@@ -85,9 +83,7 @@ public sealed class CreateIdentifierTests : BunitContext
         customerState.Reset();
 
         // Assert
-        customers.CreateCustomerRequests.ShouldHaveCount(2);
-        customers.CreateCustomerRequests[0].Id.ShouldNotBe(Guid.Empty);
-        customers.CreateCustomerRequests[1].Id.ShouldBe(customers.CreateCustomerRequests[0].Id);
+        customers.CreateCustomerRequests.Select(request => request.Id).ShouldRepeatOneIdentifier();
         customerState.CustomerId.ShouldNotBe(customers.CreateCustomerRequests[0].Id);
     }
 
@@ -115,9 +111,7 @@ public sealed class CreateIdentifierTests : BunitContext
         var nextId = cut.FindComponent<CustomerBookingCreateForm>().Instance.Model.NewBookingId;
 
         // Assert
-        bookings.CreateBookingRequests.ShouldHaveCount(2);
-        bookings.CreateBookingRequests[0].Id.ShouldNotBe(Guid.Empty);
-        bookings.CreateBookingRequests[1].Id.ShouldBe(bookings.CreateBookingRequests[0].Id);
+        bookings.CreateBookingRequests.Select(request => request.Id).ShouldRepeatOneIdentifier();
         nextId.ShouldNotBe(bookings.CreateBookingRequests[0].Id);
     }
 
@@ -141,9 +135,7 @@ public sealed class CreateIdentifierTests : BunitContext
         await form.Find("form").SubmitAsync();
 
         // Assert
-        bookings.CreateBookingRequests.ShouldHaveCount(2);
-        bookings.CreateBookingRequests[0].Id.ShouldNotBe(Guid.Empty);
-        bookings.CreateBookingRequests[1].Id.ShouldBe(bookings.CreateBookingRequests[0].Id);
+        bookings.CreateBookingRequests.Select(request => request.Id).ShouldRepeatOneIdentifier();
     }
 
     [Fact]
@@ -181,9 +173,7 @@ public sealed class CreateIdentifierTests : BunitContext
         var hold = DocumentHoldTestData.Create();
         documents.Holds.Add(hold);
         documents.ReleaseHoldFailure = HttpOutcomeKind.TransportFailure;
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        this.SignInAsAdmin();
         Services.AddSingleton<IDocumentsApiClient>(documents);
         SetRendererInfo(new RendererInfo("Server", true));
         var cut = HoldPageActions.Render(this, document.Id);

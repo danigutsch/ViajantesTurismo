@@ -21,7 +21,7 @@ public sealed class ImportCustomersPreviewTests : BunitContext
     public void Clicking_preview_advances_to_preview_step()
     {
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
         cut.FindComponent<InputFile>().UploadFiles(file);
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
 
@@ -33,7 +33,7 @@ public sealed class ImportCustomersPreviewTests : BunitContext
     [Fact]
     public void Preview_step_shows_file_name()
     {
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "my-data.csv");
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv, "my-data.csv");
 
         cut.Markup.ShouldContain("my-data.csv", StringComparison.Ordinal);
     }
@@ -72,7 +72,7 @@ public sealed class ImportCustomersPreviewTests : BunitContext
     [Fact]
     public void Preview_row_with_all_required_values_has_no_warning()
     {
-        var csvContent = CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues;
+        var csvContent = CustomerImportCsvTestData.CanonicalCsv;
         var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, csvContent);
 
         cut.FindAll("tr.table-warning").ShouldBeEmpty();
@@ -81,7 +81,7 @@ public sealed class ImportCustomersPreviewTests : BunitContext
     [Fact]
     public void Back_to_mapping_returns_to_header_mapping_step()
     {
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Back to Mapping").Click();
 
@@ -93,7 +93,7 @@ public sealed class ImportCustomersPreviewTests : BunitContext
     public void Confirm_import_triggers_API_call_and_shows_result()
     {
         _fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(1, 0));
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
 

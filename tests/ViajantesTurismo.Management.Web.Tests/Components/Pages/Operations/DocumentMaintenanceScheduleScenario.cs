@@ -1,17 +1,20 @@
 using System.Net;
 using SharedKernel.Testing.Http;
+using ViajantesTurismo.Management.Web.Components.Pages.Operations;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Operations;
 
 /// <summary>Registers both authenticated API clients over an inspectable in-memory transport.</summary>
 internal sealed class DocumentMaintenanceScheduleScenario : IDisposable
 {
+    private readonly BunitContext _context;
     private readonly RecordingHttpMessageHandler _transport;
     private readonly HttpClient _client;
 
     /// <summary>Registers authenticated clients for this role and captures their requests.</summary>
     public DocumentMaintenanceScheduleScenario(BunitContext context, string? role)
     {
+        _context = context;
         if (role is not null)
         {
             var authorization = context.AddAuthorization();
@@ -23,6 +26,13 @@ internal sealed class DocumentMaintenanceScheduleScenario : IDisposable
         context.Services.AddSingleton<IDocumentMaintenanceExecutionsApiClient>(new DocumentMaintenanceApiClient(_client));
         context.Services.AddSingleton<IDocumentMaintenanceControlApiClient>(new DocumentMaintenanceControlApiClient(_client));
     }
+
+    /// <summary>Renders the panel of a registered draft schedule, running or paused.</summary>
+    public IRenderedComponent<DocumentMaintenanceSchedulePanel> OpenPanel(bool paused = false) => OpenPanel(Schedule(paused));
+
+    /// <summary>Renders the panel of the given schedule.</summary>
+    public IRenderedComponent<DocumentMaintenanceSchedulePanel> OpenPanel(DocumentMaintenanceScheduleDto schedule) =>
+        _context.Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, schedule));
 
     /// <summary>Creates a schedule in the requested registration and pause state.</summary>
     public static DocumentMaintenanceScheduleDto Schedule(bool? paused = false) =>

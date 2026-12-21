@@ -1,3 +1,4 @@
+using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.WebUtilities;
 using SharedKernel.Testing;
@@ -46,9 +47,7 @@ public sealed class MessagingTriageFilterTests : BunitContext
     {
         Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 11, 20, 13, 30, 0, TimeSpan.Zero)));
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        this.SignInAsAdmin();
     }
 
     [Fact]

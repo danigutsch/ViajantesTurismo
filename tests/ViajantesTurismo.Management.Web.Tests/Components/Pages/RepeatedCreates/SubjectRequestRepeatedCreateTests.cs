@@ -15,9 +15,7 @@ public sealed class SubjectRequestRepeatedCreateTests : BunitContext
 
     public SubjectRequestRepeatedCreateTests()
     {
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        this.SignInAsAdmin();
     }
 
     [Fact]
@@ -26,10 +24,7 @@ public sealed class SubjectRequestRepeatedCreateTests : BunitContext
         // Arrange
         using var api = new LostReplyAdminApi(this);
         var cut = Render<SubjectRequests>();
-        await cut.WaitForElement("#subject-request-customer").InputAsync(new ChangeEventArgs { Value = CustomerId });
-        await cut.Find("#subject-request-reference").InputAsync(new ChangeEventArgs { Value = "case-1" });
-        api.LosesNextReply = true;
-        await cut.Find("button:contains('Open request')").ClickAsync();
+        await SubjectRequestRepeatedCreateActions.LoseReply(cut, api, CustomerId);
 
         // Act
         await cut.Find("button:contains('Open request')").ClickAsync();
@@ -45,10 +40,7 @@ public sealed class SubjectRequestRepeatedCreateTests : BunitContext
         // Arrange
         using var api = new LostReplyAdminApi(this);
         var cut = Render<SubjectRequests>();
-        await cut.WaitForElement("#subject-request-customer").InputAsync(new ChangeEventArgs { Value = CustomerId });
-        await cut.Find("#subject-request-reference").InputAsync(new ChangeEventArgs { Value = "case-1" });
-        api.LosesNextReply = true;
-        await cut.Find("button:contains('Open request')").ClickAsync();
+        await SubjectRequestRepeatedCreateActions.LoseReply(cut, api, CustomerId);
         await cut.Find("#subject-request-reference").InputAsync(new ChangeEventArgs { Value = "case-2" });
 
         // Act
@@ -57,8 +49,7 @@ public sealed class SubjectRequestRepeatedCreateTests : BunitContext
         // Assert
         var rowId = $"subject-request-{api.OnlyRecord()["id"]}";
         var notice = cut.Find("[role='alert']");
-        notice.TextContent.ShouldContain("An earlier version of this request was saved. Your latest changes are not saved.", StringComparison.Ordinal);
-        notice.QuerySelector("a").ShouldNotBeNull().GetAttribute("href").ShouldBe($"/privacy/subject-requests#{rowId}");
+        notice.ShouldLinkToTheSavedVersion("An earlier version of this request was saved. Your latest changes are not saved.", $"/privacy/subject-requests#{rowId}");
         cut.Find($"#{rowId}").TextContent.ShouldContain("case-1", StringComparison.Ordinal);
         cut.Find("#subject-request-customer").GetAttribute("value").ShouldBe(CustomerId);
         cut.Find("#subject-request-reference").GetAttribute("value").ShouldBe("case-2");

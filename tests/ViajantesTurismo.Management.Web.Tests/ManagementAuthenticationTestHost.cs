@@ -65,6 +65,12 @@ internal sealed class ManagementAuthenticationTestHost : IAsyncDisposable
         return new ManagementAuthenticationTestHost(services.BuildServiceProvider());
     }
 
+    /// <summary>Builds a host for the Development environment, where only the settings under test can stop startup.</summary>
+    public static ManagementAuthenticationTestHost ForDevelopment(IConfiguration configuration) =>
+        Create(
+            configuration,
+            new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Microsoft.Extensions.Hosting.Environments.Development });
+
     /// <summary>Disposes the underlying service provider.</summary>
     public async ValueTask DisposeAsync()
     {

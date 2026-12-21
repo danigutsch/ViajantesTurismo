@@ -28,19 +28,15 @@ public sealed class PublicPageTransportExceptionTests
         };
         const string tourTitle = "Coastal Ride";
         catalog.AddTour(PublicTourTestData.CreateDetails("coastal-ride", tourTitle));
-        await using var factory = PublicWebTestHost.CreateFactory(catalog);
-        using var client = factory.CreateClient();
-        var ct = TestContext.Current.CancellationToken;
+        await using var site = PublicSite.Start(catalog);
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), ct);
-        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(ct));
+        using var response = await site.Get(path);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        html.ShouldContain(message, StringComparison.Ordinal);
-        html.ShouldNotContain(tourTitle, StringComparison.Ordinal);
+        response.ShouldBeUnavailableAndNotStored();
+        response.DecodedText.ShouldContain(message, StringComparison.Ordinal);
+        response.DecodedText.ShouldNotContain(tourTitle, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -50,19 +46,16 @@ public sealed class PublicPageTransportExceptionTests
         var catalog = new FakePublicCatalogApiClient { ThrowHttpRequestExceptionOnContentRequests = true };
         catalog.AddContent("en-US", new PublicContentVariantDto { Title = "Published hero", Body = "Published body" });
         catalog.AddTour(PublicTourTestData.CreateDetails("coastal-ride", "Coastal Ride"));
-        await using var factory = PublicWebTestHost.CreateFactory(catalog);
-        using var client = factory.CreateClient();
-        var ct = TestContext.Current.CancellationToken;
+        await using var site = PublicSite.Start(catalog);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/en", UriKind.Relative), ct);
-        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(ct));
+        using var response = await site.Get("/en");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        html.ShouldContain("Cycle tourism around the world!", StringComparison.Ordinal);
-        html.ShouldContain("Coastal Ride", StringComparison.Ordinal);
-        html.ShouldNotContain("Published hero", StringComparison.Ordinal);
+        response.DecodedText.ShouldContain("Cycle tourism around the world!", StringComparison.Ordinal);
+        response.DecodedText.ShouldContain("Coastal Ride", StringComparison.Ordinal);
+        response.DecodedText.ShouldNotContain("Published hero", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -72,17 +65,14 @@ public sealed class PublicPageTransportExceptionTests
     {
         // Arrange
         var catalog = new FakePublicCatalogApiClient { FailDetailsRequests = true };
-        await using var factory = PublicWebTestHost.CreateFactory(catalog);
-        using var client = factory.CreateClient();
-        var ct = TestContext.Current.CancellationToken;
+        await using var site = PublicSite.Start(catalog);
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), ct);
-        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(ct));
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        html.ShouldContain($"<h1 class=\"site-section__title\">{heading}</h1>", StringComparison.Ordinal);
+        response.DecodedText.ShouldContain($"<h1 class=\"site-section__title\">{heading}</h1>", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -96,21 +86,18 @@ public sealed class PublicPageTransportExceptionTests
             Itinerary = string.Empty,
             Images = [PublicTourTestData.CreateImage("The cover")]
         });
-        await using var factory = PublicWebTestHost.CreateFactory(catalog);
-        using var client = factory.CreateClient();
-        var ct = TestContext.Current.CancellationToken;
+        await using var site = PublicSite.Start(catalog);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/en/group-bike-tours/coastal-ride", UriKind.Relative), ct);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        using var response = await site.Get("/en/group-bike-tours/coastal-ride");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        html.ShouldContain("<title>Coastal Ride - Viajantes Turismo</title>", StringComparison.Ordinal);
-        html.ShouldContain("alt=\"The cover\"", StringComparison.Ordinal);
-        html.ShouldNotContain("id=\"tour-description\"", StringComparison.Ordinal);
-        html.ShouldNotContain("id=\"tour-itinerary\"", StringComparison.Ordinal);
-        html.ShouldNotContain("id=\"tour-gallery\"", StringComparison.Ordinal);
+        response.Text.ShouldContain("<title>Coastal Ride - Viajantes Turismo</title>", StringComparison.Ordinal);
+        response.Text.ShouldContain("alt=\"The cover\"", StringComparison.Ordinal);
+        response.Text.ShouldNotContain("id=\"tour-description\"", StringComparison.Ordinal);
+        response.Text.ShouldNotContain("id=\"tour-itinerary\"", StringComparison.Ordinal);
+        response.Text.ShouldNotContain("id=\"tour-gallery\"", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -129,11 +116,10 @@ public sealed class PublicPageTransportExceptionTests
                 includeImage: true));
         }
 
-        await using var factory = PublicWebTestHost.CreateFactory(catalog);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalog);
 
         // Act
-        var response = await client.GetStringAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        var response = await site.Read(path);
         var html = WebUtility.HtmlDecode(response);
 
         // Assert
@@ -161,12 +147,11 @@ public sealed class PublicPageTransportExceptionTests
         {
             Images = [credited, uncredited]
         });
-        await using var factory = PublicWebTestHost.CreateFactory(catalog, canonicalOrigin: "https://public.example.test");
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalog, canonicalOrigin: "https://public.example.test");
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        var html = await client.GetStringAsync(new Uri("/en/gallery/coastal-ride", UriKind.Relative), ct);
+        var html = await site.Read("/en/gallery/coastal-ride");
         using var document = await new AngleSharp.Html.Parser.HtmlParser().ParseDocumentAsync(html, ct);
 
         // Assert

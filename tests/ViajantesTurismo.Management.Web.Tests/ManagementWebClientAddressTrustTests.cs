@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.Extensions.Options;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 
@@ -21,9 +20,7 @@ public sealed class ManagementWebClientAddressTrustTests
         var failure = host.StartupFailure();
 
         // Assert
-        _ = failure.ShouldBeOfType<OptionsValidationException>();
-        failure.Message.ShouldContain("management-login", StringComparison.Ordinal);
-        failure.Message.ShouldContain("DirectClientConnections", StringComparison.Ordinal);
+        failure.ShouldRejectTheConfiguration("management-login", "DirectClientConnections");
     }
 
     [Fact]
@@ -36,12 +33,9 @@ public sealed class ManagementWebClientAddressTrustTests
             ["Security:ForwardedHeaders:KnownProxies:0"] = "192.0.2.10"
         };
         await using var host = new ProductionManagementWebTestHost("management.example.test", settings);
-        using var client = host.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/alive", UriKind.Relative));
-        request.Headers.Host = "management.example.test";
 
         // Act
-        using var response = await client.SendAsync(request, Xunit.TestContext.Current.CancellationToken);
+        using var response = await host.GetAlive("management.example.test", Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);

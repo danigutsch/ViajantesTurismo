@@ -21,9 +21,7 @@ public sealed class HeldPageWorkTests : BunitContext
     public HeldPageWorkTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        this.SignInAsAdmin();
         Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<IUiFailureReporter>(new RecordingUiFailureReporter());
         Services.AddSingleton(HeldApi.Create<IDocumentsApiClient>(new FakeDocumentsApiClient(), _gate.Task));
@@ -43,10 +41,7 @@ public sealed class HeldPageWorkTests : BunitContext
         _gate.SetResult();
 
         // Assert
-        whileLoading.ShouldContain("Loading...", StringComparison.Ordinal);
-        whileLoading.ShouldNotContain("No holds match this view.", StringComparison.Ordinal);
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("No holds match this view.", StringComparison.Ordinal));
-        cut.Markup.ShouldNotContain("Loading...", StringComparison.Ordinal);
+        cut.ShouldReplaceLoadingWith(whileLoading, "Loading...", "No holds match this view.");
     }
 
     [Fact]
@@ -79,16 +74,9 @@ public sealed class HeldPageWorkTests : BunitContext
     {
         // Arrange
         var cut = Render<TourAdd>();
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
+        await cut.EnterTourNames();
         await cut.InvokeAsync(() => cut.Find("select#currency").Change("USD"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1500"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("100"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Hotel\nBreakfast\nLunch"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("5"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
+        await cut.EnterTourTerms();
 
         // Act
         var creating = cut.Find("form").SubmitAsync();
@@ -110,15 +98,8 @@ public sealed class HeldPageWorkTests : BunitContext
         // Arrange
         _gate.SetResult();
         var cut = Render<TourAdd>();
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1500"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("100"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Hotel\nBreakfast\nLunch"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("5"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
+        await cut.EnterTourNames();
+        await cut.EnterTourTerms();
         await cut.InvokeAsync(() => cut.Find("input#startDate").Change("2031-06-10"));
         await cut.InvokeAsync(() => cut.Find("input#endDate").Change("2031-06-01"));
 

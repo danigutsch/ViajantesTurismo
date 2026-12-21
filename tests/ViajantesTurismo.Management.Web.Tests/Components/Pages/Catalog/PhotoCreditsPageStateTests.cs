@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
-using PhotoCredits = ViajantesTurismo.Management.Web.Components.Pages.Catalog.PhotoCredits;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Catalog;
 
@@ -28,7 +27,7 @@ public sealed class PhotoCreditsPageStateTests : BunitContext
         catalogApi.FailImagesWith = HttpOutcomeKind.TimedOut;
 
         // Act
-        var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.OpenPhotoCredits();
 
         // Assert
         cut.Find(".alert-danger").TextContent.ShouldBe("Photos could not be loaded. Try again later.");
@@ -45,7 +44,7 @@ public sealed class PhotoCreditsPageStateTests : BunitContext
         catalogApi.Images = [new CatalogMediaImageDto { Id = Guid.CreateVersion7(), AltText = altText, Caption = caption, ResponsiveVariants = [] }];
 
         // Act
-        var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.OpenPhotoCredits();
 
         // Assert
         cut.Find("ul[aria-label='Tour photos'] li").TextContent.ShouldContain(expected, StringComparison.Ordinal);
@@ -59,8 +58,7 @@ public sealed class PhotoCreditsPageStateTests : BunitContext
         // Arrange
         catalogApi.Images = [new CatalogMediaImageDto { Id = Guid.CreateVersion7(), AltText = "Riders on the ridge", ResponsiveVariants = [] }];
         creditsApi.FailChangesWith = failure;
-        var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        await cut.Find("li button").ClickAsync(new MouseEventArgs());
+        var cut = await this.OpenFirstPhotoCredit();
         await cut.Find("#creatorName").ChangeAsync(new ChangeEventArgs { Value = "Ana Silva" });
 
         // Act
@@ -83,7 +81,7 @@ public sealed class PhotoCreditsPageStateTests : BunitContext
             new CatalogMediaImageDto { Id = second, AltText = "Village square", ResponsiveVariants = [] }
         ];
         creditsApi.Store(first, CatalogPhotoCreditStatus.Published, new CatalogPhotoCreditDto { CreatorName = "Ana Silva", WorkTitle = "The ridge" });
-        var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.OpenPhotoCredits();
         await cut.FindAll("li button")[0].ClickAsync(new MouseEventArgs());
         var firstName = cut.Find("#creatorName").GetAttribute("value");
         creditsApi.FailReadsWith = HttpOutcomeKind.TransportFailure;

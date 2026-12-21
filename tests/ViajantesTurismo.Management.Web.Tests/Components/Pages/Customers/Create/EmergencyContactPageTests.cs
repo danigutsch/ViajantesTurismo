@@ -46,7 +46,7 @@ public sealed class EmergencyContactPageTests : BunitContext
         await cut.InvokeAsync(async () => await cut.Find("form").SubmitAsync());
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/medical", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/medical");
         _state.EmergencyContact.ShouldNotBeNull();
         _state.EmergencyContact.Name.ShouldBe("Maria Silva");
         _state.EmergencyContact.Mobile.ShouldBe("+55 11 98888-8888");
@@ -61,11 +61,10 @@ public sealed class EmergencyContactPageTests : BunitContext
         var cut = Render<EmergencyContact>();
 
         // Act
-        var backButton = cut.FindAll("button").First(button => button.TextContent.Contains("Back", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => backButton.Click());
+        await cut.ClickButton("Back");
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/accommodation", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/accommodation");
         _state.CurrentStep.ShouldBe(6);
     }
 }

@@ -17,11 +17,7 @@ public sealed class DetailsPageHoldTests : BunitContext
     public DetailsPageHoldTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddUiFailureReporting();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
-        Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        this.AddAdminDocumentServices(documentsApiClient);
         SetRendererInfo(new RendererInfo("Server", true));
         documentsApiClient.AddDocument(document);
     }

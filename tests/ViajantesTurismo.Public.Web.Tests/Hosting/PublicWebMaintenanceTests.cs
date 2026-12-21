@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Mvc.Testing;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Public.Web.Tests.Hosting;
@@ -12,26 +11,16 @@ public sealed class PublicWebMaintenanceTests
     public async Task Maintenance_serves_an_uncacheable_page_before_the_usual_redirects()
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var factory = PublicWebTestHost.CreateFactory(configuration: new Dictionary<string, string?>
-        {
-            [HttpMaintenanceConfiguration.EnabledKey] = "true"
-        });
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false,
-            BaseAddress = new Uri("https://testserver")
-        });
+        await using var site = PublicSite.InMaintenance();
+        site.WithoutFollowingRedirects();
 
         // Act
-        using var response = await client.GetAsync(new Uri("/", UriKind.Relative), ct);
-        var body = await response.Content.ReadAsStringAsync(ct);
+        using var response = await site.Get("/");
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldBeUnavailableAndNotStored();
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("text/html");
-        body.ShouldContain("<h1>Scheduled maintenance</h1>", StringComparison.Ordinal);
+        response.Text.ShouldContain("<h1>Scheduled maintenance</h1>", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -40,20 +29,14 @@ public sealed class PublicWebMaintenanceTests
     public async Task Maintenance_fails_readiness_and_preserves_liveness(string path, HttpStatusCode expected, string status)
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var factory = PublicWebTestHost.CreateFactory(configuration: new Dictionary<string, string?>
-        {
-            [HttpMaintenanceConfiguration.EnabledKey] = "true"
-        });
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://testserver") });
+        await using var site = PublicSite.InMaintenance();
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), ct);
-        var body = await response.Content.ReadAsStringAsync(ct);
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(expected);
-        body.ShouldBe(status);
+        response.Text.ShouldBe(status);
     }
 
     [Fact]

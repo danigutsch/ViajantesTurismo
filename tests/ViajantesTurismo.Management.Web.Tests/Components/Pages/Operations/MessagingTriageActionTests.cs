@@ -1,3 +1,4 @@
+using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 using Microsoft.AspNetCore.Components;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -33,9 +34,7 @@ public sealed class MessagingTriageActionTests : BunitContext
     {
         Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 11, 20, 13, 30, 0, TimeSpan.Zero)));
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        this.SignInAsAdmin();
     }
 
     [Theory]
@@ -67,8 +66,8 @@ public sealed class MessagingTriageActionTests : BunitContext
         var readsBeforeRequeue = scenario.Queries.Count(query => query.Contains("limit=", StringComparison.Ordinal));
 
         // Act
-        await page.Find("#messaging-control-reason").InputAsync(new ChangeEventArgs { Value = "Cause fixed in Catalog." });
-        await MessagingControlScenario.FindButton(page, "Confirm").ClickAsync();
+        await page.EnterControlReason("Cause fixed in Catalog.");
+        await page.ConfirmMessagingControl();
 
         // Assert
         var readsAfterRequeue = scenario.Queries.Count(query => query.Contains("limit=", StringComparison.Ordinal));

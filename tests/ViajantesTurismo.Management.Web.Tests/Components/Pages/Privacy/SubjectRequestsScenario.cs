@@ -70,6 +70,18 @@ internal sealed class SubjectRequestsScenario : IDisposable
     /// <summary>Gets the captured action requests.</summary>
     public IReadOnlyList<CapturedHttpRequest> Actions => [.. _transport.Requests.Where(request => request.Method == HttpMethod.Post)];
 
+    /// <summary>One verified erasure request, ready to be requested.</summary>
+    public static string VerifiedErasure => List("Erasure", "Verified");
+
+    /// <summary>One erasure request waiting for its approval.</summary>
+    public static string ErasureAwaitingApproval => List("Erasure", "AwaitingErasureApproval");
+
+    /// <summary>One verified access request, whose export can be delivered.</summary>
+    public static string VerifiedAccess => List("Access", "Verified");
+
+    /// <summary>One access request whose identity is not yet verified.</summary>
+    public static string UnverifiedAccess => List("Access", "AwaitingVerification");
+
     /// <summary>Builds a list payload with one case, or none.</summary>
     /// <param name="kind">The request kind.</param>
     /// <param name="status">The status.</param>

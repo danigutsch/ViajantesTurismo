@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using SharedKernel.Testing;
-using Microsoft.Extensions.Hosting;
 using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.AspNetCore.Authentication.Bff;
 
@@ -33,10 +32,9 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     {
         // Arrange
         var configuration = ManagementAuthenticationTestConfiguration.Create(includeRequiredSettings: false);
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
 
         // Act
-        Action action = () => ManagementAuthenticationTestHost.Create(configuration, environment);
+        Action action = () => ManagementAuthenticationTestHost.ForDevelopment(configuration);
 
         // Assert
         var exception = action.ShouldThrow<InvalidOperationException>();
@@ -48,10 +46,9 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     {
         // Arrange
         var configuration = ManagementAuthenticationTestConfiguration.Create(authority: "identity/realms/viajantes");
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
 
         // Act
-        Action action = () => ManagementAuthenticationTestHost.Create(configuration, environment);
+        Action action = () => ManagementAuthenticationTestHost.ForDevelopment(configuration);
 
         // Assert
         var exception = action.ShouldThrow<InvalidOperationException>();
@@ -64,10 +61,9 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
         // Arrange
         var configuration = ManagementAuthenticationTestConfiguration.Create(
             authority: "http://identity.example.test/realms/viajantes");
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
 
         // Act
-        Action action = () => ManagementAuthenticationTestHost.Create(configuration, environment);
+        Action action = () => ManagementAuthenticationTestHost.ForDevelopment(configuration);
 
         // Assert
         action.ShouldThrow<InvalidOperationException>();
@@ -80,10 +76,9 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
         var configuration = ManagementAuthenticationTestConfiguration.Create(
             allowHttpDevelopmentAuthority: true,
             authority: "ftp://identity.example.test/realms/viajantes");
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
 
         // Act
-        Action action = () => ManagementAuthenticationTestHost.Create(configuration, environment);
+        Action action = () => ManagementAuthenticationTestHost.ForDevelopment(configuration);
 
         // Assert
         action.ShouldThrow<InvalidOperationException>();
@@ -94,8 +89,7 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     {
         // Arrange
         var configuration = ManagementAuthenticationTestConfiguration.Create(allowHttpDevelopmentAuthority: true);
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
-        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+        await using var host = ManagementAuthenticationTestHost.ForDevelopment(configuration);
 
         // Act
         var options = host.OpenIdConnectOptions;
@@ -117,8 +111,7 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     {
         // Arrange
         var configuration = ManagementAuthenticationTestConfiguration.Create();
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
-        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+        await using var host = ManagementAuthenticationTestHost.ForDevelopment(configuration);
 
         // Act
         var options = host.OpenIdConnectOptions;
@@ -132,8 +125,7 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     {
         // Arrange
         var configuration = ManagementAuthenticationTestConfiguration.Create();
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
-        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+        await using var host = ManagementAuthenticationTestHost.ForDevelopment(configuration);
 
         // Act
         host.ResolveAdvisoryLockDataSource();
@@ -148,8 +140,7 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     {
         // Arrange
         var configuration = ManagementAuthenticationTestConfiguration.Create();
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
-        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+        await using var host = ManagementAuthenticationTestHost.ForDevelopment(configuration);
 
         // Act
         var cookieOptions = host.CookieOptions;
@@ -182,8 +173,7 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     {
         // Arrange
         var configuration = ManagementAuthenticationTestConfiguration.Create();
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
-        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+        await using var host = ManagementAuthenticationTestHost.ForDevelopment(configuration);
         var identity = new System.Security.Claims.ClaimsIdentity("test", "name", "roles");
         if (role is not null)
         {
@@ -202,14 +192,10 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     {
         // Arrange
         var configuration = ManagementAuthenticationTestConfiguration.Create();
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
-        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+        await using var host = ManagementAuthenticationTestHost.ForDevelopment(configuration);
         var options = host.CookieOptions;
         var httpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext();
-        var scheme = new Microsoft.AspNetCore.Authentication.AuthenticationScheme(
-            CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler));
-        var redirect = new Microsoft.AspNetCore.Authentication.RedirectContext<CookieAuthenticationOptions>(
-            httpContext, scheme, options, new Microsoft.AspNetCore.Authentication.AuthenticationProperties(), "/Account/AccessDenied");
+        var redirect = AccessDeniedRedirect.For(options, httpContext);
 
         // Act
         await options.Events.RedirectToAccessDenied(redirect);
@@ -225,18 +211,11 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     {
         // Arrange
         var configuration = ManagementAuthenticationTestConfiguration.Create();
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
-        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+        await using var host = ManagementAuthenticationTestHost.ForDevelopment(configuration);
         var options = host.CookieOptions;
         using var body = new MemoryStream();
-        var httpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext();
-        httpContext.Request.Method = "GET";
-        httpContext.Request.Headers.Accept = "text/html,application/xhtml+xml";
-        httpContext.Response.Body = body;
-        var scheme = new Microsoft.AspNetCore.Authentication.AuthenticationScheme(
-            CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler));
-        var redirect = new Microsoft.AspNetCore.Authentication.RedirectContext<CookieAuthenticationOptions>(
-            httpContext, scheme, options, new Microsoft.AspNetCore.Authentication.AuthenticationProperties(), "/Account/AccessDenied");
+        var httpContext = AccessDeniedRedirect.BrowserNavigation(body);
+        var redirect = AccessDeniedRedirect.For(options, httpContext);
 
         // Act
         await options.Events.RedirectToAccessDenied(redirect);
@@ -254,8 +233,7 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     {
         // Arrange
         var configuration = ManagementAuthenticationTestConfiguration.Create();
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
-        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+        await using var host = ManagementAuthenticationTestHost.ForDevelopment(configuration);
 
         // Act
         var authentication = host.AuthenticationOptions;
@@ -273,8 +251,7 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     {
         // Arrange
         var configuration = ManagementAuthenticationTestConfiguration.Create();
-        var environment = new TestHostEnvironment("ViajantesTurismo.Management.Web.Tests") { EnvironmentName = Environments.Development };
-        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+        await using var host = ManagementAuthenticationTestHost.ForDevelopment(configuration);
 
         // Act
         var tokenOptions = host.UserTokenOptions;

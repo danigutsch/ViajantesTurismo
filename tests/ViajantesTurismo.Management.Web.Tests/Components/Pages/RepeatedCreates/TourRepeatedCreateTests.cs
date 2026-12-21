@@ -20,8 +20,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
         // Arrange
         using var api = new LostReplyAdminApi(this);
         var cut = Render<Add>();
-        api.LosesNextReply = true;
-        await CreateFormActions.SubmitTour(cut);
+        await TourRepeatedCreateActions.LoseReply(cut, api);
 
         // Act
         await cut.Find("form").SubmitAsync();
@@ -37,8 +36,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
         // Arrange
         using var api = new LostReplyAdminApi(this);
         var cut = Render<Add>();
-        api.LosesNextReply = true;
-        await CreateFormActions.SubmitTour(cut);
+        await TourRepeatedCreateActions.LoseReply(cut, api);
         await cut.Find("#name").ChangeAsync("Cuba by bicycle");
 
         // Act
@@ -90,7 +88,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
         cut.Find("[role='alert'] a").GetAttribute("href").ShouldBe($"/tours/{api.OnlyRecord()["id"]}");
         cut.Find("#name").GetAttribute("value").ShouldBe("Cuba by bicycle");
         api.OnlyRecord()["name"].ShouldNotBeNull().GetValue<string>().ShouldBe("Cuba Adventure");
-        api.Writes.ShouldNotContain(write => write.StartsWith("PUT", StringComparison.Ordinal));
+        api.ShouldNotHaveUpdated();
     }
 
     [Fact]
@@ -152,8 +150,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        cut.FindAll("[role='alert']").Select(alert => alert.TextContent.Trim())
-            .ShouldBe(["We couldn't save your changes right now. Please try again.", NotSavedYet]);
+        cut.ShouldHaveFailedToSave(NotSavedYet);
         cut.Find("#name").GetAttribute("value").ShouldBe("Cuba by bicycle");
         cut.Markup.ShouldNotContain("Tour created successfully!", StringComparison.Ordinal);
     }
@@ -190,9 +187,8 @@ public sealed class TourRepeatedCreateTests : BunitContext
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        cut.FindAll("[role='alert']").Select(alert => alert.TextContent.Trim())
-            .ShouldBe(["We couldn't save your changes right now. Please try again.", NotSavedYet]);
-        api.Writes.ShouldNotContain(write => write.StartsWith("PUT", StringComparison.Ordinal));
+        cut.ShouldHaveFailedToSave(NotSavedYet);
+        api.ShouldNotHaveUpdated();
     }
 
     [Fact]
@@ -209,7 +205,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
 
         // Assert
         cut.Markup.ShouldContain("Tour created successfully!", StringComparison.Ordinal);
-        api.Writes.ShouldNotContain(write => write.StartsWith("PUT", StringComparison.Ordinal));
+        api.ShouldNotHaveUpdated();
     }
 
     [Fact]
@@ -238,8 +234,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
         // Arrange
         using var api = new LostReplyAdminApi(this);
         var cut = Render<Add>();
-        api.LosesNextReply = true;
-        await CreateFormActions.SubmitTour(cut);
+        await TourRepeatedCreateActions.LoseReply(cut, api);
         await cut.Find("#name").ChangeAsync("Cuba by bicycle");
         api.ReadFailure = HttpStatusCode.ServiceUnavailable;
 
@@ -256,8 +251,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
         // Arrange
         using var api = new LostReplyAdminApi(this);
         var cut = Render<Add>();
-        api.LosesNextReply = true;
-        await CreateFormActions.SubmitTour(cut);
+        await TourRepeatedCreateActions.LoseReply(cut, api);
         await cut.Find("#name").ChangeAsync(" Cuba  Adventure ");
 
         // Act

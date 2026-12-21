@@ -64,15 +64,10 @@ public sealed class ManagementWebEndpointTests
                 new MemoryStream("image"u8.ToArray()),
                 "image/jpeg")
         };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            catalogApi);
-        using var client = host.GetTestClient();
+        using var site = await ManagementEndpointSite.Over(catalogApi, Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri($"/catalog/media/images/{imageId}/preview/640/jpg", UriKind.Relative),
-            Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.GetPreview(imageId, Xunit.TestContext.Current.CancellationToken);
         var content = await response.Content.ReadAsByteArrayAsync(Xunit.TestContext.Current.CancellationToken);
 
         // Assert
@@ -99,15 +94,12 @@ public sealed class ManagementWebEndpointTests
         {
             Media = new PublicMediaObjectResponse(catalogResponse, upstreamStream, "image/jpeg")
         };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            catalogApi);
-        using var client = host.GetTestClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"/catalog/media/images/{imageId}/preview/640/jpg", UriKind.Relative));
+        using var site = await ManagementEndpointSite.Over(catalogApi, Xunit.TestContext.Current.CancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Get, ManagementEndpointSite.PreviewPath(imageId));
         request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(1, 2);
 
         // Act
-        using var response = await client.SendAsync(request, Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.Client.SendAsync(request, Xunit.TestContext.Current.CancellationToken);
         var content = await response.Content.ReadAsByteArrayAsync(Xunit.TestContext.Current.CancellationToken);
 
         // Assert
@@ -129,12 +121,9 @@ public sealed class ManagementWebEndpointTests
         {
             Media = new PublicMediaObjectResponse(upstreamResponse, upstreamStream, "image/jpeg")
         };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            catalogApi);
-        using var client = host.GetTestClient();
-        var response = await client.GetAsync(
-            new Uri($"/catalog/media/images/{imageId}/preview/640/jpg", UriKind.Relative),
+        using var site = await ManagementEndpointSite.Over(catalogApi, Xunit.TestContext.Current.CancellationToken);
+        var response = await site.Client.GetAsync(
+            ManagementEndpointSite.PreviewPath(imageId),
             HttpCompletionOption.ResponseHeadersRead,
             Xunit.TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStreamAsync(Xunit.TestContext.Current.CancellationToken);
@@ -156,20 +145,14 @@ public sealed class ManagementWebEndpointTests
     {
         // Arrange
         var catalogApi = new FakeCatalogToursApiClient { ThrowOnMediaPreview = true };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            catalogApi);
-        using var client = host.GetTestClient();
+        using var site = await ManagementEndpointSite.Over(catalogApi, Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/catalog/media/images/6db0b8be-e4e8-4500-a398-b44e7709a640/preview/640/jpg", UriKind.Relative),
-            Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.GetPreview(Guid.Parse("6db0b8be-e4e8-4500-a398-b44e7709a640"), Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        var assertionTarget = response.Headers.CacheControl?.NoStore;
-        assertionTarget.ShouldNotBeNull().ShouldBeTrue();
+        response.ShouldNotBeStored();
     }
 
     [Fact]
@@ -177,20 +160,14 @@ public sealed class ManagementWebEndpointTests
     {
         // Arrange
         var catalogApi = new FakeCatalogToursApiClient { ThrowOnMediaPreview = true };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            catalogApi);
-        using var client = host.GetTestClient();
+        using var site = await ManagementEndpointSite.Over(catalogApi, Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/catalog/media/images/00000000-0000-0000-0000-000000000000/preview/640/jpg", UriKind.Relative),
-            Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.GetPreview(Guid.Empty, Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var assertionTarget = response.Headers.CacheControl?.NoStore;
-        assertionTarget.ShouldNotBeNull().ShouldBeTrue();
+        response.ShouldNotBeStored();
         catalogApi.LastMediaId.ShouldBeNull();
     }
 
@@ -230,17 +207,13 @@ public sealed class ManagementWebEndpointTests
     public async Task Login_rejects_a_backslash_network_path_return_URL()
     {
         // Arrange
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(Xunit.TestContext.Current.CancellationToken);
-        using var client = host.GetTestClient();
+        using var site = await ManagementEndpointSite.Start(Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/login?returnUrl=/%5Cattacker.example", UriKind.Relative),
-            Xunit.TestContext.Current.CancellationToken);
-        var redirectUri = response.Headers.GetValues(RecordingAuthenticationHandler.ChallengeRedirectHeaderName).ShouldHaveSingleItem();
+        using var response = await site.SignIn("/%5Cattacker.example", Xunit.TestContext.Current.CancellationToken);
 
         // Assert
-        redirectUri.ShouldBe("/");
+        response.ShouldReturnTo("/");
     }
 
     [Theory]
@@ -255,17 +228,13 @@ public sealed class ManagementWebEndpointTests
     public async Task Login_only_preserves_local_return_urls_without_control_characters(string input, string expectedRedirect)
     {
         // Arrange
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(Xunit.TestContext.Current.CancellationToken);
-        using var client = host.GetTestClient();
+        using var site = await ManagementEndpointSite.Start(Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri($"/login?returnUrl={input}", UriKind.Relative),
-            Xunit.TestContext.Current.CancellationToken);
-        var redirectUri = response.Headers.GetValues(RecordingAuthenticationHandler.ChallengeRedirectHeaderName).ShouldHaveSingleItem();
+        using var response = await site.SignIn(input, Xunit.TestContext.Current.CancellationToken);
 
         // Assert
-        redirectUri.ShouldBe(expectedRedirect);
+        response.ShouldReturnTo(expectedRedirect);
     }
 
     [Theory]
@@ -281,12 +250,11 @@ public sealed class ManagementWebEndpointTests
         {
             Media = new PublicMediaObjectResponse(catalogResponse, new MemoryStream("image"u8.ToArray()), "image/jpeg")
         };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(ct, catalogApi);
-        using var client = host.GetTestClient();
-        client.DefaultRequestHeaders.Add("X-Test-Role", role);
+        using var site = await ManagementEndpointSite.Over(catalogApi, ct);
+        site.Client.DefaultRequestHeaders.Add("X-Test-Role", role);
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/catalog/media/images/{Guid.CreateVersion7()}/preview/640/jpg", UriKind.Relative), ct);
+        using var response = await site.GetPreview(Guid.CreateVersion7(), ct);
 
         // Assert
         response.StatusCode.ShouldBe(status);
@@ -309,15 +277,14 @@ public sealed class ManagementWebEndpointTests
     public async Task Logout_clears_the_local_session_before_signing_out_of_OIDC()
     {
         // Arrange
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(Xunit.TestContext.Current.CancellationToken);
-        using var client = host.GetTestClient();
+        using var site = await ManagementEndpointSite.Start(Xunit.TestContext.Current.CancellationToken);
 
         // Act
         using var request = await ManagementWebEndpointTestHost.CreateAntiforgeryPost(
-            client,
+            site.Client,
             "/logout",
             Xunit.TestContext.Current.CancellationToken);
-        using var response = await client.SendAsync(request, Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.Client.SendAsync(request, Xunit.TestContext.Current.CancellationToken);
         response.StatusCode.ShouldBe(HttpStatusCode.Found);
         var signOutSchemes = response.Headers.GetValues(RecordingAuthenticationHandler.SignOutSchemeHeaderName).ToArray();
 
@@ -330,11 +297,10 @@ public sealed class ManagementWebEndpointTests
     public async Task Logout_rejects_requests_without_an_antiforgery_token()
     {
         // Arrange
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(Xunit.TestContext.Current.CancellationToken);
-        using var client = host.GetTestClient();
+        using var site = await ManagementEndpointSite.Start(Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.PostAsync(
+        using var response = await site.Client.PostAsync(
             new Uri("/logout", UriKind.Relative),
             content: null,
             Xunit.TestContext.Current.CancellationToken);

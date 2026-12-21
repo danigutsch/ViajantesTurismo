@@ -17,17 +17,8 @@ public sealed class InstructionsPageGuardTests : BunitContext
 
     public InstructionsPageGuardTests()
     {
-        Services.AddSingleton<PaymentPageHttpScenario>();
-        Services.AddSingleton(provider => new PaymentProjectionResponseGate(provider.GetRequiredService<PaymentPageHttpScenario>().Transport));
-        Services.AddSingleton(provider => new HttpClient(provider.GetRequiredService<PaymentProjectionResponseGate>(), disposeHandler: false) { BaseAddress = new Uri("https://payments.example.test") });
-        Services.AddSingleton<IBookingPaymentsApiClient>(provider => new BookingPaymentsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IPaymentAccountsApiClient>(provider => new PaymentAccountsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IStaffDirectoryApiClient>(provider => new StaffDirectoryApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IPaymentInstructionsApiClient>(provider => new PaymentInstructionsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton(TimeProvider.System);
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("owner");
-        authorization.SetRoles("Admin");
+        this.AddGatedPaymentPageClients();
+        this.SignInAsPaymentAdmin();
     }
 
     private PaymentPageHttpScenario Handler => Services.GetRequiredService<PaymentPageHttpScenario>();
@@ -68,8 +59,7 @@ public sealed class InstructionsPageGuardTests : BunitContext
         // Arrange
         Handler.Accounts = PaymentPageData.Accounts;
         Handler.FinancialHistory = PaymentPageData.History;
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, Guid.CreateVersion7()));
-        page.WaitForAssertion(() => page.Find("#instruction-account"));
+        var page = this.OpenInstructions(Guid.CreateVersion7(), "#instruction-account");
         page.Find("#instruction-account").Change("00000001-1111-1111-1111-111111111111");
         page.Find("fieldset fieldset input[type=checkbox]").Change(true);
         page.Find("fieldset fieldset [role=status]").TextContent.ShouldBe("Installments selected: 1");
@@ -143,8 +133,7 @@ public sealed class InstructionsPageGuardTests : BunitContext
         Handler.Accounts = PaymentPageData.Accounts;
         Handler.FinancialHistory = PaymentPageData.History;
         Handler.FailNextSubmission = true;
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, Guid.CreateVersion7()));
-        page.WaitForAssertion(() => page.Find("#instruction-account"));
+        var page = this.OpenInstructions(Guid.CreateVersion7(), "#instruction-account");
         page.Find("#instruction-account").Change("00000001-1111-1111-1111-111111111111");
         var generate = PaymentPageAuthentication.ReviewButtons(page, Generate).ShouldHaveSingleItem();
         generate.Click();
@@ -166,8 +155,7 @@ public sealed class InstructionsPageGuardTests : BunitContext
         var bookingId = Guid.CreateVersion7();
         Handler.Accounts = PaymentPageData.VerifiedAccounts(1);
         Handler.FinancialHistory = PaymentPageData.InstructionChoiceHistory(bookingId, eligibleCount: 51);
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
-        page.WaitForAssertion(() => page.Find("#instruction-quote"));
+        var page = this.OpenInstructions(bookingId, "#instruction-quote");
         page.Find("#instruction-account").Change("00000001-1111-1111-1111-111111111111");
         page.Find("#instruction-quote").Change(quoteId);
         page.Find("nav[aria-label='Approved quote pages'] button:last-child").Click();

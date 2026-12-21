@@ -20,12 +20,10 @@ public sealed class PublicBrandLogoEndpointTests
             request.RequestUri.ShouldNotBeNull().AbsolutePath.ShouldBe(LogoPath);
             return PublicBrandLogoUpstream.WebP(Logo);
         });
-        await using var root = PublicWebTestHost.CreateFactory();
-        await using var factory = PublicBrandLogoUpstream.Use(root, upstream);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.ServingLogoFrom(upstream);
 
         // Act
-        using var response = await client.GetAsync(new Uri(LogoPath, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get(LogoPath);
         var content = await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
 
         // Assert
@@ -45,16 +43,14 @@ public sealed class PublicBrandLogoEndpointTests
     {
         // Arrange
         using var upstream = new DelegateHttpMessageHandler(_ => new HttpResponseMessage(upstreamStatus));
-        await using var root = PublicWebTestHost.CreateFactory();
-        await using var factory = PublicBrandLogoUpstream.Use(root, upstream);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.ServingLogoFrom(upstream);
 
         // Act
-        using var response = await client.GetAsync(new Uri(LogoPath, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get(LogoPath);
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatus);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
     }
 
     [Fact]
@@ -62,12 +58,10 @@ public sealed class PublicBrandLogoEndpointTests
     {
         // Arrange
         using var upstream = new DelegateHttpMessageHandler(static _ => PublicBrandLogoUpstream.WebP(new byte[PublicBrandLogoClient.MaxLogoBytes + 1]));
-        await using var root = PublicWebTestHost.CreateFactory();
-        await using var factory = PublicBrandLogoUpstream.Use(root, upstream);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.ServingLogoFrom(upstream);
 
         // Act
-        using var response = await client.GetAsync(new Uri(LogoPath, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get(LogoPath);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
@@ -86,13 +80,10 @@ public sealed class PublicBrandLogoEndpointTests
             requests++;
             return PublicBrandLogoUpstream.WebP(Logo);
         });
-        await using var root = PublicWebTestHost.CreateFactory();
-        await using var factory = PublicBrandLogoUpstream.Use(root, upstream);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.ServingLogoFrom(upstream);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri($"/api/v1/public/branding/logo/{candidate}", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get($"/api/v1/public/branding/logo/{candidate}");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);

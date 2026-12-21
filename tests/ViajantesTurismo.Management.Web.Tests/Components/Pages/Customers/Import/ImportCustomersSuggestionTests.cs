@@ -150,7 +150,7 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
         // Arrange
         var cut = Render<ImportCustomers>();
         var file = InputFileContent.CreateFromText(
-            CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+            CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
         cut.FindComponent<InputFile>().UploadFiles(file);
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
 

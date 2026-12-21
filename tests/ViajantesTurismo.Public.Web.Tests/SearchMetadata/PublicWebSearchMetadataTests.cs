@@ -26,17 +26,15 @@ public sealed class PublicWebSearchMetadataTests
         };
         var catalogApi = new FakePublicCatalogApiClient();
         catalogApi.AddTour(tour);
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi, canonicalOrigin: origin);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi, canonicalOrigin: origin);
         var path = $"/{culture}/group-bike-tours/coast";
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
         request.Headers.Host = "alternate.example.test";
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.SendAsync(request, ct);
-        var content = await response.Content.ReadAsStringAsync(ct);
-        using var document = await new HtmlParser().ParseDocumentAsync(content, ct);
+        using var response = await site.Send(request);
+        using var document = await new HtmlParser().ParseDocumentAsync(response.Text, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -65,11 +63,10 @@ public sealed class PublicWebSearchMetadataTests
     public async Task Public_pages_publish_localized_search_metadata(string path, string language, string title, string description)
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory(canonicalOrigin: "https://public.example.test");
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(canonicalOrigin: "https://public.example.test");
 
         // Act
-        var response = await client.GetStringAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        var response = await site.Read(path);
         var html = WebUtility.HtmlDecode(response);
 
         // Assert
@@ -92,38 +89,31 @@ public sealed class PublicWebSearchMetadataTests
     {
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { FailDetailsRequests = failDetails };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        var html = WebUtility.HtmlDecode(content);
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(status);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        content.ShouldNotContain("rel=\"canonical\"", StringComparison.Ordinal);
-        content.ShouldNotContain("property=\"og:url\"", StringComparison.Ordinal);
-        content.ShouldNotContain("application/ld+json", StringComparison.Ordinal);
-        html.ShouldContain($"<title>{errorTitle} - Viajantes Turismo</title>", StringComparison.Ordinal);
-        html.ShouldContain($">{errorTitle}</h1>", StringComparison.Ordinal);
+        response.ShouldNotBeStored();
+        response.ShouldNotPublishAnAddress();
+        response.Text.ShouldNotContain("application/ld+json", StringComparison.Ordinal);
+        response.DecodedText.ShouldContain($"<title>{errorTitle} - Viajantes Turismo</title>", StringComparison.Ordinal);
+        response.DecodedText.ShouldContain($">{errorTitle}</h1>", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task An_unknown_route_returns_not_found_without_published_metadata()
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start();
 
         // Act
-        using var response = await client.GetAsync(new Uri("/pt/invalid-route", UriKind.Relative), TestContext.Current.CancellationToken);
-        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.Get("/pt/invalid-route");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        html.ShouldNotContain("rel=\"canonical\"", StringComparison.Ordinal);
-        html.ShouldNotContain("property=\"og:url\"", StringComparison.Ordinal);
+        response.ShouldNotPublishAnAddress();
     }
 }

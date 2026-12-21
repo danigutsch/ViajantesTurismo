@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using SharedKernel.Blazor;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 
@@ -17,11 +16,7 @@ public sealed class DetailsPageHoldGuardTests : BunitContext
     public DetailsPageHoldGuardTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddUiFailureReporting();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
-        Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        this.AddAdminDocumentServices(documentsApiClient);
         SetRendererInfo(new RendererInfo("Server", true));
         documentsApiClient.AddDocument(document);
     }

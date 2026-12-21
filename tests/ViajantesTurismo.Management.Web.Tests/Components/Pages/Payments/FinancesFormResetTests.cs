@@ -15,19 +15,12 @@ public sealed class FinancesFormResetTests : BunitContext
 
     public FinancesFormResetTests()
     {
-        var booking = BuildBookingDto(currency: "EUR");
         var bookings = new FakeBookingsApiClient();
-        bookings.AddBooking(booking);
+        var booking = bookings.AddEuroBooking();
         _bookingId = booking.Id;
-        Services.AddSingleton<PaymentPageHttpScenario>();
-        Services.AddSingleton(provider => new HttpClient(provider.GetRequiredService<PaymentPageHttpScenario>().Transport, disposeHandler: false) { BaseAddress = new Uri("https://payments.example.test") });
+        this.AddPaymentPageClients();
         Services.AddSingleton<IBookingsApiClient>(bookings);
-        Services.AddSingleton<IBookingPaymentsApiClient>(provider => new BookingPaymentsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IStaffDirectoryApiClient>(provider => new StaffDirectoryApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton(TimeProvider.System);
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("owner");
-        authorization.SetRoles("Admin");
+        this.SignInAsPaymentAdmin();
         Handler.FinancialHistory = PaymentPageData.History;
     }
 
@@ -64,8 +57,7 @@ public sealed class FinancesFormResetTests : BunitContext
     {
         // Arrange
         Handler.FailNextSubmission = true;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, _bookingId));
-        page.WaitForAssertion(() => page.Find("#receipt-reference"));
+        var page = this.OpenFinances(_bookingId, "#receipt-reference");
         page.Find("#receipt-reference").Change("bank-evidence");
         PaymentPageAuthentication.ReviewButtons(page, RecordReceipt).ShouldHaveSingleItem().Click();
         page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Retry same submission").Count.ShouldBe(1));
@@ -88,8 +80,7 @@ public sealed class FinancesFormResetTests : BunitContext
     {
         // Arrange
         Handler.SubmissionStatus = status;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, _bookingId));
-        page.WaitForAssertion(() => page.Find("#receipt-reference"));
+        var page = this.OpenFinances(_bookingId, "#receipt-reference");
         page.Find("#receipt-reference").Change("bank-evidence");
 
         // Act
@@ -107,8 +98,7 @@ public sealed class FinancesFormResetTests : BunitContext
     public void Confirmed_allocations_are_removed_from_the_form(string review, string operation, string legend)
     {
         // Arrange
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, _bookingId));
-        page.WaitForAssertion(() => page.Find("#allocation-receipt"));
+        var page = this.OpenFinances(_bookingId, "#allocation-receipt");
         var editor = page.FindAll("fieldset").Last(item => item.Children[0].TextContent == legend && item.ParentElement?.QuerySelector("#allocation-receipt") is not null);
         editor.QuerySelectorAll("button")[^1].Click();
         page.FindAll($"#{operation}-amount-0").Count.ShouldBe(1);

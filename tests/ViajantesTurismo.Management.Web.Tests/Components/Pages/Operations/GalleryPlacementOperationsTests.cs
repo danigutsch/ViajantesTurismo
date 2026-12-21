@@ -70,13 +70,11 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
         using var transport = new RecordingHttpMessageHandler(request => request.Message.RequestUri?.AbsolutePath == path + "7"
             ? HttpResponseFactory.Json(body, HttpStatusCode.OK)
             : new HttpResponseMessage(HttpStatusCode.NotFound));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
+        using var scenario = new GalleryLookupScenario(this, transport);
 
         // Act
         var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = tourId.ToString("D") });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "7" });
+        await page.Select(tourId.ToString("D"), "7");
         await page.Find("form").SubmitAsync();
         var placement = page.Find("dl").TextContent;
         var originalWake = page.Find("section[aria-labelledby='gallery-original-wake-heading']").TextContent;
@@ -153,12 +151,8 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
              "acceptedAt":"2026-11-24T09:10:00Z","terminalAt":"2026-11-24T09:11:00Z","terminalEventId":"{{terminalEventId:D}}",
              "causationEventId":"{{intentId:D}}"{{verifiedTrigger}}}
             """;
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
-        var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = tourId.ToString("D") });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "7" });
+        using var scenario = GalleryLookupScenario.Answering(this, body);
+        var page = await scenario.OpenSelecting(tourId);
 
         // Act
         await page.Find("form").SubmitAsync();
@@ -190,12 +184,8 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
             {"catalogTourId":"{{tourId:D}}","sequence":7,"intentId":"{{Guid.CreateVersion7():D}}",
              "status":{{placementStatus}},"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null{{retirement}}}
             """;
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
-        var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = tourId.ToString("D") });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "7" });
+        using var scenario = GalleryLookupScenario.Answering(this, body);
+        var page = await scenario.OpenSelecting(tourId);
 
         // Act
         await page.Find("form").SubmitAsync();
@@ -234,12 +224,8 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
              "status":3,"revision":10,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":"2026-11-24T09:11:00Z",
              "terminalEventId":"{{Guid.CreateVersion7():D}}","causationEventId":"{{adminEventId:D}}"{{withdrawal}}}
             """;
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
-        var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = tourId.ToString("D") });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "7" });
+        using var scenario = GalleryLookupScenario.Answering(this, body);
+        var page = await scenario.OpenSelecting(tourId);
 
         // Act
         await page.Find("form").SubmitAsync();
@@ -270,8 +256,7 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
             var path when path == $"/api/v1/catalog/operations/gallery/{latestTourId:D}/placements/8" => latestResponse.Task,
             _ => throw new InvalidOperationException($"Unexpected Gallery lookup: {request.RequestUri}"),
         });
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
+        using var scenario = new GalleryLookupScenario(this, transport);
         var page = Render<GalleryPlacementOperations>();
         var latestBody = $$"""
             {"catalogTourId":"{{latestTourId:D}}","sequence":8,"intentId":"{{Guid.CreateVersion7():D}}",
@@ -283,11 +268,9 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
             """;
 
         // Act
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = olderTourId.ToString("D") });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "7" });
+        await page.Select(olderTourId.ToString("D"), "7");
         var olderLookup = page.Find("form").SubmitAsync();
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = latestTourId.ToString("D") });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "8" });
+        await page.Select(latestTourId.ToString("D"), "8");
         var latestLookup = page.Find("form").SubmitAsync();
         if (!olderCompletesFirst)
         {
@@ -346,12 +329,8 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
              "acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null,"originalWake":{{wake}}{{pendingWakesField}}
             }
             """;
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
-        var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = tourId.ToString("D") });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "7" });
+        using var scenario = GalleryLookupScenario.Answering(this, body);
+        var page = await scenario.OpenSelecting(tourId);
 
         // Act
         await page.Find("form").SubmitAsync();
@@ -395,12 +374,8 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
                  "lastAttemptAt":{{bootstrapLastAttempt}},"nextAttemptAt":{{nextAttempt}}}
             ]}
             """;
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
-        var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = tourId.ToString("D") });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "7" });
+        using var scenario = GalleryLookupScenario.Answering(this, body);
+        var page = await scenario.OpenSelecting(tourId);
 
         // Act
         await page.Find("form").SubmitAsync();
@@ -434,12 +409,8 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
             {"catalogTourId":"{{tourId:D}}","sequence":7,"intentId":"{{intentId:D}}","status":2,
              "revision":null,"acceptedAt":{{acceptedAt}},"terminalAt":{{terminalAt}}}
             """;
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
-        var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = tourId.ToString("D") });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "7" });
+        using var scenario = GalleryLookupScenario.Answering(this, body);
+        var page = await scenario.OpenSelecting(tourId);
 
         // Act
         await page.Find("form").SubmitAsync();
@@ -458,13 +429,11 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
     {
         // Arrange
         using var transport = new RecordingHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
+        using var scenario = new GalleryLookupScenario(this, transport);
         var page = Render<GalleryPlacementOperations>();
 
         // Act
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = "invalid-tour" });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "0" });
+        await page.Select("invalid-tour", "0");
         await page.Find("form").SubmitAsync();
 
         // Assert
@@ -492,12 +461,8 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
              "relatedPendingWakes":[{"eventId":"{{Guid.CreateVersion7():D}}","recordedAt":"2026-11-24T09:10:00Z",
                  "failedAttempts":2,"lastAttemptAt":"2026-11-24T09:11:00Z","nextAttemptAt":"2026-11-24T09:11:30Z"}]}
             """;
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
-        var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = requestedTour.ToString("D") });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "7" });
+        using var scenario = GalleryLookupScenario.Answering(this, body);
+        var page = await scenario.OpenSelecting(requestedTour);
 
         // Act
         await page.Find("form").SubmitAsync();
@@ -519,12 +484,8 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
             {"catalogTourId":"{{tourId:D}}","sequence":7,"intentId":"{{intentId:D}}",
              "status":0,"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null}
             """;
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
-        var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = tourId.ToString("D") });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "7" });
+        using var scenario = GalleryLookupScenario.Answering(this, body);
+        var page = await scenario.OpenSelecting(tourId);
 
         // Act
         await page.Find("form").SubmitAsync();
@@ -547,11 +508,8 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
         using var transport = new RecordingHttpMessageHandler(_ => ++attempt == 1
             ? throw new UserTokenUnavailableException("synthetic-session-detail")
             : new HttpResponseMessage(HttpStatusCode.NotFound));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
-        var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-status-tour").ChangeAsync(new ChangeEventArgs { Value = tourId.ToString("D") });
-        await page.Find("#gallery-status-sequence").ChangeAsync(new ChangeEventArgs { Value = "7" });
+        using var scenario = new GalleryLookupScenario(this, transport);
+        var page = await scenario.OpenSelecting(tourId);
 
         // Act
         await page.Find("form").SubmitAsync();

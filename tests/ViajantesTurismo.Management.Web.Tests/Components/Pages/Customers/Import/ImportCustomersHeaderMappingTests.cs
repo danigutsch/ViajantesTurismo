@@ -22,7 +22,7 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Act
         cut.FindComponent<InputFile>().UploadFiles(file);
@@ -37,7 +37,7 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Act
         cut.FindComponent<InputFile>().UploadFiles(file);
@@ -98,7 +98,7 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Act
         cut.FindComponent<InputFile>().UploadFiles(file);
@@ -113,7 +113,7 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
         cut.FindComponent<InputFile>().UploadFiles(file);
         cut.WaitForAssertion(() => cut.FindAll(".card-header").ShouldNotBeEmpty());
 
@@ -129,7 +129,7 @@ public sealed class ImportCustomersHeaderMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "my-import.csv");
+        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "my-import.csv");
 
         // Act
         cut.FindComponent<InputFile>().UploadFiles(file);

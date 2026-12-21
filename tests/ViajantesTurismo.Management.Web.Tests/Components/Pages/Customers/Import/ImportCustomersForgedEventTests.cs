@@ -46,7 +46,7 @@ public sealed class ImportCustomersForgedEventTests : BunitContext
     {
         // Arrange
         fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(1, 0));
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
         await ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();

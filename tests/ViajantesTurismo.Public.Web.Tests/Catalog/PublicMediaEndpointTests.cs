@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Polly.CircuitBreaker;
 using Polly.Timeout;
 using SharedKernel.Testing.Logging;
@@ -14,15 +13,14 @@ public sealed class PublicMediaEndpointTests
     public async Task Public_media_returns_not_found_and_no_store_when_catalog_has_no_media()
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start();
 
         // Act
-        using var response = await client.GetAsync(new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBe(true);
+        response.ShouldNotBeStored();
     }
 
     [Fact]
@@ -37,18 +35,16 @@ public sealed class PublicMediaEndpointTests
                 new MemoryStream("image"u8.ToArray()),
                 "image/jpeg")
         };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg");
         var content = await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("image/jpeg");
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         response.Headers.GetValues("X-Content-Type-Options").ShouldHaveSingleItem().ShouldBe("nosniff");
         content.ShouldBe("image"u8.ToArray());
         catalogApi.LastMediaId.ShouldBe(Guid.Parse("6db0b8be-e4e8-4500-a398-b44e7709a640"));
@@ -66,13 +62,12 @@ public sealed class PublicMediaEndpointTests
         {
             Media = new PublicMediaObjectResponse(upstreamResponse, upstreamStream, "image/jpeg")
         };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative));
         request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(1, 2);
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await site.Send(request);
         var content = await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
 
         // Assert
@@ -93,9 +88,8 @@ public sealed class PublicMediaEndpointTests
         {
             Media = new PublicMediaObjectResponse(upstreamResponse, upstreamStream, "image/jpeg")
         };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
-        var response = await client.GetAsync(
+        await using var site = PublicSite.Start(catalogApi);
+        var response = await site.Client.GetAsync(
             new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative),
             HttpCompletionOption.ResponseHeadersRead,
             TestContext.Current.CancellationToken);
@@ -118,18 +112,13 @@ public sealed class PublicMediaEndpointTests
     {
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { ThrowOperationCanceledExceptionOnMediaRequests = true };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        using var response = await site.Get("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg");
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
+        response.ShouldBeUnavailableAndNotStored();
     }
 
     [Fact]
@@ -137,18 +126,13 @@ public sealed class PublicMediaEndpointTests
     {
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { FailMediaRequests = true };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        using var response = await site.Get("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg");
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
+        response.ShouldBeUnavailableAndNotStored();
     }
 
     [Fact]
@@ -157,19 +141,14 @@ public sealed class PublicMediaEndpointTests
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { FailMediaRequests = true };
         using var logs = new RecordingLoggerProvider();
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi, loggerProvider: logs);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi, logs: logs);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        using var response = await site.Get("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        var entry = logs.Records.Where(record => record.EventId.Name == "CatalogRequestFailed").ShouldHaveSingleItem();
-        entry.Level.ShouldBe(LogLevel.Warning);
-        entry.Message.ShouldBe("Public Catalog request GetPublicMedia failed with HttpRequestException (request error Unknown).");
+        logs.ShouldHaveOneWarning("CatalogRequestFailed", "Public Catalog request GetPublicMedia failed with HttpRequestException (request error Unknown).");
     }
 
     [Fact]
@@ -178,19 +157,14 @@ public sealed class PublicMediaEndpointTests
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { ThrowOperationCanceledExceptionOnMediaRequests = true };
         using var logs = new RecordingLoggerProvider();
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi, loggerProvider: logs);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi, logs: logs);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        using var response = await site.Get("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        var entry = logs.Records.Where(record => record.EventId.Name == "CatalogRequestCanceled").ShouldHaveSingleItem();
-        entry.Level.ShouldBe(LogLevel.Warning);
-        entry.Message.ShouldBe("Public Catalog request GetPublicMedia was canceled before the public site request ended (OperationCanceledException).");
+        logs.ShouldHaveOneWarning("CatalogRequestCanceled", "Public Catalog request GetPublicMedia was canceled before the public site request ended (OperationCanceledException).");
     }
 
     [Fact]
@@ -198,17 +172,13 @@ public sealed class PublicMediaEndpointTests
     {
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { MediaFailure = new BrokenCircuitException("The Catalog circuit is open.") };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        using var response = await site.Get("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg");
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldBeUnavailableAndNotStored();
     }
 
     [Fact]
@@ -216,16 +186,12 @@ public sealed class PublicMediaEndpointTests
     {
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { MediaFailure = new TimeoutRejectedException("Catalog did not answer in time.") };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        using var response = await site.Get("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg");
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldBeUnavailableAndNotStored();
     }
 }

@@ -1,7 +1,6 @@
 using SharedKernel.Blazor;
 using SharedKernel.Testing;
 using CatalogContractConstants = ViajantesTurismo.Catalog.Contracts.Application.ContractConstants;
-using UploadImage = ViajantesTurismo.Management.Web.Components.Pages.Catalog.UploadImage;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Catalog;
 
@@ -23,7 +22,7 @@ public sealed class UploadImageQueueTests : BunitContext
         // Arrange
         const string notice = "The gallery shows only the first frame of animated images.";
         const string sharedHelp = "[data-catalog-image-drop-zone] #imageFileHelp";
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenUploadPage();
         var file = new FakeBrowserFile([0x01], "scenery.webp", "image/webp");
         var picker = cut.FindComponent<InputFile>().Instance;
 
@@ -44,12 +43,12 @@ public sealed class UploadImageQueueTests : BunitContext
     public async Task Multiple_selected_images_are_inspectable_and_removable_before_upload()
     {
         // Arrange
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenUploadPage();
         var first = new FakeBrowserFile([0x01], "mountains.jpg", "image/jpeg");
         var second = new FakeBrowserFile([0x01, 0x02], "river.png", "image/png");
 
         // Act
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([first, second])));
+        await cut.SelectFiles(first, second);
 
         // Assert
         cut.Find("input[type='file']").HasAttribute("multiple").ShouldBeTrue();
@@ -69,7 +68,7 @@ public sealed class UploadImageQueueTests : BunitContext
     public async Task Native_selection_accepts_ten_images_and_rejects_an_eleventh_before_opening_any_streams()
     {
         // Arrange
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenUploadPage();
         var picker = cut.FindComponent<InputFile>().Instance;
         var filesAtLimit = Enumerable.Range(1, 10)
             .Select(index => new FakeBrowserFile([0x01], $"image-{index}.png", "image/png"))
@@ -96,47 +95,24 @@ public sealed class UploadImageQueueTests : BunitContext
     public async Task Queue_sends_individual_descriptions_and_opens_only_one_file_at_a_time()
     {
         // Arrange
-        var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var firstCompletion = new TaskCompletionSource<CatalogMediaImageDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var descriptions = new List<string>();
-        catalogApi.UploadTourImageHandler = (_, request, _, _) =>
-        {
-            descriptions.Add(request.AltText);
-            if (descriptions.Count == 1)
-            {
-                requestStarted.TrySetResult();
-                return firstCompletion.Task;
-            }
-
-            return Task.FromResult<CatalogMediaImageDto?>(new CatalogMediaImageDto
-            {
-                Id = Guid.CreateVersion7(),
-                AltText = request.AltText,
-                ResponsiveVariants = []
-            });
-        };
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var held = HeldFirstUpload.On(catalogApi);
+        var cut = this.OpenUploadPage();
         var first = new FakeBrowserFile([0x01], "mountains.jpg", "image/jpeg");
         var second = new FakeBrowserFile([0x01], "river.png", "image/png");
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([first, second])));
+        await cut.SelectFiles(first, second);
 
         // Act
         await cut.Find("#altText").ChangeAsync("Mountain pass");
         await cut.Find("#altText-1").ChangeAsync("Quiet river");
         var submit = cut.Find("form").SubmitAsync();
-        await requestStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        await held.Started;
         var secondStreamWasUnopened = second.MaximumAllowedSize is null;
-        firstCompletion.TrySetResult(new CatalogMediaImageDto
-        {
-            Id = Guid.CreateVersion7(),
-            AltText = "Mountain pass",
-            ResponsiveVariants = []
-        });
+        held.Reply.TrySetResult(UploadReplies.Accepted("Mountain pass"));
         await submit;
 
         // Assert
         secondStreamWasUnopened.ShouldBeTrue();
-        descriptions.ShouldBe(["Mountain pass", "Quiet river"]);
+        held.Sent.Select(request => request.AltText).ShouldBe(["Mountain pass", "Quiet river"]);
         cut.FindAll("[role='status']").ShouldHaveCount(2);
     }
 
@@ -144,45 +120,25 @@ public sealed class UploadImageQueueTests : BunitContext
     public async Task Canceling_an_active_image_keeps_the_submitted_sibling_uploading_without_another_submit()
     {
         // Arrange
-        var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var firstCompletion = new TaskCompletionSource<CatalogMediaImageDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var sent = new List<(string FileName, CancellationToken Token)>();
         var first = new FakeBrowserFile([0x01], "mountains.jpg", "image/jpeg");
         var second = new FakeBrowserFile([0x01], "river.png", "image/png");
-        catalogApi.UploadTourImageHandler = (_, request, _, ct) =>
-        {
-            sent.Add((request.FileName, ct));
-            if (request.FileName == first.Name)
-            {
-                firstStarted.TrySetResult();
-                return firstCompletion.Task;
-            }
-
-            return Task.FromResult<CatalogMediaImageDto?>(new CatalogMediaImageDto
-            {
-                Id = Guid.CreateVersion7(),
-                AltText = request.AltText,
-                ResponsiveVariants = []
-            });
-        };
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([first, second])));
-        await cut.Find("#altText").ChangeAsync("Mountain pass");
-        await cut.Find("#altText-1").ChangeAsync("Quiet river");
+        var held = HeldFirstUpload.On(catalogApi);
+        var cut = this.OpenUploadPage();
+        await cut.SelectDescribedPair(first, second);
 
         // Act
         var submit = cut.Find("form").SubmitAsync();
-        await firstStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        await held.Started;
         await cut.Find("button[aria-label='Cancel upload of mountains.jpg']").ClickAsync();
         var secondStreamWasUnopened = second.MaximumAllowedSize is null;
-        firstCompletion.TrySetCanceled(sent[0].Token);
+        held.Reply.TrySetCanceled(held.Sent[0].Token);
         await submit;
 
         // Assert
         secondStreamWasUnopened.ShouldBeTrue();
-        sent.Select(request => request.FileName).ShouldBe([first.Name, second.Name]);
-        sent[0].Token.IsCancellationRequested.ShouldBeTrue();
-        sent[1].Token.IsCancellationRequested.ShouldBeFalse();
+        held.Sent.Select(request => request.FileName).ShouldBe([first.Name, second.Name]);
+        held.Sent[0].Token.IsCancellationRequested.ShouldBeTrue();
+        held.Sent[1].Token.IsCancellationRequested.ShouldBeFalse();
         var rows = cut.FindAll("ol[aria-label='Selected images'] li");
         rows[0].QuerySelector("[data-upload-status]").ShouldNotBeNull().TextContent
             .ShouldBe("Canceled: mountains.jpg. Retry when ready.");
@@ -194,26 +150,17 @@ public sealed class UploadImageQueueTests : BunitContext
     public async Task Leaving_the_page_cancels_the_active_image_and_does_not_start_queued_images()
     {
         // Arrange
-        var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var firstCompletion = new TaskCompletionSource<CatalogMediaImageDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        catalogApi.UploadTourImageHandler = (_, _, _, _) =>
-        {
-            firstStarted.TrySetResult();
-            return firstCompletion.Task;
-        };
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var held = HeldUpload.On(catalogApi);
+        var cut = this.OpenUploadPage();
         var first = new FakeBrowserFile([0x01], "mountains.jpg", "image/jpeg");
         var second = new FakeBrowserFile([0x01], "river.png", "image/png");
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([first, second])));
-        await cut.Find("#altText").ChangeAsync("Mountain pass");
-        await cut.Find("#altText-1").ChangeAsync("Quiet river");
-        var submit = cut.Find("form").SubmitAsync();
-        await firstStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
-        var requestToken = catalogApi.LastUploadCancellationToken;
+        await cut.SelectDescribedPair(first, second);
+        var submit = await held.Submit(cut);
+        var requestToken = held.RequestToken;
 
         // Act
         await DisposeComponentsAsync();
-        firstCompletion.TrySetCanceled(requestToken);
+        held.Reply.TrySetCanceled(requestToken);
         await submit;
 
         // Assert
@@ -226,22 +173,17 @@ public sealed class UploadImageQueueTests : BunitContext
     public async Task Invalid_files_get_inline_guidance_and_only_the_valid_file_reaches_the_client()
     {
         // Arrange
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenUploadPage();
         var tooLarge = new FakeBrowserFile([0x01], "large.jpg", "image/jpeg")
         {
             DeclaredSize = CatalogContractConstants.MaxMediaUploadBytes + 1
         };
         var wrongType = new FakeBrowserFile([0x01], "notes.txt", "text/plain");
         var valid = new FakeBrowserFile([0x01], "river.webp", "image/webp");
-        catalogApi.UploadedImage = new CatalogMediaImageDto
-        {
-            Id = Guid.CreateVersion7(),
-            AltText = "Quiet river",
-            ResponsiveVariants = []
-        };
+        catalogApi.UploadedImage = UploadReplies.Accepted("Quiet river");
 
         // Act
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([tooLarge, wrongType, valid])));
+        await cut.SelectFiles(tooLarge, wrongType, valid);
         await cut.Find("input[name='imageDescription']").ChangeAsync("Quiet river");
         await cut.Find("form").SubmitAsync();
 
@@ -260,7 +202,7 @@ public sealed class UploadImageQueueTests : BunitContext
     public async Task Retrying_a_failed_image_does_not_upload_the_successful_sibling_again()
     {
         // Arrange
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenUploadPage();
         var first = new FakeBrowserFile([0x01], "mountains.jpg", "image/jpeg");
         var second = new FakeBrowserFile([0x01], "river.png", "image/png");
         var sent = new List<string>();
@@ -274,16 +216,9 @@ public sealed class UploadImageQueueTests : BunitContext
                 throw new HttpRequestException("Catalog unavailable.");
             }
 
-            return Task.FromResult<CatalogMediaImageDto?>(new CatalogMediaImageDto
-            {
-                Id = Guid.CreateVersion7(),
-                AltText = request.AltText,
-                ResponsiveVariants = []
-            });
+            return Task.FromResult<CatalogMediaImageDto?>(UploadReplies.Accepted(request.AltText));
         };
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([first, second])));
-        await cut.Find("#altText").ChangeAsync("Mountain pass");
-        await cut.Find("#altText-1").ChangeAsync("Quiet river");
+        await cut.SelectDescribedPair(first, second);
 
         // Act
         await cut.Find("form").SubmitAsync();

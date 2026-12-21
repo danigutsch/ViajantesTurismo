@@ -52,7 +52,7 @@ public sealed class ContactPageTests : BunitContext
         await cut.InvokeAsync(async () => await cut.Find("form").SubmitAsync());
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/address", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/address");
         _state.ContactInfo.ShouldNotBeNull();
         _state.ContactInfo.Email.ShouldBe("ana.silva@example.com");
         _state.ContactInfo.Mobile.ShouldBe("+55 11 98765-4321");
@@ -69,11 +69,10 @@ public sealed class ContactPageTests : BunitContext
         var cut = Render<Contact>();
 
         // Act
-        var backButton = cut.FindAll("button").First(button => button.TextContent.Contains("Back", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => backButton.Click());
+        await cut.ClickButton("Back");
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/identification", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/identification");
         _state.CurrentStep.ShouldBe(2);
     }
 }

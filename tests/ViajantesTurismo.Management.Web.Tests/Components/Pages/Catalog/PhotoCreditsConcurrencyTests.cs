@@ -1,5 +1,4 @@
 using SharedKernel.Testing;
-using PhotoCredits = ViajantesTurismo.Management.Web.Components.Pages.Catalog.PhotoCredits;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Catalog;
 
@@ -9,7 +8,6 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Catalog;
 [TestScope(TestScope.Component)]
 public sealed class PhotoCreditsConcurrencyTests : BunitContext
 {
-    private const string Open = "li button";
     private const string Record = "#record-credit";
     private const string Approve = "#approve-credit";
     private const string Changed = "The credit of this photo was changed after you opened it. Nothing was saved, and your text is still here.";
@@ -34,9 +32,8 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     public async Task A_credit_that_someone_else_changed_is_shown_and_not_overwritten(string button)
     {
         // Arrange
-        credits.Store(imageId, CatalogPhotoCreditStatus.Recorded, new CatalogPhotoCreditDto { CreatorName = "First name" });
-        var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        await cut.Find(Open).ClickAsync();
+        credits.StoreRecorded(imageId, "First name");
+        var cut = await this.OpenFirstPhotoCredit();
         await cut.Find("#creatorName").ChangeAsync("My name");
         credits.Store(imageId, CatalogPhotoCreditStatus.Recorded, new CatalogPhotoCreditDto
         {
@@ -66,11 +63,10 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     public async Task A_second_save_replaces_the_credit_that_the_page_showed()
     {
         // Arrange
-        credits.Store(imageId, CatalogPhotoCreditStatus.Recorded, new CatalogPhotoCreditDto { CreatorName = "First name" });
-        var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        await cut.Find(Open).ClickAsync();
+        credits.StoreRecorded(imageId, "First name");
+        var cut = await this.OpenFirstPhotoCredit();
         await cut.Find("#creatorName").ChangeAsync("My name");
-        credits.Store(imageId, CatalogPhotoCreditStatus.Recorded, new CatalogPhotoCreditDto { CreatorName = "Their name" });
+        credits.StoreRecorded(imageId, "Their name");
         await cut.Find(Record).ClickAsync();
 
         // Act
@@ -86,9 +82,8 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     public async Task The_administrator_can_take_the_current_credit_over()
     {
         // Arrange
-        credits.Store(imageId, CatalogPhotoCreditStatus.Recorded, new CatalogPhotoCreditDto { CreatorName = "First name" });
-        var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        await cut.Find(Open).ClickAsync();
+        credits.StoreRecorded(imageId, "First name");
+        var cut = await this.OpenFirstPhotoCredit();
         await cut.Find("#creatorName").ChangeAsync("My name");
         credits.Store(imageId, CatalogPhotoCreditStatus.Approved, new CatalogPhotoCreditDto { CreatorName = "Their name" });
         await cut.Find(Record).ClickAsync();
@@ -106,10 +101,9 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     public async Task A_first_credit_that_someone_else_recorded_meanwhile_is_shown_and_not_overwritten()
     {
         // Arrange
-        var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        await cut.Find(Open).ClickAsync();
+        var cut = await this.OpenFirstPhotoCredit();
         await cut.Find("#creatorName").ChangeAsync("My name");
-        credits.Store(imageId, CatalogPhotoCreditStatus.Recorded, new CatalogPhotoCreditDto { CreatorName = "Their name" });
+        credits.StoreRecorded(imageId, "Their name");
 
         // Act
         await cut.Find(Record).ClickAsync();
@@ -127,8 +121,7 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     public async Task A_first_credit_sent_again_after_a_lost_reply_is_saved(string secondName)
     {
         // Arrange
-        var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        await cut.Find(Open).ClickAsync();
+        var cut = await this.OpenFirstPhotoCredit();
         await cut.Find("#creatorName").ChangeAsync("My name");
         credits.LoseNextReply = true;
         await cut.Find(Record).ClickAsync();
@@ -150,9 +143,8 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     public async Task An_approval_sent_again_after_a_lost_reply_is_reported_as_approved()
     {
         // Arrange
-        credits.Store(imageId, CatalogPhotoCreditStatus.Recorded, new CatalogPhotoCreditDto { CreatorName = "First name" });
-        var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        await cut.Find(Open).ClickAsync();
+        credits.StoreRecorded(imageId, "First name");
+        var cut = await this.OpenFirstPhotoCredit();
         credits.LoseNextReply = true;
         await cut.Find(Approve).ClickAsync();
 
@@ -170,9 +162,8 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     public async Task An_approval_keeps_the_text_that_is_typed_and_not_saved()
     {
         // Arrange
-        credits.Store(imageId, CatalogPhotoCreditStatus.Recorded, new CatalogPhotoCreditDto { CreatorName = "First name" });
-        var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        await cut.Find(Open).ClickAsync();
+        credits.StoreRecorded(imageId, "First name");
+        var cut = await this.OpenFirstPhotoCredit();
         await cut.Find("#creatorName").ChangeAsync("My name");
 
         // Act

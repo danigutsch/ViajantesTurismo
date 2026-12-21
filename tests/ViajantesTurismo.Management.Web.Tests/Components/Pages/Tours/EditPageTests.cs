@@ -112,15 +112,10 @@ public class EditPageTests : BunitContext
     public async Task Cancel_redirect_button_is_present()
     {
         // Arrange
-        var tour = await EditPageTestsHelper.CreateTestTour(_fakeToursApi);
-        var cut = Render<Edit>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
-
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
+        var cut = await this.OpenEditPageOfNewTour(_fakeToursApi);
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.Rename();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-info").Count > 0);
@@ -133,20 +128,12 @@ public class EditPageTests : BunitContext
     public async Task Cancel_redirect_shows_alternative_message()
     {
         // Arrange
-        var tour = await EditPageTestsHelper.CreateTestTour(_fakeToursApi);
-        var cut = Render<Edit>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
-
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
+        var cut = await this.OpenEditPageOfNewTour(_fakeToursApi);
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.Rename();
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-info").Count > 0);
-
-        var cancelButton = cut.FindAll("button").First(b => b.TextContent.Contains("Cancel", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => cancelButton.Click());
+        await cut.CancelRedirect();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0 &&
@@ -164,20 +151,12 @@ public class EditPageTests : BunitContext
     public async Task After_cancel_redirect_shows_go_to_details_button()
     {
         // Arrange
-        var tour = await EditPageTestsHelper.CreateTestTour(_fakeToursApi);
-        var cut = Render<Edit>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
-
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
+        var cut = await this.OpenEditPageOfNewTour(_fakeToursApi);
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.Rename();
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-info").Count > 0);
-
-        var cancelButton = cut.FindAll("button").First(b => b.TextContent.Contains("Cancel", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => cancelButton.Click());
+        await cut.CancelRedirect();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll("button").Any(b => b.TextContent.Contains("Go to Details", StringComparison.Ordinal)));
@@ -199,8 +178,7 @@ public class EditPageTests : BunitContext
         await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.Rename();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count > 0);
@@ -234,15 +212,10 @@ public class EditPageTests : BunitContext
     public async Task Submission_shows_spinner_and_disabled_button()
     {
         // Arrange
-        var tour = await EditPageTestsHelper.CreateTestTour(_fakeToursApi);
-        var cut = Render<Edit>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
-
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
+        var cut = await this.OpenEditPageOfNewTour(_fakeToursApi);
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.Rename();
 
         // Assert
         var isUpdating = cut.Find("button[type='submit']").TextContent.Contains("Updating...", StringComparison.Ordinal)
@@ -256,10 +229,7 @@ public class EditPageTests : BunitContext
     {
         // Arrange
         var tour = await EditPageTestsHelper.CreateTestTour(_fakeToursApi);
-        var cut = Render<Edit>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
-
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
+        var cut = await this.OpenEditPage(tour.Id);
 
         // Act
         await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Cuba Adventure"));

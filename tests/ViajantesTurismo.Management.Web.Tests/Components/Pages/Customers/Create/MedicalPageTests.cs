@@ -49,7 +49,7 @@ public sealed class MedicalPageTests : BunitContext
         await cut.InvokeAsync(async () => await cut.Find("form").SubmitAsync());
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/review", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/review");
         _state.MedicalInfo.ShouldNotBeNull();
         _state.MedicalInfo.Allergies.ShouldBe("Peanuts");
         _state.MedicalInfo.AdditionalInfo.ShouldBe("Carries an epinephrine injector.");
@@ -64,11 +64,10 @@ public sealed class MedicalPageTests : BunitContext
         var cut = Render<Medical>();
 
         // Act
-        var backButton = cut.FindAll("button").First(button => button.TextContent.Contains("Back", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => backButton.Click());
+        await cut.ClickButton("Back");
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/emergency-contact", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/emergency-contact");
         _state.CurrentStep.ShouldBe(7);
     }
 }

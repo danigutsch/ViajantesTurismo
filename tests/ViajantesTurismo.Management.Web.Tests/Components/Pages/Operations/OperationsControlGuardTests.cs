@@ -1,6 +1,4 @@
-using Microsoft.AspNetCore.Components;
 using SharedKernel.Testing;
-using ViajantesTurismo.Management.Web.Components.Pages.Operations;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Operations;
 
@@ -22,10 +20,8 @@ public sealed class OperationsControlGuardTests : BunitContext
         // Arrange
         using var scenario = new MessagingControlScenario(this);
         HeldApi.HoldRegistered<IMessagingControlApiClient>(Services, _gate.Task);
-        var panel = Render<MessagingControlPanel>(parameters => parameters
-            .Add(item => item.EventId, MessagingControlScenario.EventId)
-            .Add(item => item.Kind, MessagingControlKind.OutboxBody));
-        await panel.Find("#messaging-control-reason").InputAsync(new ChangeEventArgs { Value = "Investigating a stuck delivery." });
+        var panel = scenario.OpenPanel(MessagingControlKind.OutboxBody);
+        await panel.EnterControlReason("Investigating a stuck delivery.");
         var confirm = MessagingControlScenario.FindButton(panel, "Confirm");
         var first = confirm.ClickAsync();
 
@@ -44,9 +40,9 @@ public sealed class OperationsControlGuardTests : BunitContext
     {
         // Arrange
         using var scenario = new DocumentMaintenanceScheduleScenario(this, "Admin");
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, DocumentMaintenanceScheduleScenario.Schedule()));
+        var panel = scenario.OpenPanel();
         var queue = panel.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Queue a run");
-        await panel.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Pause schedule").ClickAsync();
+        await panel.Click("Pause schedule");
         var confirmationBefore = panel.Find("fieldset p").TextContent;
 
         // Act
@@ -64,9 +60,9 @@ public sealed class OperationsControlGuardTests : BunitContext
         // Arrange
         using var scenario = new DocumentMaintenanceScheduleScenario(this, "Admin");
         HeldApi.HoldRegistered<IDocumentMaintenanceControlApiClient>(Services, _gate.Task);
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, DocumentMaintenanceScheduleScenario.Schedule()));
-        await panel.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Pause schedule").ClickAsync();
-        await panel.Find("#maintenance-control-reason").InputAsync(new ChangeEventArgs { Value = "Planned maintenance" });
+        var panel = scenario.OpenPanel();
+        await panel.Click("Pause schedule");
+        await panel.EnterReason("Planned maintenance");
         var confirm = panel.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control");
         var first = confirm.ClickAsync();
 

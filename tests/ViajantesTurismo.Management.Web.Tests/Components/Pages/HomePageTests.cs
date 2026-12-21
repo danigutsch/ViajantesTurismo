@@ -36,11 +36,7 @@ public class HomePageTests : BunitContext
         var cut = Render<Home>();
 
         // Assert
-        var cards = cut.FindAll(".card");
-        var toursCard = cards.First(c => c.TextContent.Contains("Tours Management", StringComparison.Ordinal));
-
-        toursCard.TextContent.ShouldContain("Create and manage bike tour packages", StringComparison.Ordinal);
-        toursCard.InnerHtml.ShouldContain("bi-bicycle", StringComparison.Ordinal);
+        cut.ShouldShowCard("Tours Management", "Create and manage bike tour packages", "bi-bicycle");
     }
 
     [Fact]
@@ -50,11 +46,7 @@ public class HomePageTests : BunitContext
         var cut = Render<Home>();
 
         // Assert
-        var cards = cut.FindAll(".card");
-        var customersCard = cards.First(c => c.TextContent.Contains("Customer Management", StringComparison.Ordinal));
-
-        customersCard.TextContent.ShouldContain("Manage customer profiles", StringComparison.Ordinal);
-        customersCard.InnerHtml.ShouldContain("bi-people", StringComparison.Ordinal);
+        cut.ShouldShowCard("Customer Management", "Manage customer profiles", "bi-people");
     }
 
     [Fact]
@@ -64,11 +56,7 @@ public class HomePageTests : BunitContext
         var cut = Render<Home>();
 
         // Assert
-        var cards = cut.FindAll(".card");
-        var bookingsCard = cards.First(c => c.TextContent.Contains("Bookings Management", StringComparison.Ordinal));
-
-        bookingsCard.TextContent.ShouldContain("Track and manage customer bookings", StringComparison.Ordinal);
-        bookingsCard.InnerHtml.ShouldContain("bi-calendar-check", StringComparison.Ordinal);
+        cut.ShouldShowCard("Bookings Management", "Track and manage customer bookings", "bi-calendar-check");
     }
 
     [Fact]
@@ -78,9 +66,7 @@ public class HomePageTests : BunitContext
         var cut = Render<Home>();
 
         // Assert
-        var addTourLink = cut.Find("a[href='addtour']");
-        addTourLink.TextContent.ShouldContain("Add Tour", StringComparison.Ordinal);
-        addTourLink.ClassName.ShouldContain("btn-primary", StringComparison.Ordinal);
+        cut.ShouldOfferButton("addtour", "Add Tour", "btn-primary");
     }
 
     [Fact]
@@ -90,9 +76,7 @@ public class HomePageTests : BunitContext
         var cut = Render<Home>();
 
         // Assert
-        var viewToursLink = cut.Find("a[href='tours']");
-        viewToursLink.TextContent.ShouldContain("View All", StringComparison.Ordinal);
-        viewToursLink.ClassName.ShouldContain("btn-outline-primary", StringComparison.Ordinal);
+        cut.ShouldOfferButton("tours", "View All", "btn-outline-primary");
     }
 
     [Fact]
@@ -102,9 +86,7 @@ public class HomePageTests : BunitContext
         var cut = Render<Home>();
 
         // Assert
-        var addCustomerLink = cut.Find("a[href='customers/create']");
-        addCustomerLink.TextContent.ShouldContain("Add Customer", StringComparison.Ordinal);
-        addCustomerLink.ClassName.ShouldContain("btn-success", StringComparison.Ordinal);
+        cut.ShouldOfferButton("customers/create", "Add Customer", "btn-success");
     }
 
     [Fact]
@@ -114,9 +96,7 @@ public class HomePageTests : BunitContext
         var cut = Render<Home>();
 
         // Assert
-        var viewCustomersLink = cut.Find("a[href='customers']");
-        viewCustomersLink.TextContent.ShouldContain("View All", StringComparison.Ordinal);
-        viewCustomersLink.ClassName.ShouldContain("btn-outline-success", StringComparison.Ordinal);
+        cut.ShouldOfferButton("customers", "View All", "btn-outline-success");
     }
 
     [Fact]
@@ -126,9 +106,7 @@ public class HomePageTests : BunitContext
         var cut = Render<Home>();
 
         // Assert
-        var viewBookingsLink = cut.Find("a[href='bookings']");
-        viewBookingsLink.TextContent.ShouldContain("View All", StringComparison.Ordinal);
-        viewBookingsLink.ClassName.ShouldContain("btn-outline-info", StringComparison.Ordinal);
+        cut.ShouldOfferButton("bookings", "View All", "btn-outline-info");
     }
 
     [Fact]

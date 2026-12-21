@@ -25,9 +25,7 @@ public sealed class PageLoadingStateTests : BunitContext
     public PageLoadingStateTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        this.SignInAsAdmin();
         Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new RecordingUiFailureReporter());
         Services.AddSingleton<IDocumentsApiClient>(new FakeDocumentsApiClient());
@@ -46,10 +44,7 @@ public sealed class PageLoadingStateTests : BunitContext
         _gate.SetResult();
 
         // Assert
-        whileLoading.ShouldContain("Loading...", StringComparison.Ordinal);
-        whileLoading.ShouldNotContain("No customers found", StringComparison.Ordinal);
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("No customers found", StringComparison.Ordinal));
-        cut.Markup.ShouldNotContain("Loading...", StringComparison.Ordinal);
+        cut.ShouldReplaceLoadingWith(whileLoading, "Loading...", "No customers found");
     }
 
     [Fact]
@@ -64,10 +59,7 @@ public sealed class PageLoadingStateTests : BunitContext
         _gate.SetResult();
 
         // Assert
-        whileLoading.ShouldContain("Loading...", StringComparison.Ordinal);
-        whileLoading.ShouldNotContain("Held Tour", StringComparison.Ordinal);
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Held Tour", StringComparison.Ordinal));
-        cut.Markup.ShouldNotContain("Loading...", StringComparison.Ordinal);
+        cut.ShouldReplaceLoadingWith(whileLoading, "Loading...", "Held Tour");
     }
 
     [Fact]
@@ -82,10 +74,7 @@ public sealed class PageLoadingStateTests : BunitContext
         _gate.SetResult();
 
         // Assert
-        whileLoading.ShouldContain("Loading bookings...", StringComparison.Ordinal);
-        whileLoading.ShouldNotContain("Held Tour", StringComparison.Ordinal);
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Held Tour", StringComparison.Ordinal));
-        cut.Markup.ShouldNotContain("Loading bookings...", StringComparison.Ordinal);
+        cut.ShouldReplaceLoadingWith(whileLoading, "Loading bookings...", "Held Tour");
     }
 
     [Fact]
@@ -103,10 +92,7 @@ public sealed class PageLoadingStateTests : BunitContext
         _gate.SetResult();
 
         // Assert
-        whileLoading.ShouldContain("Loading bookings...", StringComparison.Ordinal);
-        whileLoading.ShouldNotContain("Held Customer", StringComparison.Ordinal);
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Held Customer", StringComparison.Ordinal));
-        cut.Markup.ShouldNotContain("Loading bookings...", StringComparison.Ordinal);
+        cut.ShouldReplaceLoadingWith(whileLoading, "Loading bookings...", "Held Customer");
     }
 
     [Fact]
@@ -122,10 +108,7 @@ public sealed class PageLoadingStateTests : BunitContext
         _gate.SetResult();
 
         // Assert
-        whileLoading.ShouldContain("Loading...", StringComparison.Ordinal);
-        whileLoading.ShouldNotContain("Held Tour", StringComparison.Ordinal);
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Held Tour", StringComparison.Ordinal));
-        cut.Markup.ShouldNotContain("Loading...", StringComparison.Ordinal);
+        cut.ShouldReplaceLoadingWith(whileLoading, "Loading...", "Held Tour");
     }
 
     [Fact]
@@ -164,9 +147,6 @@ public sealed class PageLoadingStateTests : BunitContext
         _gate.SetResult();
 
         // Assert
-        whileLoading.ShouldContain("Loading...", StringComparison.Ordinal);
-        whileLoading.ShouldNotContain("not found", StringComparison.OrdinalIgnoreCase);
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("not found", StringComparison.OrdinalIgnoreCase));
-        cut.Markup.ShouldNotContain("Loading...", StringComparison.Ordinal);
+        cut.ShouldReplaceLoadingWith(whileLoading, "Loading...", "not found", StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -12,6 +12,9 @@ internal static class CustomerImportCsvTestData
     public static readonly string AllCanonicalValues =
         string.Join(",", CustomerImportHeaderMatcher.Fields.Select(_ => "v"));
 
+    /// <summary>The canonical header row and one data row of placeholders.</summary>
+    public static readonly string CanonicalCsv = AllCanonicalHeaders + "\n" + AllCanonicalValues;
+
     /// <summary>Builds a header plus one data row where only the email column is set and others are placeholders.</summary>
     public static string BuildCsvWithEmail(string email)
     {

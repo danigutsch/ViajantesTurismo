@@ -44,13 +44,8 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
-                customerName: "Customer 1",
-                discountType: DiscountTypeDto.None,
-                discountAmount: 0,
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid)
+                customerName: "Customer 1")
         };
 
         // Act
@@ -69,14 +64,9 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
                 tourIdentifier: "TOUR-001",
-                customerName: "Customer 1",
-                discountType: DiscountTypeDto.None,
-                discountAmount: 0,
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid)
+                customerName: "Customer 1")
         };
 
         // Act
@@ -98,14 +88,9 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
                 tourIdentifier: "TOUR-001",
-                customerName: "Customer 1",
-                discountType: DiscountTypeDto.None,
-                discountAmount: 0,
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid)
+                customerName: "Customer 1")
         };
 
         // Act
@@ -126,13 +111,8 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
-                customerName: "John Doe",
-                discountType: DiscountTypeDto.None,
-                discountAmount: 0,
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid)
+                customerName: "John Doe")
         };
 
         // Act
@@ -153,13 +133,8 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
-                customerName: "John Doe",
-                discountType: DiscountTypeDto.None,
-                discountAmount: 0,
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid)
+                customerName: "John Doe")
         };
 
         // Act
@@ -181,15 +156,10 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
                 customerName: "Customer 1",
                 companionId: companionId,
-                companionName: "Jane Doe",
-                discountType: DiscountTypeDto.None,
-                discountAmount: 0,
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid)
+                companionName: "Jane Doe")
         };
 
         // Act
@@ -208,13 +178,8 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
-                customerName: "Customer 1",
-                discountType: DiscountTypeDto.None,
-                discountAmount: 0,
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid)
+                customerName: "Customer 1")
         };
 
         // Act
@@ -232,14 +197,11 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
                 customerName: "Customer 1",
                 discountType: DiscountTypeDto.Percentage,
                 discountAmount: 15.5m,
-                discountReason: "Early Bird",
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid)
+                discountReason: "Early Bird")
         };
 
         // Act
@@ -259,14 +221,11 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
                 customerName: "Customer 1",
                 discountType: DiscountTypeDto.Absolute,
                 discountAmount: 100.00m,
                 discountReason: "Group Discount",
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid,
                 currency: "BRL")
         };
 
@@ -290,13 +249,10 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
                 customerName: "Customer 1",
                 discountType: DiscountTypeDto.Absolute,
                 discountAmount: 150.00m,
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid,
                 currency: currency)
         };
 
@@ -316,13 +272,8 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
-                customerName: "Customer 1",
-                discountType: DiscountTypeDto.None,
-                discountAmount: 0,
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid)
+                customerName: "Customer 1")
         };
 
         // Act
@@ -341,13 +292,9 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
                 customerName: "Customer 1",
-                discountType: DiscountTypeDto.None,
-                discountAmount: 0,
-                status: BookingStatusDto.Confirmed,
-                paymentStatus: PaymentStatusDto.Unpaid)
+                status: BookingStatusDto.Confirmed)
         };
 
         // Act
@@ -366,12 +313,8 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
                 customerName: "Customer 1",
-                discountType: DiscountTypeDto.None,
-                discountAmount: 0,
-                status: BookingStatusDto.Pending,
                 paymentStatus: PaymentStatusDto.PartiallyPaid)
         };
 
@@ -394,11 +337,7 @@ public class BookingsListTests : BunitContext
             BuildBookingDto(
                 id: bookingId,
                 tourName: "Tour 1",
-                customerName: "Customer 1",
-                discountType: DiscountTypeDto.None,
-                discountAmount: 0,
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid)
+                customerName: "Customer 1")
         };
 
         // Act
@@ -424,13 +363,8 @@ public class BookingsListTests : BunitContext
             {
                 var customerName = $"Customer {i}";
                 return BuildBookingDto(
-                    id: Guid.NewGuid(),
                     tourName: "Tour 1",
-                    customerName: customerName,
-                    discountType: DiscountTypeDto.None,
-                    discountAmount: 0,
-                    status: BookingStatusDto.Pending,
-                    paymentStatus: PaymentStatusDto.Unpaid);
+                    customerName: customerName);
             })
             .ToArray();
 
@@ -452,13 +386,8 @@ public class BookingsListTests : BunitContext
             {
                 var customerName = $"Customer {i}";
                 return BuildBookingDto(
-                    id: Guid.NewGuid(),
                     tourName: "Tour 1",
-                    customerName: customerName,
-                    discountType: DiscountTypeDto.None,
-                    discountAmount: 0,
-                    status: BookingStatusDto.Pending,
-                    paymentStatus: PaymentStatusDto.Unpaid);
+                    customerName: customerName);
             })
             .ToArray();
 
@@ -478,13 +407,8 @@ public class BookingsListTests : BunitContext
         var bookings = new[]
         {
             BuildBookingDto(
-                id: Guid.NewGuid(),
                 tourName: "Tour 1",
-                customerName: "Customer 1",
-                discountType: DiscountTypeDto.None,
-                discountAmount: 0,
-                status: BookingStatusDto.Pending,
-                paymentStatus: PaymentStatusDto.Unpaid)
+                customerName: "Customer 1")
         };
 
         // Act

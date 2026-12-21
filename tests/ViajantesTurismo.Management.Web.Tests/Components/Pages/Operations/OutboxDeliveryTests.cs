@@ -86,9 +86,7 @@ public sealed class OutboxDeliveryTests : BunitContext
     {
         // Arrange
         const string retainedEmpty = """{"rows":[],"nextRecordedAt":null,"nextStorageId":null,"includesPublished":true}""";
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(retainedEmpty, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
+        using var admin = AdminOperationsScenario.Messaging(this, retainedEmpty);
         var navigation = this.GetNavigationManager();
         navigation.NavigateTo($"operations/messaging/outbox?view=retained&eventId={eventId}");
 
@@ -98,7 +96,7 @@ public sealed class OutboxDeliveryTests : BunitContext
         // Assert
         if (valid)
         {
-            var request = transport.Requests.ShouldHaveSingleItem().Message;
+            var request = admin.Requests.ShouldHaveSingleItem().Message;
             var query = QueryHelpers.ParseQuery(request.RequestUri?.Query);
             query["eventId"].ToString().ShouldBe(eventId);
             query["includePublished"].ToString().ShouldBe("true");
@@ -111,12 +109,12 @@ public sealed class OutboxDeliveryTests : BunitContext
 
             // Assert
             page.WaitForAssertion(() => page.Find("#outbox-event-id").GetAttribute("value").ShouldBe(nextEventId));
-            var ids = transport.Requests.Select(item => QueryHelpers.ParseQuery(item.Message.RequestUri?.Query)["eventId"].ToString());
+            var ids = admin.Requests.Select(item => QueryHelpers.ParseQuery(item.Message.RequestUri?.Query)["eventId"].ToString());
             ids.ShouldBe([eventId, nextEventId]);
         }
         else
         {
-            transport.Requests.ShouldBeEmpty();
+            admin.Requests.ShouldBeEmpty();
             page.Find("[role='alert']").TextContent.ShouldBe("Enter an exact event ID to include retained published messages.");
         }
     }
@@ -133,7 +131,7 @@ public sealed class OutboxDeliveryTests : BunitContext
               "nextRecordedAt":null,"nextStorageId":null,"includesPublished":true}
             """;
         const string retainedEmpty = """{"rows":[],"nextRecordedAt":null,"nextStorageId":null,"includesPublished":true}""";
-        using var transport = new RecordingHttpMessageHandler(request =>
+        using var admin = AdminOperationsScenario.Messaging(this, request =>
         {
             var query = QueryHelpers.ParseQuery(request.Message.RequestUri?.Query);
             var response = query.ContainsKey("includePublished") && query.TryGetValue("eventId", out var id)
@@ -146,15 +144,13 @@ public sealed class OutboxDeliveryTests : BunitContext
                 : EmptyPage;
             return HttpResponseFactory.Json(response, HttpStatusCode.OK);
         });
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
         var page = Render<OutboxDelivery>();
 
         // Act
         await page.Find("#outbox-include-published").ChangeAsync(new ChangeEventArgs { Value = true });
         await page.Find("form").SubmitAsync();
         var validation = page.Find("[role='alert']").TextContent;
-        var requestsAfterInvalidSearch = transport.Requests.Count;
+        var requestsAfterInvalidSearch = admin.Requests.Count;
         await page.Find("#outbox-event-id").ChangeAsync(new ChangeEventArgs { Value = $" {eventId} " });
         await page.Find("form").SubmitAsync();
         var row = page.Find("tbody tr").TextContent;
@@ -175,7 +171,7 @@ public sealed class OutboxDeliveryTests : BunitContext
         missing.ShouldBe("No retained outbox message matches this search.");
         page.Find("[role='alert']").TextContent.ShouldBe("Retained outbox lookup is unavailable.");
         page.FindAll("nav[aria-label='Admin outbox pages']").ShouldBeEmpty();
-        var requests = transport.Requests.Select(item => QueryHelpers.ParseQuery(item.Message.RequestUri?.Query)).ToArray();
+        var requests = admin.Requests.Select(item => QueryHelpers.ParseQuery(item.Message.RequestUri?.Query)).ToArray();
         requests.ShouldHaveCount(4);
         requests[0].ContainsKey("includePublished").ShouldBeFalse();
         requests[1]["includePublished"].ToString().ShouldBe("true");
@@ -212,8 +208,7 @@ public sealed class OutboxDeliveryTests : BunitContext
                 ? currentResponse.Task
                 : Task.FromResult(HttpResponseFactory.Json(FirstPage, HttpStatusCode.OK));
         });
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
+        using var admin = AdminOperationsScenario.Messaging(this, transport);
         var page = Render<OutboxDelivery>();
 
         // Act
@@ -265,15 +260,13 @@ public sealed class OutboxDeliveryTests : BunitContext
     public async Task Shows_only_metadata_and_keeps_submitted_filters_when_browsing_continuations()
     {
         // Arrange
-        using var transport = new RecordingHttpMessageHandler(request =>
+        using var admin = AdminOperationsScenario.Messaging(this, request =>
         {
             var query = QueryHelpers.ParseQuery(request.Message.RequestUri?.Query);
             var response = query.ContainsKey("eventId") ? EmptyPage
                 : query.ContainsKey("afterStorageId") ? LastPage : FirstPage;
             return HttpResponseFactory.Json(response, HttpStatusCode.OK);
         });
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
 
         // Act
         var page = Render<OutboxDelivery>();
@@ -294,10 +287,7 @@ public sealed class OutboxDeliveryTests : BunitContext
 
         // Assert
         initialFocus.ShouldBe(0);
-        var pagingFocus = JSInterop.Invocations[FocusInterop];
-        pagingFocus.ShouldHaveCount(2);
-        pagingFocus[0].Arguments[0].ShouldBeElementReferenceTo(heading);
-        pagingFocus[1].Arguments[0].ShouldBeElementReferenceTo(heading);
+        JSInterop.ShouldHaveFocused(heading, 2);
         initialRows.ShouldHaveCount(2);
         initialRows[0].ShouldContain("event-retry", StringComparison.Ordinal);
         initialRows[0].ShouldContain("Retry scheduled", StringComparison.Ordinal);
@@ -314,14 +304,9 @@ public sealed class OutboxDeliveryTests : BunitContext
         firstPageRowCount.ShouldBe(2);
         page.Find("[role='status']").TextContent.ShouldBe("No pending outbox messages match this search.");
 
-        var requests = transport.Requests.Select(request => request.Message).ToArray();
+        var requests = admin.Requests.Select(request => request.Message).ToArray();
         requests.ShouldHaveCount(5);
-        foreach (var request in requests)
-        {
-            request.Method.ShouldBe(HttpMethod.Get);
-            request.RequestUri.ShouldNotBeNull().AbsolutePath.ShouldBe("/api/v1/operations/messaging/outbox");
-            request.Content.ShouldBeNull();
-        }
+        requests.ShouldAllBeBodylessReads("/api/v1/operations/messaging/outbox");
 
         QueryHelpers.ParseQuery(requests[0].RequestUri?.Query).Keys.ToArray().ShouldBe(["limit"]);
         var filtered = QueryHelpers.ParseQuery(requests[1].RequestUri?.Query);
@@ -345,12 +330,10 @@ public sealed class OutboxDeliveryTests : BunitContext
     public async Task Paging_a_failed_read_keeps_focus_in_the_outbox_and_can_return_to_the_first_page()
     {
         // Arrange
-        using var transport = new RecordingHttpMessageHandler(request =>
+        using var admin = AdminOperationsScenario.Messaging(this, request =>
             QueryHelpers.ParseQuery(request.Message.RequestUri?.Query).ContainsKey("afterStorageId")
                 ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
                 : HttpResponseFactory.Json(FirstPage, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
         var page = Render<OutboxDelivery>();
         var heading = (AngleSharp.Dom.IElement)page.Find("h1").Clone();
 
@@ -361,10 +344,7 @@ public sealed class OutboxDeliveryTests : BunitContext
 
         // Assert
         alert.ShouldBe("Admin outbox metadata is unavailable.");
-        var pagingFocus = JSInterop.Invocations[FocusInterop];
-        pagingFocus.ShouldHaveCount(2);
-        pagingFocus[0].Arguments[0].ShouldBeElementReferenceTo(heading);
-        pagingFocus[1].Arguments[0].ShouldBeElementReferenceTo(heading);
+        JSInterop.ShouldHaveFocused(heading, 2);
         page.FindAll("tbody tr").ShouldHaveCount(2);
     }
 
@@ -375,9 +355,7 @@ public sealed class OutboxDeliveryTests : BunitContext
     {
         // Arrange
         const string retryRow = "tbody tr:first-child";
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(FirstPage, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
+        using var admin = AdminOperationsScenario.Messaging(this, FirstPage);
         var page = Render<OutboxDelivery>();
         var initialSnapshot = page.Find(retryRow).TextContent;
 
@@ -393,7 +371,7 @@ public sealed class OutboxDeliveryTests : BunitContext
         var refreshed = page.Find(retryRow).TextContent;
         refreshed.ShouldContain("Retry due", StringComparison.Ordinal);
         refreshed.ShouldContain("2026-11-20 14:00:00Z", StringComparison.Ordinal);
-        transport.Requests.Count.ShouldBe(2);
+        admin.Requests.Count.ShouldBe(2);
     }
 
     [Theory]
@@ -403,7 +381,7 @@ public sealed class OutboxDeliveryTests : BunitContext
     {
         // Arrange
         var status = HttpStatusCode.ServiceUnavailable;
-        using var transport = new RecordingHttpMessageHandler(_ =>
+        using var admin = AdminOperationsScenario.Messaging(this, _ =>
         {
             if (status == HttpStatusCode.OK)
             {
@@ -417,8 +395,6 @@ public sealed class OutboxDeliveryTests : BunitContext
 
             return HttpResponseFactory.Json("""{"detail":"synthetic-private-provider-detail"}""", status);
         });
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
         var page = Render<OutboxDelivery>();
         var failureMessage = page.Find("[role='alert']").TextContent;
         var failureMarkup = page.Markup;

@@ -1,6 +1,5 @@
 using System.Net;
 using Microsoft.AspNetCore.Components;
-using SharedKernel.Blazor;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Documents;
@@ -16,11 +15,7 @@ public sealed class DocumentDetailsHoldReleaseDecisionNavigationTests : BunitCon
     public DocumentDetailsHoldReleaseDecisionNavigationTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddUiFailureReporting();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
-        Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        this.AddAdminDocumentServices(documentsApiClient);
         SetRendererInfo(new RendererInfo("Server", true));
     }
 

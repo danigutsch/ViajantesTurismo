@@ -1,7 +1,6 @@
 using SharedKernel.Blazor;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Tests.Infrastructure;
-using UploadImage = ViajantesTurismo.Management.Web.Components.Pages.Catalog.UploadImage;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Catalog;
 
@@ -14,30 +13,22 @@ public sealed class UploadImageSelectionGuardTests : BunitContext
     public async Task Files_selected_while_an_upload_is_running_do_not_replace_the_queue()
     {
         // Arrange
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var catalogApi = new FakeCatalogToursApiClient();
         Services.AddUiFailureReporting();
         Services.AddSingleton<IUiFailureReporter>(new RecordingUiFailureReporter());
         Services.AddSingleton<ICatalogToursApiClient>(catalogApi);
-        var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requestCompletion = new TaskCompletionSource<CatalogMediaImageDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        catalogApi.UploadTourImageHandler = (_, _, _, _) =>
-        {
-            requestStarted.TrySetResult();
-            return requestCompletion.Task;
-        };
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var upload = HeldUpload.On(catalogApi);
+        var cut = this.OpenUploadPage();
         var picker = cut.FindComponent<InputFile>().Instance;
         await cut.InvokeAsync(() => picker.OnChange.InvokeAsync(new InputFileChangeEventArgs([TestBrowserFiles.TourImage()])));
         await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
-        var uploadTask = cut.Find("form").SubmitAsync();
-        await requestStarted.Task.WaitAsync(ct);
+        var uploadTask = await upload.Submit(cut);
         var statusesBefore = cut.FindAll("[data-upload-status]").Select(status => status.TextContent).ToArray();
 
         // Act
         await cut.InvokeAsync(() => picker.OnChange.InvokeAsync(new InputFileChangeEventArgs([])));
         var statusesAfter = cut.FindAll("[data-upload-status]").Select(status => status.TextContent).ToArray();
-        requestCompletion.TrySetResult(new CatalogMediaImageDto
+        upload.Reply.TrySetResult(new CatalogMediaImageDto
         {
             Id = Guid.CreateVersion7(),
             AltText = "Cyclists on a mountain pass.",

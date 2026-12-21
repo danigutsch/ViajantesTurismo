@@ -165,9 +165,7 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
         _fakeCustomersApi.SetUpdateCustomerOutcome(FakeApiClientOutcomes.TransportFailure());
 
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Act
         var submitButton = cut.Find("button[type='submit']");
@@ -189,9 +187,7 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
@@ -215,20 +211,12 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
         {
-            var card = cut.FindAll(".card").First(c => c.TextContent.Contains("Personal Information", StringComparison.Ordinal));
-            card.QuerySelector("input#firstName").ShouldNotBeNull();
-            card.QuerySelector("input#lastName").ShouldNotBeNull();
-            card.QuerySelector("input#birthDate").ShouldNotBeNull();
-            card.QuerySelector("input#gender").ShouldNotBeNull();
-            card.QuerySelector("#nationality").ShouldNotBeNull();
-            card.QuerySelector("input#occupation").ShouldNotBeNull();
+            cut.ShouldShowFieldsInCard("Personal Information", "input#firstName", "input#lastName", "input#birthDate", "input#gender", "#nationality", "input#occupation");
         });
     }
 
@@ -240,18 +228,12 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
         {
-            var card = cut.FindAll(".card").First(c => c.TextContent.Contains("Contact Information", StringComparison.Ordinal));
-            card.QuerySelector("input#email").ShouldNotBeNull();
-            card.QuerySelector("input#mobile").ShouldNotBeNull();
-            card.QuerySelector("input#instagram").ShouldNotBeNull();
-            card.QuerySelector("input#facebook").ShouldNotBeNull();
+            cut.ShouldShowFieldsInCard("Contact Information", "input#email", "input#mobile", "input#instagram", "input#facebook");
         });
     }
 
@@ -263,16 +245,12 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
         {
-            var card = cut.FindAll(".card").First(c => c.TextContent.Contains("Identification", StringComparison.Ordinal));
-            card.QuerySelector("input#nationalId").ShouldNotBeNull();
-            card.QuerySelector("#idNationality").ShouldNotBeNull();
+            cut.ShouldShowFieldsInCard("Identification", "input#nationalId", "#idNationality");
         });
     }
 
@@ -284,21 +262,12 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
         {
-            var card = cut.FindAll(".card").First(c => c.TextContent.Contains("Address", StringComparison.Ordinal));
-            card.QuerySelector("input#street").ShouldNotBeNull();
-            card.QuerySelector("input#complement").ShouldNotBeNull();
-            card.QuerySelector("input#neighborhood").ShouldNotBeNull();
-            card.QuerySelector("input#postalCode").ShouldNotBeNull();
-            card.QuerySelector("input#city").ShouldNotBeNull();
-            card.QuerySelector("input#state").ShouldNotBeNull();
-            card.QuerySelector("#country").ShouldNotBeNull();
+            cut.ShouldShowFieldsInCard("Address", "input#street", "input#complement", "input#neighborhood", "input#postalCode", "input#city", "input#state", "#country");
         });
     }
 
@@ -310,9 +279,7 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
@@ -340,19 +307,12 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
         {
-            var bikeTypeSelect = cut.Find("select#bikeType");
-            var options = bikeTypeSelect.QuerySelectorAll("option");
-            options.Length.ShouldBe(3);
-            options[0].TextContent.ShouldContain("None", StringComparison.Ordinal);
-            options[1].TextContent.ShouldContain("Regular", StringComparison.Ordinal);
-            options[2].TextContent.ShouldContain("E-Bike", StringComparison.Ordinal);
+            cut.ShouldOfferOptions("select#bikeType", "None", "Regular", "E-Bike");
         });
     }
 
@@ -364,16 +324,12 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
         {
-            var card = cut.FindAll(".card").First(c => c.TextContent.Contains("Accommodation Preferences", StringComparison.Ordinal));
-            card.QuerySelector("select#roomType").ShouldNotBeNull();
-            card.QuerySelector("select#bedType").ShouldNotBeNull();
+            var card = cut.ShouldShowFieldsInCard("Accommodation Preferences", "select#roomType", "select#bedType");
             card.TextContent.ShouldContain("Companion", StringComparison.Ordinal);
         });
     }
@@ -386,18 +342,12 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
         {
-            var roomTypeSelect = cut.Find("select#roomType");
-            var options = roomTypeSelect.QuerySelectorAll("option");
-            options.Length.ShouldBe(2);
-            options[0].TextContent.ShouldContain("Double Room", StringComparison.Ordinal);
-            options[1].TextContent.ShouldContain("Single Room", StringComparison.Ordinal);
+            cut.ShouldOfferOptions("select#roomType", "Double Room", "Single Room");
         });
     }
 
@@ -409,18 +359,12 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
         {
-            var bedTypeSelect = cut.Find("select#bedType");
-            var options = bedTypeSelect.QuerySelectorAll("option");
-            options.Length.ShouldBe(2);
-            options[0].TextContent.ShouldContain("Single Bed", StringComparison.Ordinal);
-            options[1].TextContent.ShouldContain("Double Bed", StringComparison.Ordinal);
+            cut.ShouldOfferOptions("select#bedType", "Single Bed", "Double Bed");
         });
     }
 
@@ -432,16 +376,12 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
         {
-            var card = cut.FindAll(".card").First(c => c.TextContent.Contains("Emergency Contact", StringComparison.Ordinal));
-            card.QuerySelector("input#emergencyName").ShouldNotBeNull();
-            card.QuerySelector("input#emergencyMobile").ShouldNotBeNull();
+            cut.ShouldShowFieldsInCard("Emergency Contact", "input#emergencyName", "input#emergencyMobile");
         });
     }
 
@@ -453,9 +393,7 @@ public class EditPageTests : BunitContext
         _fakeCustomersApi.AddCustomerDetails(customer);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
@@ -479,10 +417,7 @@ public class EditPageTests : BunitContext
         var customer = BuildCustomerDetailsDto();
         _fakeCustomersApi.AddCustomerDetails(customer);
 
-        var cut = Render<Edit>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.InvokeAsync(() => Task.CompletedTask);
-
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Update Customer", StringComparison.Ordinal));
+        var cut = await EditPageActions.Show(this, customer.Id);
         var submitButton = cut.Find("button[type='submit']");
         await cut.InvokeAsync(async () => await submitButton.ClickAsync(new MouseEventArgs()));
 

@@ -1,3 +1,4 @@
+using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 using System.Net;
 using Microsoft.AspNetCore.Components;
 using SharedKernel.HttpClients;
@@ -29,11 +30,9 @@ public sealed class HoldReleaseRepeatedCreateTests : BunitContext
             Location = new Uri($"/api/v1/documents/{document.Id}/holds/{hold.Id}", UriKind.Relative),
             Value = DocumentHoldTestData.Create(released: true)
         };
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        this.SignInAsAdmin();
         Services.AddSingleton(TimeProvider.System);
-        Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new Infrastructure.RecordingUiFailureReporter());
+        Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new RecordingUiFailureReporter());
         Services.AddSingleton<IDocumentsApiClient>(documents);
         JSInterop.Mode = JSRuntimeMode.Loose;
         SetRendererInfo(new RendererInfo("Server", true));
@@ -69,8 +68,7 @@ public sealed class HoldReleaseRepeatedCreateTests : BunitContext
 
         // Assert
         var notice = cut.Find("[role='dialog'] [role='alert']");
-        notice.TextContent.ShouldContain("An earlier version of this hold release was saved. Your latest changes are not saved.", StringComparison.Ordinal);
-        notice.QuerySelector("a").ShouldNotBeNull().GetAttribute("href").ShouldBe($"/documents/{document.Id}#document-holds-title");
+        notice.ShouldLinkToTheSavedVersion("An earlier version of this hold release was saved. Your latest changes are not saved.", $"/documents/{document.Id}#document-holds-title");
         cut.Find("#release-reason-code").GetAttribute("value").ShouldBe("SETTLED");
         cut.Markup.ShouldNotContain("and recorded in the audit trail", StringComparison.Ordinal);
     }

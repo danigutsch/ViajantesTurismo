@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.AspNetCore.Authentication.Bff;
 using SharedKernel.Testing;
@@ -73,7 +72,7 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         response.Headers.GetValues("X-Content-Type-Options").ShouldContain("nosniff");
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/json");
         var attachment = response.Content.Headers.ContentDisposition.ShouldNotBeNull();
@@ -182,13 +181,10 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
              {{triggerField}}"payload":"synthetic-expired-payload","lastError":"synthetic-expired-error"}
             """;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(source, HttpStatusCode.OK));
-        using var catalog = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct, galleryOperationsApi: new CatalogGalleryOperationsApiClient(catalog));
-        using var browser = host.GetTestClient();
+        using var site = await GalleryDiagnosticsSite.Over(transport, ct);
 
         // Act
-        using var response = await browser.GetAsync(new Uri($"/operations/gallery/{tourId:D}/placements/7/diagnostics", UriKind.Relative), ct);
+        using var response = await site.Download(tourId, ct);
         var content = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
@@ -235,13 +231,10 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
              "revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null{{wakeFields}}{{retirement}}}
             """;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(source, HttpStatusCode.OK));
-        using var catalog = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct, galleryOperationsApi: new CatalogGalleryOperationsApiClient(catalog));
-        using var browser = host.GetTestClient();
+        using var site = await GalleryDiagnosticsSite.Over(transport, ct);
 
         // Act
-        using var response = await browser.GetAsync(new Uri($"/operations/gallery/{tourId:D}/placements/7/diagnostics", UriKind.Relative), ct);
+        using var response = await site.Download(tourId, ct);
         var content = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
@@ -277,20 +270,14 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
         // Arrange
         var ct = Xunit.TestContext.Current.CancellationToken;
         using var transport = new RecordingHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-        using var catalog = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct, galleryOperationsApi: new CatalogGalleryOperationsApiClient(catalog));
-        using var browser = host.GetTestClient();
-        browser.DefaultRequestHeaders.Add("X-Test-Role", role);
+        using var site = await GalleryDiagnosticsSite.Over(transport, ct);
+        site.Browser.DefaultRequestHeaders.Add("X-Test-Role", role);
 
         // Act
-        using var response = await browser.GetAsync(
-            new Uri($"/operations/gallery/{Guid.CreateVersion7():D}/placements/7/diagnostics", UriKind.Relative), ct);
+        using var response = await site.Download(Guid.CreateVersion7(), ct);
 
         // Assert
-        response.StatusCode.ShouldBe(expected);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        response.Content.Headers.ContentDisposition.ShouldBeNull();
+        response.ShouldRefuseTheDownload(expected);
         transport.Requests.ShouldBeEmpty();
     }
 
@@ -305,20 +292,14 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
         var ct = Xunit.TestContext.Current.CancellationToken;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(
             """{"detail":"synthetic-secret"}""", upstream));
-        using var catalog = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct, galleryOperationsApi: new CatalogGalleryOperationsApiClient(catalog));
-        using var browser = host.GetTestClient();
+        using var site = await GalleryDiagnosticsSite.Over(transport, ct);
 
         // Act
-        using var response = await browser.GetAsync(
-            new Uri($"/operations/gallery/{Guid.CreateVersion7():D}/placements/7/diagnostics", UriKind.Relative), ct);
+        using var response = await site.Download(Guid.CreateVersion7(), ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
-        response.StatusCode.ShouldBe(expected);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        response.Content.Headers.ContentDisposition.ShouldBeNull();
+        response.ShouldRefuseTheDownload(expected);
         body.ShouldBeEmpty();
     }
 
@@ -331,19 +312,13 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
         var ct = Xunit.TestContext.Current.CancellationToken;
         var tourId = missingTour ? Guid.Empty : Guid.CreateVersion7();
         using var transport = new RecordingHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-        using var catalog = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct, galleryOperationsApi: new CatalogGalleryOperationsApiClient(catalog));
-        using var browser = host.GetTestClient();
+        using var site = await GalleryDiagnosticsSite.Over(transport, ct);
 
         // Act
-        using var response = await browser.GetAsync(
-            new Uri(FormattableString.Invariant($"/operations/gallery/{tourId:D}/placements/{sequence}/diagnostics"), UriKind.Relative), ct);
+        using var response = await site.Download(tourId, ct, sequence);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        response.Content.Headers.ContentDisposition.ShouldBeNull();
+        response.ShouldRefuseTheDownload(HttpStatusCode.BadRequest);
         transport.Requests.ShouldBeEmpty();
     }
 
@@ -362,18 +337,13 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
              "status":{{status}},"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null}
             """);
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(source, HttpStatusCode.OK));
-        using var catalog = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct, galleryOperationsApi: new CatalogGalleryOperationsApiClient(catalog));
-        using var browser = host.GetTestClient();
+        using var site = await GalleryDiagnosticsSite.Over(transport, ct);
 
         // Act
-        using var response = await browser.GetAsync(new Uri($"/operations/gallery/{tourId:D}/placements/7/diagnostics", UriKind.Relative), ct);
+        using var response = await site.Download(tourId, ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        response.Content.Headers.ContentDisposition.ShouldBeNull();
+        response.ShouldRefuseTheDownload(HttpStatusCode.BadGateway);
     }
 
     [Theory]
@@ -387,20 +357,14 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
             ? new UserTokenUnavailableException("synthetic-secret")
             : new TimeoutException("synthetic-secret");
         using var transport = new RecordingHttpMessageHandler(_ => throw failure);
-        using var catalog = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct, galleryOperationsApi: new CatalogGalleryOperationsApiClient(catalog));
-        using var browser = host.GetTestClient();
+        using var site = await GalleryDiagnosticsSite.Over(transport, ct);
 
         // Act
-        using var response = await browser.GetAsync(
-            new Uri($"/operations/gallery/{Guid.CreateVersion7():D}/placements/7/diagnostics", UriKind.Relative), ct);
+        using var response = await site.Download(Guid.CreateVersion7(), ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
-        response.StatusCode.ShouldBe(expected);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        response.Content.Headers.ContentDisposition.ShouldBeNull();
+        response.ShouldRefuseTheDownload(expected);
         body.ShouldBeEmpty();
     }
 }

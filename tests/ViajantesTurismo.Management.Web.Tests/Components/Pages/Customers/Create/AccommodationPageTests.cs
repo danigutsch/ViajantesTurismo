@@ -101,7 +101,7 @@ public sealed class AccommodationPageTests : BunitContext
         await cut.InvokeAsync(async () => await cut.Find("form").SubmitAsync());
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/emergency-contact", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/emergency-contact");
         _state.AccommodationPreferences.ShouldNotBeNull();
         _state.AccommodationPreferences.RoomType.ShouldBe(RoomTypeDto.DoubleOccupancy);
         _state.AccommodationPreferences.BedType.ShouldBe(BedTypeDto.SingleBed);
@@ -118,11 +118,10 @@ public sealed class AccommodationPageTests : BunitContext
         await cut.InvokeAsync(() => Task.CompletedTask);
 
         // Act
-        var backButton = cut.FindAll("button").First(button => button.TextContent.Contains("Back", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => backButton.Click());
+        await cut.ClickButton("Back");
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/physical", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/physical");
         _state.CurrentStep.ShouldBe(5);
     }
 

@@ -1,8 +1,6 @@
 using System.Net;
-using Microsoft.AspNetCore.Components;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Http;
-using ViajantesTurismo.Management.Web.Components.Pages.Operations;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Operations;
 
@@ -25,11 +23,9 @@ public sealed class GalleryOriginalWakeLookupTests : BunitContext
         using var transport = new RecordingHttpMessageHandler(_ => found
             ? HttpResponseFactory.Json(body, HttpStatusCode.OK)
             : new HttpResponseMessage(HttpStatusCode.NotFound));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
+        using var scenario = new GalleryLookupScenario(this, transport);
         Services.AddSingleton(TimeProvider.System);
-        var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-original-wake-event").ChangeAsync(new ChangeEventArgs { Value = wakeId.ToString("D") });
+        var page = await scenario.OpenEnteringWake(wakeId.ToString("D"));
 
         // Act
         await page.Find("#gallery-original-wake-lookup").SubmitAsync();
@@ -61,11 +57,9 @@ public sealed class GalleryOriginalWakeLookupTests : BunitContext
              "status":0,"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null}
             """;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
+        using var scenario = new GalleryLookupScenario(this, transport);
         Services.AddSingleton(TimeProvider.System);
-        var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-original-wake-event").ChangeAsync(new ChangeEventArgs { Value = requestedWake.ToString("D") });
+        var page = await scenario.OpenEnteringWake(requestedWake.ToString("D"));
 
         // Act
         await page.Find("#gallery-original-wake-lookup").SubmitAsync();
@@ -81,11 +75,9 @@ public sealed class GalleryOriginalWakeLookupTests : BunitContext
     {
         // Arrange
         using var transport = new RecordingHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(client));
+        using var scenario = new GalleryLookupScenario(this, transport);
         Services.AddSingleton(TimeProvider.System);
-        var page = Render<GalleryPlacementOperations>();
-        await page.Find("#gallery-original-wake-event").ChangeAsync(new ChangeEventArgs { Value = Guid.Empty.ToString("D") });
+        var page = await scenario.OpenEnteringWake(Guid.Empty.ToString("D"));
 
         // Act
         await page.Find("#gallery-original-wake-lookup").SubmitAsync();

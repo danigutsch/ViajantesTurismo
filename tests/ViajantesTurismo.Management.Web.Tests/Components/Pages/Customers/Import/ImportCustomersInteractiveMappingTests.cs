@@ -22,7 +22,7 @@ public sealed class ImportCustomersInteractiveMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Act
         cut.FindComponent<InputFile>().UploadFiles(file);
@@ -40,7 +40,7 @@ public sealed class ImportCustomersInteractiveMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
 
         // Act
         cut.FindComponent<InputFile>().UploadFiles(file);
@@ -79,7 +79,7 @@ public sealed class ImportCustomersInteractiveMappingTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
         cut.FindComponent<InputFile>().UploadFiles(file);
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
 
@@ -96,7 +96,7 @@ public sealed class ImportCustomersInteractiveMappingTests : BunitContext
         // Arrange
         const string optionalFieldName = "Instagram";
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
         cut.FindComponent<InputFile>().UploadFiles(file);
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
 

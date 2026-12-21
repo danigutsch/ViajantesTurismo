@@ -1,13 +1,7 @@
 using System.Net;
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.AspNetCore.Routing.Patterns;
-using SharedKernel.Blazor;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
-using ViajantesTurismo.Management.Web.Components.Pages.Catalog;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Catalog;
 
@@ -20,15 +14,7 @@ public sealed class GalleryEditorStateTests : BunitContext
 
     public GalleryEditorStateTests()
     {
-        JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddRouting();
-        Services.AddSingleton<EndpointDataSource>(new DefaultEndpointDataSource(
-            new RouteEndpoint(_ => Task.CompletedTask,
-                RoutePatternFactory.Parse("/catalog/media/images/{id}/preview/{width}/{format}"), 0,
-                new EndpointMetadataCollection(new EndpointNameMetadata(ManagementWebEndpoints.MediaPreviewByRenditionEndpointName)), "media")));
-        Services.AddUiFailureReporting();
-        Services.AddSingleton<ICatalogGalleryEditorApiClient>(catalog);
-        SetRendererInfo(new RendererInfo("Server", true));
+        this.UseGalleryEditorWithPreviews(catalog);
     }
 
     [Theory]
@@ -39,15 +25,14 @@ public sealed class GalleryEditorStateTests : BunitContext
     public void The_latest_placement_outcome_is_announced(CatalogGalleryPlacementStatusDto status, string expected)
     {
         // Arrange
-        var state = FakeGalleryEditorApiClient.EmptyState with
+        catalog.Serve(FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [Guid.CreateVersion7()],
             Outcome = new CatalogGalleryPlacementOutcomeDto(Guid.CreateVersion7(), 1, status)
-        };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, state));
+        });
 
         // Act
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.RenderGalleryEditor();
 
         // Assert
         cut.FindAll("p[role='status']").ShouldHaveSingleItem(status => status.TextContent == expected);
@@ -62,11 +47,10 @@ public sealed class GalleryEditorStateTests : BunitContext
         catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Status<CatalogGalleryEditorStateDto>(kind, status));
 
         // Act
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.RenderGalleryEditor();
 
         // Assert
-        cut.Find("[role='alert']").TextContent.ShouldBe("The gallery could not be loaded. Refresh to try again.");
-        cut.FindAll("fieldset").ShouldBeEmpty();
+        cut.ShouldBeClosedBecause("The gallery could not be loaded. Refresh to try again.");
         cut.FindAll("button").ShouldHaveSingleItem().TextContent.Trim().ShouldBe("Refresh gallery");
     }
 
@@ -76,15 +60,14 @@ public sealed class GalleryEditorStateTests : BunitContext
     public void A_gallery_that_cannot_be_edited_now_explains_why(bool canEdit, long projectedVersion, string expected)
     {
         // Arrange
-        var state = FakeGalleryEditorApiClient.EmptyState with
+        catalog.Serve(FakeGalleryEditorApiClient.EmptyState with
         {
             CanEditGallery = canEdit,
             ProjectedStreamVersion = projectedVersion
-        };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, state));
+        });
 
         // Act
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.RenderGalleryEditor();
 
         // Assert
         cut.Markup.ShouldContain(expected, StringComparison.Ordinal);
@@ -98,12 +81,11 @@ public sealed class GalleryEditorStateTests : BunitContext
         var photo = Guid.CreateVersion7();
         var cover = Guid.CreateVersion7();
         var requested = new List<IReadOnlyList<Guid>>();
-        var state = FakeGalleryEditorApiClient.EmptyState with
+        catalog.Serve(FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [photo],
             CoverId = cover
-        };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, state));
+        });
         catalog.PhotoHandler = async request =>
         {
             requested.Add([.. request.IncludedPhotoIds ?? []]);
@@ -111,7 +93,7 @@ public sealed class GalleryEditorStateTests : BunitContext
         };
 
         // Act
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.RenderGalleryEditor();
 
         // Assert
         requested.ShouldHaveSingleItem().ShouldBe([photo, cover]);
@@ -122,20 +104,15 @@ public sealed class GalleryEditorStateTests : BunitContext
     public void Selected_photos_that_cannot_be_loaded_leave_the_editor_closed()
     {
         // Arrange
-        var state = FakeGalleryEditorApiClient.EmptyState with
-        {
-            PhotoIds = [Guid.CreateVersion7()]
-        };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, state));
+        catalog.ServeGalleryOf(Guid.CreateVersion7());
         catalog.PhotoHandler = _ => Task.FromResult(
             HttpOutcomeMapper.Status<CatalogGalleryPhotoOptionsDto>(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.InternalServerError));
 
         // Act
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.RenderGalleryEditor();
 
         // Assert
-        cut.Find("[role='alert']").TextContent.ShouldBe("The selected photos could not be loaded. Refresh to try again.");
-        cut.FindAll("fieldset").ShouldBeEmpty();
+        cut.ShouldBeClosedBecause("The selected photos could not be loaded. Refresh to try again.");
     }
 
     [Theory]
@@ -146,11 +123,7 @@ public sealed class GalleryEditorStateTests : BunitContext
         // Arrange
         var photo = Guid.CreateVersion7();
         var reads = 0;
-        var state = FakeGalleryEditorApiClient.EmptyState with
-        {
-            PhotoIds = [photo]
-        };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, state));
+        catalog.ServeGalleryOf(photo);
         catalog.PhotoHandler = _ => Task.FromResult(++reads switch
         {
             1 => HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new CatalogGalleryPhotoOptionsDto([], 0)),
@@ -160,7 +133,7 @@ public sealed class GalleryEditorStateTests : BunitContext
         });
 
         // Act
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.RenderGalleryEditor();
 
         // Assert
         reads.ShouldBe(2);
@@ -173,42 +146,32 @@ public sealed class GalleryEditorStateTests : BunitContext
         // Arrange
         var existing = Guid.CreateVersion7();
         var found = Guid.CreateVersion7();
-        var state = FakeGalleryEditorApiClient.EmptyState with
-        {
-            PhotoIds = [existing]
-        };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, state));
+        catalog.ServeGalleryOf(existing);
         catalog.PhotoHandler = async request => request.IncludedPhotoIds is null
             ? HttpOutcomeMapper.Succeeded(HttpStatusCode.OK,
                 new CatalogGalleryPhotoOptionsDto([new CatalogGalleryPhotoOptionDto(found, "Library photo", null, null)], 1))
             : await FakeGalleryEditorApiClient.CreatePhotoPage(request);
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.RenderGalleryEditor();
 
         // Act
         await cut.Find("#gallery-photos-find").ClickAsync();
         await cut.Find("#gallery-photos-result-1").ClickAsync();
-        var save = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Save gallery");
+        var save = cut.SaveButton();
         await save.ClickAsync();
 
         // Assert
-        var request = catalog.PlacementRequests.ShouldHaveSingleItem();
-        request.PhotoIds.ShouldBe([existing, found]);
-        request.CoverId.ShouldBeNull();
+        catalog.ShouldHaveQueuedWithoutCover(existing, found);
     }
 
     [Fact]
     public async Task A_failed_library_search_is_reported_on_the_page_and_keeps_the_editor()
     {
         // Arrange
-        var state = FakeGalleryEditorApiClient.EmptyState with
-        {
-            PhotoIds = [Guid.CreateVersion7()]
-        };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, state));
+        catalog.ServeGalleryOf(Guid.CreateVersion7());
         catalog.PhotoHandler = async request => request.IncludedPhotoIds is null
             ? HttpOutcomeMapper.Status<CatalogGalleryPhotoOptionsDto>(HttpOutcomeKind.TimedOut, HttpStatusCode.GatewayTimeout)
             : await FakeGalleryEditorApiClient.CreatePhotoPage(request);
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.RenderGalleryEditor();
 
         // Act
         await cut.Find("#gallery-photos-find").ClickAsync();
@@ -216,7 +179,7 @@ public sealed class GalleryEditorStateTests : BunitContext
         // Assert
         cut.FindAll("div.alert-danger[role='alert']").ShouldHaveSingleItem()
             .TextContent.ShouldBe("The photo library could not be searched. Try again.");
-        cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Save gallery");
+        _ = cut.SaveButton();
     }
 
     [Fact]
@@ -225,22 +188,18 @@ public sealed class GalleryEditorStateTests : BunitContext
         // Arrange
         var photo = Guid.CreateVersion7();
         var searches = new List<CatalogGalleryPhotoOptionsRequest>();
-        var state = FakeGalleryEditorApiClient.EmptyState with
-        {
-            PhotoIds = [photo]
-        };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, state));
+        catalog.ServeGalleryOf(photo);
         catalog.PhotoHandler = async request =>
         {
             searches.Add(request);
             return await FakeGalleryEditorApiClient.CreatePhotoPage(request);
         };
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.RenderGalleryEditor();
 
         // Act
         await cut.Find("#gallery-cover-find").ClickAsync();
         await cut.Find("#gallery-cover-result-1").ClickAsync();
-        var save = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Save gallery");
+        var save = cut.SaveButton();
         await save.ClickAsync();
 
         // Assert
@@ -254,38 +213,31 @@ public sealed class GalleryEditorStateTests : BunitContext
     {
         // Arrange
         var photo = Guid.CreateVersion7();
-        var state = FakeGalleryEditorApiClient.EmptyState with
+        catalog.Serve(FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [photo],
             CoverId = photo
-        };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, state));
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        });
+        var cut = this.RenderGalleryEditor();
 
         // Act
         await cut.Find("#gallery-photos-remove-1").ClickAsync();
         var coverPickers = cut.FindAll("#gallery-cover").Count;
-        var save = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Save gallery");
+        var save = cut.SaveButton();
         await save.ClickAsync();
 
         // Assert
         coverPickers.ShouldBe(0);
-        var request = catalog.PlacementRequests.ShouldHaveSingleItem();
-        request.PhotoIds.ShouldBeEmpty();
-        request.CoverId.ShouldBeNull();
+        catalog.ShouldHaveQueuedWithoutCover();
     }
 
     [Fact]
     public async Task An_unchanged_gallery_is_not_saved_by_a_forged_click()
     {
         // Arrange
-        var state = FakeGalleryEditorApiClient.EmptyState with
-        {
-            PhotoIds = [Guid.CreateVersion7()]
-        };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, state));
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        var save = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Save gallery");
+        catalog.ServeGalleryOf(Guid.CreateVersion7());
+        var cut = this.RenderGalleryEditor();
+        var save = cut.SaveButton();
 
         // Act
         await save.TriggerEventAsync("onclick", new MouseEventArgs());
@@ -303,16 +255,12 @@ public sealed class GalleryEditorStateTests : BunitContext
     {
         // Arrange
         var photo = Guid.CreateVersion7();
-        var state = FakeGalleryEditorApiClient.EmptyState with
-        {
-            PhotoIds = [photo]
-        };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, state));
+        catalog.ServeGalleryOf(photo);
         catalog.PhotoHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK,
             new CatalogGalleryPhotoOptionsDto([new CatalogGalleryPhotoOptionDto(photo, "Previewed photo", width, contentType)], 1)));
 
         // Act
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.RenderGalleryEditor();
 
         // Assert
         var previews = cut.FindAll("#gallery-photos img").Select(image => image.GetAttribute("src")).ToArray();

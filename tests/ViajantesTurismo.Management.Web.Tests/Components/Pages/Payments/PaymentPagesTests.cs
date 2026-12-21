@@ -18,33 +18,20 @@ public sealed class PaymentPagesTests : BunitContext
     private readonly BunitAuthorizationContext _authorization;
     public PaymentPagesTests()
     {
-        Services.AddSingleton<PaymentPageHttpScenario>();
         Services.AddSingleton(provider => new PaymentReviewTransportGate(provider.GetRequiredService<PaymentPageHttpScenario>().Transport));
         Services.AddSingleton(provider => new PaymentProjectionResponseGate(provider.GetRequiredService<PaymentReviewTransportGate>()));
-        Services.AddSingleton(provider => new HttpClient(provider.GetRequiredService<PaymentProjectionResponseGate>(), disposeHandler: false) { BaseAddress = new Uri("https://payments.example.test") });
+        this.AddPaymentPageClients(provider => provider.GetRequiredService<PaymentProjectionResponseGate>());
         Services.AddSingleton<IBookingsApiClient>(_bookings);
-        Services.AddSingleton<IBookingPaymentsApiClient>(provider => new BookingPaymentsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IPaymentAccountsApiClient>(provider => new PaymentAccountsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IStaffDirectoryApiClient>(provider => new StaffDirectoryApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IPaymentInstructionsApiClient>(provider => new PaymentInstructionsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton(TimeProvider.System);
-        _authorization = AddAuthorization();
-        _authorization.SetAuthorized("owner");
-        _authorization.SetRoles("Admin");
+        _authorization = this.SignInAsPaymentAdmin();
     }
     [Fact]
     public void Financial_forms_have_labels_and_saving_a_draft_does_not_imply_approval()
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
 
         // Act
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#schedule-obligation"));
+        var page = this.OpenFinances(booking.Id, "#schedule-obligation");
 
         // Assert
         foreach (var input in page.FindAll("input[id],select[id]"))
@@ -61,11 +48,7 @@ public sealed class PaymentPagesTests : BunitContext
         // Arrange
         const int retainedReceipts = 803;
         const int firstPageSize = 25;
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.HistoryWithReceipts(booking.Id, retainedReceipts);
 
         // Act
@@ -91,14 +74,9 @@ public sealed class PaymentPagesTests : BunitContext
     public void Receipt_cards_and_receipt_choices_page_independently_and_keep_a_selection()
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.HistoryWithReceipts(booking.Id, 53);
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("nav[aria-label='Receipt history pages']"));
+        var page = this.OpenFinances(booking.Id, "nav[aria-label='Receipt history pages']");
         var firstReceipt = page.Find("#allocation-receipt option:nth-child(2)").GetAttribute("value").ShouldNotBeNull();
         page.Find("#allocation-receipt").Change(firstReceipt);
 
@@ -124,15 +102,10 @@ public sealed class PaymentPagesTests : BunitContext
     {
         // Arrange
         const string privateReference = "private-test-bank-reference";
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.HistoryWithReceipts(booking.Id, 53);
         Handler.ReceiptEvidence = privateReference;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("nav[aria-label='Receipt history pages']"));
+        var page = this.OpenFinances(booking.Id, "nav[aria-label='Receipt history pages']");
         page.Find("nav[aria-label='Receipt history pages'] button:last-child").Click();
 
         // Act
@@ -153,14 +126,9 @@ public sealed class PaymentPagesTests : BunitContext
     public void A_new_projection_revision_discards_pending_confirmation_and_reloads_balances()
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.HistoryWithReceipts(booking.Id, 53);
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("nav[aria-label='Receipt history pages']"));
+        var page = this.OpenFinances(booking.Id, "nav[aria-label='Receipt history pages']");
         page.FindAll("button").First(button => button.TextContent == "Reverse erroneous receipt").Click();
         Handler.FinancialHistory = PaymentPageData.HistoryWithReceipts(booking.Id, 54);
 
@@ -181,15 +149,10 @@ public sealed class PaymentPagesTests : BunitContext
         var authorization = AddAuthorization();
         authorization.SetAuthorized("operator");
         authorization.SetRoles("Operator");
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
 
         // Act
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#receipt-gross"));
+        var page = this.OpenFinances(booking.Id, "#receipt-gross");
 
         // Assert
         page.FindAll("#schedule-obligation").Count.ShouldBe(0);
@@ -202,14 +165,9 @@ public sealed class PaymentPagesTests : BunitContext
     public void Unknown_receipt_outcome_keeps_the_same_key_and_payload_for_retry()
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FailNextSubmission = true;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#receipt-gross"));
+        var page = this.OpenFinances(booking.Id, "#receipt-gross");
         page.Find("#receipt-gross").Change("100");
         page.Find("#receipt-date").Change("2030-01-05");
         page.Find("#receipt-reference").Change("bank-evidence");
@@ -271,8 +229,7 @@ public sealed class PaymentPagesTests : BunitContext
         Handler.FinancialHistory = PaymentPageData.InstructionChoiceHistory(bookingId, eligibleCount: 803);
 
         // Act
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
-        page.WaitForAssertion(() => page.Find("#instruction-quote"));
+        var page = this.OpenInstructions(bookingId, "#instruction-quote");
 
         // Assert
         var terms = page.FindAll("#instruction-quote option");
@@ -295,8 +252,7 @@ public sealed class PaymentPagesTests : BunitContext
         Handler.Accounts = PaymentPageData.VerifiedAccounts(1);
         Handler.FinancialHistory = PaymentPageData.InstructionChoiceHistory(bookingId, eligibleCount: 51);
         Handler.SubmissionStatus = HttpStatusCode.Created;
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
-        page.WaitForAssertion(() => page.Find("#instruction-quote"));
+        var page = this.OpenInstructions(bookingId, "#instruction-quote");
         page.Find("#instruction-account").Change("00000001-1111-1111-1111-111111111111");
         page.Find("#instruction-quote").Change(quoteId.ToString("D"));
         page.Find("fieldset fieldset input[type=checkbox]").Change(true);
@@ -327,8 +283,7 @@ public sealed class PaymentPagesTests : BunitContext
         Handler.Accounts = PaymentPageData.VerifiedAccounts(1);
         Handler.FinancialHistory = PaymentPageData.InstructionChoiceHistory(bookingId, eligibleCount: 51);
         Handler.SubmissionStatus = HttpStatusCode.Created;
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
-        page.WaitForAssertion(() => page.Find("#instruction-quote"));
+        var page = this.OpenInstructions(bookingId, "#instruction-quote");
         page.Find("#instruction-account").Change("00000001-1111-1111-1111-111111111111");
         page.Find("#instruction-quote").Change("00000029-4444-4444-4444-444444444444");
         page.Find("fieldset fieldset input[type=checkbox]").Change(true);
@@ -372,8 +327,7 @@ public sealed class PaymentPagesTests : BunitContext
         // Arrange
         var bookingId = Guid.CreateVersion7();
         Handler.FinancialHistory = PaymentPageData.InstructionChoiceHistory(bookingId, eligibleCount: 51);
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
-        page.WaitForAssertion(() => page.Find("nav[aria-label='Approved quote pages']"));
+        var page = this.OpenInstructions(bookingId, "nav[aria-label='Approved quote pages']");
         Handler.ReadStatus = HttpStatusCode.ServiceUnavailable;
 
         // Act
@@ -416,8 +370,7 @@ public sealed class PaymentPagesTests : BunitContext
         // Arrange
         var bookingId = Guid.CreateVersion7();
         Handler.FinancialHistory = PaymentPageData.InstructionChoiceHistory(bookingId, eligibleCount: 51);
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
-        page.WaitForAssertion(() => page.Find("nav[aria-label='Approved quote pages']"));
+        var page = this.OpenInstructions(bookingId, "nav[aria-label='Approved quote pages']");
         Handler.FinancialHistory = PaymentPageData.InstructionChoiceHistory(bookingId, eligibleCount: 51, version: 13);
         Handler.UnavailableChoiceSection = BookingFinancialSection.InstructionOutstandingInstallmentChoices;
 
@@ -471,8 +424,7 @@ public sealed class PaymentPagesTests : BunitContext
         var bookingId = Guid.CreateVersion7();
         var otherBookingId = Guid.CreateVersion7();
         Handler.FinancialHistory = PaymentPageData.InstructionChoiceHistory(bookingId, eligibleCount: 51);
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
-        page.WaitForAssertion(() => page.Find("nav[aria-label='Approved quote pages']"));
+        var page = this.OpenInstructions(bookingId, "nav[aria-label='Approved quote pages']");
         var action = browse
             ? page.Find("nav[aria-label='Approved quote pages'] button:last-child")
             : page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == "Refresh");
@@ -590,8 +542,7 @@ public sealed class PaymentPagesTests : BunitContext
         var bookingId = Guid.CreateVersion7();
         Handler.Instructions = PaymentPageData.InstructionWithReviews(bookingId, 2);
         ReviewGate.HoldReviewRequest = true;
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
-        page.WaitForAssertion(() => page.Find("button[aria-controls^='reviews-']"));
+        var page = this.OpenInstructions(bookingId, "button[aria-controls^='reviews-']");
 
         // Act
         var open = page.Find("button[aria-controls^='reviews-']").ClickAsync(new());
@@ -616,8 +567,7 @@ public sealed class PaymentPagesTests : BunitContext
         // Arrange
         var bookingId = Guid.CreateVersion7();
         Handler.Instructions = PaymentPageData.InstructionWithReviews(bookingId, 0);
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
-        page.WaitForAssertion(() => page.Find("button[aria-controls^='reviews-']"));
+        var page = this.OpenInstructions(bookingId, "button[aria-controls^='reviews-']");
         Handler.ReadStatus = status;
 
         // Act
@@ -702,8 +652,7 @@ public sealed class PaymentPagesTests : BunitContext
         Handler.Accounts = PaymentPageData.VerifiedAccounts(1);
         Handler.Instructions = PaymentPageData.InstructionRevisions(bookingId, 26);
         Handler.SubmissionStatus = HttpStatusCode.Created;
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
-        page.WaitForAssertion(() => page.Find("button[aria-label='Next instruction revisions page']"));
+        var page = this.OpenInstructions(bookingId, "button[aria-label='Next instruction revisions page']");
         page.Find("button[aria-label='Next instruction revisions page']").Click();
         page.WaitForAssertion(() => page.FindAll("section h2").ShouldHaveSingleItem().TextContent.ShouldContain("Revision 1", StringComparison.Ordinal));
         page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == "Select for regeneration").Click();
@@ -728,8 +677,7 @@ public sealed class PaymentPagesTests : BunitContext
         var bookingId = Guid.CreateVersion7();
         var otherBookingId = Guid.CreateVersion7();
         Handler.Instructions = PaymentPageData.InstructionRevisions(bookingId, 26);
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
-        page.WaitForAssertion(() => page.Find("button[aria-label='Next instruction revisions page']"));
+        var page = this.OpenInstructions(bookingId, "button[aria-label='Next instruction revisions page']");
         page.Find("button[aria-label='Next instruction revisions page']").Click();
         page.WaitForAssertion(() => page.FindAll("section h2").ShouldHaveSingleItem().TextContent.ShouldContain("Revision 1", StringComparison.Ordinal));
         page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == "Select for regeneration").Click();
@@ -801,8 +749,7 @@ public sealed class PaymentPagesTests : BunitContext
         const string selectedId = "00000001-1111-1111-1111-111111111111";
         Handler.Accounts = PaymentPageData.VerifiedAccounts(26);
         Handler.SubmissionStatus = HttpStatusCode.Conflict;
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, Guid.CreateVersion7()));
-        page.WaitForAssertion(() => page.Find("#instruction-account"));
+        var page = this.OpenInstructions(Guid.CreateVersion7(), "#instruction-account");
         page.Find("#instruction-account").Change(selectedId);
         page.Find("button[aria-label='Next verified recipients page']").Click();
         var accounts = JsonNode.Parse(Handler.Accounts).ShouldNotBeNull().AsArray();
@@ -824,8 +771,7 @@ public sealed class PaymentPagesTests : BunitContext
     public void Instruction_generation_selects_sources_without_editable_financial_text()
     {
         // Act
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, Guid.CreateVersion7()));
-        page.WaitForAssertion(() => page.Find("#instruction-account"));
+        var page = this.OpenInstructions(Guid.CreateVersion7(), "#instruction-account");
 
         // Assert
         page.FindAll("textarea,input[type=number]").Count.ShouldBe(0);
@@ -1021,11 +967,7 @@ public sealed class PaymentPagesTests : BunitContext
     public void Financial_actions_submit_only_after_confirming_the_current_summary(string button, string operation)
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
         page.WaitForAssertion(() => page.FindAll("button").Any(item => item.TextContent == button).ShouldBeTrue());
@@ -1064,14 +1006,9 @@ public sealed class PaymentPagesTests : BunitContext
     public void Financial_draft_forms_preserve_calendar_dates_and_do_not_send_approval(string button, string suffix)
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#schedule-obligation"));
+        var page = this.OpenFinances(booking.Id, "#schedule-obligation");
         page.Find("#schedule-obligation").Change("100");
         page.Find("#quote-agreed").Change("2030-01-05T12:00:00");
         page.Find("#quote-expiry").Change("2030-01-06T12:00:00");
@@ -1157,8 +1094,7 @@ public sealed class PaymentPagesTests : BunitContext
         Handler.Accounts = PaymentPageData.Accounts;
         Handler.FinancialHistory = PaymentPageData.History;
         Handler.Instructions = "[" + PaymentPageData.Instruction + "]";
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, Guid.CreateVersion7()));
-        page.WaitForAssertion(() => page.Find("#instruction-account"));
+        var page = this.OpenInstructions(Guid.CreateVersion7(), "#instruction-account");
         page.Find("#instruction-account").Change("00000001-1111-1111-1111-111111111111");
         var installment = page.FindAll("fieldset").ShouldHaveSingleItem(item => item.QuerySelector("legend")?.TextContent == "Outstanding installments");
         installment.QuerySelector("input").ShouldNotBeNull().Change(true);
@@ -1189,15 +1125,10 @@ public sealed class PaymentPagesTests : BunitContext
     public void Financial_rejection_keeps_approval_explicit_and_refreshes_a_conflicting_revision(HttpStatusCode status)
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
         Handler.SubmissionStatus = status;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#schedule-obligation"));
+        var page = this.OpenFinances(booking.Id, "#schedule-obligation");
 
         // Act
         page.FindAll("button").ShouldHaveSingleItem(item => item.TextContent == "Save unapproved schedule").Click();
@@ -1268,14 +1199,9 @@ public sealed class PaymentPagesTests : BunitContext
     public void Invalid_frozen_instruction_reference_does_not_submit_a_reconciliation()
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#reconcile-instruction"));
+        var page = this.OpenFinances(booking.Id, "#reconcile-instruction");
         page.Find("#reconcile-instruction").Change("invalid-document-id");
 
         // Act
@@ -1339,14 +1265,9 @@ public sealed class PaymentPagesTests : BunitContext
     public void Reconciliation_can_select_frozen_instruction_evidence_without_silently_approving_credit()
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#reconcile-instruction"));
+        var page = this.OpenFinances(booking.Id, "#reconcile-instruction");
         page.Find("#reconcile-instruction").Change("00000022-1111-1111-1111-111111111111");
         page.Find("#reconcile-credit").Change("50");
 
@@ -1390,8 +1311,7 @@ public sealed class PaymentPagesTests : BunitContext
             FinancialVersion = 4
         };
         _bookings.AddBooking(booking);
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#schedule-obligation"));
+        var page = this.OpenFinances(booking.Id, "#schedule-obligation");
         Handler.ReadStatus = HttpStatusCode.Forbidden;
 
         // Act

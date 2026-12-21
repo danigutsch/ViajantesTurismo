@@ -82,15 +82,13 @@ public sealed class CatalogDeliveryTests : BunitContext
     public async Task Shows_only_metadata_and_keeps_submitted_filters_when_browsing_continuations()
     {
         // Arrange
-        using var transport = new RecordingHttpMessageHandler(request =>
+        using var admin = AdminOperationsScenario.Messaging(this, request =>
         {
             var query = QueryHelpers.ParseQuery(request.Message.RequestUri?.Query);
             var response = query.ContainsKey("eventId") ? EmptyPage
                 : query.ContainsKey("afterStorageId") ? LastPage : FirstPage;
             return HttpResponseFactory.Json(response, HttpStatusCode.OK);
         });
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
 
         // Act
         var page = Render<CatalogDelivery>();
@@ -111,10 +109,7 @@ public sealed class CatalogDeliveryTests : BunitContext
 
         // Assert
         initialFocus.ShouldBe(0);
-        var pagingFocus = JSInterop.Invocations[FocusInterop];
-        pagingFocus.ShouldHaveCount(2);
-        pagingFocus[0].Arguments[0].ShouldBeElementReferenceTo(heading);
-        pagingFocus[1].Arguments[0].ShouldBeElementReferenceTo(heading);
+        JSInterop.ShouldHaveFocused(heading, 2);
         initialRows.ShouldHaveCount(2);
         initialRows[0].ShouldContain("event-retry", StringComparison.Ordinal);
         initialRows[0].ShouldContain("Retry scheduled", StringComparison.Ordinal);
@@ -131,14 +126,9 @@ public sealed class CatalogDeliveryTests : BunitContext
         firstPageRowCount.ShouldBe(2);
         page.Find("[role='status']").TextContent.ShouldBe("No unfinished Catalog deliveries match this search.");
 
-        var requests = transport.Requests.Select(request => request.Message).ToArray();
+        var requests = admin.Requests.Select(request => request.Message).ToArray();
         requests.ShouldHaveCount(5);
-        foreach (var request in requests)
-        {
-            request.Method.ShouldBe(HttpMethod.Get);
-            request.RequestUri.ShouldNotBeNull().AbsolutePath.ShouldBe("/api/v1/operations/messaging/catalog-delivery");
-            request.Content.ShouldBeNull();
-        }
+        requests.ShouldAllBeBodylessReads("/api/v1/operations/messaging/catalog-delivery");
 
         QueryHelpers.ParseQuery(requests[0].RequestUri?.Query).Keys.ToArray().ShouldBe(["limit"]);
         var filtered = QueryHelpers.ParseQuery(requests[1].RequestUri?.Query);
@@ -165,8 +155,8 @@ public sealed class CatalogDeliveryTests : BunitContext
         const string inbox = "/api/v1/catalog/operations/messaging/inbox";
         const string newest = "33333333-3333-3333-3333-333333333333";
         const string older = "22222222-2222-2222-2222-222222222222";
-        using var adminTransport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(EmptyPage, HttpStatusCode.OK));
-        using var catalogTransport = new RecordingHttpMessageHandler(request =>
+        using var admin = AdminOperationsScenario.Messaging(this, EmptyPage);
+        using var catalog = CatalogInboxScenario.Serving(this, request =>
         {
             var uri = request.Message.RequestUri.ShouldNotBeNull();
             if (uri.AbsolutePath == inbox)
@@ -181,13 +171,9 @@ public sealed class CatalogDeliveryTests : BunitContext
                 : $$"""{"rows":[{"eventId":"{{newest}}","duplicateCount":2,"lastObservedAt":"2026-11-24T09:20:00Z","payload":"synthetic-secret"}],"nextObservedAt":"2026-11-24T09:20:00Z","nextEventId":"{{newest}}"}""";
             return HttpResponseFactory.Json(page, HttpStatusCode.OK);
         });
-        using var adminClient = new HttpClient(adminTransport) { BaseAddress = new Uri("https://admin.example.test") };
-        using var catalogClient = new HttpClient(catalogTransport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(adminClient));
-        Services.AddSingleton<ICatalogInboxOperationsApiClient>(new CatalogInboxOperationsApiClient(catalogClient));
         // Act
         var page = Render<CatalogDelivery>();
-        var initialRequests = catalogTransport.Requests.Count;
+        var initialRequests = catalog.Requests.Count;
         var initialFocus = JSInterop.Invocations[FocusInterop].Count;
         var inboxHeading = (AngleSharp.Dom.IElement)page.Find("#catalog-inbox-heading").Clone();
         await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == "Inspect completed duplicates").ClickAsync();
@@ -204,11 +190,7 @@ public sealed class CatalogDeliveryTests : BunitContext
         // Assert
         initialRequests.ShouldBe(0);
         initialFocus.ShouldBe(0);
-        var inboxFocus = JSInterop.Invocations[FocusInterop];
-        inboxFocus.ShouldHaveCount(3);
-        inboxFocus[0].Arguments[0].ShouldBeElementReferenceTo(inboxHeading);
-        inboxFocus[1].Arguments[0].ShouldBeElementReferenceTo(inboxHeading);
-        inboxFocus[2].Arguments[0].ShouldBeElementReferenceTo(inboxHeading);
+        JSInterop.ShouldHaveFocused(inboxHeading, 3);
         page.Find("#catalog-inbox-heading").GetAttribute("tabindex").ShouldBe("-1");
         newestMarkup.ShouldContain("3 duplicate deliveries across 2 retained events.", StringComparison.Ordinal);
         newestMarkup.ShouldNotContain("Inbox consumer", StringComparison.Ordinal);
@@ -217,8 +199,8 @@ public sealed class CatalogDeliveryTests : BunitContext
         olderRow.ShouldContain(older, StringComparison.Ordinal);
         validation.ShouldBe("Enter a valid event ID.");
         page.Find("tbody tr").TextContent.ShouldContain(older, StringComparison.Ordinal);
-        adminTransport.Requests.ShouldHaveSingleItem();
-        var requests = catalogTransport.Requests.Select(item => item.Message.RequestUri.ShouldNotBeNull()).ToArray();
+        admin.Requests.ShouldHaveSingleItem();
+        var requests = catalog.Requests.Select(item => item.Message.RequestUri.ShouldNotBeNull()).ToArray();
         requests.ShouldHaveCount(5);
         requests[0].AbsolutePath.ShouldBe(inbox);
         requests[1].AbsolutePath.ShouldBe($"{inbox}/duplicates");
@@ -240,19 +222,15 @@ public sealed class CatalogDeliveryTests : BunitContext
         const string inbox = "/api/v1/catalog/operations/messaging/inbox";
         const string inboxPage = """{"rows":[],"nextObservedAt":null,"nextEventId":null}""";
         const string summary = """{"consumerName":"catalog","entriesWithDuplicates":0,"duplicateCount":0,"lastObservedAt":null}""";
-        using var adminTransport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(EmptyPage, HttpStatusCode.OK));
-        using var catalogTransport = new RecordingHttpMessageHandler(request => HttpResponseFactory.Json(
+        using var admin = AdminOperationsScenario.Messaging(this, EmptyPage);
+        using var catalog = CatalogInboxScenario.Serving(this, request => HttpResponseFactory.Json(
             request.Message.RequestUri?.AbsolutePath == inbox ? summary : inboxPage, HttpStatusCode.OK));
-        using var adminClient = new HttpClient(adminTransport) { BaseAddress = new Uri("https://admin.example.test") };
-        using var catalogClient = new HttpClient(catalogTransport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(adminClient));
-        Services.AddSingleton<ICatalogInboxOperationsApiClient>(new CatalogInboxOperationsApiClient(catalogClient));
         var navigation = this.GetNavigationManager();
         navigation.NavigateTo($"operations/messaging/catalog-delivery?view=inbox&eventId={linkedId}#catalog-inbox-heading");
 
         // Act
         var page = Render<CatalogDelivery>();
-        var inboxRequests = catalogTransport.Requests.Select(request => request.Message.RequestUri.ShouldNotBeNull())
+        var inboxRequests = catalog.Requests.Select(request => request.Message.RequestUri.ShouldNotBeNull())
             .Where(uri => uri.AbsolutePath == $"{inbox}/duplicates").ToArray();
         var shownEventId = page.Find("#catalog-inbox-event-id").GetAttribute("value");
 
@@ -271,7 +249,7 @@ public sealed class CatalogDeliveryTests : BunitContext
 
             // Assert
             page.WaitForAssertion(() => page.Find("#catalog-inbox-event-id").GetAttribute("value").ShouldBe(otherWake));
-            var queries = catalogTransport.Requests.Select(request => request.Message.RequestUri.ShouldNotBeNull())
+            var queries = catalog.Requests.Select(request => request.Message.RequestUri.ShouldNotBeNull())
                 .Where(uri => uri.AbsolutePath == $"{inbox}/duplicates")
                 .Select(uri => QueryHelpers.ParseQuery(uri.Query)["eventId"].ToString()).ToArray();
             queries.ShouldBe([linkedId, otherWake]);
@@ -295,11 +273,9 @@ public sealed class CatalogDeliveryTests : BunitContext
         var page = hasDuplicates
             ? """{"rows":[{"eventId":"33333333-3333-3333-3333-333333333333","duplicateCount":2,"lastObservedAt":"2026-11-24T09:20:00Z"}],"nextObservedAt":null,"nextEventId":null}"""
             : """{"rows":[],"nextObservedAt":null,"nextEventId":null}""";
-        using var transport = new RecordingHttpMessageHandler(request => HttpResponseFactory.Json(
+        using var catalog = CatalogInboxScenario.Serving(this, request => HttpResponseFactory.Json(
             request.Message.RequestUri?.AbsolutePath.EndsWith("/inbox", StringComparison.Ordinal) == true ? summary : page,
             HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogInboxOperationsApiClient>(new CatalogInboxOperationsApiClient(client));
 
         // Act
         var component = Render<CatalogInboxEvidence>();
@@ -317,7 +293,7 @@ public sealed class CatalogDeliveryTests : BunitContext
     {
         // Arrange
         const string eventId = "33333333-3333-3333-3333-333333333333";
-        using var transport = new RecordingHttpMessageHandler(request =>
+        using var catalog = CatalogInboxScenario.Serving(this, request =>
         {
             var uri = request.Message.RequestUri.ShouldNotBeNull();
             if (uri.AbsolutePath.EndsWith("/inbox", StringComparison.Ordinal))
@@ -332,8 +308,6 @@ public sealed class CatalogDeliveryTests : BunitContext
                 : $$"""{"rows":[{"eventId":"{{eventId}}","duplicateCount":2,"lastObservedAt":"2026-11-24T09:20:00Z"}],"nextObservedAt":"2026-11-24T09:20:00Z","nextEventId":"{{eventId}}"}""";
             return HttpResponseFactory.Json(page, HttpStatusCode.OK);
         });
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogInboxOperationsApiClient>(new CatalogInboxOperationsApiClient(client));
         var component = Render<CatalogInboxEvidence>();
 
         // Act
@@ -349,7 +323,7 @@ public sealed class CatalogDeliveryTests : BunitContext
 
         // Assert
         component.Find("label[for='catalog-inbox-observed-since']").TextContent.ShouldBe("Observed since (UTC)");
-        var requests = transport.Requests.Select(item => item.Message.RequestUri.ShouldNotBeNull()).ToArray();
+        var requests = catalog.Requests.Select(item => item.Message.RequestUri.ShouldNotBeNull()).ToArray();
         requests.ShouldHaveCount(8);
         QueryHelpers.ParseQuery(requests[1].Query).ContainsKey("observedSince").ShouldBeFalse();
         var filtered = QueryHelpers.ParseQuery(requests[2].Query);
@@ -398,8 +372,7 @@ public sealed class CatalogDeliveryTests : BunitContext
                 : $$"""{"rows":{{rows}},"nextObservedAt":"2026-11-24T09:20:00Z","nextEventId":"{{eventId}}"}""";
             return Task.FromResult(HttpResponseFactory.Json(page, HttpStatusCode.OK));
         });
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogInboxOperationsApiClient>(new CatalogInboxOperationsApiClient(client));
+        using var catalog = CatalogInboxScenario.Serving(this, transport);
         var component = Render<CatalogInboxEvidence>();
 
         // Act
@@ -442,9 +415,7 @@ public sealed class CatalogDeliveryTests : BunitContext
     public async Task Unavailable_catalog_tokens_leave_the_inbox_evidence_in_a_safe_error_state()
     {
         // Arrange
-        using var transport = new RecordingHttpMessageHandler(_ => throw new UserTokenUnavailableException("synthetic-token-error"));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogInboxOperationsApiClient>(new CatalogInboxOperationsApiClient(client));
+        using var catalog = CatalogInboxScenario.Serving(this, _ => throw new UserTokenUnavailableException("synthetic-token-error"));
 
         // Act
         var component = Render<CatalogInboxEvidence>();
@@ -456,7 +427,7 @@ public sealed class CatalogDeliveryTests : BunitContext
             .ShouldBe(["Catalog inbox totals are unavailable.", "Catalog inbox history is unavailable."]);
         component.Markup.ShouldNotContain("synthetic-token-error", StringComparison.Ordinal);
         component.FindAll("[role='status']").ShouldBeEmpty();
-        transport.Requests.ShouldHaveCount(3);
+        catalog.Requests.ShouldHaveCount(3);
     }
 
     [Theory]
@@ -472,9 +443,7 @@ public sealed class CatalogDeliveryTests : BunitContext
         {
             response = response.Replace("\"lastAttemptAt\":\"2026-11-20T13:00:00Z\"", "\"lastAttemptAt\":null", StringComparison.Ordinal);
         }
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(response, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
+        using var admin = AdminOperationsScenario.Messaging(this, response);
 
         // Act
         var page = Render<CatalogDelivery>();
@@ -493,9 +462,7 @@ public sealed class CatalogDeliveryTests : BunitContext
     {
         // Arrange
         const string retryRow = "tbody tr:first-child";
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(FirstPage, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
+        using var admin = AdminOperationsScenario.Messaging(this, FirstPage);
         var page = Render<CatalogDelivery>();
         var initialSnapshot = page.Find(retryRow).TextContent;
 
@@ -511,7 +478,7 @@ public sealed class CatalogDeliveryTests : BunitContext
         var refreshed = page.Find(retryRow).TextContent;
         refreshed.ShouldContain("Retry due", StringComparison.Ordinal);
         refreshed.ShouldContain("2026-11-20 14:00:00Z", StringComparison.Ordinal);
-        transport.Requests.Count.ShouldBe(2);
+        admin.Requests.Count.ShouldBe(2);
     }
 
     [Theory]
@@ -521,7 +488,7 @@ public sealed class CatalogDeliveryTests : BunitContext
     {
         // Arrange
         var status = HttpStatusCode.ServiceUnavailable;
-        using var transport = new RecordingHttpMessageHandler(_ =>
+        using var admin = AdminOperationsScenario.Messaging(this, _ =>
         {
             if (status == HttpStatusCode.OK)
             {
@@ -535,8 +502,6 @@ public sealed class CatalogDeliveryTests : BunitContext
 
             return HttpResponseFactory.Json("""{"detail":"synthetic-private-provider-detail"}""", status);
         });
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
         var page = Render<CatalogDelivery>();
         var failureMessage = page.Find("[role='alert']").TextContent;
         var failureMarkup = page.Markup;

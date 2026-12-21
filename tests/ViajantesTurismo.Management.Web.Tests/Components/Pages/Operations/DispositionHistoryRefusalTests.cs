@@ -79,9 +79,7 @@ public sealed class DispositionHistoryRefusalTests : BunitContext
         await page.Replay(DispositionHistoryPageDriver.Point);
 
         // Assert
-        page.Find("[role='alert']").TextContent.ShouldBe("Disposition history operations are unavailable for this session.");
-        page.FindAll("button").ShouldBeEmpty();
-        page.FindAll("form").ShouldBeEmpty();
+        page.ShouldHaveNoOperations();
         page.FindAll("input").ShouldBeEmpty();
     }
 
@@ -103,9 +101,7 @@ public sealed class DispositionHistoryRefusalTests : BunitContext
         await page.RecordWatermark(DispositionHistoryPageDriver.Point);
 
         // Assert
-        page.Find("[role='alert']").TextContent.ShouldBe("Disposition history operations are unavailable for this session.");
-        page.FindAll("button").ShouldBeEmpty();
-        page.FindAll("form").ShouldBeEmpty();
+        page.ShouldHaveNoOperations();
     }
 
     [Fact]

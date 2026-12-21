@@ -9,7 +9,7 @@ public sealed class ImportCustomersCancelRaceTests : BunitContext
 {
     private const string CanceledStatus = "Canceled: customers.csv. Confirm the import to retry.";
 
-    private static readonly string Csv = CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues;
+    private static readonly string Csv = CustomerImportCsvTestData.CanonicalCsv;
 
     private readonly FakeCustomersApiClient fakeCustomersApi = new();
     private readonly RecordingUiFailureReporter failures = new();

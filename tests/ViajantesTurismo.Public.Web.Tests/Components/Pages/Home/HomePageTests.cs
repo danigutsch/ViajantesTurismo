@@ -19,47 +19,41 @@ public sealed class HomePageTests
             catalogApi.AddTour(PublicTourTestData.CreateDetails(slug, title));
         }
 
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
-        var ct = TestContext.Current.CancellationToken;
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/{culture}/", UriKind.Relative), ct);
-        var content = await response.Content.ReadAsStringAsync(ct);
+        using var response = await site.Get($"/{culture}/");
         var indexPath = $"/{culture}/group-bike-tours";
-        using var indexResponse = await client.GetAsync(new Uri(indexPath, UriKind.Relative), ct);
-        var indexContent = await indexResponse.Content.ReadAsStringAsync(ct);
+        using var indexResponse = await site.Get(indexPath);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var headings = content.Split("<h3 class=\"site-card__title\">", StringSplitOptions.None).Length - 1;
+        var headings = response.Text.Split("<h3 class=\"site-card__title\">", StringSplitOptions.None).Length - 1;
         headings.ShouldBe(6);
-        content.ShouldContain("Preview Ride 006", StringComparison.Ordinal);
-        content.ShouldNotContain("Preview Ride 007", StringComparison.Ordinal);
-        content.ShouldContain($"href=\"{indexPath}\">{linkText}", StringComparison.Ordinal);
-        PrerenderedComponentState.ShouldKeepServerStateBelow(content);
+        response.Text.ShouldContain("Preview Ride 006", StringComparison.Ordinal);
+        response.Text.ShouldNotContain("Preview Ride 007", StringComparison.Ordinal);
+        response.Text.ShouldContain($"href=\"{indexPath}\">{linkText}", StringComparison.Ordinal);
+        PrerenderedComponentState.ShouldKeepServerStateBelow(response.Text);
         indexResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        indexContent.ShouldContain($"href=\"{indexPath}/preview-ride-007\">Preview Ride 007", StringComparison.Ordinal);
+        indexResponse.Text.ShouldContain($"href=\"{indexPath}/preview-ride-007\">Preview Ride 007", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Root_returns_public_landing_page()
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start();
 
         // Act
-        using var response = await client.GetAsync(new Uri("/en/", UriKind.Relative), TestContext.Current.CancellationToken);
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.Get("/en/");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("text/html");
-        content.ShouldContain("<html lang=\"en-US\">", StringComparison.Ordinal);
-        content.ShouldContain("Viajantes Turismo", StringComparison.Ordinal);
-        content.ShouldContain("Cycle tourism around the world!", StringComparison.Ordinal);
-        content.ShouldContain("New tours will be published soon.", StringComparison.Ordinal);
+        response.Text.ShouldContain("<html lang=\"en-US\">", StringComparison.Ordinal);
+        response.Text.ShouldContain("Viajantes Turismo", StringComparison.Ordinal);
+        response.Text.ShouldContain("Cycle tourism around the world!", StringComparison.Ordinal);
+        response.Text.ShouldContain("New tours will be published soon.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -69,16 +63,14 @@ public sealed class HomePageTests
         var catalogApi = new FakePublicCatalogApiClient();
         catalogApi.AddTour(PublicTourTestData.CreateDetails("camino-norte", "Camino Norte"));
 
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/en/", UriKind.Relative), TestContext.Current.CancellationToken);
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.Get("/en/");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        content.ShouldContain("<h3 class=\"site-card__title\"><a href=\"/en/group-bike-tours/camino-norte\">Camino Norte</a></h3>", StringComparison.Ordinal);
+        response.Text.ShouldContain("<h3 class=\"site-card__title\"><a href=\"/en/group-bike-tours/camino-norte\">Camino Norte</a></h3>", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -94,19 +86,17 @@ public sealed class HomePageTests
             SeoTitle = "Cicloturismo - Viajantes Turismo"
         });
 
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/pt/", UriKind.Relative), TestContext.Current.CancellationToken);
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.Get("/pt/");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        content.ShouldContain("<html lang=\"pt-BR\">", StringComparison.Ordinal);
-        content.ShouldContain("<title>Cicloturismo - Viajantes Turismo</title>", StringComparison.Ordinal);
-        content.ShouldContain("<h1 class=\"site-hero__title\">Cicloturismo pelo mundo!</h1>", StringComparison.Ordinal);
-        content.ShouldContain("Pedale com cultura", StringComparison.Ordinal);
+        response.Text.ShouldContain("<html lang=\"pt-BR\">", StringComparison.Ordinal);
+        response.Text.ShouldContain("<title>Cicloturismo - Viajantes Turismo</title>", StringComparison.Ordinal);
+        response.Text.ShouldContain("<h1 class=\"site-hero__title\">Cicloturismo pelo mundo!</h1>", StringComparison.Ordinal);
+        response.Text.ShouldContain("Pedale com cultura", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -122,17 +112,15 @@ public sealed class HomePageTests
             SeoTitle = "Wrong section - Viajantes Turismo"
         });
 
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/en/", UriKind.Relative), TestContext.Current.CancellationToken);
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.Get("/en/");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        content.ShouldContain("Cycle tourism around the world!", StringComparison.Ordinal);
-        content.Contains("Wrong section", StringComparison.Ordinal).ShouldBeFalse();
+        response.Text.ShouldContain("Cycle tourism around the world!", StringComparison.Ordinal);
+        response.Text.Contains("Wrong section", StringComparison.Ordinal).ShouldBeFalse();
     }
 
     [Fact]
@@ -157,22 +145,20 @@ public sealed class HomePageTests
             SeoTitle = "Cycle safely - Viajantes Turismo"
         });
 
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
         using var requestDeadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         requestDeadline.CancelAfter(TimeSpan.FromSeconds(30));
 
         // Act
-        var responseTask = client.GetAsync(new Uri("/en/", UriKind.Relative), requestDeadline.Token);
+        var responseTask = site.Get("/en/", requestDeadline.Token);
         await FakePublicCatalogApiClient.ReleaseResponsesAfter(
             Task.WhenAll(contentStarted.Task, listStarted.Task), allowResponses, requestDeadline.Token);
         using var response = await responseTask;
-        var content = await response.Content.ReadAsStringAsync(requestDeadline.Token);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        content.ShouldContain("Cycle safely", StringComparison.Ordinal);
-        content.ShouldContain("Camino Norte", StringComparison.Ordinal);
+        response.Text.ShouldContain("Cycle safely", StringComparison.Ordinal);
+        response.Text.ShouldContain("Camino Norte", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -188,16 +174,14 @@ public sealed class HomePageTests
             SeoTitle = "Cycle safely - Viajantes Turismo"
         });
 
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/?culture=fr-FR", UriKind.Relative), TestContext.Current.CancellationToken);
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.Get("/?culture=fr-FR");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        content.ShouldContain("<h1 class=\"site-hero__title\">Cycle safely</h1>", StringComparison.Ordinal);
+        response.Text.ShouldContain("<h1 class=\"site-hero__title\">Cycle safely</h1>", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -207,18 +191,16 @@ public sealed class HomePageTests
         var catalogApi = new FakePublicCatalogApiClient { FailContentRequests = true };
         catalogApi.AddTour(PublicTourTestData.CreateDetails("camino-norte", "Camino Norte"));
 
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/en/", UriKind.Relative), TestContext.Current.CancellationToken);
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.Get("/en/");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        content.ShouldContain("Cycle tourism around the world!", StringComparison.Ordinal);
-        content.ShouldContain("<h3 class=\"site-card__title\"><a href=\"/en/group-bike-tours/camino-norte\">Camino Norte</a></h3>", StringComparison.Ordinal);
-        content.Contains("Tours could not be loaded", StringComparison.Ordinal).ShouldBeFalse();
+        response.Text.ShouldContain("Cycle tourism around the world!", StringComparison.Ordinal);
+        response.Text.ShouldContain("<h3 class=\"site-card__title\"><a href=\"/en/group-bike-tours/camino-norte\">Camino Norte</a></h3>", StringComparison.Ordinal);
+        response.Text.Contains("Tours could not be loaded", StringComparison.Ordinal).ShouldBeFalse();
     }
 
     [Fact]
@@ -231,18 +213,16 @@ public sealed class HomePageTests
         };
         catalogApi.AddTour(PublicTourTestData.CreateDetails("camino-norte", "Camino Norte"));
 
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/en/", UriKind.Relative), TestContext.Current.CancellationToken);
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.Get("/en/");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        content.ShouldContain("Cycle tourism around the world!", StringComparison.Ordinal);
-        content.ShouldContain("<h3 class=\"site-card__title\"><a href=\"/en/group-bike-tours/camino-norte\">Camino Norte</a></h3>", StringComparison.Ordinal);
-        content.Contains("Tours could not be loaded", StringComparison.Ordinal).ShouldBeFalse();
+        response.Text.ShouldContain("Cycle tourism around the world!", StringComparison.Ordinal);
+        response.Text.ShouldContain("<h3 class=\"site-card__title\"><a href=\"/en/group-bike-tours/camino-norte\">Camino Norte</a></h3>", StringComparison.Ordinal);
+        response.Text.Contains("Tours could not be loaded", StringComparison.Ordinal).ShouldBeFalse();
     }
 
     [Fact]
@@ -251,29 +231,24 @@ public sealed class HomePageTests
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { FailListRequests = true };
 
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/en/", UriKind.Relative), TestContext.Current.CancellationToken);
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.Get("/en/");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        content.ShouldContain("Tours could not be loaded right now. Try again later.", StringComparison.Ordinal);
+        response.Text.ShouldContain("Tours could not be loaded right now. Try again later.", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Production_root_returns_public_landing_page()
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory(
-            environment: "Production",
-            canonicalOrigin: "https://public.example.test");
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.InProduction();
 
         // Act
-        using var response = await client.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -293,11 +268,10 @@ public sealed class HomePageTests
             Body = "Guided tours for everyone.",
             MetaDescription = metaDescription
         });
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        var html = await client.GetStringAsync(new Uri("/en/", UriKind.Relative), TestContext.Current.CancellationToken);
+        var html = await site.Read("/en/");
 
         // Assert
         html.ShouldContain($"<meta name=\"description\" content=\"{expectedDescription}\"", StringComparison.Ordinal);

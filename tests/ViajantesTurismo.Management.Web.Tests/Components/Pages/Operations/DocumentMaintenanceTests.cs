@@ -42,8 +42,7 @@ public sealed class DocumentMaintenanceTests : BunitContext
             }
             """;
         using var transport = new TestHttpMessageHandler(HttpResponseFactory.Json(payload, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceApiClient>(new DocumentMaintenanceApiClient(client));
+        using var history = AdminOperationsScenario.MaintenanceHistory(this, transport);
 
         // Act
         var component = Render<DocumentMaintenance>();
@@ -68,8 +67,7 @@ public sealed class DocumentMaintenanceTests : BunitContext
         // Arrange
         using var transport = new TestHttpMessageHandler(HttpResponseFactory.Json(
             """{"detail":"synthetic provider detail"}""", HttpStatusCode.ServiceUnavailable));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceApiClient>(new DocumentMaintenanceApiClient(client));
+        using var history = AdminOperationsScenario.MaintenanceHistory(this, transport);
 
         // Act
         var component = Render<DocumentMaintenance>();
@@ -84,9 +82,7 @@ public sealed class DocumentMaintenanceTests : BunitContext
     {
         // Arrange
         const string privateDetail = "synthetic-private-admin-session";
-        using var transport = new RecordingHttpMessageHandler(_ => throw new UserTokenUnavailableException(privateDetail));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceApiClient>(new DocumentMaintenanceApiClient(client));
+        using var history = AdminOperationsScenario.MaintenanceHistory(this, _ => throw new UserTokenUnavailableException(privateDetail));
 
         // Act
         var component = Render<DocumentMaintenance>();
@@ -96,7 +92,7 @@ public sealed class DocumentMaintenanceTests : BunitContext
         component.Find("[role='alert']").TextContent.ShouldBe("Maintenance history is unavailable.");
         component.FindAll("[role='status']").ShouldBeEmpty();
         component.Markup.ShouldNotContain(privateDetail, StringComparison.Ordinal);
-        var request = transport.Requests.ShouldHaveSingleItem();
+        var request = history.Requests.ShouldHaveSingleItem();
         request.Method.ShouldBe(HttpMethod.Get);
         request.Message.RequestUri.ShouldNotBeNull().AbsolutePath.ShouldBe("/api/v1/operations/document-maintenance");
     }

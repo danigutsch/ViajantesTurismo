@@ -3,7 +3,6 @@ using SharedKernel.Testing;
 using System.Globalization;
 using System.Net;
 using SharedKernel.HttpClients;
-using ViajantesTurismo.Management.Web.Components.Pages.Tours;
 using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 using ViajantesTurismo.Resources;
 
@@ -12,22 +11,9 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Tours;
 [TestScope(TestScope.Component)]
 public class DetailsPageTests : BunitContext
 {
-    private readonly FakeBookingsApiClient _fakeBookingsApi;
-    private readonly FakeCustomersApiClient _fakeCustomersApi;
-    private readonly FakeToursApiClient _fakeToursApi;
+    private readonly TourDetailsScenario _page;
 
-    public DetailsPageTests()
-    {
-        Services.AddSingleton(TimeProvider.System);
-        _fakeBookingsApi = new FakeBookingsApiClient();
-        _fakeCustomersApi = new FakeCustomersApiClient();
-        _fakeToursApi = new FakeToursApiClient();
-
-        Services.AddSingleton<IToursApiClient>(_fakeToursApi);
-        Services.AddSingleton<IBookingsApiClient>(_fakeBookingsApi);
-        Services.AddSingleton<ICustomersApiClient>(_fakeCustomersApi);
-        Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new RecordingUiFailureReporter());
-    }
+    public DetailsPageTests() => _page = new TourDetailsScenario(this);
 
     [Fact]
     public void Changing_the_booking_history_owner_refreshes_the_tour_and_its_history()
@@ -38,10 +24,10 @@ public class DetailsPageTests : BunitContext
         var second = BuildTourDto(name: "Second History Tour");
         var firstBooking = BuildBookingDto(tourId: first.Id);
         var secondBooking = BuildBookingDto(tourId: second.Id);
-        _fakeToursApi.AddTours([first, second]);
-        _fakeBookingsApi.AddBooking(firstBooking);
-        _fakeBookingsApi.AddBooking(secondBooking);
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, first.Id));
+        _page.Tours.AddTours([first, second]);
+        _page.Bookings.AddBooking(firstBooking);
+        _page.Bookings.AddBooking(secondBooking);
+        var cut = _page.Render(first.Id);
         cut.WaitForElement($"a[href='/bookings/{firstBooking.Id}']");
 
         // Act
@@ -62,18 +48,18 @@ public class DetailsPageTests : BunitContext
         // Arrange
         var tour = BuildTourDto(name: "Route Tour");
         var unrelatedTour = BuildTourDto(name: "Unrelated Tour");
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-        _fakeToursApi.AddTour(unrelatedTour);
+        _page.Tours.AddTour(tour);
+        _page.Tours.AddTour(unrelatedTour);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, tour.Id));
+        var cut = _page.Render(tour.Id);
         cut.WaitForElement("button:contains('Add Booking')").Click();
 
         // Assert
         var form = cut.Find("form");
         form.TextContent.ShouldContain(tour.Name, StringComparison.Ordinal);
         form.TextContent.ShouldNotContain(unrelatedTour.Name, StringComparison.Ordinal);
-        _fakeToursApi.TourPageRequests.ShouldBeEmpty();
+        _page.Tours.TourPageRequests.ShouldBeEmpty();
     }
 
     [Fact]
@@ -82,11 +68,8 @@ public class DetailsPageTests : BunitContext
         // Arrange
         var tour = BuildTourDto();
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Markup.ShouldContain(tour.Name, StringComparison.Ordinal));
 
@@ -105,11 +88,8 @@ public class DetailsPageTests : BunitContext
         var tour = BuildTourDto();
         var expectedDuration = tour.EndDate.DayNumber - tour.StartDate.DayNumber;
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Markup.ShouldContain($"{expectedDuration} days", StringComparison.Ordinal));
 
@@ -123,19 +103,13 @@ public class DetailsPageTests : BunitContext
         // Arrange
         var tour = BuildTourDto(currency: "BRL");
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "BRL"), StringComparison.Ordinal));
 
         // Assert
-        cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "BRL"), StringComparison.Ordinal);
-        cut.Markup.ShouldContain(MoneyText.Of(300.00m, "BRL"), StringComparison.Ordinal);
-        cut.Markup.ShouldContain(MoneyText.Of(100.00m, "BRL"), StringComparison.Ordinal);
-        cut.Markup.ShouldContain(MoneyText.Of(250.00m, "BRL"), StringComparison.Ordinal);
+        cut.ShouldShowPrices("BRL", 1500.00m, 300.00m, 100.00m, 250.00m);
     }
 
     [Fact]
@@ -144,17 +118,13 @@ public class DetailsPageTests : BunitContext
         // Arrange
         var tour = BuildTourDto(currency: "EUR");
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "EUR"), StringComparison.Ordinal));
 
         // Assert
-        cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "EUR"), StringComparison.Ordinal);
-        cut.Markup.ShouldContain(MoneyText.Of(300.00m, "EUR"), StringComparison.Ordinal);
+        cut.ShouldShowPrices("EUR", 1500.00m, 300.00m);
     }
 
     [Fact]
@@ -163,17 +133,13 @@ public class DetailsPageTests : BunitContext
         // Arrange
         var tour = BuildTourDto(currency: "USD");
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "USD"), StringComparison.Ordinal));
 
         // Assert
-        cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "USD"), StringComparison.Ordinal);
-        cut.Markup.ShouldContain(MoneyText.Of(300.00m, "USD"), StringComparison.Ordinal);
+        cut.ShouldShowPrices("USD", 1500.00m, 300.00m);
     }
 
     [Fact]
@@ -182,11 +148,8 @@ public class DetailsPageTests : BunitContext
         // Arrange
         var tour = BuildTourDto();
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Markup.ShouldContain($"{tour.MinCustomers}", StringComparison.Ordinal));
 
@@ -207,17 +170,13 @@ public class DetailsPageTests : BunitContext
             CurrentCustomerCount = 15
         });
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Find("span.badge.bg-success"));
 
         // Assert
-        var badge = cut.Find("span.badge.bg-success");
-        badge.TextContent.ShouldContain("15 spots available", StringComparison.Ordinal);
+        cut.ShouldShowBadge("bg-success", "15 spots available");
     }
 
     [Fact]
@@ -229,9 +188,9 @@ public class DetailsPageTests : BunitContext
         const string Hostile = "<script>alert(1)</script> at Server.Internal.Handler() in /src/Secret.cs:line 42";
         var tour = BuildTourDto();
         var customer = BuildCustomerDto();
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-        _fakeCustomersApi.AddCustomer(customer);
-        _fakeBookingsApi.SetCreateBookingOutcome(new HttpOutcome
+        _page.Tours.AddTour(tour);
+        _page.Customers.AddCustomer(customer);
+        _page.Bookings.SetCreateBookingOutcome(new HttpOutcome
         {
             Kind = HttpOutcomeKind.ValidationProblem,
             StatusCode = HttpStatusCode.BadRequest,
@@ -241,16 +200,11 @@ public class DetailsPageTests : BunitContext
                 [nameof(BookingFormModel.CustomerId)] = [Hostile]
             }
         });
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, tour.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("button:contains('Add Booking')"));
-        await cut.InvokeAsync(() => cut.Find("button:contains('Add Booking')").Click());
-        await cut.WaitForAssertionAsync(() => cut.FindComponent<BookingCreateForm>());
-        var form = cut.FindComponent<BookingCreateForm>();
-        form.Instance.Model.CustomerId = customer.Id;
-        form.Instance.Model.PrincipalBikeType = BikeTypeDto.Regular;
+        var cut = _page.Render(tour.Id);
+        await cut.OpenBookingForm();
 
         // Act
-        await cut.InvokeAsync(() => form.Find("form").Submit());
+        await cut.SubmitBooking(customer);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
@@ -272,21 +226,15 @@ public class DetailsPageTests : BunitContext
         // Arrange
         var tour = BuildTourDto();
         var customer = BuildCustomerDto();
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-        _fakeCustomersApi.AddCustomer(customer);
-        _fakeBookingsApi.SetCreateBookingOutcome(ConflictOutcomes.Create(code));
+        _page.Tours.AddTour(tour);
+        _page.Customers.AddCustomer(customer);
+        _page.Bookings.SetCreateBookingOutcome(ConflictOutcomes.Create(code));
 
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, tour.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("button:contains('Add Booking')"));
+        var cut = _page.Render(tour.Id);
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("button:contains('Add Booking')").Click());
-        await cut.WaitForAssertionAsync(() => cut.FindComponent<BookingCreateForm>());
-
-        var form = cut.FindComponent<BookingCreateForm>();
-        form.Instance.Model.CustomerId = customer.Id;
-        form.Instance.Model.PrincipalBikeType = BikeTypeDto.Regular;
-        await cut.InvokeAsync(() => form.Find("form").Submit());
+        await cut.OpenBookingForm();
+        await cut.SubmitBooking(customer);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
@@ -305,20 +253,14 @@ public class DetailsPageTests : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         var tour = BuildTourDto();
         var customer = BuildCustomerDto();
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-        _fakeCustomersApi.AddCustomer(customer);
+        _page.Tours.AddTour(tour);
+        _page.Customers.AddCustomer(customer);
 
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, tour.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("button:contains('Add Booking')"));
+        var cut = _page.Render(tour.Id);
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("button:contains('Add Booking')").Click());
-        await cut.WaitForAssertionAsync(() => cut.FindComponent<BookingCreateForm>());
-
-        var form = cut.FindComponent<BookingCreateForm>();
-        form.Instance.Model.CustomerId = customer.Id;
-        form.Instance.Model.PrincipalBikeType = BikeTypeDto.Regular;
-        await cut.InvokeAsync(() => form.Find("form").Submit());
+        await cut.OpenBookingForm();
+        await cut.SubmitBooking(customer);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
@@ -327,7 +269,7 @@ public class DetailsPageTests : BunitContext
             cut.Markup.ShouldNotContain("Create New Booking", StringComparison.Ordinal);
             cut.Markup.ShouldNotContain("No bookings found.", StringComparison.Ordinal);
         });
-        _fakeBookingsApi.HistoryRequests.ShouldBe(Enumerable.Repeat((tour.Id, true, 1, BookingPageSort.Default, false), 2));
+        _page.Bookings.HistoryRequests.ShouldBe(Enumerable.Repeat((tour.Id, true, 1, BookingPageSort.Default, false), 2));
     }
 
     [Fact]
@@ -340,17 +282,13 @@ public class DetailsPageTests : BunitContext
             CurrentCustomerCount = 30
         });
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Find("span.badge.bg-danger"));
 
         // Assert
-        var badge = cut.Find("span.badge.bg-danger");
-        badge.TextContent.ShouldContain("Fully Booked", StringComparison.Ordinal);
+        cut.ShouldShowBadge("bg-danger", "Fully Booked");
     }
 
     [Fact]
@@ -364,17 +302,13 @@ public class DetailsPageTests : BunitContext
             CurrentCustomerCount = 5
         });
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Find("span.badge.bg-warning"));
 
         // Assert
-        var badge = cut.Find("span.badge.bg-warning");
-        badge.TextContent.ShouldContain("Below Minimum", StringComparison.Ordinal);
+        cut.ShouldShowBadge("bg-warning", "Below Minimum");
     }
 
     [Fact]
@@ -392,11 +326,8 @@ public class DetailsPageTests : BunitContext
             }
         };
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Included Services", StringComparison.Ordinal));
 
@@ -418,11 +349,8 @@ public class DetailsPageTests : BunitContext
             includedServices: new List<string>()
         );
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Find(".card-header h3"));
 
@@ -437,11 +365,8 @@ public class DetailsPageTests : BunitContext
         // Arrange
         var tour = BuildTourDto();
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Find("a.btn.btn-primary"));
 
@@ -457,11 +382,8 @@ public class DetailsPageTests : BunitContext
         // Arrange
         var tour = BuildTourDto();
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.FindAll("a.btn.btn-secondary"));
 
@@ -476,11 +398,8 @@ public class DetailsPageTests : BunitContext
         // Arrange
         var tour = BuildTourDto();
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Find("h1"));
 
@@ -495,11 +414,8 @@ public class DetailsPageTests : BunitContext
         // Arrange
         var tour = BuildTourDto(name: "Amazing Bike Tour 2024");
 
-        TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
-
         // Act
-        var cut = Render<Details>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = _page.Show(tour);
 
         cut.WaitForAssertion(() => cut.Find(".card-header h3"));
 
@@ -512,10 +428,10 @@ public class DetailsPageTests : BunitContext
     public void Transport_failure_while_loading_shows_a_safe_error_message()
     {
         // Arrange
-        _fakeToursApi.SetGetTourByIdOutcome(FakeApiClientOutcomes.TransportFailure<GetTourDto>());
+        _page.Tours.SetGetTourByIdOutcome(FakeApiClientOutcomes.TransportFailure<GetTourDto>());
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, Guid.NewGuid()));
+        var cut = _page.Render(Guid.NewGuid());
 
         // Assert
         cut.WaitForAssertion(() => cut.Find("[role='alert']").TextContent.ShouldBe("The tour could not be loaded."));

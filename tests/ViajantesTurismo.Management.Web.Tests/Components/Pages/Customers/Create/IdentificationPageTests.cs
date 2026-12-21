@@ -50,7 +50,7 @@ public sealed class IdentificationPageTests : BunitContext
         await cut.InvokeAsync(async () => await cut.Find("form").SubmitAsync());
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/contact", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/contact");
         _state.IdentificationInfo.ShouldNotBeNull();
         _state.IdentificationInfo.NationalId.ShouldBe("123456789");
         _state.IdentificationInfo.IdNationality.ShouldBe("Brazil");
@@ -66,11 +66,10 @@ public sealed class IdentificationPageTests : BunitContext
         await cut.InvokeAsync(() => Task.CompletedTask);
 
         // Act
-        var backButton = cut.FindAll("button").First(button => button.TextContent.Contains("Back", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => backButton.Click());
+        await cut.ClickButton("Back");
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/personal-info", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/personal-info");
         _state.CurrentStep.ShouldBe(1);
     }
 }

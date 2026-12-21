@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using SharedKernel.Blazor;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 
@@ -15,11 +14,7 @@ public sealed class DetailsPageHoldReleaseApprovalTests : BunitContext
     public DetailsPageHoldReleaseApprovalTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddUiFailureReporting();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
-        Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        this.AddAdminDocumentServices(documentsApiClient);
         SetRendererInfo(new RendererInfo("Server", true));
         documentsApiClient.AddDocument(document);
     }

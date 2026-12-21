@@ -24,11 +24,10 @@ public sealed class GalleryPageTests
         var catalog = new FakePublicCatalogApiClient();
         catalog.AddTour(tour);
         catalog.AddTour(PublicTourTestData.CreateSummary("andes-ride", "Andes Ride", includeImage: false));
-        await using var factory = PublicWebTestHost.CreateFactory(catalog);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalog);
 
         // Act
-        var response = await client.GetStringAsync(new Uri("/pt/gallery", UriKind.Relative), TestContext.Current.CancellationToken);
+        var response = await site.Read("/pt/gallery");
         var html = WebUtility.HtmlDecode(response);
 
         // Assert
@@ -63,11 +62,10 @@ public sealed class GalleryPageTests
         };
         var catalog = new FakePublicCatalogApiClient();
         catalog.AddTour(tour);
-        await using var factory = PublicWebTestHost.CreateFactory(catalog);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalog);
 
         // Act
-        var response = await client.GetStringAsync(new Uri("/pt/gallery/camino-norte?page=2", UriKind.Relative), TestContext.Current.CancellationToken);
+        var response = await site.Read("/pt/gallery/camino-norte?page=2");
         var html = WebUtility.HtmlDecode(response);
 
         // Assert
@@ -92,11 +90,10 @@ public sealed class GalleryPageTests
         // Arrange
         var catalog = new FakePublicCatalogApiClient();
         catalog.AddTour(PublicTourTestData.CreateSummary("camino-norte", "Camino Norte", includeImage: true));
-        await using var factory = PublicWebTestHost.CreateFactory(catalog);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalog);
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -108,17 +105,14 @@ public sealed class GalleryPageTests
     public async Task The_empty_gallery_shows_a_localized_message(string path, string message)
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient();
-        var ct = TestContext.Current.CancellationToken;
+        await using var site = PublicSite.Start();
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), ct);
-        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(ct));
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        html.ShouldContain(message, StringComparison.Ordinal);
+        response.DecodedText.ShouldContain(message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -138,19 +132,15 @@ public sealed class GalleryPageTests
         };
         const string tourTitle = "Coastal Ride";
         catalog.AddTour(PublicTourTestData.CreateSummary("coastal-ride", tourTitle, includeImage: true));
-        await using var factory = PublicWebTestHost.CreateFactory(catalog);
-        using var client = factory.CreateClient();
-        var ct = TestContext.Current.CancellationToken;
+        await using var site = PublicSite.Start(catalog);
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), ct);
-        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(ct));
+        using var response = await site.Get(path);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        html.ShouldContain(message, StringComparison.Ordinal);
-        html.ShouldNotContain(tourTitle, StringComparison.Ordinal);
+        response.ShouldBeUnavailableAndNotStored();
+        response.DecodedText.ShouldContain(message, StringComparison.Ordinal);
+        response.DecodedText.ShouldNotContain(tourTitle, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -171,12 +161,11 @@ public sealed class GalleryPageTests
         };
         var catalog = new FakePublicCatalogApiClient();
         catalog.AddTour(tour);
-        await using var factory = PublicWebTestHost.CreateFactory(catalog);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalog);
 
         // Act
         var ct = TestContext.Current.CancellationToken;
-        var response = await client.GetStringAsync(new Uri("/pt/gallery/coastal-ride", UriKind.Relative), ct);
+        var response = await site.Read("/pt/gallery/coastal-ride");
         using var document = await new HtmlParser().ParseDocumentAsync(response, ct);
 
         // Assert

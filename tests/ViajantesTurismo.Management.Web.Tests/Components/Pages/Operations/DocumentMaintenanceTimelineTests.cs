@@ -51,9 +51,7 @@ public sealed class DocumentMaintenanceTimelineTests : BunitContext
             {"runs":[],"next":null,"schedule":{"job":"Drafts","isPaused":{{{paused}}},"fixedDelay":"1.00:00:00",
             "nextDueAtUtc":"2026-11-25T08:00:00Z","activeRun":null,"latestRun":null}}
             """;
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(json, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceTimelineApiClient>(new DocumentMaintenanceApiClient(client));
+        using var history = AdminOperationsScenario.MaintenanceHistory(this, _ => HttpResponseFactory.Json(json, HttpStatusCode.OK));
 
         // Act
         var page = Render<DocumentMaintenanceTimeline>(parameters => parameters.Add(item => item.Job, "drafts"));
@@ -63,7 +61,7 @@ public sealed class DocumentMaintenanceTimelineTests : BunitContext
         schedule.TextContent.ShouldContain(status, StringComparison.Ordinal);
         schedule.TextContent.ShouldNotContain("polling cycle", StringComparison.Ordinal);
         page.Markup.ShouldContain("No recorded batches.", StringComparison.Ordinal);
-        transport.Requests.Count.ShouldBe(1);
+        history.Requests.Count.ShouldBe(1);
     }
 
     [Theory]
@@ -102,10 +100,8 @@ public sealed class DocumentMaintenanceTimelineTests : BunitContext
         const string last = """
             {"runs":[{"occurredAtUtc":"2026-11-23T08:00:00Z","purgedCount":2,"heldCount":1,"outcome":"Refused"}],"next":null}
             """;
-        using var transport = new RecordingHttpMessageHandler(request =>
+        using var history = AdminOperationsScenario.MaintenanceHistory(this, request =>
             HttpResponseFactory.Json(string.IsNullOrEmpty(request.Message.RequestUri?.Query) ? first : last, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceTimelineApiClient>(new DocumentMaintenanceApiClient(client));
 
         // Act
         var page = Render<DocumentMaintenanceTimeline>(parameters => parameters.Add(item => item.Job, "drafts"));
@@ -125,7 +121,7 @@ public sealed class DocumentMaintenanceTimelineTests : BunitContext
         returnRow.ShouldBe(firstRow);
         earlierDisabled.ShouldBeTrue();
         firstMarkup.ShouldNotContain("synthetic-private-actor", StringComparison.Ordinal);
-        var requests = transport.Requests.Select(request => request.Message).ToArray();
+        var requests = history.Requests.Select(request => request.Message).ToArray();
         requests.Select(request => request.Method).ShouldBe([HttpMethod.Get, HttpMethod.Get, HttpMethod.Get]);
         requests.Select(request => request.RequestUri?.AbsolutePath).Distinct().ShouldHaveSingleItem()
             .ShouldBe("/api/v1/operations/document-maintenance/drafts");
@@ -139,11 +135,9 @@ public sealed class DocumentMaintenanceTimelineTests : BunitContext
     {
         // Arrange
         var attempts = 0;
-        using var transport = new RecordingHttpMessageHandler(_ => ++attempts == 1
+        using var history = AdminOperationsScenario.MaintenanceHistory(this, _ => ++attempts == 1
             ? throw new UserTokenUnavailableException("synthetic-private-session")
             : HttpResponseFactory.Json("""{"runs":[],"next":null}""", HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceTimelineApiClient>(new DocumentMaintenanceApiClient(client));
 
         // Act
         var page = Render<DocumentMaintenanceTimeline>(parameters => parameters.Add(item => item.Job, "audit"));
@@ -156,23 +150,21 @@ public sealed class DocumentMaintenanceTimelineTests : BunitContext
         failure.ShouldBe("Maintenance history is unavailable.");
         failedMarkup.ShouldNotContain("synthetic-private-session", StringComparison.Ordinal);
         page.Markup.ShouldContain("No recorded batches.", StringComparison.Ordinal);
-        transport.Requests.Count.ShouldBe(2);
+        history.Requests.Count.ShouldBe(2);
     }
 
     [Fact]
     public void Unknown_maintenance_job_does_not_call_the_API()
     {
         // Arrange
-        using var transport = new RecordingHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceTimelineApiClient>(new DocumentMaintenanceApiClient(client));
+        using var history = AdminOperationsScenario.MaintenanceHistory(this, _ => new HttpResponseMessage(HttpStatusCode.NotFound));
 
         // Act
         var page = Render<DocumentMaintenanceTimeline>(parameters => parameters.Add(item => item.Job, "unknown"));
 
         // Assert
         page.Find("[role='status']").TextContent.ShouldBe("Maintenance job not found.");
-        transport.Requests.ShouldBeEmpty();
+        history.Requests.ShouldBeEmpty();
     }
 
     [Fact]
@@ -180,8 +172,7 @@ public sealed class DocumentMaintenanceTimelineTests : BunitContext
     {
         // Arrange
         using var transport = new RecordingHttpMessageHandler(HttpStatusCode.BadGateway);
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceTimelineApiClient>(new DocumentMaintenanceApiClient(client));
+        using var history = AdminOperationsScenario.MaintenanceHistory(this, transport);
 
         // Act
         var page = Render<DocumentMaintenanceTimeline>(parameters => parameters.Add(item => item.Job, "idempotency"));

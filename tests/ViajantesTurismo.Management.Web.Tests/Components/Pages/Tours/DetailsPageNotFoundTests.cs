@@ -1,6 +1,4 @@
 using SharedKernel.Testing;
-using ViajantesTurismo.Management.Web.Components.Pages.Tours;
-using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Tours;
 
@@ -9,14 +7,9 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Tours;
 [TestScope(TestScope.Component)]
 public sealed class DetailsPageNotFoundTests : BunitContext
 {
-    public DetailsPageNotFoundTests()
-    {
-        Services.AddSingleton(TimeProvider.System);
-        Services.AddSingleton<IToursApiClient>(new FakeToursApiClient());
-        Services.AddSingleton<IBookingsApiClient>(new FakeBookingsApiClient());
-        Services.AddSingleton<ICustomersApiClient>(new FakeCustomersApiClient());
-        Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new RecordingUiFailureReporter());
-    }
+    private readonly TourDetailsScenario _page;
+
+    public DetailsPageNotFoundTests() => _page = new TourDetailsScenario(this);
 
     [Fact]
     public void An_unknown_tour_is_reported_as_not_found_with_a_way_back()
@@ -25,7 +18,7 @@ public sealed class DetailsPageNotFoundTests : BunitContext
         var unknownTour = Guid.NewGuid();
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, unknownTour));
+        var cut = _page.Render(unknownTour);
 
         // Assert
         cut.WaitForAssertion(() => cut.Find("[role='alert']").TextContent.Trim().ShouldBe("Tour not found."));

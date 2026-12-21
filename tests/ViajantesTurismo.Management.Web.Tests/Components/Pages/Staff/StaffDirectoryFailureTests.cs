@@ -22,7 +22,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
         // Arrange
         using var scenario = new StaffDirectoryScenario(this) { ReadStatus = HttpStatusCode.ServiceUnavailable };
         var component = Render<StaffDirectory>();
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff directory is unavailable."));
+        component.ShouldEventuallyAlert("The staff directory is unavailable.");
         var formWhileUnavailable = component.FindAll("form").Count;
         scenario.ReadStatus = HttpStatusCode.OK;
 
@@ -31,7 +31,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
 
         // Assert
         formWhileUnavailable.ShouldBe(0);
-        component.WaitForAssertion(() => component.Find("[data-active-count]").TextContent.ShouldContain("1 active Admin", StringComparison.Ordinal));
+        component.ShouldEventuallyCount("1 active Admin");
         component.Markup.ShouldNotContain("synthetic-private-staff-detail", StringComparison.Ordinal);
         scenario.Requests.ShouldBe(["POST /api/v1/staff/initial-member", "GET /api/v1/staff", "GET /api/v1/staff"]);
     }
@@ -46,7 +46,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
         var component = Render<StaffDirectory>();
 
         // Assert
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff directory is unavailable."));
+        component.ShouldEventuallyAlert("The staff directory is unavailable.");
         component.FindAll("table").ShouldBeEmpty();
     }
 
@@ -74,10 +74,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
     {
         // Arrange
         using var scenario = new StaffDirectoryScenario(this);
-        var component = Render<StaffDirectory>();
-        component.WaitForAssertion(() => component.Find("#staff-subject"));
-        component.Find("#staff-subject").Change("staff-0002");
-        component.Find("#staff-name").Change("   ");
+        var component = scenario.OpenRegistering("staff-0002", "   ");
 
         // Act
         component.Find("form").Submit();
@@ -96,16 +93,13 @@ public sealed class StaffDirectoryFailureTests : BunitContext
     {
         // Arrange
         using var scenario = new StaffDirectoryScenario(this) { ChangeStatus = status };
-        var component = Render<StaffDirectory>();
-        component.WaitForAssertion(() => component.Find("#staff-subject"));
-        component.Find("#staff-subject").Change("staff-0002");
-        component.Find("#staff-name").Change("Bruno");
+        var component = scenario.OpenRegistering("staff-0002", "Bruno");
 
         // Act
         component.Find("form").Submit();
 
         // Assert
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe(message));
+        component.ShouldEventuallyAlert(message);
         component.Find("[role=alert]").ClassList.ShouldContain("text-danger");
         component.Find("#staff-subject").GetAttribute("value").ShouldBe("staff-0002");
         component.Markup.ShouldNotContain("synthetic-private-staff-detail", StringComparison.Ordinal);
@@ -117,7 +111,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
         // Arrange
         using var scenario = new StaffDirectoryScenario(this) { Directory = TwoActiveAndOneInactive, ChangeStatus = HttpStatusCode.Conflict };
         var component = Render<StaffDirectory>();
-        component.WaitForAssertion(() => component.Find("[data-active-count]").TextContent.ShouldContain("2 active Admins", StringComparison.Ordinal));
+        component.ShouldEventuallyCount("2 active Admins");
 
         // Act
         component.Find("button[aria-label='Deactivate Bruno']").Click();
@@ -127,7 +121,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
         // Assert
         component.Find("tr[data-member='01938a6e-0000-7000-8000-000000000003']").TextContent.ShouldContain("Inactive", StringComparison.Ordinal);
         component.FindAll("button[aria-label='Deactivate Carla']").ShouldBeEmpty();
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff member was not deactivated, because the staff directory changed or this is the last active Admin. Check the list, then try again."));
+        component.ShouldEventuallyAlert("The staff member was not deactivated, because the staff directory changed or this is the last active Admin. Check the list, then try again.");
         scenario.Requests.Count(request => request == "GET /api/v1/staff").ShouldBe(2);
     }
 }

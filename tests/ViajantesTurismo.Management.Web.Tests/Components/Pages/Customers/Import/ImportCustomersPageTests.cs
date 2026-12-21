@@ -167,14 +167,9 @@ public sealed class ImportCustomersPageTests : BunitContext
     {
         // Arrange
         _fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(3, 0));
-        var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").Click();
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Confirm Import");
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
 
         // Assert
@@ -187,14 +182,9 @@ public sealed class ImportCustomersPageTests : BunitContext
     {
         // Arrange
         _fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(2, 1));
-        var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").Click();
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Confirm Import");
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
 
         // Assert
@@ -207,22 +197,13 @@ public sealed class ImportCustomersPageTests : BunitContext
     {
         // Arrange
         _fakeCustomersApi.SetImportCustomersException(new InvalidOperationException("Connection refused"));
-        var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").Click();
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Confirm Import");
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
 
         // Assert
-        cut.WaitForAssertion(() =>
-        {
-            cut.Markup.ShouldContain("We couldn't import the customers right now. Please try again.", StringComparison.Ordinal);
-            cut.Markup.ShouldNotContain("Connection refused", StringComparison.Ordinal);
-        });
+        cut.ShouldShowFailureWithout("We couldn't import the customers right now. Please try again.", "Connection refused");
         _failures.Reports.ShouldBe([(nameof(InvalidOperationException), "customers.import.upload")]);
     }
 
@@ -231,14 +212,9 @@ public sealed class ImportCustomersPageTests : BunitContext
     {
         // Arrange
         _fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(1, 0));
-        var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").Click();
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Confirm Import");
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
 
         // Assert
@@ -251,12 +227,7 @@ public sealed class ImportCustomersPageTests : BunitContext
     {
         // Arrange
         _fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(1, 0));
-        var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
-        cut.FindComponent<InputFile>().UploadFiles(file);
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").Click();
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Confirm Import");
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Import another file", StringComparison.Ordinal));
 
@@ -279,12 +250,7 @@ public sealed class ImportCustomersPageTests : BunitContext
             requestStarted.TrySetResult();
             return requestCompletion.Task;
         });
-        var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
-        cut.FindComponent<InputFile>().UploadFiles(file);
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
-        await ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").ClickAsync();
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Confirm Import");
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
         var importTask = ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
         await requestStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
 
@@ -311,12 +277,7 @@ public sealed class ImportCustomersPageTests : BunitContext
             requestStarted.TrySetResult();
             return requestCompletion.Task;
         });
-        var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
-        cut.FindComponent<InputFile>().UploadFiles(file);
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
-        await ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").ClickAsync();
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Confirm Import");
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
         var importTask = ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
@@ -347,12 +308,7 @@ public sealed class ImportCustomersPageTests : BunitContext
             requestStarted.TrySetResult(content.Length);
             return requestCompletion.Task;
         });
-        var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
-        cut.FindComponent<InputFile>().UploadFiles(file);
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
-        await ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").ClickAsync();
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Confirm Import");
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
         var importTask = ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
@@ -400,12 +356,7 @@ public sealed class ImportCustomersPageTests : BunitContext
             progress?.Report(content.Length);
             return Task.FromResult(new ImportResultDto(1, 0));
         });
-        var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
-        cut.FindComponent<InputFile>().UploadFiles(file);
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
-        await ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").ClickAsync();
-        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Confirm Import");
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
         var firstImport = ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
@@ -436,7 +387,7 @@ public sealed class ImportCustomersPageTests : BunitContext
             loadStarted.TrySetResult();
             return loadCompletion.Task;
         });
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
         var importTask = ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
@@ -455,7 +406,7 @@ public sealed class ImportCustomersPageTests : BunitContext
     {
         // Arrange
         _fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
         await ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
@@ -532,17 +483,13 @@ public sealed class ImportCustomersPageTests : BunitContext
             Kind = HttpOutcomeKind.TransportFailure,
             Message = "Connection refused by 10.0.0.7"
         });
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
 
         // Assert
-        cut.WaitForAssertion(() =>
-        {
-            cut.Markup.ShouldContain("We couldn't import the customers right now. Please try again.", StringComparison.Ordinal);
-            cut.Markup.ShouldNotContain("10.0.0.7", StringComparison.Ordinal);
-        });
+        cut.ShouldShowFailureWithout("We couldn't import the customers right now. Please try again.", "10.0.0.7");
         _failures.Reports.ShouldBeEmpty();
     }
 
@@ -556,20 +503,14 @@ public sealed class ImportCustomersPageTests : BunitContext
             Kind = HttpOutcomeKind.TransportFailure,
             Message = "Connection refused by 10.0.0.7"
         });
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.CanonicalCsv);
         cut.Find("button[data-action='keep']").Click();
 
         // Act
         cut.Find("button[data-action='confirm-import']").Click();
 
         // Assert
-        cut.WaitForAssertion(() =>
-        {
-            cut.Markup.ShouldContain("We couldn't import the customers right now. Please try again.", StringComparison.Ordinal);
-            cut.Markup.ShouldNotContain("10.0.0.7", StringComparison.Ordinal);
-        });
+        cut.ShouldShowFailureWithout("We couldn't import the customers right now. Please try again.", "10.0.0.7");
         _failures.Reports.ShouldBeEmpty();
     }
 
@@ -579,20 +520,14 @@ public sealed class ImportCustomersPageTests : BunitContext
         // Arrange
         _fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
         _fakeCustomersApi.SetCommitImportHandler((_, _, _, _, _) => throw new InvalidOperationException("Connection refused by 10.0.0.7"));
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.CanonicalCsv);
         cut.Find("button[data-action='keep']").Click();
 
         // Act
         cut.Find("button[data-action='confirm-import']").Click();
 
         // Assert
-        cut.WaitForAssertion(() =>
-        {
-            cut.Markup.ShouldContain("We couldn't complete the customer import right now. Please try again.", StringComparison.Ordinal);
-            cut.Markup.ShouldNotContain("10.0.0.7", StringComparison.Ordinal);
-        });
+        cut.ShouldShowFailureWithout("We couldn't complete the customer import right now. Please try again.", "10.0.0.7");
         _failures.Reports.ShouldBe([(nameof(InvalidOperationException), "customers.import.complete")]);
     }
 }

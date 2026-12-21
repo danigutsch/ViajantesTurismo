@@ -16,14 +16,8 @@ public sealed class PaymentStaffingTests : BunitContext
 
     public PaymentStaffingTests()
     {
-        Services.AddSingleton<PaymentPageHttpScenario>();
-        Services.AddSingleton(provider => new HttpClient(provider.GetRequiredService<PaymentPageHttpScenario>().Transport, disposeHandler: false) { BaseAddress = new Uri("https://payments.example.test") });
+        this.AddPaymentPageClients();
         Services.AddSingleton<IBookingsApiClient>(_bookings);
-        Services.AddSingleton<IBookingPaymentsApiClient>(provider => new BookingPaymentsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IPaymentAccountsApiClient>(provider => new PaymentAccountsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IStaffDirectoryApiClient>(provider => new StaffDirectoryApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IPaymentInstructionsApiClient>(provider => new PaymentInstructionsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<AuthenticationStateProvider>(new ChangeableAuthenticationStateProvider(new RecordingClaimsPrincipal("owner")));
         Services.AddAuthorizationCore();
         Services.AddSingleton<IAuthorizationService, DefaultAuthorizationService>();
@@ -53,11 +47,7 @@ public sealed class PaymentStaffingTests : BunitContext
     public void A_single_admin_is_not_offered_an_unusable_financial_or_instruction_review()
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         PaymentPageAuthentication.ServeReviewableInstruction(Handler);
         Handler.StaffDirectory = PaymentPageData.SoleActiveStaff;
 
@@ -95,11 +85,7 @@ public sealed class PaymentStaffingTests : BunitContext
     public void An_unreadable_staff_directory_hides_financial_and_instruction_review_behind_a_non_blocking_notice()
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         PaymentPageAuthentication.ServeReviewableInstruction(Handler);
         Handler.StaffDirectoryStatus = HttpStatusCode.Forbidden;
 
@@ -149,11 +135,7 @@ public sealed class PaymentStaffingTests : BunitContext
     public void Self_approved_financial_records_show_the_active_staff_count_each_decision_used()
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         var history = JsonNode.Parse(PaymentPageData.History).ShouldNotBeNull();
         history["schedules"]![0]!["approval"]!["activeStaffCount"] = 1;
         history["quotes"]![0]!["approval"]!["activeStaffCount"] = 3;
@@ -185,11 +167,7 @@ public sealed class PaymentStaffingTests : BunitContext
     public void With_two_active_members_an_admin_is_not_offered_a_review_of_records_they_created()
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History.Replace("\"createdBy\": \"other-admin\"", "\"createdBy\": \"owner\"", StringComparison.Ordinal);
         Handler.StaffDirectory = PaymentPageData.TwoActiveStaff;
 
