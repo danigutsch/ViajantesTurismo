@@ -1,4 +1,4 @@
-using SharedKernel.Mediator;
+using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Concurrency;
 using SharedKernel.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Branding;
@@ -24,8 +24,7 @@ public sealed class BrandingRecoveryRacePostgreSqlTests(AppHostPostgreSqlFixture
         var (reason, _, actions) = await BrandingRecoveryRaceScenario.Read(scenario, ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         reason.ShouldBe(raced[0] is null ? "First reason" : "Second reason");
         actions.ShouldBe(1);
     }
@@ -48,8 +47,7 @@ public sealed class BrandingRecoveryRacePostgreSqlTests(AppHostPostgreSqlFixture
         var (_, _, actions) = await BrandingRecoveryRaceScenario.Read(scenario, ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         repeated.ShouldBeNull();
         actions.ShouldBe(1);
     }
@@ -70,8 +68,7 @@ public sealed class BrandingRecoveryRacePostgreSqlTests(AppHostPostgreSqlFixture
         var (_, eventId, actions) = await BrandingRecoveryRaceScenario.Read(scenario, ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         eventId.ShouldBe(raced[0] is null ? first : second);
         actions.ShouldBe(2);
     }

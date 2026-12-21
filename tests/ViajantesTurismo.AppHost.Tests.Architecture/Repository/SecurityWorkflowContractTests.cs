@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SharedKernel.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Architecture.Repository;
@@ -10,13 +9,11 @@ public sealed class SecurityWorkflowContractTests
     public async Task Secret_scanning_calls_the_shared_workflow_pinned_to_the_candidate_library_revision()
     {
         // Arrange
-        var root = RepositoryRoot.Locate("ViajantesTurismo.slnx");
-        var workflowPath = Path.Combine(root, ".github", "workflows", "secret-scan.yml");
-        using var pin = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(root, ".config", "sharedkernel-candidate.json"), TestContext.Current.CancellationToken));
-        var revision = pin.RootElement.GetProperty("libraryRevision").GetString();
+        var file = RepositoryFile.Workflow("secret-scan.yml");
+        var revision = SharedKernelCandidate.Revision();
 
         // Act
-        var workflow = await File.ReadAllTextAsync(workflowPath, TestContext.Current.CancellationToken);
+        var workflow = await file.ReadText();
 
         // Assert
         workflow.ShouldContain($"uses: danigutsch/PandaBear.SharedKernel/.github/workflows/secret-scan-reusable.yml@{revision}", StringComparison.Ordinal);

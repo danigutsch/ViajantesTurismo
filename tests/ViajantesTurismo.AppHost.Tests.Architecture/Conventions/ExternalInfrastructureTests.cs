@@ -37,7 +37,7 @@ public sealed class ExternalInfrastructureTests
         builder.AddProductResources(profile);
 
         // Assert
-        builder.Resources.Where(static resource => resource.Annotations.OfType<ContainerImageAnnotation>().Any()).ShouldBeEmpty();
+        builder.ShouldStartNoContainer();
         AppHostTestBuilder.Project(builder, ResourceNames.Api).ShouldNotBeNull();
         AppHostTestBuilder.Project(builder, ResourceNames.DatabaseInitializer).ShouldNotBeNull();
         AppHostTestBuilder.Project(builder, ResourceNames.AdminIntegrationEventWorker).ShouldNotBeNull();
@@ -63,10 +63,10 @@ public sealed class ExternalInfrastructureTests
         api["Authentication__AllowHttpDevelopmentAuthority"].ShouldBe("true");
         api["MalwareScanning__ClamAv__Host"].ShouldBe("localhost");
         api["MalwareScanning__ClamAv__Port"].ShouldBe("3310");
-        AppHostModel.ConnectionResource(api[$"ConnectionStrings__{ResourceNames.AdminDatabase}"]).Name.ShouldBe(ResourceNames.AdminDatabase);
+        api.ShouldConnectTo(ResourceNames.AdminDatabase);
         catalogWorker["Catalog__MediaObjectStorage__S3__Endpoint"].ShouldBe("http://localhost:8333");
         catalogWorker["Catalog__MediaObjectStorage__S3__Bucket"].ShouldBe("synthetic-media");
-        AppHostModel.ConnectionResource(web[$"ConnectionStrings__{ResourceNames.Cache}"]).Name.ShouldBe(ResourceNames.Cache);
+        web.ShouldConnectTo(ResourceNames.Cache);
         AppHostModel.WaitedFor(AppHostTestBuilder.Project(builder, ResourceNames.Api)).ShouldNotContain(ResourceNames.IdentityProvider);
     }
 
@@ -97,7 +97,7 @@ public sealed class ExternalInfrastructureTests
         builder.AddProductResources(HostedProfile.System);
 
         // Assert
-        builder.Resources.Where(static resource => resource.Annotations.OfType<ContainerImageAnnotation>().Any()).ShouldBeEmpty();
+        builder.ShouldStartNoContainer();
     }
 
     [Fact]

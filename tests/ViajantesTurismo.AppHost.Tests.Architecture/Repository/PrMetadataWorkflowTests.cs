@@ -9,10 +9,10 @@ public sealed class PrMetadataWorkflowTests
     public async Task Pr_metadata_calls_the_shared_workflow_with_the_pinned_ci_tool_source()
     {
         // Arrange
-        var path = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), ".github", "workflows", "pr-metadata.yml");
+        var file = RepositoryFile.Workflow("pr-metadata.yml");
 
         // Act
-        var workflow = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        var workflow = await file.ReadText();
 
         // Assert
         workflow.ShouldContain("uses: danigutsch/PandaBear.SharedKernel/.github/workflows/pr-metadata-reusable.yml@", StringComparison.Ordinal);

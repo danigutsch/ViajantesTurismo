@@ -1,4 +1,3 @@
-using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Dotnet;
 using SharedKernel.IntegrationTesting;
@@ -22,11 +21,7 @@ public sealed class PublicWebReplicaModelTests
         string[] arguments = configuredCount is null
             ? [.. HostedProfile.System.ToArguments()]
             : [.. HostedProfile.System.ToArguments(), $"--Aspire:Replicas:PublicWeb={configuredCount}"];
-        var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
-        {
-            Args = arguments,
-            ProjectDirectory = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src", "ViajantesTurismo.AppHost")
-        });
+        var builder = AppHostTestBuilder.CreateWithArguments(arguments);
 
         // Act
         builder.AddProductResources(HostedProfile.System);
@@ -64,12 +59,7 @@ public sealed class PublicWebReplicaModelTests
     {
         // Arrange
         string[] arguments = [.. HostedProfile.System.ToArguments(), $"--Aspire:Replicas:PublicWeb={configuredCount}"];
-
-        var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
-        {
-            Args = arguments,
-            ProjectDirectory = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src", "ViajantesTurismo.AppHost")
-        });
+        var builder = AppHostTestBuilder.CreateWithArguments(arguments);
 
         // Act
         Action createModel = () => builder.AddProductResources(HostedProfile.System);

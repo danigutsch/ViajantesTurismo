@@ -1,5 +1,4 @@
 using SharedKernel.Results;
-using SharedKernel.Mediator;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Domain.Staff;
@@ -31,8 +30,7 @@ public sealed class StaffDirectoryRacePostgreSqlTests(AppHostPostgreSqlFixture f
         var members = await scenario.Session.ReadStaff(ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         members.Where(member => member.IsActive).ShouldHaveSingleItem();
     }
 
@@ -50,8 +48,7 @@ public sealed class StaffDirectoryRacePostgreSqlTests(AppHostPostgreSqlFixture f
         var members = await scenario.Session.ReadStaff(ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         repeated.ShouldBeNull();
         members.ShouldHaveSingleItem().SubjectId.ShouldBe(raced[0] is null ? "ana" : "bruno");
     }
@@ -73,8 +70,7 @@ public sealed class StaffDirectoryRacePostgreSqlTests(AppHostPostgreSqlFixture f
         var members = await scenario.Session.ReadStaff(ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         members.Where(member => member.SubjectId == "bruno").ShouldHaveSingleItem();
     }
 
@@ -91,8 +87,7 @@ public sealed class StaffDirectoryRacePostgreSqlTests(AppHostPostgreSqlFixture f
         var repeated = await scenario.Send(registration, ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         repeated.ShouldBe(CreationResults.AlreadyCreated().ErrorDetails);
     }
 }

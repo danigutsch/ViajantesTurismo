@@ -37,9 +37,7 @@ public sealed class DocumentReviewTransactionPostgreSqlTests(AppHostPostgreSqlFi
         persisted.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         var audits = await scenario.GetDocumentAuditsForDocument(document.Latest().Id, ct);
         var rejection = audits.ShouldHaveSingleItem(entry => entry.CorrelationId == auditContext.CorrelationId);
-        rejection.Operation.ShouldBe(DocumentAuditOperation.BeginReview);
-        rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+        rejection.ShouldRecordRejection(DocumentAuditOperation.BeginReview, DocumentAuditReasonCode.StateConflict);
         rejection.ActorId.ShouldBe(auditContext.ActorId);
         rejection.BookingId.ShouldBe(document.BookingId);
         rejection.DocumentRevision.ShouldBe(1);
@@ -65,13 +63,7 @@ public sealed class DocumentReviewTransactionPostgreSqlTests(AppHostPostgreSqlFi
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(expectedDetail);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var rejection = audits.ShouldHaveSingleItem();
-        rejection.Operation.ShouldBe(DocumentAuditOperation.BeginReview);
-        rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.DocumentNotFound);
-        rejection.ActorId.ShouldBe(auditContext.ActorId);
-        rejection.DocumentId.ShouldBeNull();
-        rejection.BookingId.ShouldBeNull();
-        rejection.DocumentRevision.ShouldBeNull();
+        rejection.ShouldRecordNotFound(DocumentAuditOperation.BeginReview, auditContext.ActorId);
     }
 
     [Fact]
@@ -125,9 +117,6 @@ public sealed class DocumentReviewTransactionPostgreSqlTests(AppHostPostgreSqlFi
         persisted.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.InReview);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var audit = audits.ShouldHaveSingleItem();
-        audit.Operation.ShouldBe(DocumentAuditOperation.BeginReview);
-        audit.Outcome.ShouldBe(DocumentAuditOutcome.Succeeded);
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.ManualOperation);
-        audit.DocumentId.ShouldBe(document.Latest().Id);
+        audit.ShouldRecordSuccess(DocumentAuditOperation.BeginReview, DocumentAuditReasonCode.ManualOperation, document.Latest().Id);
     }
 }

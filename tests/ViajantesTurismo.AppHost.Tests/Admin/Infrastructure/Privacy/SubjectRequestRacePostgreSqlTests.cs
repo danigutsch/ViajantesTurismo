@@ -1,4 +1,3 @@
-using SharedKernel.Mediator;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Application.Staff;
@@ -37,8 +36,7 @@ public sealed class SubjectRequestRacePostgreSqlTests(AppHostPostgreSqlFixture f
         var approved = raced[0] is null;
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         var decision = approved ? SubjectRequestAction.ErasureCompleted : SubjectRequestAction.Rejected;
         actions.ShouldBe([SubjectRequestAction.Opened, SubjectRequestAction.IdentityVerified, SubjectRequestAction.ErasureRequested, decision]);
         stored.ShouldNotBeNull().Status.ShouldBe(approved ? nameof(SubjectRequestStatus.Completed) : nameof(SubjectRequestStatus.Rejected));
@@ -69,8 +67,7 @@ public sealed class SubjectRequestRacePostgreSqlTests(AppHostPostgreSqlFixture f
         var actions = await scenario.Session.AuditActions(caseId, ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         actions.ShouldBe([SubjectRequestAction.Opened, SubjectRequestAction.IdentityVerified]);
     }
 }

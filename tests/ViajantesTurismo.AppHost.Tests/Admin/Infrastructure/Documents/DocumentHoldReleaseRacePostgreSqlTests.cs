@@ -1,5 +1,4 @@
 using SharedKernel.Results;
-using SharedKernel.Mediator;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Staff;
@@ -41,8 +40,7 @@ public sealed class DocumentHoldReleaseRacePostgreSqlTests(AppHostPostgreSqlFixt
         var (released, requests, operations) = await scenario.ReadHoldRelease(documentId, holdId, ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         var approved = raced[0] is null == approvalFirst;
         released.ShouldBe(approved);
         requests.ShouldBe(approved ? 1 : 0);
@@ -72,8 +70,7 @@ public sealed class DocumentHoldReleaseRacePostgreSqlTests(AppHostPostgreSqlFixt
         var (released, requests, operations) = await scenario.ReadHoldRelease(documentId, holdId, ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         released.ShouldBeTrue();
         requests.ShouldBe(1);
         operations.ShouldBe([DocumentAuditOperation.PlaceHold, DocumentAuditOperation.ReleaseHold]);
@@ -98,8 +95,7 @@ public sealed class DocumentHoldReleaseRacePostgreSqlTests(AppHostPostgreSqlFixt
         var (released, requests, _) = await scenario.ReadHoldRelease(documentId, holdId, ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         released.ShouldBeFalse();
         requests.ShouldBe(1);
     }

@@ -9,10 +9,10 @@ public sealed class ActionlintWorkflowTests
     public async Task Actionlint_cancels_superseded_pull_request_runs_and_keeps_every_other_run()
     {
         // Arrange
-        var path = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), ".github", "workflows", "actionlint.yml");
+        var file = RepositoryFile.Workflow("actionlint.yml");
 
         // Act
-        var workflow = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        var workflow = await file.ReadText();
 
         // Assert
         workflow.ShouldContain(

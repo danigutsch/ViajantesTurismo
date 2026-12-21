@@ -76,9 +76,7 @@ public sealed class DocumentHoldPostgreSqlTests(AppHostPostgreSqlFixture fixture
         held.ShouldBeEmpty();
         var audits = await Scenario.GetDocumentAuditsForCorrelation(context.CorrelationId, ct);
         var audit = audits.ShouldHaveSingleItem();
-        audit.Operation.ShouldBe(DocumentAuditOperation.PlaceHold);
-        audit.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        audit.ReasonCode.ShouldBe(expectedReason);
+        audit.ShouldRecordRejection(DocumentAuditOperation.PlaceHold, expectedReason);
         audit.HoldBasis.ShouldBe(nameof(HoldBasis.LegalClaim));
         audit.HoldId.ShouldBeNull();
         Guid? expectedDocumentId = missingDocument ? null : existingId;

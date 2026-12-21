@@ -34,9 +34,7 @@ public sealed class DocumentStaffMutationTransactionPostgreSqlTests(AppHostPostg
         result.Status.ShouldBe(ResultStatus.NotFound);
         var rejection = audits.ShouldHaveSingleItem();
         rejection.DocumentId.ShouldBe(document.Latest().Id);
-        rejection.Operation.ShouldBe(DocumentAuditOperation.UpdateField);
-        rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.ValidationRejected);
+        rejection.ShouldRecordRejection(DocumentAuditOperation.UpdateField, DocumentAuditReasonCode.ValidationRejected);
         var metadata = JsonSerializer.Serialize(rejection);
         metadata.ShouldNotContain(field, StringComparison.Ordinal);
         metadata.ShouldNotContain(value, StringComparison.Ordinal);
@@ -67,9 +65,7 @@ public sealed class DocumentStaffMutationTransactionPostgreSqlTests(AppHostPostg
         persisted.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var rejection = audits.ShouldHaveSingleItem();
-        rejection.Operation.ShouldBe(operation);
-        rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        rejection.ReasonCode.ShouldBe(expectedReasonCode);
+        rejection.ShouldRecordRejection(operation, expectedReasonCode);
         rejection.DocumentId.ShouldBe(document.Latest().Id);
         rejection.BookingId.ShouldBe(document.BookingId);
         rejection.DocumentRevision.ShouldBe(1);
@@ -97,13 +93,7 @@ public sealed class DocumentStaffMutationTransactionPostgreSqlTests(AppHostPostg
         result.Status.ShouldBe(ResultStatus.NotFound);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var rejection = audits.ShouldHaveSingleItem();
-        rejection.Operation.ShouldBe(operation);
-        rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.DocumentNotFound);
-        rejection.ActorId.ShouldBe(auditContext.ActorId);
-        rejection.DocumentId.ShouldBeNull();
-        rejection.BookingId.ShouldBeNull();
-        rejection.DocumentRevision.ShouldBeNull();
+        rejection.ShouldRecordNotFound(operation, auditContext.ActorId);
     }
 
     [Theory]
@@ -139,10 +129,7 @@ public sealed class DocumentStaffMutationTransactionPostgreSqlTests(AppHostPostg
         persisted.ShouldNotBeNull().Status.ShouldBe(expectedStatus);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var audit = audits.ShouldHaveSingleItem();
-        audit.Operation.ShouldBe(operation);
-        audit.Outcome.ShouldBe(DocumentAuditOutcome.Succeeded);
-        audit.ReasonCode.ShouldBe(expectedReason);
-        audit.DocumentId.ShouldBe(document.Latest().Id);
+        audit.ShouldRecordSuccess(operation, expectedReason, document.Latest().Id);
     }
 
     [Fact]

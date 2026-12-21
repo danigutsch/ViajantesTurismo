@@ -6,35 +6,15 @@ public sealed class AppHostOrchestrationTests
     public void Aspire_release_docs_keep_versions_out_of_the_apphost()
     {
         // Arrange
-        var appHostReadmeText = File.ReadAllText(Path.Combine(
-            RepositoryRoot.Locate("ViajantesTurismo.slnx"),
-            "src",
-            "ViajantesTurismo.AppHost",
-            "README.md"));
+        var appHostReadmeText = AppHostProjectFile.Named("README.md").Read();
 
-        var releaseWorkflowDocsText = File.ReadAllText(Path.Combine(
-            RepositoryRoot.Locate("ViajantesTurismo.slnx"),
-            "docs",
-            "ci",
-            "supplemental-workflows.md"));
+        var releaseWorkflowDocsText = RepositoryFile.At("docs", "ci", "supplemental-workflows.md").Read();
 
-        var releaseWorkflowText = File.ReadAllText(Path.Combine(
-            RepositoryRoot.Locate("ViajantesTurismo.slnx"),
-            ".github",
-            "workflows",
-            "release-prep.yml"));
+        var releaseWorkflowText = RepositoryFile.At(".github", "workflows", "release-prep.yml").Read();
 
-        var deploymentDocsText = File.ReadAllText(Path.Combine(
-            RepositoryRoot.Locate("ViajantesTurismo.slnx"),
-            "docs",
-            "architecture",
-            "runtime-wiring-and-deployment.md"));
+        var deploymentDocsText = RepositoryFile.At("docs", "architecture", "runtime-wiring-and-deployment.md").Read();
 
-        var releasePublisherText = File.ReadAllText(Path.Combine(
-            RepositoryRoot.Locate("ViajantesTurismo.slnx"),
-            "src",
-            "ViajantesTurismo.AppHost",
-            "DevelopmentProjectResourceExtensions.cs"));
+        var releasePublisherText = AppHostProjectFile.Named("DevelopmentProjectResourceExtensions.cs").Read();
 
         // Act
         var combinedDocsText = string.Join('\n', appHostReadmeText, releaseWorkflowDocsText, deploymentDocsText);
@@ -80,11 +60,7 @@ public sealed class AppHostOrchestrationTests
     public void Local_postgresql_capacity_supports_the_system_test_resource_model()
     {
         // Arrange
-        var resourceExtensionsText = File.ReadAllText(Path.Combine(
-            RepositoryRoot.Locate("ViajantesTurismo.slnx"),
-            "src",
-            "ViajantesTurismo.AppHost",
-            "AppHostResourceExtensions.cs"));
+        var resourceExtensionsText = AppHostProjectFile.Named("AppHostResourceExtensions.cs").Read();
 
         // Act
         // Assert
@@ -95,11 +71,7 @@ public sealed class AppHostOrchestrationTests
     public void System_hosted_profile_includes_media_without_developer_tooling()
     {
         // Arrange
-        var profileExtensionsText = File.ReadAllText(Path.Combine(
-            RepositoryRoot.Locate("ViajantesTurismo.slnx"),
-            "src",
-            "ViajantesTurismo.AppHost",
-            "AppHostProfileExtensions.cs"));
+        var profileExtensionsText = AppHostProjectFile.Named("AppHostProfileExtensions.cs").Read();
 
         // Act
         var includesSystemMedia = profileExtensionsText.Contains(
@@ -145,11 +117,7 @@ public sealed class AppHostOrchestrationTests
     public void Observability_backends_are_opt_in_and_route_through_collector()
     {
         // Arrange
-        var appHostText = File.ReadAllText(Path.Combine(
-            RepositoryRoot.Locate("ViajantesTurismo.slnx"),
-            "src",
-            "ViajantesTurismo.AppHost",
-            "ObservabilityStackResourceExtensions.cs"));
+        var appHostText = AppHostProjectFile.Named("ObservabilityStackResourceExtensions.cs").Read();
 
         // Act
         var hasGate = appHostText.Contains("GrafanaLgtmStackDefaults.EnableObservabilityStackVariable", StringComparison.Ordinal)
@@ -166,16 +134,8 @@ public sealed class AppHostOrchestrationTests
     public void Every_hosted_profile_routes_through_the_trusted_collector_gateway()
     {
         // Arrange
-        var compositionText = File.ReadAllText(Path.Combine(
-            RepositoryRoot.Locate("ViajantesTurismo.slnx"),
-            "src",
-            "ViajantesTurismo.AppHost",
-            "AppHostComposition.cs"));
-        var observabilityStackText = File.ReadAllText(Path.Combine(
-            RepositoryRoot.Locate("ViajantesTurismo.slnx"),
-            "src",
-            "ViajantesTurismo.AppHost",
-            "ObservabilityStackResourceExtensions.cs"));
+        var compositionText = AppHostProjectFile.Named("AppHostComposition.cs").Read();
+        var observabilityStackText = AppHostProjectFile.Named("ObservabilityStackResourceExtensions.cs").Read();
 
         // Act
         var gatewayCallIndex = compositionText.IndexOf("builder.AddObservabilityStack(includeDeveloperTooling);", StringComparison.Ordinal);
@@ -254,7 +214,7 @@ public sealed class AppHostOrchestrationTests
     public void Media_object_storage_source_configuration_is_private_and_pinned()
     {
         // Arrange
-        var appHostExtensionsText = File.ReadAllText(Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src", "ViajantesTurismo.AppHost", "AppHostResourceExtensions.cs"));
+        var appHostExtensionsText = AppHostProjectFile.Named("AppHostResourceExtensions.cs").Read();
 
         // Assert
         appHostExtensionsText.ShouldContain("AddMediaObjectStorage(this IDistributedApplicationBuilder builder)", StringComparison.Ordinal);

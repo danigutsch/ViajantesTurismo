@@ -75,11 +75,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-generation", "Document generation", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Generation", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-generation", "Document generation", "Generation", cancellationToken);
 
         // Act
         using var response = await DocumentApiTestSetup.PostIdempotentCommand(
@@ -100,11 +96,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-no-store", "Document no store", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "No store", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-no-store", "Document no store", "No store", cancellationToken);
 
         // Act
         using var generateResponse = await DocumentApiTestSetup.PostIdempotentCommand(
@@ -219,11 +211,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-manual-review", "Document manual review", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Manual review", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-manual-review", "Document manual review", "Manual review", cancellationToken);
         var documents = new DocumentsApiClient(fixture.Client);
         var generated = await documents.GenerateContractDraft(booking.Id, Guid.CreateVersion7().ToString("N"), cancellationToken).RequireSucceededValue();
         using var completeResponse = await fixture.Client.CompleteBooking(booking.Id, cancellationToken);
@@ -263,11 +251,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-generation-replay", "Document generation replay", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Generation replay", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-generation-replay", "Document generation replay", "Generation replay", cancellationToken);
         var route = new Uri($"/api/v1/documents/bookings/{booking.Id}/contract-drafts", UriKind.Relative);
         var idempotencyKey = Guid.CreateVersion7().ToString("N");
         using var firstRequest = new HttpRequestMessage(HttpMethod.Post, route);
@@ -302,16 +286,8 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var firstTour = await fixture.Client.CreateTestTour("document-key-scope-1", "Document key scope 1", cancellationToken);
-        var secondTour = await fixture.Client.CreateTestTour("document-key-scope-2", "Document key scope 2", cancellationToken);
-        var firstCustomer = await fixture.Client.CreateTestCustomer("Document", "Key scope 1", cancellationToken);
-        var secondCustomer = await fixture.Client.CreateTestCustomer("Document", "Key scope 2", cancellationToken);
-        var firstBooking = await fixture.Client.CreateTestBooking(firstTour.Id, firstCustomer.Id, null, cancellationToken);
-        var secondBooking = await fixture.Client.CreateTestBooking(secondTour.Id, secondCustomer.Id, null, cancellationToken);
-        using var firstConfirmResponse = await fixture.Client.ConfirmBooking(firstBooking.Id, cancellationToken);
-        using var secondConfirmResponse = await fixture.Client.ConfirmBooking(secondBooking.Id, cancellationToken);
-        firstConfirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        secondConfirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var firstBooking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-key-scope-1", "Document key scope 1", "Key scope 1", cancellationToken);
+        var secondBooking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-key-scope-2", "Document key scope 2", "Key scope 2", cancellationToken);
         var idempotencyKey = Guid.CreateVersion7().ToString("N");
         using var firstRequest = new HttpRequestMessage(
             HttpMethod.Post,
@@ -343,11 +319,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-generation-invalid-key", "Document generation invalid key", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Generation invalid key", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-generation-invalid-key", "Document generation invalid key", "Generation invalid key", cancellationToken);
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
             new Uri($"/api/v1/documents/bookings/{booking.Id}/contract-drafts", UriKind.Relative));
@@ -451,11 +423,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-null-field", "Document null field", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Null field", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-null-field", "Document null field", "Null field", cancellationToken);
         var documents = new DocumentsApiClient(fixture.Client);
         var document = await documents.GenerateContractDraft(booking.Id, Guid.CreateVersion7().ToString("N"), cancellationToken).RequireSucceededValue();
         var fieldId = document.Fields.First(field => field.IsEditable).FieldId;
@@ -525,11 +493,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-generation-race", "Document generation race", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Generation race", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-generation-race", "Document generation race", "Generation race", cancellationToken);
         await using var scenario = await fixture.CreateBookingCancellationAtDocumentPersistenceScenario(booking.Id, cancellationToken);
         await scenario.HoldCancellation(cancellationToken);
 
@@ -563,11 +527,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-concurrency", "Document concurrency", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Concurrency", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-concurrency", "Document concurrency", "Concurrency", cancellationToken);
 
         var documents = new DocumentsApiClient(fixture.Client);
         var document = await documents.GenerateContractDraft(booking.Id, Guid.CreateVersion7().ToString("N"), cancellationToken).RequireSucceededValue();
@@ -597,11 +557,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-audit-boundary", "Document audit boundary", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Audit boundary", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-audit-boundary", "Document audit boundary", "Audit boundary", cancellationToken);
         var documents = new DocumentsApiClient(fixture.Client);
         var document = await documents.GenerateContractDraft(booking.Id, Guid.CreateVersion7().ToString("N"), cancellationToken).RequireSucceededValue();
 
@@ -636,11 +592,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-audit-atomicity", "Document audit atomicity", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Audit atomicity", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-audit-atomicity", "Document audit atomicity", "Audit atomicity", cancellationToken);
         await using var scenario = await fixture.CreateDocumentAuditInsertFailureScenario(booking.Id, cancellationToken);
 
         // Act
@@ -665,11 +617,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-rejection-audit", "Document rejection audit", ct);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Rejection audit", ct);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, ct);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, ct);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-rejection-audit", "Document rejection audit", "Rejection audit", ct);
         var documents = new DocumentsApiClient(fixture.Client);
         var draft = await documents.GenerateContractDraft(booking.Id, Guid.CreateVersion7().ToString("N"), ct).RequireSucceededValue();
         var mutationUri = new Uri($"/api/v1/documents/{draft.Id}/{route}", UriKind.Relative);
@@ -701,11 +649,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-generation-completion-failure", "Document generation completion failure", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Generation completion failure", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-generation-completion-failure", "Document generation completion failure", "Generation completion failure", cancellationToken);
         var idempotencyKey = Guid.CreateVersion7();
         var idempotencyScope = $"admin.documents.generate-contract-draft:{booking.Id:N}";
         HttpStatusCode responseStatus;
@@ -746,11 +690,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-regeneration-completion-failure", "Document regeneration completion failure", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Regeneration completion failure", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-regeneration-completion-failure", "Document regeneration completion failure", "Regeneration completion failure", cancellationToken);
         var documents = new DocumentsApiClient(fixture.Client);
         var generated = await documents.GenerateContractDraft(booking.Id, Guid.CreateVersion7().ToString("N"), cancellationToken).RequireSucceededValue();
         var idempotencyKey = Guid.CreateVersion7();
@@ -793,11 +733,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-audit-idempotency", "Document audit idempotency", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Audit idempotency", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-audit-idempotency", "Document audit idempotency", "Audit idempotency", cancellationToken);
         var route = new Uri($"/api/v1/documents/bookings/{booking.Id}/contract-drafts", UriKind.Relative);
         await using var scenario = await fixture.CreateBookingCancellationAtDocumentPersistenceScenario(
             booking.Id,
@@ -837,11 +773,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-regeneration-race", "Document regeneration race", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Regeneration race", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-regeneration-race", "Document regeneration race", "Regeneration race", cancellationToken);
         var documents = new DocumentsApiClient(fixture.Client);
         var generated = await documents.GenerateContractDraft(booking.Id, Guid.CreateVersion7().ToString("N"), cancellationToken).RequireSucceededValue();
         var route = new Uri($"/api/v1/documents/{generated.Id}/regenerate", UriKind.Relative);
@@ -886,11 +818,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-regeneration-replay", "Document regeneration replay", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Regeneration replay", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-regeneration-replay", "Document regeneration replay", "Regeneration replay", cancellationToken);
         var documents = new DocumentsApiClient(fixture.Client);
         var generated = await documents.GenerateContractDraft(booking.Id, Guid.CreateVersion7().ToString("N"), cancellationToken).RequireSucceededValue();
         var route = new Uri($"/api/v1/documents/{generated.Id}/regenerate", UriKind.Relative);
@@ -928,11 +856,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-regeneration-race", "Document regeneration race", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Regeneration race", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-regeneration-race", "Document regeneration race", "Regeneration race", cancellationToken);
         var documents = new DocumentsApiClient(fixture.Client);
         var document = await documents.GenerateContractDraft(booking.Id, Guid.CreateVersion7().ToString("N"), cancellationToken).RequireSucceededValue();
         await using var scenario = await fixture.CreateBookingCancellationAtDocumentPersistenceScenario(booking.Id, cancellationToken);
@@ -968,11 +892,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-audit-lineage", "Document audit lineage", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Audit lineage", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-audit-lineage", "Document audit lineage", "Audit lineage", cancellationToken);
         var documents = new DocumentsApiClient(fixture.Client);
         var generated = await documents.GenerateContractDraft(booking.Id, Guid.CreateVersion7().ToString("N"), cancellationToken).RequireSucceededValue();
         var editableField = generated.Fields.First(field => field.IsEditable);
@@ -1029,11 +949,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tour = await fixture.Client.CreateTestTour("document-lifecycle", "Document lifecycle", cancellationToken);
-        var customer = await fixture.Client.CreateTestCustomer("Document", "Lifecycle", cancellationToken);
-        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, cancellationToken);
-        using var confirmResponse = await fixture.Client.ConfirmBooking(booking.Id, cancellationToken);
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var booking = await DocumentApiTestSetup.CreateAcceptedBooking(fixture, "document-lifecycle", "Document lifecycle", "Lifecycle", cancellationToken);
         var documents = new DocumentsApiClient(fixture.Client);
 
         // Act
