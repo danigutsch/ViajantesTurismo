@@ -24,8 +24,7 @@ public sealed class OperationsReadOutcomeTests
             services.RemoveAll<IDocumentMaintenanceHistoryQuery>();
             services.AddSingleton<IDocumentMaintenanceHistoryQuery>(query);
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -75,8 +74,7 @@ public sealed class OperationsReadOutcomeTests
         var file = await exported.Content.ReadAsByteArrayAsync(ct);
         var sender = new FixedOutcomeSender(ResultStatus.Forbidden);
         await using var restore = OutcomeTestHost.Create(sender);
-        using var client = restore.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = restore.CreateClientAs("Admin");
         using var content = new ByteArrayContent(file);
         content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(ContractConstants.DispositionHistoryExportContentType);
         var backupPoint = Uri.EscapeDataString(DispositionHistoryApiScenario.Instant(occurredAt.AddMinutes(-30)));

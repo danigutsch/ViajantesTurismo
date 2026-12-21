@@ -15,11 +15,7 @@ public sealed class CatalogToursApiClientTests
     public async Task GetTourPage_requests_the_selected_management_page_and_sort()
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return CatalogToursApiClientTestsHelpers.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 {"total":11,"items":[
                   {
                     "id":"11111111-1111-1111-1111-111111111111",
@@ -31,14 +27,13 @@ public sealed class CatalogToursApiClientTests
                   }
                 ]}
                 """);
-        });
-        var sut = new CatalogToursApiClient(httpClient);
+        var sut = new CatalogToursApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetTourPage(2, CatalogTourListSort.Slug, descending: true, TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/catalog/tours/page?page=2&sort=Slug&descending=True");
+        api.Path.ShouldBe("/api/v1/catalog/tours/page?page=2&sort=Slug&descending=True");
         var page = outcome.Value.ShouldNotBeNull();
         page.Total.ShouldBe(11);
         page.Items.ShouldHaveSingleItem().Slug.ShouldBe("first-tour");
@@ -334,8 +329,7 @@ public sealed class CatalogToursApiClientTests
         var outcome = await sut.GetTour(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
     }
 
     [Fact]
@@ -349,8 +343,7 @@ public sealed class CatalogToursApiClientTests
         var outcome = await sut.GetTour(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(SharedKernel.HttpClients.HttpOutcomeKind.MalformedBody);
     }
 
     [Fact]
@@ -372,8 +365,7 @@ public sealed class CatalogToursApiClientTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
     }
 
     [Fact]
@@ -452,8 +444,7 @@ public sealed class CatalogToursApiClientTests
         var outcome = await sut.GetTourImages(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(SharedKernel.HttpClients.HttpOutcomeKind.MalformedBody);
     }
 
     [Fact]
@@ -551,8 +542,7 @@ public sealed class CatalogToursApiClientTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
     }
 
     [Fact]
@@ -745,8 +735,7 @@ public sealed class CatalogToursApiClientTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
     }
 
     [Fact]
@@ -810,8 +799,7 @@ public sealed class CatalogToursApiClientTests
         ifMatch.ShouldBe("\"3\"");
         requestBody.ShouldContain("\"language\":\"pt-BR\"", StringComparison.Ordinal);
         requestBody.ShouldContain("\"context\":\"Mountain stage\"", StringComparison.Ordinal);
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.Succeeded);
-        var image = outcome.Value.ShouldNotBeNull();
+        var image = outcome.ShouldSucceed();
         image.Id.ShouldBe(imageId);
         image.AltText.ShouldBe("Ciclista em uma estrada de serra");
         image.IsAiGenerated.ShouldBeTrue();
@@ -833,8 +821,7 @@ public sealed class CatalogToursApiClientTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
     }
 
     [Fact]
@@ -901,8 +888,7 @@ public sealed class CatalogToursApiClientTests
         // Assert
         requestMethod.ShouldBe(HttpMethods.Get);
         requestPath.ShouldBe("/api/v1/catalog/tours/11111111-1111-1111-1111-111111111111/images/review/next");
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.Succeeded);
-        var pendingImageId = outcome.Value.ShouldNotBeNull().Image?.Id;
+        var pendingImageId = outcome.ShouldSucceed().Image?.Id;
         pendingImageId.ShouldBe(hasPendingImage ? Guid.Parse("33333333-3333-3333-3333-333333333333") : null);
     }
 
@@ -917,9 +903,7 @@ public sealed class CatalogToursApiClientTests
         var outcome = await sut.GetTourImages(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(SharedKernel.HttpClients.HttpOutcomeKind.NotFound, HttpStatusCode.NotFound);
     }
 
     [Fact]

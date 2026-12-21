@@ -28,8 +28,7 @@ public sealed class PaymentAuthorizationTests
         // Arrange
         ArgumentNullException.ThrowIfNull(path);
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
         using var request = AdminApiMutationRequestFactory.Create(method, path);
 
         // Act

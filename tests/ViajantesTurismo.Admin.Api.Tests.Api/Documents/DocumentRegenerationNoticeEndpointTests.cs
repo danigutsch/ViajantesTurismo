@@ -48,8 +48,7 @@ public sealed class DocumentRegenerationNoticeEndpointTests
             services.RemoveAll<IUnitOfWork>();
             services.AddSingleton<IUnitOfWork>(new FakeUnitOfWork());
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri($"/api/v1/documents/{document.Id}", UriKind.Relative), ct);

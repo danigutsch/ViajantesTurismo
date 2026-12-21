@@ -23,8 +23,7 @@ public sealed class DocumentHoldReleaseLostRaceEndpointTests
         var audits = new CapturingDocumentAuditStore();
         var sender = new ScriptedSender(static request => DocumentLostRaces.Answer(request, ResultErrorCodes.ConcurrencyConflict));
         await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, audits);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var request = new ReleaseDocumentHoldDto { Id = Guid.CreateVersion7(), ReasonCode = "reason.closed" };
 
@@ -49,8 +48,7 @@ public sealed class DocumentHoldReleaseLostRaceEndpointTests
         var audits = new CapturingDocumentAuditStore();
         var sender = new ScriptedSender(static request => DocumentLostRaces.Answer(request, ResultErrorCodes.ConcurrencyConflict));
         await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, audits);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.PostAsync(

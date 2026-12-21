@@ -16,10 +16,8 @@ public sealed class TourSettingsEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = TourSettingsTestHost.Create(new InMemoryTourSettingsStore());
-        using var admin = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(admin, "Admin");
-        using var staff = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(staff, "Operator");
+        using var admin = factory.CreateClientAs("Admin");
+        using var staff = factory.CreateClientAs("Operator");
 
         // Act
         var before = await staff.GetFromJsonAsync<GetTourSettingsDto>(Endpoint, ct);
@@ -38,8 +36,7 @@ public sealed class TourSettingsEndpointTests
         // Arrange
         var store = new InMemoryTourSettingsStore();
         await using var factory = TourSettingsTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
 
         // Act
         using var response = await client.PutAsJsonAsync(Endpoint, new UpdateTourSettingsDto { DefaultCurrency = "BRL" }, TestContext.Current.CancellationToken);
@@ -54,8 +51,7 @@ public sealed class TourSettingsEndpointTests
     {
         // Arrange
         await using var factory = TourSettingsTestHost.Create(new InMemoryTourSettingsStore());
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.PutAsJsonAsync(Endpoint, new UpdateTourSettingsDto { DefaultCurrency = "JPY" }, TestContext.Current.CancellationToken);

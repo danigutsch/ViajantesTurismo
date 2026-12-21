@@ -35,11 +35,7 @@ public sealed class MessagingControlEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.Completed));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         List<HttpStatusCode> statuses = [];
@@ -69,8 +65,7 @@ public sealed class MessagingControlEndpointTests
         };
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.WithBody(body)));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var input = MessagingOperationsFixtures.Confirmed() with
         {
             Reason = $"  {MessagingOperationsFixtures.Reason} "
@@ -121,8 +116,7 @@ public sealed class MessagingControlEndpointTests
         };
         var store = new RecordingMessagingControlStore(Result.Ok(result));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var route = string.Format(System.Globalization.CultureInfo.InvariantCulture, path, EventId);
 
         // Act
@@ -159,8 +153,7 @@ public sealed class MessagingControlEndpointTests
         };
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.WithExport(export)));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.PostAsJsonAsync(new Uri($"{Messaging}/events/{EventId}/export", UriKind.Relative), MessagingOperationsFixtures.Confirmed(), ct);
@@ -186,8 +179,7 @@ public sealed class MessagingControlEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.Completed));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var input = new CreateMessagingControlDto
         {
             RequestId = hasRequestId ? Guid.CreateVersion7() : Guid.Empty,
@@ -211,8 +203,7 @@ public sealed class MessagingControlEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.Completed));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var longReason = MessagingOperationsFixtures.Confirmed() with
         {
             Reason = new string('r', ContractConstants.MaxMessagingControlReasonLength + 1)
@@ -243,8 +234,7 @@ public sealed class MessagingControlEndpointTests
             : Result.Conflict(detail: "The delivery is not a terminal failure.").ConvertError<MessagingControlResult>();
         var store = new RecordingMessagingControlStore(failure);
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         List<(HttpStatusCode Status, bool NoStore)> responses = [];
@@ -265,8 +255,7 @@ public sealed class MessagingControlEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.Completed));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var unconfirmed = MessagingOperationsFixtures.Confirmed() with
         {
             Confirmed = false
@@ -299,8 +288,7 @@ public sealed class MessagingControlEndpointTests
         };
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.WithExport(export)));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var controls = new MessagingControlApiClient(client);
         var input = MessagingOperationsFixtures.Confirmed();
 

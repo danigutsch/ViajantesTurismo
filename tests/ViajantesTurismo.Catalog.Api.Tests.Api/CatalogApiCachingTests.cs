@@ -99,13 +99,7 @@ public sealed class CatalogApiCachingTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidCaching();
     }
 
     [Theory]
@@ -130,13 +124,7 @@ public sealed class CatalogApiCachingTests
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatusCode);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidCaching();
     }
 
     [Fact]
@@ -351,13 +339,7 @@ public sealed class CatalogApiCachingTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidCaching();
     }
 
     [Fact]
@@ -394,13 +376,7 @@ public sealed class CatalogApiCachingTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidCaching();
     }
 
     [Theory]
@@ -421,12 +397,6 @@ public sealed class CatalogApiCachingTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidCaching();
     }
 }

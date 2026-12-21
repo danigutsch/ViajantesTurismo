@@ -47,8 +47,7 @@ public sealed class PaymentInstructionDownloadRefusalTests
             services.RemoveAll<IPaymentInstructionStore>();
             services.AddSingleton<IPaymentInstructionStore>(new RetainedPaymentInstructionStore(snapshot));
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(

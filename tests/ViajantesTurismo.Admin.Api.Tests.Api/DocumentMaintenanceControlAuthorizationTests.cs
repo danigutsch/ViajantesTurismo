@@ -19,11 +19,7 @@ public sealed class DocumentMaintenanceControlAuthorizationTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
         using var request = AdminApiMutationRequestFactory.Create("POST", $"/api/v1/operations/document-maintenance/drafts/{control}");
 
         // Act
@@ -49,8 +45,7 @@ public sealed class DocumentMaintenanceControlAuthorizationTests
                     identity.AddClaim(new Claim(ApiAuthenticationDefaults.PermissionClaimType, "operations.schedule.control"));
                 };
             }));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        using var client = factory.CreateClientAs("Reader");
         using var request = AdminApiMutationRequestFactory.Create("POST", "/api/v1/operations/document-maintenance/drafts/trigger");
 
         // Act
@@ -67,8 +62,7 @@ public sealed class DocumentMaintenanceControlAuthorizationTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         using var request = AdminApiMutationRequestFactory.Create("POST", "/api/v1/operations/document-maintenance/drafts/trigger");
 
         // Act

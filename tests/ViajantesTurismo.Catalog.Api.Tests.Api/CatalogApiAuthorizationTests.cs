@@ -1,5 +1,4 @@
 using System.Text.Json;
-using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api;
@@ -27,13 +26,7 @@ public sealed class CatalogApiAuthorizationTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidCaching();
     }
 
     [Fact]
@@ -75,8 +68,7 @@ public sealed class CatalogApiAuthorizationTests
     {
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Guest");
+        using var client = factory.CreateClientAs("Guest");
 
         // Act
         using var response = await client.GetAsync(
@@ -85,13 +77,7 @@ public sealed class CatalogApiAuthorizationTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidCaching();
     }
 
     [Theory]
@@ -103,12 +89,9 @@ public sealed class CatalogApiAuthorizationTests
         var ct = TestContext.Current.CancellationToken;
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(new CatalogTourDraftReadModel(
-            tourId, Guid.CreateVersion7(), "ROLE-TOUR", "Role Test Tour", "role-test-tour",
-            false, 1, TimeProvider.System.GetUtcNow()), ct);
+        await tourStore.SeedUnpublished(tourId, "ROLE-TOUR", "Role Test Tour", "role-test-tour");
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore());
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/catalog/tours/page", UriKind.Relative), ct);
@@ -128,11 +111,7 @@ public sealed class CatalogApiAuthorizationTests
     {
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(
@@ -150,8 +129,7 @@ public sealed class CatalogApiAuthorizationTests
     {
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(
@@ -217,8 +195,7 @@ public sealed class CatalogApiAuthorizationTests
     {
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Guest");
+        using var client = factory.CreateClientAs("Guest");
         using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(path, UriKind.Relative))
         {
             Content = JsonContent.Create(new { })
@@ -250,8 +227,7 @@ public sealed class CatalogApiAuthorizationTests
     {
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(path, UriKind.Relative))
         {
             Content = JsonContent.Create(new { })
@@ -271,8 +247,7 @@ public sealed class CatalogApiAuthorizationTests
     {
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
 
         // Act
         using var response = await client.PostAsJsonAsync(
@@ -291,11 +266,7 @@ public sealed class CatalogApiAuthorizationTests
     {
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         using var content = new MultipartFormDataContent();
         content.Add(new ByteArrayContent([0x89, 0x50, 0x4E, 0x47]), "file", "tour.png");
@@ -319,8 +290,7 @@ public sealed class CatalogApiAuthorizationTests
     {
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         using var content = new MultipartFormDataContent();
         content.Add(new ByteArrayContent([0x89, 0x50, 0x4E, 0x47]), "file", "tour.png");
         content.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");

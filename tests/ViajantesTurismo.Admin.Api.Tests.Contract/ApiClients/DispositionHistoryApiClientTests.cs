@@ -41,8 +41,7 @@ public sealed class DispositionHistoryApiClientTests
         var outcome = await client.RecordWatermark(Point.ToOffset(TimeSpan.FromHours(-3)), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().CompleteThrough.ShouldBe(Point);
+        outcome.ShouldSucceed().CompleteThrough.ShouldBe(Point);
         request.ShouldBe("POST /api/v1/operations/disposition-history/watermarks");
         body.ShouldBe("""{"completeThrough":"2026-11-30T09:00:00+00:00"}""");
     }
@@ -68,9 +67,7 @@ public sealed class DispositionHistoryApiClientTests
         // Assert
         watermark.Kind.ShouldBe(expected);
         watermark.StatusCode.ShouldBe(status);
-        export.Kind.ShouldBe(expected);
-        export.StatusCode.ShouldBe(status);
-        export.Value.ShouldBeNull();
+        export.ShouldFail(expected, status);
         replay.Kind.ShouldBe(expected);
         replay.StatusCode.ShouldBe(status);
     }
@@ -166,8 +163,7 @@ public sealed class DispositionHistoryApiClientTests
         var outcome = await client.Export(null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.UnsupportedContentType);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.UnsupportedContentType);
     }
 
     [Fact]
@@ -198,8 +194,7 @@ public sealed class DispositionHistoryApiClientTests
         Func<Task> cancelledExport = () => client.Export(null, cancelled.Token);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.TimedOut);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.TimedOut);
         await cancelledExport.ShouldThrow<OperationCanceledException>();
     }
 
@@ -251,8 +246,7 @@ public sealed class DispositionHistoryApiClientTests
         var outcome = await client.Replay(Point, file, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Theory]
@@ -269,9 +263,7 @@ public sealed class DispositionHistoryApiClientTests
         var outcome = await client.Export(null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(expected);
-        outcome.StatusCode.ShouldBe(status);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(expected, status);
     }
 
     [Fact]
@@ -286,8 +278,7 @@ public sealed class DispositionHistoryApiClientTests
         var outcome = await client.Export(null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.UnsupportedContentType);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.UnsupportedContentType);
     }
 
     [Fact]

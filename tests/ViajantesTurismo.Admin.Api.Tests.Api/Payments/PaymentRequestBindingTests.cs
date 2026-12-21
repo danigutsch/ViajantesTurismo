@@ -18,8 +18,7 @@ public sealed class PaymentRequestBindingTests
         {
             PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe());
         }, environment: environment, configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add(SharedKernel.Idempotency.AspNetCore.IdempotencyKeyHeader.Name, Guid.CreateVersion7().ToString("N"));
         using var input = new StringContent("{", Encoding.UTF8, "application/json");
 

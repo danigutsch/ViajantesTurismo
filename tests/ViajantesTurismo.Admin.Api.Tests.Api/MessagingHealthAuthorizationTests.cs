@@ -27,11 +27,7 @@ public sealed class MessagingHealthAuthorizationTests
             CatalogDueRetryCount = 0,
         }));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingHealthQuery>(query));
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/operations/messaging", UriKind.Relative), ct);
@@ -61,8 +57,7 @@ public sealed class MessagingHealthAuthorizationTests
         };
         var query = new StubMessagingHealthQuery(Task.FromResult(payload));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingHealthQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/operations/messaging", UriKind.Relative), ct);

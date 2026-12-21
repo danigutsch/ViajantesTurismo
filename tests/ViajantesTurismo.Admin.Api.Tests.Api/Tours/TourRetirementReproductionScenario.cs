@@ -71,8 +71,7 @@ internal static class TourRetirementReproductionScenario
             services.Replace(ServiceDescriptor.Singleton<IQueryService>(new TourRetirementQueries(tour, completedAt: null)));
         }))
         {
-            using var client = factory.CreateClient();
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+            using var client = factory.CreateClientAs(role);
             if (!client.DefaultRequestHeaders.TryAddWithoutValidation("traceparent", activity.Id))
             {
                 throw new InvalidOperationException("The test client could not carry the attempt trace context.");

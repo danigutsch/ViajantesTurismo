@@ -9,8 +9,7 @@ internal static class StaffDirectoryProbe
     public static async Task<HttpStatusCode> ReadStatus(InMemoryStaffDirectoryStore store, string role = "Admin")
     {
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         using var response = await client.GetAsync(new Uri("/api/v1/staff", UriKind.Relative), TestContext.Current.CancellationToken);
         return response.StatusCode;
     }

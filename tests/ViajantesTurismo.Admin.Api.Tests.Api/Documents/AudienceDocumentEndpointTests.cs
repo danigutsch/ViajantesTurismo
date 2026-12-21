@@ -23,8 +23,7 @@ public sealed class AudienceDocumentEndpointTests
         var auditStore = new CapturingDocumentAuditStore();
         var unitOfWork = new FakeUnitOfWork();
         await using var factory = AudienceDocumentTestHost.Create(auditStore, unitOfWork, new UncompletedDocumentIdempotencyStore());
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative));
         request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.CreateVersion7().ToString("N")).ShouldBeTrue();
 
@@ -49,8 +48,7 @@ public sealed class AudienceDocumentEndpointTests
         var unitOfWork = new FakeUnitOfWork();
         var idempotencyStore = new UncompletedDocumentIdempotencyStore();
         await using var factory = AudienceDocumentTestHost.Create(auditStore, unitOfWork, idempotencyStore);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = new HttpRequestMessage(
             HttpMethod.Post, new Uri($"/api/v1/documents/{scope}/{Guid.CreateVersion7()}/{documents}?locale=pt-BR", UriKind.Relative));
         request.Headers.TryAddWithoutValidation("Idempotency-Key", "locale-key").ShouldBeTrue();

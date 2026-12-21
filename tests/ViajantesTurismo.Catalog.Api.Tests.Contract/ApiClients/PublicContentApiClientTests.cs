@@ -18,21 +18,16 @@ public sealed class PublicContentApiClientTests
     public async Task GetContentPage_requests_the_typed_overview_with_a_single_page_parameter(string? page, string expectedPath)
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return CatalogToursApiClientTestsHelpers.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 { "items": [{ "key": "PAGE", "publicationState": "Published" }], "total": 25 }
                 """);
-        });
-        var sut = new PublicContentApiClient(httpClient);
+        var sut = new PublicContentApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetContentPage(page, TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe(expectedPath);
+        api.Path.ShouldBe(expectedPath);
         var overview = outcome.Value.ShouldNotBeNull();
         overview.Total.ShouldBe(25);
         overview.Items.ShouldHaveSingleItem().ShouldBe(new PublicContentOverviewItemDto("PAGE", "Published"));
@@ -49,8 +44,7 @@ public sealed class PublicContentApiClientTests
         var outcome = await sut.GetContent("home.hero", TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Theory]
@@ -60,11 +54,7 @@ public sealed class PublicContentApiClientTests
     public async Task GetContent_by_key_normalizes_and_escapes_key_segments(string key, string expectedPath)
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return CatalogToursApiClientTestsHelpers.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 {
                   "id":"01980000-0000-7000-8000-000000000001",
                   "key":"home.hero",
@@ -73,15 +63,14 @@ public sealed class PublicContentApiClientTests
                   "publicationState":"Published"
                 }
                 """);
-        });
-        var sut = new PublicContentApiClient(httpClient);
+        var sut = new PublicContentApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetContent(key, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Value.ShouldNotBeNull();
-        requestPath.ShouldBe(expectedPath);
+        api.Path.ShouldBe(expectedPath);
     }
 
     [Fact]

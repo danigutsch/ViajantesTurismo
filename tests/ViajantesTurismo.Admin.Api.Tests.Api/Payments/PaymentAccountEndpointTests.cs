@@ -17,8 +17,7 @@ public sealed class PaymentAccountEndpointTests
         ArgumentNullException.ThrowIfNull(role);
         var queries = new PaymentAccountQueryProbe();
         await using var factory = queries.CreateHost(enabled);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var page = await client.GetAsync(new Uri("/api/v1/payment-accounts/page?page=2&pageSize=10&verifiedOnly=true", UriKind.Relative), TestContext.Current.CancellationToken);
@@ -41,8 +40,7 @@ public sealed class PaymentAccountEndpointTests
         // Arrange
         var queries = new PaymentAccountQueryProbe();
         await using var factory = queries.CreateHost(enabled: true);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
         var path = FormattableString.Invariant($"/api/v1/payment-accounts/page?pageSize={size}");
 
         // Act
@@ -59,8 +57,7 @@ public sealed class PaymentAccountEndpointTests
         // Arrange
         var queries = new PaymentAccountQueryProbe();
         await using var factory = queries.CreateHost(enabled: true);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/payment-accounts/page", UriKind.Relative), TestContext.Current.CancellationToken);
@@ -82,8 +79,7 @@ public sealed class PaymentAccountEndpointTests
         ArgumentNullException.ThrowIfNull(role);
         var queries = new PaymentAccountQueryProbe();
         await using var factory = queries.CreateHost(enabled: true);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri($"/api/v1/payment-accounts/{queries.Account.Id}/recipient", UriKind.Relative), TestContext.Current.CancellationToken);

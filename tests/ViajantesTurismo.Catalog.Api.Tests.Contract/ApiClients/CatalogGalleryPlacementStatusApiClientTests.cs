@@ -39,8 +39,7 @@ public sealed class CatalogGalleryPlacementStatusApiClientTests
         // Assert
         method.ShouldBe(HttpMethod.Get);
         path.ShouldBe($"/api/v1/catalog/operations/gallery/{Tour}/placements/7");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var placement = outcome.Value.ShouldNotBeNull();
+        var placement = outcome.ShouldSucceed();
         placement.IntentId.ShouldBe(Guid.Parse(Intent));
         placement.Status.ShouldBe(CatalogGalleryPlacementStatusDto.Applied);
     }

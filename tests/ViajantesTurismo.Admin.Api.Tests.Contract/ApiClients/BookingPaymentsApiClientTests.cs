@@ -47,13 +47,8 @@ public sealed class BookingPaymentsApiClientTests
     public async Task A_financial_page_without_a_window_is_read_without_a_query(bool sensitive, string expectedPath)
     {
         // Arrange
-        var request = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            return ContractHttp.JsonResponse($$"""{"history":{{HistoryJson}},"windows":[]}""");
-        });
-        var sut = new BookingPaymentsApiClient(httpClient);
+        using var api = RecordedApi.Replying($$"""{"history":{{HistoryJson}},"windows":[]}""");
+        var sut = new BookingPaymentsApiClient(api.Client);
         var pageRequest = new BookingFinancialPageRequestDto();
 
         // Act
@@ -62,9 +57,8 @@ public sealed class BookingPaymentsApiClientTests
             : await sut.GetPage(BookingId, pageRequest, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"GET {expectedPath}");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var page = outcome.Value.ShouldNotBeNull();
+        api.Request.ShouldBe($"GET {expectedPath}");
+        var page = outcome.ShouldSucceed();
         page.History.BookingId.ShouldBe(BookingId);
         page.Windows.ShouldBeEmpty();
     }
@@ -73,13 +67,8 @@ public sealed class BookingPaymentsApiClientTests
     public async Task A_financial_page_sends_every_requested_window_value_in_invariant_form()
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            requestPath = message.RequestUri?.PathAndQuery ?? string.Empty;
-            return ContractHttp.JsonResponse($$"""{"history":{{HistoryJson}},"windows":[]}""");
-        });
-        var sut = new BookingPaymentsApiClient(httpClient);
+        using var api = RecordedApi.Replying($$"""{"history":{{HistoryJson}},"windows":[]}""");
+        var sut = new BookingPaymentsApiClient(api.Client);
         var pageRequest = new BookingFinancialPageRequestDto
         {
             Section = BookingFinancialSection.Receipts,
@@ -92,7 +81,7 @@ public sealed class BookingPaymentsApiClientTests
         var outcome = await sut.GetPage(BookingId, pageRequest, TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe(
+        api.Path.ShouldBe(
             $"/api/v1/bookings/{BookingId}/finances?section=Receipts&page=3&pageSize=1000&parentId={RecordId}");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
     }
@@ -123,8 +112,7 @@ public sealed class BookingPaymentsApiClientTests
         var outcome = await sut.GetPage(BookingId, new BookingFinancialPageRequestDto(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Theory]
@@ -165,8 +153,7 @@ public sealed class BookingPaymentsApiClientTests
         request.ShouldBe($"POST /api/v1/bookings/{BookingId}/finances/{expectedRoute}");
         body.ShouldNotBeNull().ShouldContain("\"expectedVersion\":7", StringComparison.Ordinal);
         keys.ShouldNotBeNull().ShouldHaveSingleItem().ShouldBe(IdempotencyKey);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var result = outcome.Value.ShouldNotBeNull();
+        var result = outcome.ShouldSucceed();
         result.BookingId.ShouldBe(BookingId);
         result.ResourceId.ShouldBe(ResourceId);
     }
@@ -186,9 +173,7 @@ public sealed class BookingPaymentsApiClientTests
         var outcome = await BookingPaymentsApiClientTestsHelpers.Send(sut, "ApproveSchedule", IdempotencyKey, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(expected);
-        outcome.StatusCode.ShouldBe(status);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(expected, status);
     }
 
     [Fact]

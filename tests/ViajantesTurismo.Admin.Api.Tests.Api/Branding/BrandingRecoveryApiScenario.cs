@@ -60,8 +60,7 @@ internal sealed class BrandingRecoveryApiScenario : IAsyncDisposable
             services.AddSingleton<IBrandingProjectionStore>(projection);
             services.AddSingleton<IBrandingRecoveryActionStore>(actions);
         });
-        var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var client = factory.CreateClientAs("Admin");
         return new BrandingRecoveryApiScenario(factory, client, projection, actions);
     }
 

@@ -40,8 +40,7 @@ public sealed class CatalogGalleryEditorApiClientTests
         // Assert
         method.ShouldBe(HttpMethod.Get);
         path.ShouldBe(expectedPath);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var state = outcome.Value.ShouldNotBeNull();
+        var state = outcome.ShouldSucceed();
         state.StreamVersion.ShouldBe(4);
         state.AcceptedPlacementSequence.ShouldBe(7);
         state.PhotoIds.ShouldNotBeNull().ShouldHaveSingleItem().ShouldBe(Guid.Parse(Photo));
@@ -60,8 +59,7 @@ public sealed class CatalogGalleryEditorApiClientTests
         var outcome = await sut.GetState(Guid.Parse(Tour), null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Fact]
@@ -90,8 +88,7 @@ public sealed class CatalogGalleryEditorApiClientTests
         body.ShouldContain("\"query\":\"mountain\"", StringComparison.Ordinal);
         body.ShouldContain("\"limit\":12", StringComparison.Ordinal);
         body.ShouldContain($"\"includedPhotoIds\":[\"{Photo}\"]", StringComparison.Ordinal);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var options = outcome.Value.ShouldNotBeNull();
+        var options = outcome.ShouldSucceed();
         options.Total.ShouldBe(0);
         options.Items.ShouldBeEmpty();
     }

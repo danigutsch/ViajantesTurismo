@@ -27,11 +27,7 @@ public sealed class OutboxDeliveryAuthorizationTests
             NextStorageId = null,
         });
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IOutboxDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri(Route, UriKind.Relative), ct);
@@ -60,8 +56,7 @@ public sealed class OutboxDeliveryAuthorizationTests
             NextStorageId = null,
         });
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IOutboxDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{Route}?{queryString}", UriKind.Relative), ct);
@@ -97,8 +92,7 @@ public sealed class OutboxDeliveryAuthorizationTests
             NextStorageId = id,
         });
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IOutboxDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{Route}?eventId=envelope-1&eventType=catalog.test&limit=1", UriKind.Relative), ct);

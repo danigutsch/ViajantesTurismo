@@ -39,8 +39,7 @@ public sealed class PaymentAccountCommandEndpointTests
         var sender = new PaymentEndpointSender { ResultId = queries.Account.Id, Status = status };
         await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, sender, queries),
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         var path = "/api/v1/payment-accounts/" + (operation == "create" ? "" : queries.Account.Id + (operation == "update" ? "" : "/" + operation));
         using var request = new HttpRequestMessage(operation == "update" ? HttpMethod.Put : HttpMethod.Post, new Uri(path, UriKind.Relative))
@@ -77,8 +76,7 @@ public sealed class PaymentAccountCommandEndpointTests
         var sender = new PaymentEndpointSender();
         await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, sender, queries),
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var id = exists ? queries.Account.Id : Guid.CreateVersion7();
 
         // Act

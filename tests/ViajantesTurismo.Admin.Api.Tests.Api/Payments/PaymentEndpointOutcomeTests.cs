@@ -32,8 +32,7 @@ public sealed class PaymentEndpointOutcomeTests
                 services.AddSingleton<ISender>(sender);
             },
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         using var request = PaymentRequestCase.Create(method, template, Guid.CreateVersion7());
 
@@ -67,8 +66,7 @@ public sealed class PaymentEndpointOutcomeTests
                 services.AddSingleton<ISender>(sender);
             },
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = PaymentRequestCase.Create(method, template, Guid.CreateVersion7());
 
         // Act
@@ -97,8 +95,7 @@ public sealed class PaymentEndpointOutcomeTests
                 services.AddSingleton<ISender>(sender);
             },
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         using var request = PaymentRequestCase.Create(method, template, Guid.CreateVersion7());
 
@@ -131,8 +128,7 @@ public sealed class PaymentEndpointOutcomeTests
                 services.AddSingleton<IPaymentFinancialQueryService>(queries);
             },
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -164,8 +160,7 @@ public sealed class PaymentEndpointOutcomeTests
         await using var factory = AdminApiTestHost.Create(
             services => PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe()),
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act

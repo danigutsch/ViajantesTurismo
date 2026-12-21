@@ -13,8 +13,7 @@ public sealed class ErrorDocumentationCacheTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -54,8 +53,7 @@ public sealed class ErrorDocumentationCacheTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = new HttpRequestMessage(HttpMethod.Get, Catalog);
         request.Headers.IfNoneMatch.ParseAdd(tag);
 
@@ -72,8 +70,7 @@ public sealed class ErrorDocumentationCacheTests
         // Arrange
         await using var factory = AdminApiTestHost.Create();
         using var anonymousClient = factory.CreateClient();
-        using var adminClient = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(adminClient, "Admin");
+        using var adminClient = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         using var unauthorizedRequest = new HttpRequestMessage(HttpMethod.Get, Catalog);
         using var missingRequest = new HttpRequestMessage(HttpMethod.Get, new Uri($"{Catalog}/unknown", UriKind.Relative));

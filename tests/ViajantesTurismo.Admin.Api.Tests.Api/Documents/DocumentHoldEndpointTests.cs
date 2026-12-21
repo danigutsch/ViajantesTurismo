@@ -23,11 +23,7 @@ public sealed class DocumentHoldEndpointTests
         var documentId = Guid.CreateVersion7();
         var holds = new InMemoryDispositionHoldStore();
         await using var factory = DocumentHoldTestHost.Create(documentId, holds);
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         using var content = new StringContent(ValidBody, System.Text.Encoding.UTF8, "application/json");
 
@@ -49,11 +45,7 @@ public sealed class DocumentHoldEndpointTests
         // Arrange
         var documentId = Guid.CreateVersion7();
         await using var factory = DocumentHoldTestHost.Create(documentId, new InMemoryDispositionHoldStore());
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), TestContext.Current.CancellationToken);
@@ -71,8 +63,7 @@ public sealed class DocumentHoldEndpointTests
         const string marker = "invalid-document-key";
         var documentId = Guid.CreateVersion7();
         await using var factory = DocumentHoldTestHost.Create(documentId, new InMemoryDispositionHoldStore());
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -95,11 +86,7 @@ public sealed class DocumentHoldEndpointTests
         // Arrange
         var documentId = Guid.CreateVersion7();
         await using var factory = DocumentHoldTestHost.Create(documentId, new InMemoryDispositionHoldStore());
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         using var content = new StringContent($$"""{"id":"{{Guid.CreateVersion7()}}","reasonCode":"reason.case-closed"}""", System.Text.Encoding.UTF8, "application/json");
 
@@ -117,8 +104,7 @@ public sealed class DocumentHoldEndpointTests
         var documentId = Guid.CreateVersion7();
         var holds = new InMemoryDispositionHoldStore();
         await using var factory = DocumentHoldTestHost.Create(documentId, holds);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         const string forged = """{"id":"01980000-0000-7000-8000-000000000003","basis":"LegalClaim","purposeCode":"purpose.claim-001","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z","placedBy":"forged-actor"}""";
         using var placeContent = new StringContent(forged, System.Text.Encoding.UTF8, "application/json");
         using var placeResponse = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), placeContent, TestContext.Current.CancellationToken);
@@ -143,8 +129,7 @@ public sealed class DocumentHoldEndpointTests
         var documentId = Guid.CreateVersion7();
         var holds = new InMemoryDispositionHoldStore();
         await using var factory = DocumentHoldTestHost.Create(documentId, holds);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var placeContent = new StringContent(ValidBody, System.Text.Encoding.UTF8, "application/json");
         using var placeResponse = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), placeContent, TestContext.Current.CancellationToken);
         var releaseRoute = new Uri($"/api/v1/documents/{documentId}/holds/{holds.Holds.ShouldHaveSingleItem().Id}/release", UriKind.Relative);
@@ -172,8 +157,7 @@ public sealed class DocumentHoldEndpointTests
         var documentId = Guid.CreateVersion7();
         var holds = new InMemoryDispositionHoldStore();
         await using var factory = DocumentHoldTestHost.Create(documentId, holds);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var body = $$"""{"id":"01980000-0000-7000-8000-000000000003","basis":"{{basis}}","purposeCode":"purpose.claim-001","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z"}""";
         using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
 
@@ -193,8 +177,7 @@ public sealed class DocumentHoldEndpointTests
         var documentId = Guid.CreateVersion7();
         var holds = new InMemoryDispositionHoldStore();
         await using var factory = DocumentHoldTestHost.Create(documentId, holds);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var body = $$"""{"id":"01980000-0000-7000-8000-000000000003","basis":"LegalClaim","purposeCode":"{{marker}}","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z"}""";
         using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
 
@@ -218,8 +201,7 @@ public sealed class DocumentHoldEndpointTests
         var holds = new InMemoryDispositionHoldStore();
         var auditStore = new CapturingDocumentAuditStore();
         await using var factory = DocumentHoldTestHost.Create(documentId, holds, auditStore);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var body = $$"""{"id":"01980000-0000-7000-8000-000000000003","basis":"LegalClaim","purposeCode":"purpose.{{marker}}","authorityReference":"authority:{{marker}}","reviewDueAt":"2999-01-01T00:00:00Z"}""";
         using var placeContent = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
         using var placeResponse = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), placeContent, TestContext.Current.CancellationToken);
@@ -246,8 +228,7 @@ public sealed class DocumentHoldEndpointTests
         var holds = new InMemoryDispositionHoldStore();
         var auditStore = new CapturingDocumentAuditStore();
         await using var factory = DocumentHoldTestHost.Create(documentId, holds, auditStore);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
         using var content = new StringContent(ValidBody, System.Text.Encoding.UTF8, "application/json");
 
         // Act
@@ -266,8 +247,7 @@ public sealed class DocumentHoldEndpointTests
         var documentId = Guid.CreateVersion7();
         var holds = new InMemoryDispositionHoldStore();
         await using var factory = DocumentHoldTestHost.Create(documentId, holds);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var content = new StringContent(ValidBody, System.Text.Encoding.UTF8, "application/json");
         using var created = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), content, TestContext.Current.CancellationToken);
 
@@ -290,11 +270,7 @@ public sealed class DocumentHoldEndpointTests
         // Arrange
         var documentId = Guid.CreateVersion7();
         await using var factory = DocumentHoldTestHost.Create(documentId, new InMemoryDispositionHoldStore());
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri($"/api/v1/documents/{documentId}/holds/{Guid.CreateVersion7()}", UriKind.Relative), TestContext.Current.CancellationToken);
@@ -311,8 +287,7 @@ public sealed class DocumentHoldEndpointTests
         var otherDocumentId = Guid.CreateVersion7();
         var holds = new InMemoryDispositionHoldStore();
         await using var factory = DocumentHoldTestHost.Create(documentId, holds);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var holdId = Guid.CreateVersion7();
 
         // Act
@@ -336,11 +311,7 @@ public sealed class DocumentHoldEndpointTests
     {
         // Arrange
         await using var factory = DocumentHoldTestHost.Create(Guid.CreateVersion7(), new InMemoryDispositionHoldStore());
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/documents/holds", UriKind.Relative), TestContext.Current.CancellationToken);
@@ -356,8 +327,7 @@ public sealed class DocumentHoldEndpointTests
         var documentId = Guid.CreateVersion7();
         var holds = new InMemoryDispositionHoldStore();
         await using var factory = DocumentHoldTestHost.Create(documentId, holds);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var legalBody = new StringContent(ValidBody, System.Text.Encoding.UTF8, "application/json");
         using var legal = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), legalBody, TestContext.Current.CancellationToken);
         using var investigationBody = new StringContent(
@@ -403,8 +373,7 @@ public sealed class DocumentHoldEndpointTests
     {
         // Arrange
         await using var factory = DocumentHoldTestHost.Create(Guid.CreateVersion7(), new InMemoryDispositionHoldStore());
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri($"/api/v1/documents/holds?{query}", UriKind.Relative), TestContext.Current.CancellationToken);

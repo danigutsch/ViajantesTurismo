@@ -13,11 +13,7 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublishedTourPage_requests_the_selected_public_catalog_page()
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return PublicCatalogApiClientTestsHelpers.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 {"page":2,"pageSize":2,"total":4,"tours":[
                   {
                     "title":"First tour",
@@ -35,14 +31,13 @@ public sealed class PublicCatalogApiClientTests
                   }
                 ]}
                 """);
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublishedTourPage("2", 2, TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/public/catalog/tours/browse/page?pageSize=2&page=2");
+        api.Path.ShouldBe("/api/v1/public/catalog/tours/browse/page?pageSize=2&page=2");
         var page = outcome.Value.ShouldNotBeNull();
         page.Page.ShouldBe(2);
         page.PageSize.ShouldBe(2);
@@ -174,11 +169,7 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublishedTourDetailsPage_escapes_the_slug_route_segment(string slug, string expectedPath)
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return PublicCatalogApiClientTestsHelpers.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 {"page":2,"pageSize":6,"total":7,"tour":{
                   "title":"First tour",
                   "slug":"first-tour",
@@ -189,8 +180,7 @@ public sealed class PublicCatalogApiClientTests
                   "updatedAt":"2026-06-25T10:00:00+00:00"
                 }}
                 """);
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublishedTourDetailsPage(slug, "2", TestContext.Current.CancellationToken);
@@ -199,7 +189,7 @@ public sealed class PublicCatalogApiClientTests
         var page = outcome.Value.ShouldNotBeNull();
         page.Page.ShouldBe(2);
         page.Tour.Slug.ShouldBe("first-tour");
-        requestPath.ShouldBe($"{expectedPath}?page=2");
+        api.Path.ShouldBe($"{expectedPath}?page=2");
     }
 
     [Fact]
@@ -213,8 +203,7 @@ public sealed class PublicCatalogApiClientTests
         var outcome = await sut.GetPublishedTourDetailsPage("missing-tour", page: null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Fact]
@@ -283,11 +272,7 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublicContent_requests_public_content_endpoint(string key, string culture, string expectedPath)
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return PublicCatalogApiClientTestsHelpers.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 {
                   "language":"pt-BR",
                   "title":"Bem-vindo",
@@ -299,15 +284,14 @@ public sealed class PublicCatalogApiClientTests
                   "links":[{"rel":"self","href":"/api/v1/public/catalog/content/HOME.HERO?culture=pt-BR","method":"GET"}]
                 }
                 """);
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublicContent(key, culture, TestContext.Current.CancellationToken);
 
         // Assert
         var content = outcome.Value.ShouldNotBeNull();
-        requestPath.ShouldBe(expectedPath);
+        api.Path.ShouldBe(expectedPath);
         content.Title.ShouldBe("Bem-vindo");
         var self = content.Links.ShouldNotBeNull().ShouldHaveSingleItem();
         self.Rel.ShouldBe("self");
@@ -326,8 +310,7 @@ public sealed class PublicCatalogApiClientTests
         var outcome = await sut.GetPublicContent("home.hero", "pt-BR", TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Theory]
@@ -358,19 +341,14 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublicContent_requests_the_default_culture_when_none_is_given(string? culture)
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return new HttpResponseMessage(HttpStatusCode.NotFound);
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.NotFound);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublicContent("home.hero", culture, TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/public/catalog/content/home.hero?culture=en-US");
+        api.Path.ShouldBe("/api/v1/public/catalog/content/home.hero?culture=en-US");
         outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
     }
 
@@ -396,8 +374,7 @@ public sealed class PublicCatalogApiClientTests
         // Assert
         method.ShouldBe(HttpMethod.Get);
         requestPath.ShouldBe("/api/v1/public/catalog/tours/browse/sitemap?limit=1000");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var entry = outcome.Value.ShouldNotBeNull().ShouldHaveSingleItem();
+        var entry = outcome.ShouldSucceed().ShouldHaveSingleItem();
         entry.Slug.ShouldBe("serra-da-canastra");
         entry.UpdatedAt.ShouldBe(new DateTimeOffset(2026, 11, 25, 10, 30, 0, TimeSpan.Zero));
     }
@@ -413,9 +390,7 @@ public sealed class PublicCatalogApiClientTests
         var outcome = await sut.GetPublishedTourSitemapEntries(10, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.UnexpectedStatus);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.BadGateway);
     }
 
     [Theory]
@@ -442,8 +417,7 @@ public sealed class PublicCatalogApiClientTests
         // Assert
         method.ShouldBe(HttpMethod.Get);
         requestPath.ShouldBe(expectedPath);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var index = outcome.Value.ShouldNotBeNull();
+        var index = outcome.ShouldSucceed();
         index.Page.ShouldBe(2);
         index.PageSize.ShouldBe(12);
         index.Total.ShouldBe(30);
@@ -475,8 +449,7 @@ public sealed class PublicCatalogApiClientTests
         // Assert
         method.ShouldBe(HttpMethod.Get);
         requestPath.ShouldBe(expectedPath);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var album = outcome.Value.ShouldNotBeNull();
+        var album = outcome.ShouldSucceed();
         album.Slug.ShouldBe("serra");
         album.Title.ShouldBe("Serra da Canastra");
         album.TitleLanguage.ShouldBe("pt-BR");
@@ -494,8 +467,7 @@ public sealed class PublicCatalogApiClientTests
         var outcome = await sut.GetPublishedAlbum("serra", "pt-BR", null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Theory]

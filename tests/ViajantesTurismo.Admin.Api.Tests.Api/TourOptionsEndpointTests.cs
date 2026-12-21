@@ -15,8 +15,7 @@ public sealed class TourOptionsEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
         await using var factory = testHost;
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var query = JsonContent.Create(new TourOptionSearchDto("serra", 10));
@@ -40,11 +39,7 @@ public sealed class TourOptionsEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var query = JsonContent.Create(new TourOptionSearchDto(null, 10));
@@ -63,8 +58,7 @@ public sealed class TourOptionsEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        using var client = factory.CreateClientAs("Reader");
 
         // Act
         using var query = JsonContent.Create(new TourOptionSearchDto(new string('x', queryLength), limit));

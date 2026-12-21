@@ -18,24 +18,18 @@ public sealed class CustomersApiClientTests
     public async Task Reads_the_requested_customer_page_and_total()
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return CatalogToursApiClientTestsHelpers.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 {"items":[{"id":"11111111-1111-1111-1111-111111111111","firstName":"Alice","lastName":"Rider",
                            "email":"alice@example.test","mobile":"+15550000001","nationality":"Brazilian"}],"total":27}
                 """);
-        });
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.GetCustomerPage(2, CustomerPageSort.Name, descending: true, TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/customers/page?page=2&sort=Name&descending=True");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var page = outcome.Value.ShouldNotBeNull();
+        api.Path.ShouldBe("/api/v1/customers/page?page=2&sort=Name&descending=True");
+        var page = outcome.ShouldSucceed();
         page.Total.ShouldBe(27);
         page.Items.ShouldHaveSingleItem().FirstName.ShouldBe("Alice");
     }
@@ -53,9 +47,7 @@ public sealed class CustomersApiClientTests
         var outcome = await sut.GetCustomerPage(1, CustomerPageSort.Name, descending: false, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.OK);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(HttpOutcomeKind.MalformedBody, HttpStatusCode.OK);
     }
 
     [Fact]
@@ -84,8 +76,7 @@ public sealed class CustomersApiClientTests
         method.ShouldBe(HttpMethod.Post);
         path.ShouldBe("/api/v1/customers/import/conflicts/lookup");
         body.ShouldNotBeNull().ShouldBe([missingEmail, email]);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().ShouldBe([null, id]);
+        outcome.ShouldSucceed().ShouldBe([null, id]);
     }
 
     [Fact]
@@ -106,8 +97,7 @@ public sealed class CustomersApiClientTests
 
         // Assert
         requestPath.ShouldBe($"/api/v1/customers/{customerId}");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Fact]
@@ -121,8 +111,7 @@ public sealed class CustomersApiClientTests
         var outcome = await sut.GetCustomerById(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Fact]
@@ -544,8 +533,7 @@ public sealed class CustomersApiClientTests
         // Assert
         request.ShouldBe("POST /api/v1/customers/options/search");
         body.ShouldBe("""{"query":"ali","limit":10,"excludedCustomerId":"22222222-2222-2222-2222-222222222222"}""");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var options = outcome.Value.ShouldNotBeNull();
+        var options = outcome.ShouldSucceed();
         options.Total.ShouldBe(12);
         options.Items.ShouldHaveSingleItem().Email.ShouldBe("alice@example.test");
     }
@@ -589,8 +577,7 @@ public sealed class CustomersApiClientTests
 
         // Assert
         request.ShouldBe("POST /api/v1/customers/import/commit");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().SuccessCount.ShouldBe(2);
+        outcome.ShouldSucceed().SuccessCount.ShouldBe(2);
     }
 
     [Fact]

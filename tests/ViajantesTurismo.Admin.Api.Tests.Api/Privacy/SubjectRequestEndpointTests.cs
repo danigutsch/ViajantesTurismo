@@ -24,8 +24,7 @@ public sealed class SubjectRequestEndpointTests
         var draft = SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.DraftGenerated, null);
         services.Records.Link(customer.Id, draft);
         await using var factory = services.CreateHost();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var caseId = Guid.CreateVersion7();
 
@@ -62,8 +61,7 @@ public sealed class SubjectRequestEndpointTests
         services.Staff.Add(StaffMember.RegisterInitial("test-user", "Ana", now).Value);
         services.Staff.Add(StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", StaffRole.Admin, "test-user", now, ActiveStaff.Of(["test-user"])).Value);
         await using var factory = services.CreateHost();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var caseId = Guid.CreateVersion7();
         using var opened = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), SubjectRequestApiTestData.Open(caseId, customer.Id, "Erasure"), ct);
@@ -91,8 +89,7 @@ public sealed class SubjectRequestEndpointTests
         services.Customers.Seed(customer);
         services.Records.Link(customer.Id, SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.Finalized, SubjectRequestTestData.Now));
         await using var factory = services.CreateHost();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var caseId = Guid.CreateVersion7();
         using var opened = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), SubjectRequestApiTestData.Open(caseId, customer.Id, "Access"), ct);
@@ -119,8 +116,7 @@ public sealed class SubjectRequestEndpointTests
         var customer = EntityBuilders.BuildCustomer(null);
         services.Customers.Seed(customer);
         await using var factory = services.CreateHost();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var caseId = Guid.CreateVersion7();
 
@@ -161,8 +157,7 @@ public sealed class SubjectRequestEndpointTests
         // Arrange
         var services = new SubjectRequestTestServices();
         await using var factory = services.CreateHost();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -204,8 +199,7 @@ public sealed class SubjectRequestEndpointTests
         services.Customers.Seed(travelling);
         services.Records.Link(travelling.Id, SubjectRequestTestData.Booking(BookingStatus.Confirmed));
         await using var factory = services.CreateHost();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var erasedCase = Guid.CreateVersion7();
         var travellingCase = Guid.CreateVersion7();
@@ -239,8 +233,7 @@ public sealed class SubjectRequestEndpointTests
         var customer = EntityBuilders.BuildCustomer(null);
         services.Customers.Seed(customer);
         await using var factory = services.CreateHost();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var caseId = Guid.CreateVersion7();
         var future = SubjectRequestApiTestData.Open(Guid.CreateVersion7(), customer.Id, "Access") with

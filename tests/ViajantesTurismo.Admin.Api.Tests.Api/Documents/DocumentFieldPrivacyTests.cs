@@ -28,8 +28,7 @@ public sealed class DocumentFieldPrivacyTests
             services.Replace(ServiceDescriptor.Singleton<IDocumentStore>(store));
             services.Replace(ServiceDescriptor.Singleton<IUnitOfWork>(unitOfWork));
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var path = new Uri($"/api/v1/documents/{store.DocumentId}/fields/{Uri.EscapeDataString(fieldMarker)}", UriKind.Relative);
 
         // Act

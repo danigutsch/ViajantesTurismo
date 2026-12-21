@@ -23,8 +23,7 @@ public sealed class AdminMediatorDispatchEndpointTests
         ArgumentNullException.ThrowIfNull(action);
         var unitOfWork = new FakeUnitOfWork();
         await using var factory = AdminMediatorDispatchEndpointTestsHelpers.CreateHost(new FakeTourStore(), unitOfWork);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest(method, Guid.Empty, action);
 
         // Act
@@ -50,8 +49,7 @@ public sealed class AdminMediatorDispatchEndpointTests
         ArgumentNullException.ThrowIfNull(action);
         var unitOfWork = new FakeUnitOfWork();
         await using var factory = AdminMediatorDispatchEndpointTestsHelpers.CreateHost(new FakeTourStore(), unitOfWork);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest(method, Guid.CreateVersion7(), action);
 
         // Act
@@ -68,8 +66,7 @@ public sealed class AdminMediatorDispatchEndpointTests
         // Arrange
         var unitOfWork = new FakeUnitOfWork();
         await using var factory = AdminMediatorDispatchEndpointTestsHelpers.CreateHost(new FakeTourStore(), unitOfWork);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.PostAsJsonAsync(
@@ -88,8 +85,7 @@ public sealed class AdminMediatorDispatchEndpointTests
         // Arrange
         var unitOfWork = new FakeUnitOfWork();
         await using var factory = AdminMediatorDispatchEndpointTestsHelpers.CreateHost(new FakeTourStore(), unitOfWork);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.PostAsJsonAsync(
@@ -108,8 +104,7 @@ public sealed class AdminMediatorDispatchEndpointTests
         // Arrange
         var unitOfWork = new FakeUnitOfWork();
         await using var factory = AdminMediatorDispatchEndpointTestsHelpers.CreateHost(new FakeTourStore(), unitOfWork);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.PutIfMatch(

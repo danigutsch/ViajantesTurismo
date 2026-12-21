@@ -180,11 +180,8 @@ public sealed class CatalogApiEndpointTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/problem+json");
-        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestContext.Current.CancellationToken);
-        _ = problem.ShouldNotBeNull();
-        problem.Errors.Keys.ShouldContain(nameof(PublicContentVariantDto.Title));
+        await response.ShouldRejectFields(nameof(PublicContentVariantDto.Title));
     }
 
     [Fact]
@@ -239,10 +236,7 @@ public sealed class CatalogApiEndpointTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestContext.Current.CancellationToken);
-        _ = problem.ShouldNotBeNull();
-        problem.Errors.Keys.ShouldContain(nameof(UpsertPublicContentRequest.SourceLanguage));
+        await response.ShouldRejectFields(nameof(UpsertPublicContentRequest.SourceLanguage));
     }
 
     [Fact]
@@ -266,10 +260,7 @@ public sealed class CatalogApiEndpointTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestContext.Current.CancellationToken);
-        _ = problem.ShouldNotBeNull();
-        problem.Errors.Keys.ShouldContain("Variants");
+        await response.ShouldRejectFields("Variants");
     }
 
     [Fact]
@@ -292,10 +283,7 @@ public sealed class CatalogApiEndpointTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestContext.Current.CancellationToken);
-        _ = problem.ShouldNotBeNull();
-        problem.Errors.Keys.ShouldContain(nameof(UpsertPublicContentRequest.Variants));
+        await response.ShouldRejectFields(nameof(UpsertPublicContentRequest.Variants));
     }
 
     [Fact]
@@ -325,10 +313,7 @@ public sealed class CatalogApiEndpointTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestContext.Current.CancellationToken);
-        _ = problem.ShouldNotBeNull();
-        problem.Errors.Keys.ShouldContain(nameof(UpsertPublicContentRequest.Variants));
+        await response.ShouldRejectFields(nameof(UpsertPublicContentRequest.Variants));
     }
 
     [Fact]
@@ -351,10 +336,7 @@ public sealed class CatalogApiEndpointTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestContext.Current.CancellationToken);
-        _ = problem.ShouldNotBeNull();
-        problem.Errors.Keys.ShouldContain("Variants");
+        await response.ShouldRejectFields("Variants");
     }
 
     [Fact]
@@ -503,12 +485,8 @@ public sealed class CatalogApiEndpointTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/problem+json");
-        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestContext.Current.CancellationToken);
-        _ = problem.ShouldNotBeNull();
-        problem.Errors.Keys.ShouldContain(nameof(UpsertCatalogTourPresentationRequest.Title));
-        problem.Errors.Keys.ShouldContain(nameof(UpsertCatalogTourPresentationRequest.Slug));
+        await response.ShouldRejectFields(nameof(UpsertCatalogTourPresentationRequest.Title), nameof(UpsertCatalogTourPresentationRequest.Slug));
     }
 
     [Fact]
@@ -558,17 +536,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-UPLOAD",
-                "Upload Tour",
-                "upload-tour",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedUnpublished(tourId, "TOUR-UPLOAD", "Upload Tour", "upload-tour");
         var mediaStore = new TestPublicMediaImageStore();
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), mediaStore);
         using var client = factory.CreateClient();
@@ -605,17 +573,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-UPLOAD",
-                "Upload Tour",
-                "upload-tour",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedUnpublished(tourId, "TOUR-UPLOAD", "Upload Tour", "upload-tour");
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), new TestPublicMediaImageStore());
         using var client = factory.CreateClient();
         using var content = new MultipartFormDataContent();
@@ -642,17 +600,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-PREVIEW",
-                "Preview Tour",
-                "preview-tour",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedUnpublished(tourId, "TOUR-PREVIEW", "Preview Tour", "preview-tour");
         var image = PublicMediaImageTestFactory.CreateReadyImage(
             tourId,
             "source.jpg",
@@ -839,28 +787,8 @@ public sealed class CatalogApiEndpointTests
         var publishedTourId = Guid.CreateVersion7();
         var draftTourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                publishedTourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Camino Norte",
-                "camino-norte",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                draftTourId,
-                Guid.CreateVersion7(),
-                "TOUR-DRAFT",
-                "Draft Tour",
-                "draft-tour",
-                false,
-                2,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(publishedTourId, "TOUR-2026", "Camino Norte", "camino-norte");
+        await tourStore.SeedUnpublished(draftTourId, "TOUR-DRAFT", "Draft Tour", "draft-tour", position: 2);
         var mediaStore = new TestPublicMediaImageStore();
         var publishedImage = PublicMediaImageTestFactory.CreateReadyImage(
             publishedTourId,
@@ -906,17 +834,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-PUBLIC",
-                "Public Tour",
-                "public-tour",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(tourId, "TOUR-PUBLIC", "Public Tour", "public-tour");
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore());
         using var client = factory.CreateClient();
 
@@ -1007,17 +925,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-DRAFT",
-                "Draft Tour",
-                "draft-tour",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedUnpublished(tourId, "TOUR-DRAFT", "Draft Tour", "draft-tour");
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore());
         using var client = factory.CreateClient();
         using var presentationResponse = await client.PutAsJsonAsync(
@@ -1048,17 +956,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-PUBLISHED-EDIT",
-                "Published Edit Tour",
-                "published-edit-tour",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedUnpublished(tourId, "TOUR-PUBLISHED-EDIT", "Published Edit Tour", "published-edit-tour");
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore());
         using var client = factory.CreateClient();
         using var presentationResponse = await client.PutAsJsonAsync(
@@ -1102,17 +1000,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-SLUG",
-                "Slug Tour",
-                "slug-tour",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedUnpublished(tourId, "TOUR-SLUG", "Slug Tour", "slug-tour");
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore());
         using var client = factory.CreateClient();
         var request = new UpsertCatalogTourPresentationRequest
@@ -1144,17 +1032,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-CONCURRENCY",
-                "Concurrency Tour",
-                "concurrency-tour",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedUnpublished(tourId, "TOUR-CONCURRENCY", "Concurrency Tour", "concurrency-tour");
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore());
         using var client = factory.CreateClient();
         var request = new UpsertCatalogTourPresentationRequest
@@ -1189,28 +1067,8 @@ public sealed class CatalogApiEndpointTests
         var firstTourId = Guid.CreateVersion7();
         var secondTourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                firstTourId,
-                Guid.CreateVersion7(),
-                "TOUR-FIRST",
-                "First Tour",
-                "tour-first",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                secondTourId,
-                Guid.CreateVersion7(),
-                "TOUR-SECOND",
-                "Second Tour",
-                "tour-second",
-                false,
-                2,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedUnpublished(firstTourId, "TOUR-FIRST", "First Tour", "tour-first");
+        await tourStore.SeedUnpublished(secondTourId, "TOUR-SECOND", "Second Tour", "tour-second", position: 2);
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore());
         using var client = factory.CreateClient();
         var firstRequest = new UpsertCatalogTourPresentationRequest
@@ -1330,17 +1188,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-SLUG",
-                "Slug Tour",
-                "slug-tour",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedUnpublished(tourId, "TOUR-SLUG", "Slug Tour", "slug-tour");
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore());
         using var client = factory.CreateClient();
         var request = new UpsertCatalogTourPresentationRequest
@@ -1366,17 +1214,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Published Tour",
-                "published-tour",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(tourId, "TOUR-2026", "Published Tour", "published-tour");
         var mediaStore = new TestPublicMediaImageStore();
         var image = PublicMediaImageTestFactory.CreateReadyImage(
             tourId,
@@ -1405,17 +1243,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Published Tour",
-                "published-tour",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(tourId, "TOUR-2026", "Published Tour", "published-tour");
         var mediaStore = new TestPublicMediaImageStore();
         var objectStore = MediaObjectStoreTestFactory.Create();
         var image = PublicMediaImageTestFactory.CreateReadyImage(
@@ -1497,17 +1325,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Published Tour",
-                "published-tour",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(tourId, "TOUR-2026", "Published Tour", "published-tour");
         var mediaStore = new TestPublicMediaImageStore();
         var objectStore = MediaObjectStoreTestFactory.Create();
         var image = PublicMediaImageTestFactory.CreateReadyImage(
@@ -1537,17 +1355,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Published Tour",
-                "published-tour",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(tourId, "TOUR-2026", "Published Tour", "published-tour");
         var image = PublicMediaImageTestFactory.CreateReadyImage(
             tourId,
             "source.jpg",
@@ -1693,17 +1501,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Published Tour",
-                "published-tour",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(tourId, "TOUR-2026", "Published Tour", "published-tour");
         var mediaStore = new TestPublicMediaImageStore();
         var image = PublicMediaImageTestFactory.CreateReadyImage(
             tourId,
@@ -1731,17 +1529,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Draft Tour",
-                "draft-tour",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedUnpublished(tourId, "TOUR-2026", "Draft Tour", "draft-tour");
         var mediaStore = new TestPublicMediaImageStore();
         var objectStore = MediaObjectStoreTestFactory.Create();
         var image = PublicMediaImageTestFactory.CreateReadyImage(
@@ -1795,17 +1583,7 @@ public sealed class CatalogApiEndpointTests
         listener.Start();
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Published Tour",
-                "published-tour",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(tourId, "TOUR-2026", "Published Tour", "published-tour");
         var mediaStore = new TestPublicMediaImageStore();
         var objectStore = MediaObjectStoreTestFactory.Create();
         var image = PublicMediaImageTestFactory.CreateReadyImage(
@@ -1966,17 +1744,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Published Tour",
-                "published-tour",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(tourId, "TOUR-2026", "Published Tour", "published-tour");
         var image = PublicMediaImageTestFactory.CreateReadyImage(
             tourId,
             "source.jpg",
@@ -2025,17 +1793,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Published Tour",
-                "published-tour",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(tourId, "TOUR-2026", "Published Tour", "published-tour");
         var image = PublicMediaImageTestFactory.CreateReadyImage(
             tourId,
             "source.jpg",
@@ -2080,17 +1838,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Published Tour",
-                "published-tour",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(tourId, "TOUR-2026", "Published Tour", "published-tour");
         var imageResult = PublicMediaImage.Create(
             new PublicMediaImageMetadata
             {
@@ -2147,17 +1895,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Camino Norte",
-                "camino-norte",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(tourId, "TOUR-2026", "Camino Norte", "camino-norte");
         var mediaStore = new TestPublicMediaImageStore();
         var galleryImage = PublicMediaImageTestFactory.CreateReadyImage(
             tourId,
@@ -2205,17 +1943,7 @@ public sealed class CatalogApiEndpointTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-2026",
-                "Camino Norte",
-                "camino-norte",
-                true,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedPublished(tourId, "TOUR-2026", "Camino Norte", "camino-norte");
         var mediaStore = new TestPublicMediaImageStore();
         await mediaStore.Upsert(PublicMediaImageTestFactory.CreateFailedImage(tourId), GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), mediaStore);

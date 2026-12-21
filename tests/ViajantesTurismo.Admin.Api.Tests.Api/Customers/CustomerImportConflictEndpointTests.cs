@@ -22,8 +22,7 @@ public sealed class CustomerImportConflictEndpointTests
         var existing = EntityBuilders.BuildCustomer(new CustomerOptions(Email: "existing@example.test"));
         customers.Add(existing);
         await using var host = AdminApiTestHost.Create(services => services.AddScoped<ICustomerStore>(_ => customers));
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        using var client = host.CreateClientAs("Reader");
         string[] keys = ["file-only@example.test", " EXISTING@EXAMPLE.TEST "];
         var ct = TestContext.Current.CancellationToken;
 
@@ -49,11 +48,7 @@ public sealed class CustomerImportConflictEndpointTests
     {
         // Arrange
         await using var host = AdminApiTestHost.Create();
-        using var client = host.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = host.CreateClientAs(role);
 
         string[] keys = ["existing@example.test"];
         var ct = TestContext.Current.CancellationToken;
@@ -73,8 +68,7 @@ public sealed class CustomerImportConflictEndpointTests
         // Arrange
         const string email = "sensitive@example.test";
         await using var host = AdminApiTestHost.Create();
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        using var client = host.CreateClientAs("Reader");
         var keys = Enumerable.Repeat(email, count).ToArray();
         var ct = TestContext.Current.CancellationToken;
 

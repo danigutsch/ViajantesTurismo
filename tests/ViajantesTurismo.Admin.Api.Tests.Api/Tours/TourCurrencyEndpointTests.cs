@@ -26,8 +26,7 @@ public sealed class TourCurrencyEndpointTests
             services.Replace(ServiceDescriptor.Scoped<ITourStore, FakeTourStore>());
             services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var content = TourRequestJson.WithCurrency(currencyJson);
 
         // Act
@@ -51,8 +50,7 @@ public sealed class TourCurrencyEndpointTests
             services.Replace(ServiceDescriptor.Scoped<ITourStore, FakeTourStore>());
             services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var content = TourRequestJson.WithCurrency(currencyJson);
 
         // Act

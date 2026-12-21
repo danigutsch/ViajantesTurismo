@@ -47,8 +47,7 @@ public sealed class RepeatedCreateEndpointTests
         // Arrange
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
         await using var host = OutcomeTestHost.Create(sender);
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
         using var request = CreateRequestCase.CreateWithoutId(route);
 
         // Act

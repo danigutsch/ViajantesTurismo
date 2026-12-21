@@ -107,11 +107,7 @@ public sealed class CatalogGalleryOperationsAuditTests
             services.AddSingleton<ICatalogGalleryOperationsQuery>(query);
             services.AddSingleton<IGalleryOperationsAccessAudit>(audit);
         }));
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri($"{Path}/{Guid.CreateVersion7():D}/placements/1/diagnostics", UriKind.Relative), ct);

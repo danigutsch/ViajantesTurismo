@@ -33,8 +33,7 @@ public sealed class DocumentEndpointOutcomeTests
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 2);
         var sender = new FixedOutcomeSender(ResultStatus.Ok) { ResultId = readable ? document.Id : Guid.CreateVersion7() };
         await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, new CapturingDocumentAuditStore());
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         var path = template.Replace("{id}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal);
         var ct = TestContext.Current.CancellationToken;
@@ -73,8 +72,7 @@ public sealed class DocumentEndpointOutcomeTests
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 2);
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
         await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, new CapturingDocumentAuditStore());
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var targetId = readable ? document.Id : Guid.CreateVersion7();
         using var request = new HttpRequestMessage(new HttpMethod(method), new Uri($"/api/v1/documents/{targetId}{suffix}", UriKind.Relative));
         if (request.Method == HttpMethod.Patch)
@@ -113,8 +111,7 @@ public sealed class DocumentEndpointOutcomeTests
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 2);
         var sender = new FixedOutcomeSender(outcome);
         await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, new CapturingDocumentAuditStore());
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         var path = template.Replace("{id}", document.Id.ToString(), StringComparison.Ordinal);
         var ct = TestContext.Current.CancellationToken;
@@ -136,8 +133,7 @@ public sealed class DocumentEndpointOutcomeTests
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 0);
         var auditStore = new CapturingDocumentAuditStore();
         await using var factory = DocumentOutcomeTestData.CreateHost(document, new FixedOutcomeSender(ResultStatus.Ok), auditStore);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -167,8 +163,7 @@ public sealed class DocumentEndpointOutcomeTests
         var auditStore = new CapturingDocumentAuditStore();
         var sender = new ScriptedSender(request => DocumentLostRaces.Answer(request, lostRace));
         await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, auditStore);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
 
         // Act
@@ -200,8 +195,7 @@ public sealed class DocumentEndpointOutcomeTests
         var auditStore = new CapturingDocumentAuditStore();
         var sender = new ScriptedSender(request => DocumentLostRaces.Answer(request, lostRace));
         await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, auditStore);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         var ct = TestContext.Current.CancellationToken;
 

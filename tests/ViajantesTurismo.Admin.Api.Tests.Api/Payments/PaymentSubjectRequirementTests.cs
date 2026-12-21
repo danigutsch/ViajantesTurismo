@@ -55,8 +55,7 @@ public sealed class PaymentSubjectRequirementTests
                 SubjectClaimRewriter.Apply(services, subject: null);
             },
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         using var request = PaymentRequestCase.Create(method, template, Guid.CreateVersion7());
 

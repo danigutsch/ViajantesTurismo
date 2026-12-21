@@ -26,8 +26,7 @@ public sealed class BookingEndpointOutcomeTests
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
         var (factory, queries) = OutcomeTestHost.CreateWithReads(sender);
         await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
         using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest(method, queries.Booking.Id, action);
         var ct = TestContext.Current.CancellationToken;
 
@@ -60,8 +59,7 @@ public sealed class BookingEndpointOutcomeTests
         var sender = new FixedOutcomeSender(outcome);
         var (factory, queries) = OutcomeTestHost.CreateWithReads(sender);
         await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
         using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest(method, queries.Booking.Id, action);
         var ct = TestContext.Current.CancellationToken;
 
@@ -82,8 +80,7 @@ public sealed class BookingEndpointOutcomeTests
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
         var (factory, queries) = OutcomeTestHost.CreateWithReads(sender);
         await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
         using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest("DELETE", queries.Booking.Id, string.Empty);
 
         // Act
@@ -104,8 +101,7 @@ public sealed class BookingEndpointOutcomeTests
         var sender = new FixedOutcomeSender(outcome);
         var (factory, _) = OutcomeTestHost.CreateWithReads(sender);
         await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act

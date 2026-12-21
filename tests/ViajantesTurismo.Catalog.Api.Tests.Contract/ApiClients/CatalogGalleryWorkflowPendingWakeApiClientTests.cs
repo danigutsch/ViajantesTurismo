@@ -83,9 +83,7 @@ public sealed class CatalogGalleryWorkflowPendingWakeApiClientTests
         var outcome = await sut.ReadPendingWakesByWorkflow(workflowId, ct);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.OK);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(HttpOutcomeKind.MalformedBody, HttpStatusCode.OK);
     }
 
     [Theory]
@@ -106,9 +104,7 @@ public sealed class CatalogGalleryWorkflowPendingWakeApiClientTests
         var outcome = await sut.ReadPendingWakesByWorkflow(workflowId, ct);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.OK);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(HttpOutcomeKind.MalformedBody, HttpStatusCode.OK);
     }
 
     [Theory]
@@ -126,8 +122,6 @@ public sealed class CatalogGalleryWorkflowPendingWakeApiClientTests
         var outcome = await sut.ReadPendingWakesByWorkflow(workflowId, ct);
 
         // Assert
-        outcome.Kind.ShouldBe(expected);
-        outcome.StatusCode.ShouldBe(status);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(expected, status);
     }
 }

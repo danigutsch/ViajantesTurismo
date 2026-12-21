@@ -24,8 +24,7 @@ public sealed class PaymentInstructionCommandEndpointTests
         var sender = new PaymentEndpointSender();
         await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe()),
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         var json = operation == "review" ? "{\"expectedDocumentVersion\":2,\"changesRequested\":true}" : JsonSerializer.Serialize(new
         {
@@ -60,8 +59,7 @@ public sealed class PaymentInstructionCommandEndpointTests
         var sender = new PaymentEndpointSender { Status = status };
         await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe()),
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         var path = "/api/v1/documents/bookings/" + Guid.CreateVersion7() + "/payment-instructions" + (regenerate ? "/" + Guid.CreateVersion7() + "/regenerate" : "");
         using var input = new StringContent("""{"expectedVersion":2,"accountId":"11111111-1111-1111-1111-111111111111","expectedAccountVersion":1,"installmentIds":[]}""", Encoding.UTF8, "application/json");
@@ -90,8 +88,7 @@ public sealed class PaymentInstructionCommandEndpointTests
         // Arrange
         await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe()),
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/documents/bookings/" + Guid.CreateVersion7() + "/payment-instructions/page", UriKind.Relative), TestContext.Current.CancellationToken);
@@ -120,8 +117,7 @@ public sealed class PaymentInstructionCommandEndpointTests
         await using var factory = AdminApiTestHost.Create(
             services => PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe()),
             configureConfiguration: configuration => configuration["Payments:Enabled"] = enabled.ToString());
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         var path = new Uri($"/api/v1/documents/bookings/{Guid.CreateVersion7()}/payment-instructions/page{query}", UriKind.Relative);
         var ct = TestContext.Current.CancellationToken;
 

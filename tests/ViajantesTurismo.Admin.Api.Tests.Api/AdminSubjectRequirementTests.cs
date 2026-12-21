@@ -31,8 +31,7 @@ public sealed class AdminSubjectRequirementTests
         // Arrange
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
         await using var factory = OutcomeTestHost.Create(sender, rewriteSubject: true, subject: null);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = ActorRequestCase.Create(method, template, Guid.CreateVersion7());
 
         // Act
@@ -55,8 +54,7 @@ public sealed class AdminSubjectRequirementTests
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
         var subject = oversizedSubject ? new string('s', 4096) : null;
         await using var factory = OutcomeTestHost.Create(sender, rewriteSubject: true, subject);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = ActorRequestCase.Create(method, template, Guid.CreateVersion7());
 
         // Act

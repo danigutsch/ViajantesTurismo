@@ -17,22 +17,16 @@ public sealed class ToursApiClientTests
     public async Task Reads_the_requested_tour_page_and_total()
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return CatalogToursApiClientTestsHelpers.JsonResponse(
+        using var api = RecordedApi.Replying(
                 $$"""{"items":[{{AdminApiClientTestsHelpers.TourJson}}],"total":31}""");
-        });
-        var sut = new ToursApiClient(httpClient);
+        var sut = new ToursApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetTourPage(2, TourPageSort.Name, descending: true, TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/tours/page?page=2&sort=Name&descending=True");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var page = outcome.Value.ShouldNotBeNull();
+        api.Path.ShouldBe("/api/v1/tours/page?page=2&sort=Name&descending=True");
+        var page = outcome.ShouldSucceed();
         page.Total.ShouldBe(31);
         page.Items.ShouldHaveSingleItem().Identifier.ShouldBe("TOUR-1");
     }
@@ -51,8 +45,7 @@ public sealed class ToursApiClientTests
 
         var outcome = await sut.GetTourById(tourId, TestContext.Current.CancellationToken);
 
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var tour = outcome.Value.ShouldNotBeNull();
+        var tour = outcome.ShouldSucceed();
         requestPath.ShouldBe("/api/v1/tours/11111111-1111-1111-1111-111111111111");
         tour.Name.ShouldBe("First tour");
         tour.Links.ShouldBeNull();
@@ -66,8 +59,7 @@ public sealed class ToursApiClientTests
 
         var outcome = await sut.GetTourById(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Fact]
@@ -78,8 +70,7 @@ public sealed class ToursApiClientTests
 
         var outcome = await sut.GetTourById(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Fact]
@@ -193,8 +184,7 @@ public sealed class ToursApiClientTests
         // Assert
         request.ShouldBe("POST /api/v1/tours/options/search");
         body.ShouldBe("""{"query":"first","limit":10}""");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var options = outcome.Value.ShouldNotBeNull();
+        var options = outcome.ShouldSucceed();
         options.Total.ShouldBe(14);
         options.Items.ShouldHaveSingleItem().Identifier.ShouldBe("TOUR-1");
     }

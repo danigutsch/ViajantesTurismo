@@ -65,8 +65,7 @@ public sealed class DocumentEndpointFailureTests
             services.RemoveAll<IUnitOfWork>();
             services.AddSingleton<IUnitOfWork>(unitOfWork);
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative));
         if (key is not null)
         {
@@ -118,8 +117,7 @@ public sealed class DocumentEndpointFailureTests
             services.RemoveAll<IDocumentQueryService>();
             services.AddSingleton<IDocumentQueryService>(missingDocuments);
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative));
         request.Headers.TryAddWithoutValidation("Idempotency-Key", "  valid-key  ").ShouldBeTrue();
 
@@ -163,8 +161,7 @@ public sealed class DocumentEndpointFailureTests
             services.RemoveAll<IUnitOfWork>();
             services.AddSingleton<IUnitOfWork>(unitOfWork);
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
             new Uri($"/api/v1/documents/bookings/{bookingId}/contract-drafts?locale={Uri.EscapeDataString(locale)}", UriKind.Relative));
@@ -198,19 +195,9 @@ public sealed class DocumentEndpointFailureTests
         var unitOfWork = new FakeUnitOfWork();
         await using var factory = AdminApiTestHost.Create(services =>
         {
-            services.RemoveAll<IIdempotencyStore>();
-            services.AddSingleton<IIdempotencyStore, UncompletedDocumentIdempotencyStore>();
-            services.RemoveAll<IDocumentStore>();
-            services.AddSingleton<IDocumentStore>(missingDocuments);
-            services.RemoveAll<IDocumentQueryService>();
-            services.AddSingleton<IDocumentQueryService>(missingDocuments);
-            services.RemoveAll<IDocumentAuditStore>();
-            services.AddSingleton<IDocumentAuditStore>(auditStore);
-            services.RemoveAll<IUnitOfWork>();
-            services.AddSingleton<IUnitOfWork>(unitOfWork);
+            services.UseDocumentCommandDoubles(missingDocuments, missingDocuments, auditStore, unitOfWork);
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = new HttpRequestMessage(
             new HttpMethod(method),
             new Uri($"/api/v1/documents/{documentId}{suffix}", UriKind.Relative));
@@ -248,8 +235,7 @@ public sealed class DocumentEndpointFailureTests
             services.RemoveAll<IDocumentStore>();
             services.AddSingleton<IDocumentStore, MissingDocumentServices>();
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = new HttpRequestMessage(
             new HttpMethod(method),
             new Uri($"/api/v1/documents/{Guid.CreateVersion7()}{suffix}", UriKind.Relative));
@@ -320,19 +306,9 @@ public sealed class DocumentEndpointFailureTests
         var unitOfWork = new FakeUnitOfWork();
         await using var factory = AdminApiTestHost.Create(services =>
         {
-            services.RemoveAll<IIdempotencyStore>();
-            services.AddSingleton<IIdempotencyStore, UncompletedDocumentIdempotencyStore>();
-            services.RemoveAll<IDocumentStore>();
-            services.AddSingleton<IDocumentStore>(new ThrowingDocumentStore(exception));
-            services.RemoveAll<IDocumentQueryService>();
-            services.AddSingleton<IDocumentQueryService>(queryService);
-            services.RemoveAll<IDocumentAuditStore>();
-            services.AddSingleton<IDocumentAuditStore>(auditStore);
-            services.RemoveAll<IUnitOfWork>();
-            services.AddSingleton<IUnitOfWork>(unitOfWork);
+            services.UseDocumentCommandDoubles(new ThrowingDocumentStore(exception), queryService, auditStore, unitOfWork);
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
             new Uri($"/api/v1/documents/{documentId}{suffix}", UriKind.Relative));

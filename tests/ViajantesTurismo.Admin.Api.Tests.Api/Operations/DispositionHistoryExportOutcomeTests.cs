@@ -19,8 +19,7 @@ public sealed class DispositionHistoryExportOutcomeTests
         var ct = TestContext.Current.CancellationToken;
         var sender = new FixedOutcomeSender(outcome);
         await using var host = OutcomeTestHost.Create(sender);
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
 
         // Act
         using var response = await client.PostAsync(new Uri($"{DispositionHistoryApiScenario.Route}/export", UriKind.Relative), null, ct);
@@ -56,8 +55,7 @@ public sealed class DispositionHistoryExportOutcomeTests
         };
         var sender = new ScriptedSender(_ => Result.Ok(oversized));
         await using var host = OutcomeTestHost.Create(sender);
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
 
         // Act
         using var response = await client.PostAsync(new Uri($"{DispositionHistoryApiScenario.Route}/export", UriKind.Relative), null, ct);

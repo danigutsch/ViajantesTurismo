@@ -8,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SharedKernel.Testing;
-using SharedKernel.Idempotency;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Documents;
@@ -78,8 +77,7 @@ public sealed class DocumentPrivacySafeguardTests
             services.AddLogging(logging => logging.AddProvider(loggerProvider));
         });
         using var anonymousClient = factory.CreateClient();
-        using var guestClient = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(guestClient, "Guest");
+        using var guestClient = factory.CreateClientAs("Guest");
         using var invalidTokenClient = factory.CreateClient();
         invalidTokenClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenMarker);
         using var telemetryCapture = AdminApiTestHost.RecordDocumentTraces(factory);
@@ -139,8 +137,7 @@ public sealed class DocumentPrivacySafeguardTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(
@@ -157,8 +154,7 @@ public sealed class DocumentPrivacySafeguardTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(
@@ -175,8 +171,7 @@ public sealed class DocumentPrivacySafeguardTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = new HttpRequestMessage(
             HttpMethod.Delete,
             new Uri($"/api/v1/documents/{Guid.CreateVersion7()}", UriKind.Relative));
@@ -194,8 +189,7 @@ public sealed class DocumentPrivacySafeguardTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var route = new Uri(
             $"/api/v1/documents/bookings/{Guid.CreateVersion7()}/contract-drafts",
             UriKind.Relative);
@@ -227,8 +221,7 @@ public sealed class DocumentPrivacySafeguardTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create(configureConfiguration: configuration => configuration["Payments:Enabled"] = "false");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var metrics = AdminApiTestHost.RecordMetrics(factory);
         using var traces = AdminApiTestHost.RecordDocumentTraces(factory);
 
@@ -263,8 +256,7 @@ public sealed class DocumentPrivacySafeguardTests
                 };
             });
         }, environment: Environments.Production);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var metrics = AdminApiTestHost.RecordMetrics(factory);
         using var traces = AdminApiTestHost.RecordDocumentTraces(factory);
 
@@ -303,21 +295,11 @@ public sealed class DocumentPrivacySafeguardTests
         var unitOfWork = new FakeUnitOfWork();
         await using var factory = AdminApiTestHost.Create(services =>
         {
-            services.RemoveAll<IIdempotencyStore>();
-            services.AddSingleton<IIdempotencyStore, UncompletedDocumentIdempotencyStore>();
-            services.RemoveAll<IDocumentStore>();
-            services.AddSingleton<IDocumentStore>(missingDocuments);
-            services.RemoveAll<IDocumentQueryService>();
-            services.AddSingleton<IDocumentQueryService>(missingDocuments);
-            services.RemoveAll<IDocumentAuditStore>();
-            services.AddSingleton<IDocumentAuditStore>(auditStore);
-            services.RemoveAll<IUnitOfWork>();
-            services.AddSingleton<IUnitOfWork>(unitOfWork);
+            services.UseDocumentCommandDoubles(missingDocuments, missingDocuments, auditStore, unitOfWork);
             services.RemoveAll<IDocumentHoldQuery>();
             services.AddSingleton<IDocumentHoldQuery>(new FakeDocumentHoldQuery(new InMemoryDispositionHoldStore()));
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var outcomes = new List<(string Pattern, HttpStatusCode StatusCode, bool HasNoStoreHeaders)>();
 
         // Act
@@ -389,8 +371,7 @@ public sealed class DocumentPrivacySafeguardTests
             services.AddSingleton<IDocumentQueryService>(missingDocuments);
             services.AddLogging(logging => logging.AddProvider(loggerProvider));
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var documentId = Guid.CreateVersion7();
         using var metrics = AdminApiTestHost.RecordMetrics(factory);
         using var telemetryCapture = AdminApiTestHost.RecordDocumentTraces(factory);
@@ -462,8 +443,7 @@ public sealed class DocumentPrivacySafeguardTests
             services.Replace(ServiceDescriptor.Singleton<IUnitOfWork>(new FakeUnitOfWork()));
             services.AddLogging(logging => logging.AddProvider(loggerProvider));
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var telemetry = AdminApiTestHost.RecordDocumentTraces(factory);
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"/api/v1/documents/{Guid.CreateVersion7()}", UriKind.Relative));
         request.Headers.TryAddWithoutValidation("X-Correlation-ID", requestCorrelation);

@@ -32,8 +32,7 @@ public sealed class PaymentInstructionRetainedEndpointTests
                 services.AddSingleton<IDocumentQueryService>(new SingleDocumentQueryService(RetainedPaymentInstruction.Document(documentId, snapshot.Terms.BookingId)));
             },
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/documents/" + documentId + "/payment-instructions" + suffix, UriKind.Relative), ct);
@@ -72,8 +71,7 @@ public sealed class PaymentInstructionRetainedEndpointTests
                 services.AddSingleton<IDocumentQueryService>(new SingleDocumentQueryService(RetainedPaymentInstruction.Document(documentId, snapshot.Terms.BookingId)));
             },
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         var json = operation == "review"
             ? """{"expectedDocumentVersion":3,"changesRequested":false}"""
@@ -110,8 +108,7 @@ public sealed class PaymentInstructionRetainedEndpointTests
                 services.AddSingleton<IDocumentQueryService>(new SingleDocumentQueryService(RetainedPaymentInstruction.Document(documentId, snapshot.Terms.BookingId)));
             },
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         var path = "/api/v1/documents/bookings/" + snapshot.Terms.BookingId + "/payment-instructions" + (regenerate ? "/" + Guid.CreateVersion7() + "/regenerate" : "");
         using var input = new StringContent(
@@ -146,8 +143,7 @@ public sealed class PaymentInstructionRetainedEndpointTests
                 services.AddSingleton<IDocumentQueryService>(new MissingDocumentServices());
             },
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         using var input = new StringContent("""{"expectedDocumentVersion":3,"reason":21,"confirmed":true}""", Encoding.UTF8, "application/json");
 
@@ -170,8 +166,7 @@ public sealed class PaymentInstructionRetainedEndpointTests
         await using var factory = AdminApiTestHost.Create(
             services => PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe()),
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         using var input = new StringContent(
             """{"expectedVersion":2,"accountId":"11111111-1111-1111-1111-111111111111","expectedAccountVersion":1,"installmentIds":[]}""", Encoding.UTF8, "application/json");

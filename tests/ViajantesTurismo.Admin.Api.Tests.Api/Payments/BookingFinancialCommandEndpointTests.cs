@@ -78,8 +78,7 @@ public sealed class BookingFinancialCommandEndpointTests
         {
             PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe());
         }, configureConfiguration: configuration => { configuration["Payments:Enabled"] = "true"; configuration["Payments:BusinessTimeZone"] = "UTC"; });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var path = "/api/v1/bookings/" + bookingId + "/finances/" + route.Replace("{id}", sender.ResultId.ToString(), StringComparison.Ordinal);
         var payload = PaymentEndpointInputs.ForRoute(route);
         using var first = new StringContent(payload, Encoding.UTF8, "application/json");

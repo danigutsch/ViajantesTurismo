@@ -17,20 +17,15 @@ public sealed class BookingsApiClientTests
     public async Task Get_booking_page_requests_the_selected_page_and_reads_overview_counts()
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return CatalogToursApiClientTestsHelpers.JsonResponse(
+        using var api = RecordedApi.Replying(
                 $$"""{"items":[{{AdminApiClientTestsHelpers.BookingJson}}],"counts":{"total":41,"pending":21,"confirmed":10,"completed":6,"cancelled":4} }""");
-        });
-        var client = new BookingsApiClient(httpClient);
+        var client = new BookingsApiClient(api.Client);
 
         // Act
         var outcome = await client.GetBookingPage(2, BookingPageSort.TotalPrice, descending: true, TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/bookings/page?page=2&sort=TotalPrice&descending=True");
+        api.Path.ShouldBe("/api/v1/bookings/page?page=2&sort=TotalPrice&descending=True");
         var page = outcome.Value.ShouldNotBeNull();
         page.Counts.ShouldBe(new BookingOverviewCountsDto(41, 21, 10, 6, 4));
         page.Items.ShouldHaveSingleItem().TourIdentifier.ShouldBe("TOUR-1");
@@ -67,8 +62,7 @@ public sealed class BookingsApiClientTests
 
         var outcome = await sut.GetBookingById(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Fact]
@@ -79,8 +73,7 @@ public sealed class BookingsApiClientTests
 
         var outcome = await sut.GetBookingById(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Theory]

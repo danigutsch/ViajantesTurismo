@@ -16,11 +16,7 @@ public sealed class CatalogApiClientIntegrationTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = CatalogApiTestHost.CreateAnonymous();
-        using var http = factory.CreateClient();
-        if (role is not null)
-        {
-            CatalogApiTestHost.ConfigureAuthenticatedClient(http, role);
-        }
+        using var http = factory.CreateClientAs(role);
 
         // Act
         using var response = await http.GetAsync(new Uri("/api/v1/catalog/public-content-overview", UriKind.Relative), ct);

@@ -49,8 +49,7 @@ public sealed class AdminEndpointDependencyCompositionTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create(services => services.RemoveAll<CreateTourCommandHandler>());
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var content = JsonContent.Create(new CreateTourDto
         {
             Id = Guid.CreateVersion7(),

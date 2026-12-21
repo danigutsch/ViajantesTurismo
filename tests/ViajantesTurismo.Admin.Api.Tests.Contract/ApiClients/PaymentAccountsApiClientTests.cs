@@ -43,21 +43,15 @@ public sealed class PaymentAccountsApiClientTests
     public async Task An_account_page_filters_to_verified_accounts_only_when_asked(bool verifiedOnly, string expectedPath)
     {
         // Arrange
-        var request = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            return ContractHttp.JsonResponse($$"""{"items":[{{AccountJson}}],"page":2,"pageSize":1000,"total":1001}""");
-        });
-        var sut = new PaymentAccountsApiClient(httpClient);
+        using var api = RecordedApi.Replying($$"""{"items":[{{AccountJson}}],"page":2,"pageSize":1000,"total":1001}""");
+        var sut = new PaymentAccountsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ListPage(2, 1000, verifiedOnly, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"GET {expectedPath}");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var page = outcome.Value.ShouldNotBeNull();
+        api.Request.ShouldBe($"GET {expectedPath}");
+        var page = outcome.ShouldSucceed();
         page.Total.ShouldBe(1001);
         page.Items.ShouldHaveSingleItem().Status.ShouldBe(PaymentAccountStatusDto.Verified);
     }
@@ -66,21 +60,15 @@ public sealed class PaymentAccountsApiClientTests
     public async Task An_account_is_read_by_its_ID_with_the_masked_identifier_only()
     {
         // Arrange
-        var request = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            return ContractHttp.JsonResponse(AccountJson);
-        });
-        var sut = new PaymentAccountsApiClient(httpClient);
+        using var api = RecordedApi.Replying(AccountJson);
+        var sut = new PaymentAccountsApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetById(AccountId, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"GET /api/v1/payment-accounts/{AccountId}");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var account = outcome.Value.ShouldNotBeNull();
+        api.Request.ShouldBe($"GET /api/v1/payment-accounts/{AccountId}");
+        var account = outcome.ShouldSucceed();
         account.Id.ShouldBe(AccountId);
         account.MaskedIdentifier.ShouldBe("**** 1234");
         account.VerificationMethod.ShouldBe(PaymentAccountVerificationMethodDto.BankConfirmation);
@@ -97,29 +85,22 @@ public sealed class PaymentAccountsApiClientTests
         var outcome = await sut.GetById(AccountId, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Fact]
     public async Task Sensitive_details_are_read_from_the_recipient_route()
     {
         // Arrange
-        var request = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            return ContractHttp.JsonResponse($$"""{"account":{{AccountJson}},"recipient":{{RecipientJson}}}""");
-        });
-        var sut = new PaymentAccountsApiClient(httpClient);
+        using var api = RecordedApi.Replying($$"""{"account":{{AccountJson}},"recipient":{{RecipientJson}}}""");
+        var sut = new PaymentAccountsApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetSensitiveDetails(AccountId, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"GET /api/v1/payment-accounts/{AccountId}/recipient");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var details = outcome.Value.ShouldNotBeNull();
+        api.Request.ShouldBe($"GET /api/v1/payment-accounts/{AccountId}/recipient");
+        var details = outcome.ShouldSucceed();
         details.Account.Id.ShouldBe(AccountId);
         details.Recipient.Iban.ShouldBe("DE00123456781234");
     }
@@ -154,8 +135,7 @@ public sealed class PaymentAccountsApiClientTests
         request.ShouldBe($"{expectedMethod} {expectedPath}");
         hasBody.ShouldBeTrue();
         keys.ShouldNotBeNull().ShouldHaveSingleItem().ShouldBe(IdempotencyKey);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().Label.ShouldBe("Main euro account");
+        outcome.ShouldSucceed().Label.ShouldBe("Main euro account");
     }
 
     [Theory]
@@ -173,9 +153,7 @@ public sealed class PaymentAccountsApiClientTests
         var outcome = await PaymentAccountsApiClientTestsHelpers.Send(sut, command, IdempotencyKey, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(expected);
-        outcome.StatusCode.ShouldBe(status);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(expected, status);
     }
 
     [Theory]

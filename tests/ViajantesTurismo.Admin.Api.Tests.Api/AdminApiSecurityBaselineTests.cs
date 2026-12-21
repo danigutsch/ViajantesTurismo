@@ -19,8 +19,7 @@ public sealed class AdminApiSecurityBaselineTests
             services.Replace(ServiceDescriptor.Scoped<ITourStore, FakeTourStore>());
             services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var request = new CreateTourDto
         {
             Id = Guid.CreateVersion7(),
@@ -64,8 +63,7 @@ public sealed class AdminApiSecurityBaselineTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         for (var requestNumber = 0; requestNumber < 5; requestNumber++)

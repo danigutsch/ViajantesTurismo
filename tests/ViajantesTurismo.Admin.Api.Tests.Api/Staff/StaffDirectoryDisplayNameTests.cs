@@ -27,8 +27,7 @@ public sealed class StaffDirectoryDisplayNameTests
             services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
             ClaimAppender.Apply(services, claimType, claimValue);
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -45,8 +44,7 @@ public sealed class StaffDirectoryDisplayNameTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         using var input = new StringContent("""{"id":"01980000-0000-7000-8000-000000000001","subjectId":null,"displayName":null,"role":"Admin","roleConfirmed":true}""", System.Text.Encoding.UTF8, "application/json");
 

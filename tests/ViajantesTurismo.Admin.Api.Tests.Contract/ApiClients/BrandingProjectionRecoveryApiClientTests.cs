@@ -29,8 +29,7 @@ public sealed class BrandingProjectionRecoveryApiClientTests
         var outcome = await client.Read(TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Fact]

@@ -28,8 +28,7 @@ public sealed class PaymentIdempotencyEndpointTests
         var sender = new PaymentEndpointSender();
         await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe()),
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/documents/" + Guid.CreateVersion7() + "/payment-instructions/" + operation, UriKind.Relative))
         {
             Content = new StringContent("{\"expectedDocumentVersion\":2,\"changesRequested\":true,\"confirmed\":true,\"reason\":21}", Encoding.UTF8, "application/json")
@@ -57,8 +56,7 @@ public sealed class PaymentIdempotencyEndpointTests
         // Arrange
         await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe()),
             configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var key = maximumLength ? new string('a', 255) : "valid-key";
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/documents/" + Guid.CreateVersion7() + "/payment-instructions/approve", UriKind.Relative))
         {

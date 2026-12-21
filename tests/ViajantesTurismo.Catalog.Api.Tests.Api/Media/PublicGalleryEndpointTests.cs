@@ -1,7 +1,6 @@
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Media;
-using ViajantesTurismo.Catalog.Application.Tours;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Media;
 
@@ -15,7 +14,7 @@ public sealed class PublicGalleryEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var tourId = Guid.CreateVersion7();
         var tours = new TestCatalogTourReadModelStore();
-        await tours.UpsertDraft(new CatalogTourDraftReadModel(tourId, Guid.CreateVersion7(), "ALBUM-1", "Camino Norte", "camino-norte", true, 1, TimeProvider.System.GetUtcNow()), ct);
+        await tours.SeedPublished(tourId, "ALBUM-1", "Camino Norte", "camino-norte");
         var photos = new TestPublicMediaImageStore();
         var first = PublicMediaImageTestFactory.CreateReadyImage(tourId, "first.jpg", "first-640.jpg", "sha256:first", "First");
         var cover = PublicMediaImageTestFactory.CreateReadyImage(tourId, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover");

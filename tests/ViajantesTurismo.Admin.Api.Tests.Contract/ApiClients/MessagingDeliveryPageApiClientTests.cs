@@ -57,17 +57,13 @@ public sealed class MessagingDeliveryPageApiClientTests
         var populatedOutbox = await sut.ReadOutboxDelivery(new OutboxDeliveryFilters(), ct);
 
         // Assert
-        emptyTransport.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        emptyTransport.Value.ShouldNotBeNull().Rows.ShouldBeEmpty();
-        emptyOutbox.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        emptyOutbox.Value.ShouldNotBeNull().Rows.ShouldBeEmpty();
-        populatedTransport.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var transportPage = populatedTransport.Value.ShouldNotBeNull();
+        emptyTransport.ShouldSucceed().Rows.ShouldBeEmpty();
+        emptyOutbox.ShouldSucceed().Rows.ShouldBeEmpty();
+        var transportPage = populatedTransport.ShouldSucceed();
         var transportRow = transportPage.Rows.ShouldHaveSingleItem();
         transportPage.NextRecordedAt.ShouldBe(transportRow.RecordedAt);
         transportPage.NextStorageId.ShouldBe(transportRow.StorageId);
-        populatedOutbox.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var outboxPage = populatedOutbox.Value.ShouldNotBeNull();
+        var outboxPage = populatedOutbox.ShouldSucceed();
         var outboxRow = outboxPage.Rows.ShouldHaveSingleItem();
         outboxPage.NextRecordedAt.ShouldBe(outboxRow.RecordedAt);
         outboxPage.NextStorageId.ShouldBe(outboxRow.StorageId);

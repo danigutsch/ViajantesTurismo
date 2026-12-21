@@ -17,8 +17,7 @@ public sealed class TourPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
         await using var factory = testHost;
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(
@@ -48,11 +47,7 @@ public sealed class TourPageEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/tours/page", UriKind.Relative), ct);
@@ -69,8 +64,7 @@ public sealed class TourPageEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        using var client = factory.CreateClientAs("Reader");
 
         // Act
         using var response = await client.GetAsync(new Uri($"/api/v1/tours/page?sort={sort}", UriKind.Relative), ct);

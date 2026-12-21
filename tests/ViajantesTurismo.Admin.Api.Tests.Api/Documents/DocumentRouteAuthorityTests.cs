@@ -41,8 +41,7 @@ public sealed class DocumentRouteAuthorityTests
             services.AddSingleton<IUnitOfWork>(unitOfWork);
             services.AddLogging(logging => logging.AddProvider(loggerProvider));
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         var outcomes = new List<(string Method, string Pattern, HttpStatusCode StatusCode)>();
 
         // Act
@@ -90,8 +89,7 @@ public sealed class DocumentRouteAuthorityTests
             services.RemoveAll<IDocumentHoldQuery>();
             services.AddSingleton<IDocumentHoldQuery>(new FakeDocumentHoldQuery(new InMemoryDispositionHoldStore()));
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var denied = new List<string>();
 
         // Act

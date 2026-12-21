@@ -33,8 +33,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         }
         var images = new TestPublicMediaImageStore();
         await using var factory = CatalogApiTestHost.Create(tours, images, events);
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         using var content = new MultipartFormDataContent();
         using var file = new ByteArrayContent(MediaUploadKestrelScenario.Png);
         file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
@@ -75,8 +74,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         var images = new TestPublicMediaImageStore();
         await images.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tours, images, events);
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.PutIfMatch(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
@@ -101,13 +99,12 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var tours = new TestCatalogTourReadModelStore();
-        await tours.UpsertDraft(new CatalogTourDraftReadModel(tourId, Guid.CreateVersion7(), "TOUR-DRAFT", "Draft Tour", "draft-tour", true, 1, TimeProvider.System.GetUtcNow()), TestContext.Current.CancellationToken);
+        await tours.SeedPublished(tourId, "TOUR-DRAFT", "Draft Tour", "draft-tour");
         var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, "source.jpg", "public.jpg", "sha256:draft", "Existing text");
         var images = new TestPublicMediaImageStore();
         await images.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tours, images, MediaObjectStoreTestFactory.Create());
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
 
         // Act
         using var response = await client.PostIfMatch(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
@@ -131,8 +128,8 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         var draftId = Guid.CreateVersion7();
         var publishedId = Guid.CreateVersion7();
         var tours = new TestCatalogTourReadModelStore();
-        await tours.UpsertDraft(new CatalogTourDraftReadModel(draftId, Guid.CreateVersion7(), "DRAFT", "Draft", "draft", false, 1, TimeProvider.System.GetUtcNow()), TestContext.Current.CancellationToken);
-        await tours.UpsertDraft(new CatalogTourDraftReadModel(publishedId, Guid.CreateVersion7(), "PUBLISHED", "Published", "published", true, 2, TimeProvider.System.GetUtcNow()), TestContext.Current.CancellationToken);
+        await tours.SeedUnpublished(draftId, "DRAFT", "Draft", "draft");
+        await tours.SeedPublished(publishedId, "PUBLISHED", "Published", "published", position: 2);
         var imageResult = PublicMediaImage.Create(new PublicMediaImageMetadata
         {
             Id = Guid.CreateVersion7(),
@@ -150,8 +147,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         var images = new TestPublicMediaImageStore();
         await images.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tours, images, MediaObjectStoreTestFactory.Create());
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
 
         // Act
         using var response = await client.PutIfMatch(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
@@ -190,8 +186,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         var images = new TestPublicMediaImageStore();
         await images.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tours, images, events);
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
         using var content = new MultipartFormDataContent();
         using var file = new ByteArrayContent(MediaUploadKestrelScenario.Png);
         file.Headers.ContentType = new MediaTypeHeaderValue("image/png");

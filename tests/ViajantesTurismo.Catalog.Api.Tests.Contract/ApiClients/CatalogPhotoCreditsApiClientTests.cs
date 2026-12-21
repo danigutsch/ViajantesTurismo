@@ -39,8 +39,7 @@ public sealed class CatalogPhotoCreditsApiClientTests
         // Assert
         method.ShouldBe(HttpMethod.Get);
         path.ShouldBe(CreditRoute);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var review = outcome.Value.ShouldNotBeNull();
+        var review = outcome.ShouldSucceed();
         review.ImageId.ShouldBe(Guid.Parse(Image));
         review.Status.ShouldBe(CatalogPhotoCreditStatus.Recorded);
         review.Credit.CreatorName.ShouldBe("Ana Souza");
@@ -60,8 +59,7 @@ public sealed class CatalogPhotoCreditsApiClientTests
         var outcome = await sut.GetCredit(Guid.Parse(Image), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Fact]
@@ -99,8 +97,7 @@ public sealed class CatalogPhotoCreditsApiClientTests
         requestBody.ShouldContain("\"creatorName\":\"Ana Souza\"", StringComparison.Ordinal);
         requestBody.ShouldContain("\"creatorKind\":\"Person\"", StringComparison.Ordinal);
         requestBody.ShouldContain("\"license\":\"CcBy\"", StringComparison.Ordinal);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().Status.ShouldBe(CatalogPhotoCreditStatus.Recorded);
+        outcome.ShouldSucceed().Status.ShouldBe(CatalogPhotoCreditStatus.Recorded);
     }
 
     [Fact]
@@ -163,8 +160,7 @@ public sealed class CatalogPhotoCreditsApiClientTests
         path.ShouldBe($"{CreditRoute}/{operation}");
         hasContent.ShouldBeFalse();
         ifMatch.ShouldBe("\"7\"");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().Status.ShouldBe(status);
+        outcome.ShouldSucceed().Status.ShouldBe(status);
     }
 
     [Fact]
@@ -178,9 +174,7 @@ public sealed class CatalogPhotoCreditsApiClientTests
         var outcome = await sut.PublishCredit(Guid.Parse(Image), "\"2\"", TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
     }
 
     [Theory]

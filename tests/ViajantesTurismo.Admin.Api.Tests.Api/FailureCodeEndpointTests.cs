@@ -32,8 +32,7 @@ public sealed class FailureCodeEndpointTests
             _ => Result.Conflict("The command is refused."),
         };
         await using var host = OutcomeTestHost.Create(new FailingSender(failure));
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
         using var request = CreateRequestCase.Create(Bookings, Guid.CreateVersion7());
 
         // Act

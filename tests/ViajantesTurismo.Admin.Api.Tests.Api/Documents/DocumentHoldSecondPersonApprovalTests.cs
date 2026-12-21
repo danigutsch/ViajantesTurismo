@@ -23,10 +23,8 @@ public sealed class DocumentHoldSecondPersonApprovalTests
         var hosts = new SharedReleaseHoldHost(documentId, staff);
         await using var requesterHost = hosts.For("test-user");
         await using var approverHost = hosts.For("second-admin");
-        using var requester = requesterHost.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(requester, "Admin");
-        using var approver = approverHost.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(approver, "Admin");
+        using var requester = requesterHost.CreateClientAs("Admin");
+        using var approver = approverHost.CreateClientAs("Admin");
         using var placeContent = new StringContent(
             """{"id":"01980000-0000-7000-8000-000000000003","basis":"LegalClaim","purposeCode":"purpose.claim-001","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z"}""",
             System.Text.Encoding.UTF8, "application/json");

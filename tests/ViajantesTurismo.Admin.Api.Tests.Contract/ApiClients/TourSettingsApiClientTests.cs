@@ -13,21 +13,15 @@ public sealed class TourSettingsApiClientTests
     public async Task The_settings_are_read_from_their_route()
     {
         // Arrange
-        var request = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            return ContractHttp.JsonResponse("""{"defaultCurrency":"USD"}""");
-        });
-        var sut = new ToursApiClient(httpClient);
+        using var api = RecordedApi.Replying("""{"defaultCurrency":"USD"}""");
+        var sut = new ToursApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetTourSettings(TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe("GET /api/v1/tours/settings");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().DefaultCurrency.ShouldBe("USD");
+        api.Request.ShouldBe("GET /api/v1/tours/settings");
+        outcome.ShouldSucceed().DefaultCurrency.ShouldBe("USD");
     }
 
     [Fact]

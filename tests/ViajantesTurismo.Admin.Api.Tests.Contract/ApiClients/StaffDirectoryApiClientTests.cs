@@ -13,25 +13,19 @@ public sealed class StaffDirectoryApiClientTests
     public async Task The_directory_is_read_with_its_members_and_second_person_requirement()
     {
         // Arrange
-        var request = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            return ContractHttp.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 {"activeApproverCount":1,"requiresSecondPerson":false,
                  "members":[{"id":"11111111-1111-1111-1111-111111111111","subjectId":"subject-1","displayName":"Ada","role":"Admin",
                              "isActive":true,"registeredAt":"2026-12-09T09:00:00Z"}]}
                 """);
-        });
-        var sut = new StaffDirectoryApiClient(httpClient);
+        var sut = new StaffDirectoryApiClient(api.Client);
 
         // Act
         var outcome = await sut.Read(TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe("GET /api/v1/staff");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var directory = outcome.Value.ShouldNotBeNull();
+        api.Request.ShouldBe("GET /api/v1/staff");
+        var directory = outcome.ShouldSucceed();
         directory.ActiveApproverCount.ShouldBe(1);
         directory.RequiresSecondPerson.ShouldBeFalse();
         var member = directory.Members.ShouldHaveSingleItem();
@@ -51,8 +45,7 @@ public sealed class StaffDirectoryApiClientTests
         var outcome = await sut.Read(TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Fact]

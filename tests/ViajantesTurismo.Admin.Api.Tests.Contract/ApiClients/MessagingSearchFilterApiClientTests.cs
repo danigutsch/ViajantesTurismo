@@ -84,8 +84,7 @@ public sealed class MessagingSearchFilterApiClientTests
             new CatalogDeliveryFilters { WorkflowCorrelationId = Guid.Parse(Workflow) }, TestContext.Current.CancellationToken);
 
         // Assert
-        delivery.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var row = delivery.Value.ShouldNotBeNull().Rows.ShouldHaveSingleItem();
+        var row = delivery.ShouldSucceed().Rows.ShouldHaveSingleItem();
         row.WorkflowCorrelationId.ShouldBe(Guid.Parse(Workflow));
     }
 }

@@ -37,8 +37,7 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
         var outcome = await sut.GetRetryHealth(TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var summary = outcome.Value.ShouldNotBeNull();
+        var summary = outcome.ShouldSucceed();
         summary.DuePlacementCount.ShouldBe(count);
         summary.OldestDueAt.ShouldBe(expected);
         method.ShouldBe(HttpMethod.Get);
@@ -61,8 +60,7 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
         var outcome = await sut.GetRetryHealth(TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Theory]
@@ -142,9 +140,7 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
         var outcome = await sut.GetRetryHealth(TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(expected);
-        outcome.StatusCode.ShouldBe(status);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(expected, status);
     }
 
     [Fact]

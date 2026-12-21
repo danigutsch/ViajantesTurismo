@@ -27,8 +27,7 @@ public sealed class CatalogInboxOperationsApiClientTests
         var outcome = await sut.ReadHealth(TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Theory]
@@ -47,8 +46,7 @@ public sealed class CatalogInboxOperationsApiClientTests
         var outcome = await sut.ReadHealth(TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var health = outcome.Value.ShouldNotBeNull();
+        var health = outcome.ShouldSucceed();
         health.EntriesWithDuplicates.ShouldBe(entries);
         health.DuplicateCount.ShouldBe(duplicates);
         health.ConsumerName.ShouldBe("Catalog");
@@ -72,8 +70,7 @@ public sealed class CatalogInboxOperationsApiClientTests
         var outcome = await sut.ReadPage(new CatalogInboxDuplicateFilters(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Fact]
@@ -96,10 +93,8 @@ public sealed class CatalogInboxOperationsApiClientTests
         var populatedResult = await sut.ReadPage(new CatalogInboxDuplicateFilters(), ct);
 
         // Assert
-        emptyResult.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        emptyResult.Value.ShouldNotBeNull().Rows.ShouldBeEmpty();
-        populatedResult.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var actualPage = populatedResult.Value.ShouldNotBeNull();
+        emptyResult.ShouldSucceed().Rows.ShouldBeEmpty();
+        var actualPage = populatedResult.ShouldSucceed();
         var row = actualPage.Rows.ShouldHaveSingleItem();
         actualPage.NextObservedAt.ShouldBe(row.LastObservedAt);
         actualPage.NextEventId.ShouldBe(row.EventId);
@@ -268,7 +263,6 @@ public sealed class CatalogInboxOperationsApiClientTests
         var outcome = await sut.ReadPage(new CatalogInboxDuplicateFilters(Limit: 1), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 }

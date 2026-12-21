@@ -20,8 +20,7 @@ public sealed class DocumentHoldReleaseApprovalEndpointTests
         staff.Add(StaffMember.RegisterInitial("test-user", "Admin", now).Value);
         staff.Add(StaffMember.Register(Guid.CreateVersion7(), "second-admin", "Second", StaffRole.Admin, "test-user", now, ActiveStaff.Of(["test-user"])).Value);
         await using var factory = DocumentHoldTestHost.Create(documentId, holds, staff: staff);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         using var placeContent = new StringContent(
             """{"id":"01980000-0000-7000-8000-000000000003","basis":"LegalClaim","purposeCode":"purpose.claim-001","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z"}""",
@@ -54,11 +53,7 @@ public sealed class DocumentHoldReleaseApprovalEndpointTests
         // Arrange
         var documentId = Guid.CreateVersion7();
         await using var factory = DocumentHoldTestHost.Create(documentId, new InMemoryDispositionHoldStore());
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.PostAsync(

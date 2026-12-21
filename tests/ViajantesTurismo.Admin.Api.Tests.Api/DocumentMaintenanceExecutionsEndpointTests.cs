@@ -22,11 +22,7 @@ public sealed class DocumentMaintenanceExecutionsEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri(Route, UriKind.Relative), ct);
@@ -47,8 +43,7 @@ public sealed class DocumentMaintenanceExecutionsEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri(Route + suffix, UriKind.Relative), ct);
@@ -67,8 +62,7 @@ public sealed class DocumentMaintenanceExecutionsEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var query = new StubDocumentMaintenanceExecutionsQuery(new GetDocumentMaintenanceExecutionsDto([], null));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceExecutionsQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var path = new Uri($"/api/v1/operations/document-maintenance/{job}/executions", UriKind.Relative);
 
         // Act
@@ -86,8 +80,7 @@ public sealed class DocumentMaintenanceExecutionsEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var query = new StubDocumentMaintenanceExecutionsQuery(new GetDocumentMaintenanceExecutionsDto([], null));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceExecutionsQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri(Route, UriKind.Relative), ct);
@@ -111,8 +104,7 @@ public sealed class DocumentMaintenanceExecutionsEndpointTests
         var next = new DocumentMaintenanceExecutionCursorDto(execution.StartedAtUtc, execution.RunId);
         var query = new StubDocumentMaintenanceExecutionsQuery(new GetDocumentMaintenanceExecutionsDto([execution], next));
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceExecutionsQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         var started = Uri.EscapeDataString(before.StartedAtUtc.ToString("O", CultureInfo.InvariantCulture));
         var path = new Uri($"{Route}?beforeStartedAt={started}&beforeRunId={before.RunId:D}", UriKind.Relative);
 

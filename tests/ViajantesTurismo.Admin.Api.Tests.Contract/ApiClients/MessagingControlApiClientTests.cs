@@ -141,8 +141,7 @@ public sealed class MessagingControlApiClientTests
         var outcome = await sut.ExportDiagnostics(EventId, Request, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var exported = outcome.Value.ShouldNotBeNull();
+        var exported = outcome.ShouldSucceed();
         exported.Outbox.ShouldNotBeNull().EventId.ShouldBe(EventId);
         exported.CatalogDeliveries.ShouldHaveSingleItem().EventId.ShouldBe(EventId);
     }
@@ -159,8 +158,7 @@ public sealed class MessagingControlApiClientTests
         var outcome = await sut.ExportDiagnostics(EventId, Request, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var exported = outcome.Value.ShouldNotBeNull();
+        var exported = outcome.ShouldSucceed();
         exported.EventId.ShouldBe(EventId);
         exported.Outbox.ShouldBeNull();
         exported.CatalogDeliveries.ShouldBeEmpty();

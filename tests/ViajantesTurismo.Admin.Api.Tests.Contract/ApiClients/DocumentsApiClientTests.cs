@@ -47,9 +47,9 @@ public sealed class DocumentsApiClientTests
         var outcome = await sut.AcknowledgeChanges(id, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().RequiresManualReview.ShouldBeTrue();
-        outcome.Value.ManualReviewReasons.ShouldBe(
+        var result = outcome.ShouldSucceed();
+        result.RequiresManualReview.ShouldBeTrue();
+        result.ManualReviewReasons.ShouldBe(
             DocumentManualReviewReasonsDto.SourceChanged | DocumentManualReviewReasonsDto.TemplateChanged);
         var request = captured.ShouldNotBeNull();
         request.Method.ShouldBe(HttpMethod.Post);
@@ -164,8 +164,7 @@ public sealed class DocumentsApiClientTests
         var outcome = await sut.GetDocumentById(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().RequiresRegeneration.ShouldBe(expected);
+        outcome.ShouldSucceed().RequiresRegeneration.ShouldBe(expected);
     }
 
     [Fact]
@@ -199,8 +198,7 @@ public sealed class DocumentsApiClientTests
         var outcome = await sut.GetDocumentById(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Fact]
@@ -374,8 +372,7 @@ public sealed class DocumentsApiClientTests
         // Assert
         request.ShouldBe($"POST /api/v1/documents/{documentId}/{expectedRoute}");
         hasBody.ShouldBeFalse();
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().Id.ShouldBe(documentId);
+        outcome.ShouldSucceed().Id.ShouldBe(documentId);
     }
 
     [Fact]
@@ -400,8 +397,7 @@ public sealed class DocumentsApiClientTests
         // Assert
         request.ShouldBe($"PATCH /api/v1/documents/{documentId}/fields/greeting%2Fline%201");
         body.ShouldBe("""{"value":"Dear Ada"}""");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().Fields.ShouldHaveSingleItem().FieldId.ShouldBe("greeting");
+        outcome.ShouldSucceed().Fields.ShouldHaveSingleItem().FieldId.ShouldBe("greeting");
     }
 
     [Fact]
@@ -497,20 +493,15 @@ public sealed class DocumentsApiClientTests
     public async Task ListForBooking_requests_the_documents_of_the_booking_and_returns_their_summaries()
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return ContractHttpClientTestHelper.JsonResponse(
+        using var api = RecordedApi.Replying(
                 """[{"id":"22222222-2222-2222-2222-222222222222","type":2,"revision":3,"status":4,"updatedAt":"2026-07-11T00:00:00Z"}]""");
-        });
-        var sut = new DocumentsApiClient(httpClient);
+        var sut = new DocumentsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ListForBooking(Guid.Parse("11111111-1111-1111-1111-111111111111"), TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/documents/bookings/11111111-1111-1111-1111-111111111111");
+        api.Path.ShouldBe("/api/v1/documents/bookings/11111111-1111-1111-1111-111111111111");
         var summary = outcome.Value.ShouldNotBeNull().ShouldHaveSingleItem();
         summary.Id.ShouldBe(Guid.Parse("22222222-2222-2222-2222-222222222222"));
         summary.Type.ShouldBe(DocumentTypeDto.PartnerBriefing);

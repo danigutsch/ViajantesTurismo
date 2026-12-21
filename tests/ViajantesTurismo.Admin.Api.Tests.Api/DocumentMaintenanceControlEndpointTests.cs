@@ -25,8 +25,7 @@ public sealed class DocumentMaintenanceControlEndpointTests
         // Arrange
         var store = new RecordingMaintenanceControlStore(Result.Ok());
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, ControllerRole);
+        using var client = factory.CreateClientAs(ControllerRole);
         var input = new CreateDocumentMaintenanceControlDto
         {
             RequestId = Guid.CreateVersion7(),
@@ -60,8 +59,7 @@ public sealed class DocumentMaintenanceControlEndpointTests
         };
         var store = new RecordingMaintenanceControlStore(result);
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, ControllerRole);
+        using var client = factory.CreateClientAs(ControllerRole);
         var input = new CreateDocumentMaintenanceControlDto
         {
             RequestId = Guid.CreateVersion7(),
@@ -91,8 +89,7 @@ public sealed class DocumentMaintenanceControlEndpointTests
         // Arrange
         var store = new RecordingMaintenanceControlStore(Result.Ok());
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, ControllerRole);
+        using var client = factory.CreateClientAs(ControllerRole);
         var input = new CreateDocumentMaintenanceControlDto
         {
             RequestId = Guid.CreateVersion7(),
@@ -138,8 +135,7 @@ public sealed class DocumentMaintenanceControlEndpointTests
         // Arrange
         var store = new RecordingMaintenanceControlStore(Result.Ok());
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         var input = new CreateDocumentMaintenanceControlDto
         {
             RequestId = Guid.CreateVersion7(),

@@ -18,8 +18,7 @@ public sealed class AdminHypermediaEndpointTests
         // Arrange
         var (factory, queries) = AdminHypermediaPathBase.CreateHost();
         await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var id = collection switch
         {
@@ -58,8 +57,7 @@ public sealed class AdminHypermediaEndpointTests
         // Arrange
         var (factory, queries) = AdminHypermediaPathBase.CreateHost();
         await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
         var filterId = filter == "tour" ? queries.Booking.TourId : queries.Booking.CustomerId;
         var collection = $"{AdminHypermediaPathBase.Prefix}/api/v1/bookings";
 
@@ -85,8 +83,7 @@ public sealed class AdminHypermediaEndpointTests
         // Arrange
         var (factory, _) = AdminHypermediaPathBase.CreateHost();
         await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
         var origin = $"{AdminHypermediaPathBase.Prefix}/api/v1";
         var ct = TestContext.Current.CancellationToken;
 

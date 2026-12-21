@@ -14,8 +14,7 @@ public sealed class CustomerPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
         await using var factory = testHost;
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(
@@ -46,11 +45,7 @@ public sealed class CustomerPageEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/customers/page", UriKind.Relative), ct);
@@ -66,8 +61,7 @@ public sealed class CustomerPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
         await using var factory = testHost;
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/page", UriKind.Relative), ct);
@@ -91,8 +85,7 @@ public sealed class CustomerPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
         await using var factory = testHost;
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/page", UriKind.Relative), ct);
@@ -114,8 +107,7 @@ public sealed class CustomerPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
         await using var factory = testHost;
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/page?sort={sort}", UriKind.Relative), ct);
@@ -134,8 +126,7 @@ public sealed class CustomerPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var (testHost, _) = AdminHypermediaPathBase.CreateHost();
         await using var factory = testHost;
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/page?sort={sort}&descending=true", UriKind.Relative), ct);
@@ -151,8 +142,7 @@ public sealed class CustomerPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
         await using var factory = testHost;
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(
@@ -170,8 +160,7 @@ public sealed class CustomerPageEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        using var client = factory.CreateClientAs("Reader");
 
         // Act
         using var response = await client.GetAsync(new Uri($"/api/v1/customers/page?sort={sort}", UriKind.Relative), ct);

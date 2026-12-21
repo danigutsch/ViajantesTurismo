@@ -17,8 +17,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -40,8 +39,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "staff-0002", DisplayName = "Bruno", Role = StaffRoleDto.Admin, RoleConfirmed = true };
 
@@ -68,8 +66,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         using var ensured = await client.PostAsync(new Uri(Endpoint + "/initial-member", UriKind.Relative), null, ct);
         var memberId = store.Members.ShouldHaveSingleItem().Id;
@@ -90,8 +87,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "staff-0002", DisplayName = "Bruno", Role = StaffRoleDto.Operator };
         using var added = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
@@ -111,8 +107,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "", DisplayName = " ", Role = StaffRoleDto.Admin, RoleConfirmed = true };
 
@@ -131,8 +126,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         using var ensured = await client.PostAsync(new Uri(Endpoint + "/initial-member", UriKind.Relative), null, ct);
 
@@ -153,8 +147,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         using var request = AdminApiMutationRequestFactory.Create(method, Endpoint + path);
 
         // Act
@@ -171,8 +164,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var operatorInput = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "operator-0001", DisplayName = "Olga", Role = StaffRoleDto.Operator };
         var readerInput = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "reader-0001", DisplayName = "Rui", Role = StaffRoleDto.Reader };
@@ -199,8 +191,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         using var ensured = await client.PostAsync(new Uri(Endpoint + "/initial-member", UriKind.Relative), null, ct);
         var adminId = store.Members.ShouldHaveSingleItem().Id;
@@ -223,8 +214,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         using var content = new StringContent(
             $$"""{"id":"{{Guid.CreateVersion7()}}","subjectId":"staff-0002","displayName":"Bruno","role":{{role}}}""",
@@ -245,8 +235,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "operator-0001", DisplayName = "Olga", Role = StaffRoleDto.Operator };
         using var added = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
@@ -271,8 +260,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         using var ensured = await client.PostAsync(new Uri(Endpoint + "/initial-member", UriKind.Relative), null, ct);
         var adminId = store.Members.ShouldHaveSingleItem().Id;
@@ -298,8 +286,7 @@ public sealed class StaffDirectoryEndpointTests
         // Arrange
         var store = new InMemoryStaffDirectoryStore();
         await using var factory = StaffDirectoryTestHost.Create(store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "staff-0002", DisplayName = "Bruno", Role = StaffRoleDto.Admin };
 
         // Act

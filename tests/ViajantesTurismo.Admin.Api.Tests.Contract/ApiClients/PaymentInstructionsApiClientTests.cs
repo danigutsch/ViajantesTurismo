@@ -50,21 +50,15 @@ public sealed class PaymentInstructionsApiClientTests
     public async Task A_booking_page_is_read_from_the_page_route_of_the_booking()
     {
         // Arrange
-        var request = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            return ContractHttp.JsonResponse($$"""{"items":[{{InstructionJson}}],"page":2,"pageSize":1000,"total":1001}""");
-        });
-        var sut = new PaymentInstructionsApiClient(httpClient);
+        using var api = RecordedApi.Replying($$"""{"items":[{{InstructionJson}}],"page":2,"pageSize":1000,"total":1001}""");
+        var sut = new PaymentInstructionsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ListPageForBooking(BookingId, 2, 1000, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe("GET /api/v1/documents/bookings/11111111-1111-1111-1111-111111111111/payment-instructions/page?page=2&pageSize=1000");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var page = outcome.Value.ShouldNotBeNull();
+        api.Request.ShouldBe("GET /api/v1/documents/bookings/11111111-1111-1111-1111-111111111111/payment-instructions/page?page=2&pageSize=1000");
+        var page = outcome.ShouldSucceed();
         page.Total.ShouldBe(1001);
         page.Items.ShouldHaveSingleItem().PaymentReference.ShouldBe("VT-0001");
     }
@@ -73,24 +67,18 @@ public sealed class PaymentInstructionsApiClientTests
     public async Task A_review_page_is_read_from_the_reviews_route_of_the_instruction()
     {
         // Arrange
-        var request = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            return ContractHttp.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 {"items":[{"targetId":"22222222-2222-2222-2222-222222222222","targetRevision":3,"reviewerId":"staff-2",
                            "reviewedAt":"2026-12-09T10:00:00Z","changesRequested":true}],"page":1,"pageSize":25,"total":1}
                 """);
-        });
-        var sut = new PaymentInstructionsApiClient(httpClient);
+        var sut = new PaymentInstructionsApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetReviewPage(InstructionId, 1, 25, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"GET /api/v1/documents/{InstructionId}/payment-instructions/reviews?page=1&pageSize=25");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var review = outcome.Value.ShouldNotBeNull().Items.ShouldHaveSingleItem();
+        api.Request.ShouldBe($"GET /api/v1/documents/{InstructionId}/payment-instructions/reviews?page=1&pageSize=25");
+        var review = outcome.ShouldSucceed().Items.ShouldHaveSingleItem();
         review.ReviewerId.ShouldBe("staff-2");
         review.ChangesRequested.ShouldBeTrue();
     }
@@ -126,8 +114,7 @@ public sealed class PaymentInstructionsApiClientTests
         request.ShouldBe($"POST /api/v1/documents/{expectedRoute}");
         body.ShouldNotBeNull().ShouldContain("\"expectedDocumentVersion\":4", StringComparison.Ordinal);
         keys.ShouldNotBeNull().ShouldHaveSingleItem().ShouldBe(IdempotencyKey);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().PaymentReference.ShouldBe("VT-0001");
+        outcome.ShouldSucceed().PaymentReference.ShouldBe("VT-0001");
     }
 
     [Theory]
@@ -146,9 +133,7 @@ public sealed class PaymentInstructionsApiClientTests
         var outcome = await PaymentInstructionsApiClientTestsHelpers.Send(sut, command, IdempotencyKey, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(expected);
-        outcome.StatusCode.ShouldBe(status);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(expected, status);
     }
 
     [Theory]

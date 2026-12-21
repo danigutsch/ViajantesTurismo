@@ -18,8 +18,7 @@ public sealed class BookingFinancialPageEndpointTests
         // Arrange
         var queries = new BookingFinancialPageQueryProbe();
         await using var factory = queries.CreateHost(enabled);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         var bookingId = Guid.CreateVersion7();
         var suffix = evidence ? "/details" : string.Empty;
         var uri = new Uri($"/api/v1/bookings/{bookingId}/finances{suffix}?section=Receipts&page=2&pageSize=10", UriKind.Relative);
@@ -64,8 +63,7 @@ public sealed class BookingFinancialPageEndpointTests
         // Arrange
         var queries = new BookingFinancialPageQueryProbe();
         await using var factory = queries.CreateHost(enabled: true);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
         var bookingId = Guid.CreateVersion7();
         var uri = new Uri($"/api/v1/bookings/{bookingId}/finances{query}", UriKind.Relative);
 

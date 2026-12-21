@@ -33,8 +33,7 @@ public sealed class AdminOperationOutcomeTests
         // Arrange
         var sender = new FixedOutcomeSender(outcome);
         await using var factory = OutcomeTestHost.Create(sender);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = ActorRequestCase.Create(method, template, Guid.CreateVersion7());
         var ct = TestContext.Current.CancellationToken;
 
@@ -57,8 +56,7 @@ public sealed class AdminOperationOutcomeTests
         // Arrange
         var sender = new ScriptedSender(_ => Result.Ok(MessagingControlResult.Completed));
         await using var factory = OutcomeTestHost.Create(sender);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = ActorRequestCase.Create("POST", template, Guid.CreateVersion7());
 
         // Act

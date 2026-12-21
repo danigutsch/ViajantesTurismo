@@ -21,11 +21,7 @@ public sealed class DocumentMaintenanceTimelineEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var query = new StubDocumentMaintenanceTimelineQuery(new GetDocumentMaintenanceTimelineDto { Runs = [] });
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceTimelineQuery>(query));
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri(Path, UriKind.Relative), ct);
@@ -48,8 +44,7 @@ public sealed class DocumentMaintenanceTimelineEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var query = new StubDocumentMaintenanceTimelineQuery(new GetDocumentMaintenanceTimelineDto { Runs = [] });
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceTimelineQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         var path = suffix is null ? "/api/v1/operations/document-maintenance/unknown" : Path + suffix;
@@ -76,8 +71,7 @@ public sealed class DocumentMaintenanceTimelineEndpointTests
             Next = next,
         });
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceTimelineQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var route = new Uri($"{Path}?limit=1&beforeOccurredAt=2026-11-24T08%3A00%3A00Z&beforeRunId={runId:D}", UriKind.Relative);
 
         // Act
@@ -103,8 +97,7 @@ public sealed class DocumentMaintenanceTimelineEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var query = new StubDocumentMaintenanceTimelineQuery(new GetDocumentMaintenanceTimelineDto { Runs = [] });
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceTimelineQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var route = new Uri("/api/v1/operations/document-maintenance/idempotency", UriKind.Relative);
 
         // Act

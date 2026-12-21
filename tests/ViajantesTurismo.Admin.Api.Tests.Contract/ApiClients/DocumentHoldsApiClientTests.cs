@@ -130,8 +130,7 @@ public sealed class DocumentHoldsApiClientTests
         var outcome = await sut.ApproveHoldRelease(documentId, holdId, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().IsRestraining.ShouldBeFalse();
+        outcome.ShouldSucceed().IsRestraining.ShouldBeFalse();
         var request = captured.ShouldNotBeNull();
         request.Method.ShouldBe(HttpMethod.Post);
         request.RequestUri!.PathAndQuery.ShouldBe($"/api/v1/documents/{documentId}/holds/{holdId}/release/approve");
@@ -149,8 +148,7 @@ public sealed class DocumentHoldsApiClientTests
         var outcome = await sut.ApproveHoldRelease(Guid.CreateVersion7(), Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.Conflict);
     }
 
     [Fact]
@@ -171,8 +169,7 @@ public sealed class DocumentHoldsApiClientTests
         var outcome = await sut.WithdrawHoldRelease(documentId, holdId, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var kept = outcome.Value.ShouldNotBeNull();
+        var kept = outcome.ShouldSucceed();
         kept.IsRestraining.ShouldBeTrue();
         kept.PendingRelease.ShouldBeNull();
         var request = captured.ShouldNotBeNull();
@@ -193,8 +190,7 @@ public sealed class DocumentHoldsApiClientTests
         var outcome = await sut.WithdrawHoldRelease(Guid.CreateVersion7(), Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.Conflict);
     }
 
     [Fact]
@@ -265,7 +261,6 @@ public sealed class DocumentHoldsApiClientTests
 
         // Assert
         uri.ShouldBe("/api/v1/documents/holds?state=Released&releasedSince=2026-12-01T08%3A30%3A00.0000000-03%3A00&page=1&pageSize=25");
-        result.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        result.Value.ShouldNotBeNull().Items.ShouldBeEmpty();
+        result.ShouldSucceed().Items.ShouldBeEmpty();
     }
 }

@@ -23,8 +23,7 @@ public sealed class TourEndpointOutcomeTests
         var sender = new FixedOutcomeSender(outcome);
         var (factory, _) = OutcomeTestHost.CreateWithReads(sender);
         await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -47,8 +46,7 @@ public sealed class TourEndpointOutcomeTests
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
         var (factory, _) = OutcomeTestHost.CreateWithReads(sender);
         await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -69,8 +67,7 @@ public sealed class TourEndpointOutcomeTests
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
         var (factory, _) = OutcomeTestHost.CreateWithReads(sender);
         await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
 
         // Act
         using var response = await client.DeleteAsync(
@@ -89,8 +86,7 @@ public sealed class TourEndpointOutcomeTests
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
         var (factory, _) = OutcomeTestHost.CreateWithReads(sender);
         await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = host.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act

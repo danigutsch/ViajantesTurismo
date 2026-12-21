@@ -24,8 +24,7 @@ public sealed class DocumentDownloadOutcomeTests
         var auditStore = new CapturingDocumentAuditStore();
         await using var factory = DocumentOutcomeTestData.CreateHost(
             DocumentOutcomeTestData.Document(revision.Id, revision.Number), new FixedOutcomeSender(ResultStatus.Ok), auditStore, store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -56,8 +55,7 @@ public sealed class DocumentDownloadOutcomeTests
         var readModel = DocumentOutcomeTestData.Document(store.Revision.Id, revision: 4);
         var auditStore = new CapturingDocumentAuditStore();
         await using var factory = DocumentOutcomeTestData.CreateHost(readModel, new FixedOutcomeSender(ResultStatus.Ok), auditStore, store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(
@@ -82,8 +80,7 @@ public sealed class DocumentDownloadOutcomeTests
         var readModel = DocumentOutcomeTestData.Document(store.Revision.Id, revision: 0);
         var auditStore = new CapturingDocumentAuditStore();
         await using var factory = DocumentOutcomeTestData.CreateHost(readModel, new FixedOutcomeSender(ResultStatus.Ok), auditStore, store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act

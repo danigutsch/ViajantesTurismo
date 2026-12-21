@@ -1,6 +1,5 @@
 using System.Text.Json;
 using SharedKernel.Testing;
-using ViajantesTurismo.Catalog.Application.Tours;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Media;
 
@@ -15,11 +14,9 @@ public sealed class CatalogGalleryEditorStateEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var tourId = Guid.CreateVersion7();
         var tours = new TestCatalogTourReadModelStore();
-        await tours.UpsertDraft(new CatalogTourDraftReadModel(
-            tourId, Guid.CreateVersion7(), "andes", "Andes", "andes", false, 1, TimeProvider.System.GetUtcNow()), ct);
+        await tours.SeedUnpublished(tourId, "andes", "Andes", "andes");
         await using var factory = CatalogApiTestHost.Create(tours, new TestPublicContentStore());
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = factory.CreateClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(new Uri($"/api/v1/catalog/tours/{tourId}/gallery-editor", UriKind.Relative), ct);
@@ -48,8 +45,7 @@ public sealed class CatalogGalleryEditorStateEndpointTests
         var scenario = await CatalogGalleryWriteScenario.Create(published: true, ct);
         await using var factory = scenario.CreateHost();
         using var administrator = factory.CreateClient();
-        using var tourOperator = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(tourOperator, "Operator");
+        using var tourOperator = factory.CreateClientAs("Operator");
 
         // Act
         var asOperator = await tourOperator.GetFromJsonAsync<JsonElement>(scenario.EditorPath, ct);

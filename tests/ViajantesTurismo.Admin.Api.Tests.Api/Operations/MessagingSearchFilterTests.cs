@@ -20,8 +20,7 @@ public sealed class MessagingSearchFilterTests
         var ct = TestContext.Current.CancellationToken;
         var query = new StubCatalogDeliveryQuery(MessagingOperationsFixtures.EmptyCatalogPage());
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<ICatalogDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(
@@ -46,8 +45,7 @@ public sealed class MessagingSearchFilterTests
         var ct = TestContext.Current.CancellationToken;
         var query = new StubCatalogDeliveryQuery(MessagingOperationsFixtures.EmptyCatalogPage());
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<ICatalogDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{CatalogRoute}?{queryString}", UriKind.Relative), ct);
@@ -64,8 +62,7 @@ public sealed class MessagingSearchFilterTests
         var ct = TestContext.Current.CancellationToken;
         var query = new StubOutboxDeliveryQuery(MessagingOperationsFixtures.EmptyOutboxPage());
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IOutboxDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{OutboxRoute}?correlationId={WorkflowId:D}", UriKind.Relative), ct);
@@ -83,8 +80,7 @@ public sealed class MessagingSearchFilterTests
         var ct = TestContext.Current.CancellationToken;
         var query = new StubOutboxDeliveryQuery(MessagingOperationsFixtures.EmptyOutboxPage());
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IOutboxDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(
@@ -105,8 +101,7 @@ public sealed class MessagingSearchFilterTests
         var ct = TestContext.Current.CancellationToken;
         var query = new StubOutboxDeliveryQuery(MessagingOperationsFixtures.EmptyOutboxPage());
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IOutboxDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(
@@ -143,8 +138,7 @@ public sealed class MessagingSearchFilterTests
             NextStorageId = null,
         });
         await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<ICatalogDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri(CatalogRoute, UriKind.Relative), ct);
