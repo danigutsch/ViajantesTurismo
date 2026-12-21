@@ -1,18 +1,45 @@
+using System.Reflection;
+
 namespace ViajantesTurismo.Admin.Application.Tests.Steps.Tours;
 
 [Binding]
 public sealed class TourBookingAggregateBoundarySteps(BookingContext bookingContext, TourContext tourContext)
 {
+    private static readonly string[] BookingMethodsOnlyTourMayCall =
+    [
+        "Create",
+        "Confirm",
+        "Cancel",
+        "Complete",
+        "UpdateNotes",
+        "EraseStaffText",
+        "UpdateDiscount",
+        "UpdateRoom",
+        "UpdateCompanion",
+        "UpdatePrincipalBike",
+        "UpdateServices",
+        "RestoreFinancialHistory"
+    ];
+
     [When("I try to access booking methods directly")]
     public void WhenITryToAccessBookingMethodsDirectly()
     {
-        bookingContext.Action = () => { };
+        bookingContext.PublicBookingMethods =
+        [
+            .. typeof(Booking)
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
+                .Select(method => method.Name)
+        ];
     }
 
     [Then("the methods should not be accessible")]
     public void ThenTheMethodsShouldNotBeAccessible()
     {
-        bookingContext.Action.ShouldNotBeNull();
+        bookingContext.PublicBookingMethods.ShouldNotBeEmpty();
+        var exposed = BookingMethodsOnlyTourMayCall
+            .Where(name => bookingContext.PublicBookingMethods.Contains(name, StringComparer.Ordinal))
+            .ToList();
+        exposed.ShouldBeEmpty();
     }
 
     [Then("only tour methods should be available")]

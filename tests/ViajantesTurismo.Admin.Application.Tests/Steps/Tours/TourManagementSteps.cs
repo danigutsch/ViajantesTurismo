@@ -142,13 +142,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
     }
 
     [When("I create the tour")]
-    public void WhenICreateTheTour()
-    {
-        tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(
-            Schedule: new TourScheduleOptions(
-                StartDate: tourContext.StartDate,
-                EndDate: tourContext.EndDate)));
-    }
+    public void WhenICreateTheTour() => tourContext.RecordCreation(tourContext.CreateFromDetails());
 
     [When("I try to create the tour")]
     [When("I attempt to create the tour")]
@@ -163,10 +157,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
     }
 
     [Then("the tour should be created successfully")]
-    public void ThenTheTourShouldBeCreatedSuccessfully()
-    {
-        tourContext.Tour.ShouldNotBeNull();
-    }
+    public void ThenTheTourShouldBeCreatedSuccessfully() => tourContext.CreationResult.ShouldNotBeNull().ShouldBeSuccess();
 
     [Then("I should not be able to create the tour")]
     public void ThenIShouldNotBeAbleToCreateTheTour()

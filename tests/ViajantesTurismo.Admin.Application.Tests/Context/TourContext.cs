@@ -137,6 +137,13 @@ public sealed class TourContext
 
     /// <summary>Sends an update that changes only the identifier and name of the current tour.</summary>
     public async ValueTask<Result> UpdateDetails(string identifier, string name) =>
+        await SendUpdate(identifier, name, [.. Tour.IncludedServices]);
+
+    /// <summary>Sends an update that changes only the included services of the current tour.</summary>
+    public async ValueTask<Result> UpdateIncludedServices(IReadOnlyCollection<string> services) =>
+        await SendUpdate(Tour.Identifier, Tour.Name, services);
+
+    private async ValueTask<Result> SendUpdate(string identifier, string name, IReadOnlyCollection<string> services) =>
         await UpdateTourCommandHandler.Handle(
             new UpdateTourCommand(
                 Tour.Id,
@@ -150,7 +157,7 @@ public sealed class TourContext
                 Tour.Pricing.RegularBikePrice,
                 Tour.Pricing.EBikePrice,
                 Tour.Pricing.Currency.Code,
-                [.. Tour.IncludedServices],
+                services,
                 Tour.Capacity.MinCustomers,
                 Tour.Capacity.MaxCustomers),
             CancellationToken.None);

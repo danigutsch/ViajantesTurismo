@@ -9,7 +9,7 @@ public class CompanionBookingsSteps(TourContext tourContext, BookingContext book
     [Given("a companion customer exists")]
     public static void GivenAPrincipalCustomerExists()
     {
-        true.ShouldBeTrue();
+        // WHY: Customers are identified by id alone in these scenarios; the domain does not look them up.
     }
 
     [When(

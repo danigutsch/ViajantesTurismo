@@ -8,7 +8,7 @@ public sealed class BookingLifecycleSteps(BookingContext bookingContext, TourCon
     [Given("I am authenticated as a tour operator")]
     public static void GivenIAmAuthenticatedAsATourOperator()
     {
-        true.ShouldBeTrue();
+        // WHY: The domain has no notion of the caller; the sentence only sets the scene.
     }
 
     [Given("a pending booking exists")]

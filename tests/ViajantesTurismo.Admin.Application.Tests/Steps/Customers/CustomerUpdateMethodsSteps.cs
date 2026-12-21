@@ -62,37 +62,37 @@ public sealed class CustomerUpdateMethodsSteps(CustomerContext customerContext)
     public void WhenIUpdateThePersonalInfoTo(string firstName, string lastName) => customerContext.Revise(definition => definition with
     {
         PersonalInfo = new PersonalInfoDefinition(firstName, lastName, "Male", CustomerContext.Today.AddYears(-30), "USA", "Engineer")
-    }).ShouldBeSuccess();
+    });
 
     [When(@"I update the identification info to passport ""(.*)""")]
     public void WhenIUpdateTheIdentificationInfoToPassport(string passport) => customerContext.Revise(definition => definition with
     {
         IdentificationInfo = new IdentificationInfoDefinition(passport, "USA")
-    }).ShouldBeSuccess();
+    });
 
     [When(@"I update the contact info to email ""(.*)""")]
     public void WhenIUpdateTheContactInfoToEmail(string email) => customerContext.Revise(definition => definition with
     {
         ContactInfo = new ContactInfoDefinition(email, "+1234567890", null, null)
-    }).ShouldBeSuccess();
+    });
 
     [When(@"I update the address to city ""(.*)""")]
     public void WhenIUpdateTheAddressToCity(string city) => customerContext.Revise(definition => definition with
     {
         Address = new AddressDefinition("123 Main St", null, "Downtown", "12345", city, "CA", "US")
-    }).ShouldBeSuccess();
+    });
 
     [When("I update the physical info to height (.*)")]
     public void WhenIUpdateThePhysicalInfoToHeight(int height) => customerContext.Revise(definition => definition with
     {
         PhysicalInfo = new PhysicalInfoDefinition(70, height, BikeType.Regular)
-    }).ShouldBeSuccess();
+    });
 
     [When(@"I update the accommodation preferences to bed type ""(.*)""")]
     public void WhenIUpdateTheAccommodationPreferencesToBedType(string bedType) => customerContext.Revise(definition => definition with
     {
         AccommodationPreferences = new AccommodationPreferencesDefinition(RoomType.DoubleOccupancy, Enum.Parse<BedType>(bedType + "Bed"), null)
-    }).ShouldBeSuccess();
+    });
 
     [When(@"I update the emergency contact to ""(.*)""")]
     public void WhenIUpdateTheEmergencyContactTo(string name) => customerContext.Revise(definition => definition with
@@ -102,7 +102,7 @@ public sealed class CustomerUpdateMethodsSteps(CustomerContext customerContext)
             EmergencyContactName = name,
             EmergencyContactMobile = "+9876543210"
         }
-    }).ShouldBeSuccess();
+    });
 
     [When(@"I update the medical info to allergies ""(.*)""")]
     public void WhenIUpdateTheMedicalInfoToAllergies(string allergies) => customerContext.Revise(definition => definition with
@@ -112,9 +112,8 @@ public sealed class CustomerUpdateMethodsSteps(CustomerContext customerContext)
             Allergies = allergies,
             AdditionalInfo = "None"
         }
-    }).ShouldBeSuccess();
+    });
 
-    // Each update step already verified its revision; these sentences only close the scenario.
     [Then("the customer personal info update should succeed")]
     [Then("the customer identification info update should succeed")]
     [Then("the customer contact info update should succeed")]
@@ -124,7 +123,14 @@ public sealed class CustomerUpdateMethodsSteps(CustomerContext customerContext)
     [Then("the customer emergency contact update should succeed")]
     [Then("the customer medical info update should succeed")]
     [Then("all customer updates should succeed")]
-    public void ThenTheCustomerPersonalInfoUpdateShouldSucceed() => customerContext.Customer.ShouldNotBeNull();
+    public void ThenTheCustomerPersonalInfoUpdateShouldSucceed()
+    {
+        customerContext.Revisions.ShouldNotBeEmpty();
+        foreach (var revision in customerContext.Revisions)
+        {
+            revision.ShouldBeSuccess();
+        }
+    }
 
     [Then(@"the customer should have first name ""(.*)""")]
     public void ThenTheCustomerShouldHaveFirstName(string expectedFirstName)

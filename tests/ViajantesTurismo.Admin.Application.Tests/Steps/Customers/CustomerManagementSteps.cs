@@ -1,4 +1,5 @@
 using ViajantesTurismo.Admin.Application.Customers.CreateCustomer;
+using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Application.Customers;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -10,6 +11,13 @@ namespace ViajantesTurismo.Admin.Application.Tests.Steps.Customers;
 public sealed class CustomerManagementSteps(CustomerContext context)
 {
     private static readonly DateTime SanitizationBirthDate = new(1990, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    private Func<Result<PersonalInfo>> _createPersonalInfo = () => throw new InvalidOperationException("No personal information was given.");
+    private Func<Result<PostalAddress>> _createAddress = () => throw new InvalidOperationException("No address was given.");
+    private Func<Result<ContactInfo>> _createContactInfo = () => throw new InvalidOperationException("No contact information was given.");
+    private Func<Result<IdentificationInfo>> _createIdentificationInfo = () => throw new InvalidOperationException("No identification information was given.");
+    private Func<Result<EmergencyContact>> _createEmergencyContact = () => throw new InvalidOperationException("No emergency contact was given.");
+    private Func<Result<MedicalInfo>> _createMedicalInfo = () => throw new InvalidOperationException("No medical information was given.");
 
     [Given("I have valid identification information")]
     public void GivenIHaveValidIdentificationInformation()
@@ -70,13 +78,26 @@ public sealed class CustomerManagementSteps(CustomerContext context)
             "Software Engineer",
             CustomerContext.Today);
 
-        context.Customer = Customer.Create(Guid.CreateVersion7(), context.ProvidedDefinition(), CustomerContext.Today).ShouldBeSuccess();
+        var creation = Customer.Create(Guid.CreateVersion7(), context.ProvidedDefinition(), CustomerContext.Today);
+        context.CreationResult = creation;
+        if (creation.IsSuccess)
+        {
+            context.Customer = creation.Value;
+        }
     }
 
     [Then("the customer should be created successfully")]
     public void ThenTheCustomerShouldBeCreatedSuccessfully()
     {
-        context.Customer.ShouldNotBeNull();
+        if (context.CommandResult is { } commandResult)
+        {
+            var customerId = commandResult.ShouldBeSuccess();
+            context.CustomerStore.AllCustomers.ShouldContain(customer => customer.Id == customerId);
+            return;
+        }
+
+        var customer = context.CreationResult.ShouldNotBeNull().ShouldBeSuccess();
+        customer.Id.ShouldNotBe(Guid.Empty);
     }
 
     [Then("the customer should contain all the provided information")]
@@ -95,13 +116,13 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     }
 
     [Given(@"I have personal information for sanitization with first name ""([^""]*)"" and last name ""([^""]*)""")]
-    public void GivenIHavePersonalInformationForSanitizationWithFirstName(string firstName, string lastName) => context.PersonalInfoResult = PersonalInfo.Create(
+    public void GivenIHavePersonalInformationForSanitizationWithFirstName(string firstName, string lastName) => _createPersonalInfo = () => PersonalInfo.Create(
         firstName, lastName, "Male", DateOnly.FromDateTime(SanitizationBirthDate), "American", "Engineer", CustomerContext.Today);
 
     [When("I create personal information from sanitization inputs")]
     public void WhenICreatePersonalInformationFromSanitizationInputs()
     {
-        context.PersonalInfoResult.IsSuccess.ShouldBeTrue();
+        context.PersonalInfoResult = _createPersonalInfo();
     }
 
     [Then("the personal information should be created successfully from sanitization")]
@@ -124,7 +145,7 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     }
 
     [Given(@"I have address for sanitization with city ""(.*)"" and country ""(.*)""")]
-    public void GivenIHaveAddressForSanitizationWithCityAndCountry(string city, string country) => context.AddressResult =
+    public void GivenIHaveAddressForSanitizationWithCityAndCountry(string city, string country) => _createAddress = () =>
         (CustomerContext.ValidAddress with
         {
             PostalCode = "12345",
@@ -136,7 +157,7 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [When("I create address information from sanitization inputs")]
     public void WhenICreateAddressInformationFromSanitizationInputs()
     {
-        context.AddressResult.IsSuccess.ShouldBeTrue();
+        context.AddressResult = _createAddress();
     }
 
     [Then(@"the sanitized address city should be ""(.*)""")]
@@ -154,13 +175,13 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [Given(@"I have contact info with email ""(.*)"" and mobile ""(.*)""")]
     public void GivenIHaveContactInfoWithEmailAndMobile(string email, string mobile)
     {
-        context.ContactInfoResult = ContactInfo.Create(email, mobile, null, null);
+        _createContactInfo = () => ContactInfo.Create(email, mobile, null, null);
     }
 
     [When("I create contact information")]
     public void WhenICreateContactInformation()
     {
-        context.ContactInfoResult.IsSuccess.ShouldBeTrue();
+        context.ContactInfoResult = _createContactInfo();
     }
 
     [Then(@"the sanitized email should be ""(.*)""")]
@@ -178,13 +199,13 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [Given(@"I have contact info with Instagram ""(.*)"" and Facebook ""(.*)""")]
     public void GivenIHaveContactInfoWithInstagramAndFacebook(string instagram, string facebook)
     {
-        context.ContactInfoResult = ContactInfo.Create("john@example.com", "+1234567890", instagram, facebook);
+        _createContactInfo = () => ContactInfo.Create("john@example.com", "+1234567890", instagram, facebook);
     }
 
     [When("I create contact information with social media")]
     public void WhenICreateContactInformationWithSocialMedia()
     {
-        context.ContactInfoResult.IsSuccess.ShouldBeTrue();
+        context.ContactInfoResult = _createContactInfo();
     }
 
     [Then(@"the sanitized Instagram should be ""(.*)""")]
@@ -202,13 +223,13 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [Given(@"I have identification info with national ID ""(.*)"" and nationality ""(.*)""")]
     public void GivenIHaveIdentificationInfoWithNationalIdAndNationality(string nationalId, string nationality)
     {
-        context.IdentificationInfoResult = IdentificationInfo.Create(nationalId, nationality);
+        _createIdentificationInfo = () => IdentificationInfo.Create(nationalId, nationality);
     }
 
     [When("I create identification information")]
     public void WhenICreateIdentificationInformation()
     {
-        context.IdentificationInfoResult.IsSuccess.ShouldBeTrue();
+        context.IdentificationInfoResult = _createIdentificationInfo();
     }
 
     [Then(@"the sanitized national ID should be ""(.*)""")]
@@ -226,13 +247,13 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [Given(@"I have emergency contact with name ""(.*)"" and mobile ""(.*)""")]
     public void GivenIHaveEmergencyContactWithNameAndMobile(string name, string mobile)
     {
-        context.EmergencyContactResult = EmergencyContact.Create(name, mobile);
+        _createEmergencyContact = () => EmergencyContact.Create(name, mobile);
     }
 
     [When("I create emergency contact information")]
     public void WhenICreateEmergencyContactInformation()
     {
-        context.EmergencyContactResult.IsSuccess.ShouldBeTrue();
+        context.EmergencyContactResult = _createEmergencyContact();
     }
 
     [Then(@"the sanitized emergency contact name should be ""(.*)""")]
@@ -250,14 +271,13 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [Given(@"I have medical info with allergies ""(.*)"" and additional info ""(.*)""")]
     public void GivenIHaveMedicalInfoWithAllergiesAndAdditionalInfo(string allergies, string additionalInfo)
     {
-        context.MedicalInfoResult = MedicalInfo.Create(allergies, additionalInfo);
+        _createMedicalInfo = () => MedicalInfo.Create(allergies, additionalInfo);
     }
 
     [When("I create medical information")]
     public void WhenICreateMedicalInformation()
     {
-        context.MedicalInfoResult.ShouldNotBeNull();
-        context.MedicalInfoResult.Value.IsSuccess.ShouldBeTrue();
+        context.MedicalInfoResult = _createMedicalInfo();
     }
 
     [Then(@"the sanitized allergies should be ""(.*)""")]

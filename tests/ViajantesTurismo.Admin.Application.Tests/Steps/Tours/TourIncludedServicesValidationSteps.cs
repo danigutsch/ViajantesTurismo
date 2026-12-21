@@ -5,7 +5,6 @@ namespace ViajantesTurismo.Admin.Application.Tests.Steps.Tours;
 public sealed class TourIncludedServicesValidationSteps(TourContext tourContext)
 {
     private static readonly string[] DefaultService = ["Default Service"];
-    private List<string> _servicesToUpdate = new();
 
     [Given("a valid tour exists with the following details:")]
     public void GivenAValidTourExistsWithTheFollowingDetails(Table table)
@@ -21,7 +20,7 @@ public sealed class TourIncludedServicesValidationSteps(TourContext tourContext)
         var eBikePrice = decimal.Parse(data["EBikePrice"], CultureInfo.InvariantCulture);
         var currency = EntityBuilders.ParseCurrency(data["Currency"].ToUpperInvariant());
 
-        tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(
+        tourContext.HaveStoredTour(new TourOptions(
             Identifier: data["Identifier"],
             Name: data["Name"],
             Schedule: new TourScheduleOptions(StartDate: startDate, EndDate: endDate),
@@ -30,34 +29,24 @@ public sealed class TourIncludedServicesValidationSteps(TourContext tourContext)
     }
 
     [When("I update the tour's included services with:")]
-    public void WhenIUpdateTheToursIncludedServicesWith(Table table)
+    public async Task WhenIUpdateTheToursIncludedServicesWith(Table table)
     {
         ArgumentNullException.ThrowIfNull(table);
-        _servicesToUpdate = [.. table.Rows.Select(row => row["Service"])];
-        tourContext.Tour.UpdateIncludedServices(_servicesToUpdate);
-        tourContext.UpdateResult = Result.Ok();
+        tourContext.UpdateResult = await tourContext.UpdateIncludedServices([.. table.Rows.Select(row => row["Service"])]);
     }
 
     [When("I update the tour's included services with an empty list")]
-    public void WhenIUpdateTheToursIncludedServicesWithAnEmptyList()
-    {
-        _servicesToUpdate = [];
-        tourContext.Tour.UpdateIncludedServices(_servicesToUpdate);
-        tourContext.UpdateResult = Result.Ok();
-    }
+    public async Task WhenIUpdateTheToursIncludedServicesWithAnEmptyList() =>
+        tourContext.UpdateResult = await tourContext.UpdateIncludedServices([]);
 
     [When("I update the tour's included services with services containing extra whitespace")]
-    public void WhenIUpdateTheToursIncludedServicesWithServicesContainingExtraWhitespace()
-    {
-        _servicesToUpdate =
+    public async Task WhenIUpdateTheToursIncludedServicesWithServicesContainingExtraWhitespace() =>
+        tourContext.UpdateResult = await tourContext.UpdateIncludedServices(
         [
             "  Hotel  ",
             "Breakfast   with    extra   spaces",
             "   City  Tour   "
-        ];
-        tourContext.Tour.UpdateIncludedServices(_servicesToUpdate);
-        tourContext.UpdateResult = Result.Ok();
-    }
+        ]);
 
     [Then("the tour update should succeed")]
     public void ThenTheTourUpdateShouldSucceed()

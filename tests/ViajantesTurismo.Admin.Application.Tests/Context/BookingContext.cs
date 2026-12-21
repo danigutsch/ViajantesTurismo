@@ -26,10 +26,9 @@ public sealed class BookingContext
         get; set;
     }
 
-    public required Action Action
-    {
-        get; set;
-    }
+    /// <summary>Gets the names of the methods that <see cref="Booking"/> exposes publicly, once a step has looked.</summary>
+    public IReadOnlyCollection<string> PublicBookingMethods { get; set; } = [];
+
     /// <summary>Starting state: a pending booking on the current tour; by default one rider in a double room.</summary>
     public void HavePending(TourContext tourContext, TourBookingRequest? request = null)
     {

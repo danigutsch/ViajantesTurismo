@@ -63,6 +63,14 @@ public sealed class CustomerContext
     public FakeUnitOfWork UnitOfWork { get; } = new();
     public CreateCustomerCommandHandler CommandHandler => new(CustomerStore, UnitOfWork, TimeProvider.System);
 
+    public Result<Customer>? CreationResult
+    {
+        get; set;
+    }
+
+    /// <summary>Gets the outcome of every revision a scenario asked for, in order.</summary>
+    public ICollection<Result> Revisions { get; } = [];
+
     public Result<Guid>? CommandResult
     {
         get; set;
@@ -117,10 +125,10 @@ public sealed class CustomerContext
     }
 
     /// <summary>Revises the current customer, changing only what <paramref name="change"/> states.</summary>
-    public Result Revise(Func<CustomerDefinition, CustomerDefinition> change)
+    public void Revise(Func<CustomerDefinition, CustomerDefinition> change)
     {
         ArgumentNullException.ThrowIfNull(change);
-        return Customer.Revise(change(CustomerMapper.MapToDefinition(Customer)), Today);
+        Revisions.Add(Customer.Revise(change(CustomerMapper.MapToDefinition(Customer)), Today));
     }
 
     /// <summary>Keeps customers a step created so that later steps can book them.</summary>
