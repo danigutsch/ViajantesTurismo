@@ -1,6 +1,5 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Tours;
 
@@ -15,9 +14,9 @@ public sealed class TourSettingsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var factory = TourSettingsTestHost.Create(new InMemoryTourSettingsStore());
-        using var admin = factory.CreateClientAs("Admin");
-        using var staff = factory.CreateClientAs("Operator");
+        await using var api = TourSettingsApiScenario.Unset("Admin");
+        var admin = api.Client;
+        var staff = api.ClientAs("Operator");
 
         // Act
         var before = await staff.GetFromJsonAsync<GetTourSettingsDto>(Endpoint, ct);
@@ -34,27 +33,24 @@ public sealed class TourSettingsEndpointTests
     public async Task An_operator_cannot_change_the_settings()
     {
         // Arrange
-        var store = new InMemoryTourSettingsStore();
-        await using var factory = TourSettingsTestHost.Create(store);
-        using var client = factory.CreateClientAs("Operator");
+        await using var api = TourSettingsApiScenario.Unset("Operator");
 
         // Act
-        using var response = await client.PutAsJsonAsync(Endpoint, new UpdateTourSettingsDto { DefaultCurrency = "BRL" }, TestContext.Current.CancellationToken);
+        using var response = await api.Client.PutAsJsonAsync(Endpoint, new UpdateTourSettingsDto { DefaultCurrency = "BRL" }, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        store.Stored.ShouldBeNull();
+        api.Store.Stored.ShouldBeNull();
     }
 
     [Fact]
     public async Task A_currency_no_tour_can_be_priced_in_is_a_validation_problem()
     {
         // Arrange
-        await using var factory = TourSettingsTestHost.Create(new InMemoryTourSettingsStore());
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = TourSettingsApiScenario.Unset("Admin");
 
         // Act
-        using var response = await client.PutAsJsonAsync(Endpoint, new UpdateTourSettingsDto { DefaultCurrency = "JPY" }, TestContext.Current.CancellationToken);
+        using var response = await api.Client.PutAsJsonAsync(Endpoint, new UpdateTourSettingsDto { DefaultCurrency = "JPY" }, TestContext.Current.CancellationToken);
         var problem = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert

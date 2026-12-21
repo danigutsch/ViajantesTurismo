@@ -22,6 +22,15 @@ internal static class HttpOutcomeShouldExtensions
         outcome.Value.ShouldBeNull();
     }
 
+    /// <summary>Verifies the kind and that a value came back exactly when the call succeeded.</summary>
+    public static void ShouldHaveKindAndValueOnlyWhenSucceeded<T>(this HttpOutcome<T> outcome, HttpOutcomeKind kind)
+        where T : class
+    {
+        outcome.Kind.ShouldBe(kind);
+        var hasValue = outcome.Value is not null;
+        hasValue.ShouldBe(kind == HttpOutcomeKind.Succeeded);
+    }
+
     /// <summary>Verifies the kind of failure, the status it came from and that no value came back.</summary>
     public static void ShouldFail<T>(this HttpOutcome<T> outcome, HttpOutcomeKind kind, HttpStatusCode status)
         where T : class

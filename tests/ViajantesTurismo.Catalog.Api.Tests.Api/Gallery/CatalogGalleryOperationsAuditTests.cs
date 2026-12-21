@@ -33,7 +33,7 @@ public sealed class CatalogGalleryOperationsAuditTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         audit.Records.ShouldBe([new GalleryOperationsAccessRecord(expected, "test-user", tourId, 3, intentId, true)]);
     }
 

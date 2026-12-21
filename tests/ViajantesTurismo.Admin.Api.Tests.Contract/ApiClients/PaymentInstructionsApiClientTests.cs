@@ -95,25 +95,16 @@ public sealed class PaymentInstructionsApiClientTests
         string command, HttpStatusCode successStatus, string expectedRoute)
     {
         // Arrange
-        var request = string.Empty;
-        string? body = null;
-        IEnumerable<string>? keys = null;
-        using var httpClient = ContractHttp.CreateClient(async (message, ct) =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            body = message.Content is null ? null : await message.Content.ReadAsStringAsync(ct);
-            message.Headers.TryGetValues(ContractConstants.IdempotencyKeyHeaderName, out keys);
-            return ContractHttp.JsonResponse(InstructionJson, successStatus);
-        });
-        var sut = new PaymentInstructionsApiClient(httpClient);
+        using var api = RecordedApi.Replying(InstructionJson, successStatus);
+        var sut = new PaymentInstructionsApiClient(api.Client);
 
         // Act
         var outcome = await PaymentInstructionsApiClientTestsHelpers.Send(sut, command, IdempotencyKey, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"POST /api/v1/documents/{expectedRoute}");
-        body.ShouldNotBeNull().ShouldContain("\"expectedDocumentVersion\":4", StringComparison.Ordinal);
-        keys.ShouldNotBeNull().ShouldHaveSingleItem().ShouldBe(IdempotencyKey);
+        api.Request.ShouldBe($"POST /api/v1/documents/{expectedRoute}");
+        api.Body.ShouldNotBeNull().ShouldContain("\"expectedDocumentVersion\":4", StringComparison.Ordinal);
+        api.HeaderValues(ContractConstants.IdempotencyKeyHeaderName).ShouldHaveSingleItem().ShouldBe(IdempotencyKey);
         outcome.ShouldSucceed().PaymentReference.ShouldBe("VT-0001");
     }
 
@@ -142,19 +133,14 @@ public sealed class PaymentInstructionsApiClientTests
     public async Task An_instruction_command_is_not_sent_without_an_idempotency_key(string key)
     {
         // Arrange
-        var requestCount = 0;
-        using var httpClient = ContractHttp.CreateClient(_ =>
-        {
-            requestCount++;
-            return ContractHttp.JsonResponse(InstructionJson);
-        });
-        var sut = new PaymentInstructionsApiClient(httpClient);
+        using var api = RecordedApi.Replying(InstructionJson);
+        var sut = new PaymentInstructionsApiClient(api.Client);
         Func<Task> action = async () => await PaymentInstructionsApiClientTestsHelpers.Send(sut, "Approve", key, TestContext.Current.CancellationToken);
 
         // Act
         _ = await action.ShouldThrow<ArgumentException>();
 
         // Assert
-        requestCount.ShouldBe(0);
+        api.Requests.ShouldBeEmpty();
     }
 }

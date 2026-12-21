@@ -132,13 +132,8 @@ public sealed class DocumentMaintenanceApiClientTests
     public async Task An_unknown_job_is_refused_before_any_request_is_sent()
     {
         // Arrange
-        var requestCount = 0;
-        using var http = ContractHttpClientTestHelper.CreateClient(_ =>
-        {
-            requestCount++;
-            return ContractHttpClientTestHelper.JsonResponse("""{"runs":[]}""", HttpStatusCode.OK);
-        });
-        var client = new DocumentMaintenanceApiClient(http);
+        using var api = RecordedApi.Replying("""{"runs":[]}""");
+        var client = new DocumentMaintenanceApiClient(api.Client);
         Func<Task> read = async () => await client.Read((DocumentMaintenanceJob)99, before: null, TestContext.Current.CancellationToken);
 
         // Act
@@ -146,6 +141,6 @@ public sealed class DocumentMaintenanceApiClientTests
 
         // Assert
         exception.ParamName.ShouldBe("job");
-        requestCount.ShouldBe(0);
+        api.Requests.ShouldBeEmpty();
     }
 }

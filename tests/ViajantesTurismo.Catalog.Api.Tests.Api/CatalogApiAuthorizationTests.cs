@@ -172,10 +172,7 @@ public sealed class CatalogApiAuthorizationTests
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
         using var client = factory.CreateClient();
-        using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(path, UriKind.Relative))
-        {
-            Content = JsonContent.Create(new { })
-        };
+        using var request = CatalogApiMutationRequestFactory.EmptyJson(method, path);
 
         // Act
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
@@ -196,10 +193,7 @@ public sealed class CatalogApiAuthorizationTests
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
         using var client = factory.CreateClientAs("Guest");
-        using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(path, UriKind.Relative))
-        {
-            Content = JsonContent.Create(new { })
-        };
+        using var request = CatalogApiMutationRequestFactory.EmptyJson(method, path);
 
         // Act
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
@@ -228,10 +222,7 @@ public sealed class CatalogApiAuthorizationTests
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
         using var client = factory.CreateClientAs(role);
-        using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(path, UriKind.Relative))
-        {
-            Content = JsonContent.Create(new { })
-        };
+        using var request = CatalogApiMutationRequestFactory.EmptyJson(method, path);
 
         // Act
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);

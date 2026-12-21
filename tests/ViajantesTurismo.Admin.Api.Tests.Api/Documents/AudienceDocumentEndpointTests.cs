@@ -22,13 +22,12 @@ public sealed class AudienceDocumentEndpointTests
             : $"/api/v1/documents/tours/{sourceId}/presentations";
         var auditStore = new CapturingDocumentAuditStore();
         var unitOfWork = new FakeUnitOfWork();
-        await using var factory = AudienceDocumentTestHost.Create(auditStore, unitOfWork, new UncompletedDocumentIdempotencyStore());
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = DocumentApiScenario.WithMissingDocuments(new UncompletedDocumentIdempotencyStore(), auditStore, unitOfWork);
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative));
         request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.CreateVersion7().ToString("N")).ShouldBeTrue();
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -47,14 +46,13 @@ public sealed class AudienceDocumentEndpointTests
         var auditStore = new CapturingDocumentAuditStore();
         var unitOfWork = new FakeUnitOfWork();
         var idempotencyStore = new UncompletedDocumentIdempotencyStore();
-        await using var factory = AudienceDocumentTestHost.Create(auditStore, unitOfWork, idempotencyStore);
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = DocumentApiScenario.WithMissingDocuments(idempotencyStore, auditStore, unitOfWork);
         using var request = new HttpRequestMessage(
             HttpMethod.Post, new Uri($"/api/v1/documents/{scope}/{Guid.CreateVersion7()}/{documents}?locale=pt-BR", UriKind.Relative));
         request.Headers.TryAddWithoutValidation("Idempotency-Key", "locale-key").ShouldBeTrue();
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestContext.Current.CancellationToken);
 
         // Assert

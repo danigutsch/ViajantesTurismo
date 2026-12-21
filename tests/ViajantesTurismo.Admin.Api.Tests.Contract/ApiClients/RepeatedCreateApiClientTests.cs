@@ -1,7 +1,6 @@
 using System.Net;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.Http;
 using ViajantesTurismo.Resources;
 
@@ -55,9 +54,7 @@ public sealed class RepeatedCreateApiClientTests
     public async Task A_repeated_hold_placement_is_a_conflict_with_the_existing_hold()
     {
         // Arrange
-        using var httpClient = RepeatedCreateResponses.CreateClient(
-            ApiProblemCodes.AlreadyCreated,
-            () => RepeatedCreateResponses.Holds(RepeatedCreateResponses.WithdrawnHold));
+        using var httpClient = RepeatedCreateResponses.CreateClientAfterRepeat(RepeatedCreateResponses.WithdrawnHold);
         var sut = new DocumentsApiClient(httpClient);
         var documentId = Guid.CreateVersion7();
 
@@ -65,18 +62,15 @@ public sealed class RepeatedCreateApiClientTests
         var outcome = await sut.PlaceHold(documentId, RepeatedCreateResponses.Placement(RepeatedCreateResponses.HoldId), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
-        outcome.Location.ShouldBe(new Uri($"/api/v1/documents/{documentId}/holds/{RepeatedCreateResponses.HoldId}", UriKind.Relative));
-        outcome.Value.ShouldNotBeNull().Id.ShouldBe(RepeatedCreateResponses.HoldId);
+        var existing = outcome.ShouldBeConflictWithExisting(new Uri($"/api/v1/documents/{documentId}/holds/{RepeatedCreateResponses.HoldId}", UriKind.Relative));
+        existing.Id.ShouldBe(RepeatedCreateResponses.HoldId);
     }
 
     [Fact]
     public async Task A_hold_identifier_that_another_document_uses_is_a_conflict_without_a_hold()
     {
         // Arrange
-        using var httpClient = RepeatedCreateResponses.CreateClient(
-            ApiProblemCodes.AlreadyCreated,
-            () => RepeatedCreateResponses.Holds(RepeatedCreateResponses.WithdrawnHold));
+        using var httpClient = RepeatedCreateResponses.CreateClientAfterRepeat(RepeatedCreateResponses.WithdrawnHold);
         var sut = new DocumentsApiClient(httpClient);
 
         // Act
@@ -84,9 +78,7 @@ public sealed class RepeatedCreateApiClientTests
             Guid.CreateVersion7(), RepeatedCreateResponses.Placement(Guid.CreateVersion7()), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
-        outcome.Location.ShouldBeNull();
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldBeConflictWithoutExisting();
     }
 
     [Theory]
@@ -95,7 +87,7 @@ public sealed class RepeatedCreateApiClientTests
     public async Task A_repeated_hold_release_is_a_conflict_with_the_hold_as_it_is_now(string hold)
     {
         // Arrange
-        using var httpClient = RepeatedCreateResponses.CreateClient(ApiProblemCodes.AlreadyCreated, () => RepeatedCreateResponses.Holds(hold));
+        using var httpClient = RepeatedCreateResponses.CreateClientAfterRepeat(hold);
         var sut = new DocumentsApiClient(httpClient);
         var documentId = Guid.CreateVersion7();
 
@@ -103,35 +95,30 @@ public sealed class RepeatedCreateApiClientTests
         var outcome = await sut.ReleaseHold(
             documentId,
             RepeatedCreateResponses.HoldId,
-            new ReleaseDocumentHoldDto { Id = Guid.CreateVersion7(), ReasonCode = "CLAIM-CLOSED" },
+            RepeatedCreateResponses.Release(),
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
-        outcome.Location.ShouldBe(new Uri($"/api/v1/documents/{documentId}/holds/{RepeatedCreateResponses.HoldId}", UriKind.Relative));
-        outcome.Value.ShouldNotBeNull().Id.ShouldBe(RepeatedCreateResponses.HoldId);
+        var existing = outcome.ShouldBeConflictWithExisting(new Uri($"/api/v1/documents/{documentId}/holds/{RepeatedCreateResponses.HoldId}", UriKind.Relative));
+        existing.Id.ShouldBe(RepeatedCreateResponses.HoldId);
     }
 
     [Fact]
     public async Task A_repeated_hold_release_that_was_withdrawn_meanwhile_is_a_conflict()
     {
         // Arrange
-        using var httpClient = RepeatedCreateResponses.CreateClient(
-            ApiProblemCodes.AlreadyCreated,
-            () => RepeatedCreateResponses.Holds(RepeatedCreateResponses.WithdrawnHold));
+        using var httpClient = RepeatedCreateResponses.CreateClientAfterRepeat(RepeatedCreateResponses.WithdrawnHold);
         var sut = new DocumentsApiClient(httpClient);
 
         // Act
         var outcome = await sut.ReleaseHold(
             Guid.CreateVersion7(),
             RepeatedCreateResponses.HoldId,
-            new ReleaseDocumentHoldDto { Id = Guid.CreateVersion7(), ReasonCode = "CLAIM-CLOSED" },
+            RepeatedCreateResponses.Release(),
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
-        outcome.Location.ShouldBeNull();
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldBeConflictWithoutExisting();
     }
 
     [Fact]
@@ -147,7 +134,7 @@ public sealed class RepeatedCreateApiClientTests
         var outcome = await sut.ReleaseHold(
             Guid.CreateVersion7(),
             RepeatedCreateResponses.HoldId,
-            new ReleaseDocumentHoldDto { Id = Guid.CreateVersion7(), ReasonCode = "CLAIM-CLOSED" },
+            RepeatedCreateResponses.Release(),
             TestContext.Current.CancellationToken);
 
         // Assert

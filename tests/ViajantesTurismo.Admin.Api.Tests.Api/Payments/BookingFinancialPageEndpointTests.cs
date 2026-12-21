@@ -17,14 +17,13 @@ public sealed class BookingFinancialPageEndpointTests
     {
         // Arrange
         var queries = new BookingFinancialPageQueryProbe();
-        await using var factory = queries.CreateHost(enabled);
-        using var client = factory.CreateClientAs(role);
+        await using var payments = PaymentsApiScenario.ReadingFinances(queries, role, enabled);
         var bookingId = Guid.CreateVersion7();
         var suffix = evidence ? "/details" : string.Empty;
         var uri = new Uri($"/api/v1/bookings/{bookingId}/finances{suffix}?section=Receipts&page=2&pageSize=10", UriKind.Relative);
 
         // Act
-        using var response = await client.GetAsync(uri, TestContext.Current.CancellationToken);
+        using var response = await payments.Client.GetAsync(uri, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(enabled ? HttpStatusCode.OK : HttpStatusCode.NotFound);
@@ -62,13 +61,12 @@ public sealed class BookingFinancialPageEndpointTests
     {
         // Arrange
         var queries = new BookingFinancialPageQueryProbe();
-        await using var factory = queries.CreateHost(enabled: true);
-        using var client = factory.CreateClientAs("Operator");
+        await using var payments = PaymentsApiScenario.ReadingFinances(queries, "Operator", enabled: true);
         var bookingId = Guid.CreateVersion7();
         var uri = new Uri($"/api/v1/bookings/{bookingId}/finances{query}", UriKind.Relative);
 
         // Act
-        using var response = await client.GetAsync(uri, TestContext.Current.CancellationToken);
+        using var response = await payments.Client.GetAsync(uri, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);

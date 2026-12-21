@@ -1,10 +1,6 @@
 using System.Text;
 using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Documents;
-using ViajantesTurismo.Admin.Application.Documents;
-using ViajantesTurismo.Admin.Application.Payments;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Payments;
 
@@ -22,20 +18,10 @@ public sealed class PaymentInstructionRetainedEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var documentId = Guid.CreateVersion7();
         var snapshot = RetainedPaymentInstruction.Snapshot(documentId);
-        await using var factory = AdminApiTestHost.Create(
-            services =>
-            {
-                PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe());
-                services.RemoveAll<IPaymentInstructionStore>();
-                services.AddSingleton<IPaymentInstructionStore>(new RetainedPaymentInstructionStore(snapshot));
-                services.RemoveAll<IDocumentQueryService>();
-                services.AddSingleton<IDocumentQueryService>(new SingleDocumentQueryService(RetainedPaymentInstruction.Document(documentId, snapshot.Terms.BookingId)));
-            },
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
+        await using var payments = PaymentsApiScenario.WithRetainedInstruction(snapshot, new PaymentEndpointSender());
 
         // Act
-        using var response = await client.GetAsync(new Uri("/api/v1/documents/" + documentId + "/payment-instructions" + suffix, UriKind.Relative), ct);
+        using var response = await payments.Client.GetAsync(new Uri("/api/v1/documents/" + documentId + "/payment-instructions" + suffix, UriKind.Relative), ct);
         var text = await response.Content.ReadAsStringAsync(ct);
         using var body = JsonDocument.Parse(text);
 
@@ -61,25 +47,15 @@ public sealed class PaymentInstructionRetainedEndpointTests
         var documentId = Guid.CreateVersion7();
         var snapshot = RetainedPaymentInstruction.Snapshot(documentId);
         var sender = new PaymentEndpointSender { ResultId = documentId, Status = outcome };
-        await using var factory = AdminApiTestHost.Create(
-            services =>
-            {
-                PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe());
-                services.RemoveAll<IPaymentInstructionStore>();
-                services.AddSingleton<IPaymentInstructionStore>(new RetainedPaymentInstructionStore(snapshot));
-                services.RemoveAll<IDocumentQueryService>();
-                services.AddSingleton<IDocumentQueryService>(new SingleDocumentQueryService(RetainedPaymentInstruction.Document(documentId, snapshot.Terms.BookingId)));
-            },
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        await using var payments = PaymentsApiScenario.WithRetainedInstruction(snapshot, sender);
+        payments.UseOperationKey();
         var json = operation == "review"
             ? """{"expectedDocumentVersion":3,"changesRequested":false}"""
             : """{"expectedDocumentVersion":3,"reason":21,"confirmed":true}""";
         using var input = new StringContent(json, Encoding.UTF8, "application/json");
 
         // Act
-        using var response = await client.PostAsync(new Uri("/api/v1/documents/" + documentId + "/payment-instructions/" + operation, UriKind.Relative), input, ct);
+        using var response = await payments.Client.PostAsync(new Uri("/api/v1/documents/" + documentId + "/payment-instructions/" + operation, UriKind.Relative), input, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
@@ -98,24 +74,13 @@ public sealed class PaymentInstructionRetainedEndpointTests
         var documentId = Guid.CreateVersion7();
         var snapshot = RetainedPaymentInstruction.Snapshot(documentId);
         var sender = new PaymentEndpointSender { ResultId = documentId };
-        await using var factory = AdminApiTestHost.Create(
-            services =>
-            {
-                PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe());
-                services.RemoveAll<IPaymentInstructionStore>();
-                services.AddSingleton<IPaymentInstructionStore>(new RetainedPaymentInstructionStore(snapshot));
-                services.RemoveAll<IDocumentQueryService>();
-                services.AddSingleton<IDocumentQueryService>(new SingleDocumentQueryService(RetainedPaymentInstruction.Document(documentId, snapshot.Terms.BookingId)));
-            },
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        await using var payments = PaymentsApiScenario.WithRetainedInstruction(snapshot, sender);
+        payments.UseOperationKey();
         var path = "/api/v1/documents/bookings/" + snapshot.Terms.BookingId + "/payment-instructions" + (regenerate ? "/" + Guid.CreateVersion7() + "/regenerate" : "");
-        using var input = new StringContent(
-            """{"expectedVersion":2,"accountId":"11111111-1111-1111-1111-111111111111","expectedAccountVersion":1,"installmentIds":[]}""", Encoding.UTF8, "application/json");
+        using var input = new StringContent(PaymentEndpointInputs.InstructionGeneration, Encoding.UTF8, "application/json");
 
         // Act
-        using var response = await client.PostAsync(new Uri(path, UriKind.Relative), input, ct);
+        using var response = await payments.Client.PostAsync(new Uri(path, UriKind.Relative), input, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
@@ -133,22 +98,12 @@ public sealed class PaymentInstructionRetainedEndpointTests
         var documentId = Guid.CreateVersion7();
         var snapshot = RetainedPaymentInstruction.Snapshot(documentId);
         var sender = new PaymentEndpointSender { ResultId = documentId };
-        await using var factory = AdminApiTestHost.Create(
-            services =>
-            {
-                PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe());
-                services.RemoveAll<IPaymentInstructionStore>();
-                services.AddSingleton<IPaymentInstructionStore>(new RetainedPaymentInstructionStore(snapshot));
-                services.RemoveAll<IDocumentQueryService>();
-                services.AddSingleton<IDocumentQueryService>(new MissingDocumentServices());
-            },
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        await using var payments = PaymentsApiScenario.WithRetainedInstruction(snapshot, sender, documentReadable: false);
+        payments.UseOperationKey();
         using var input = new StringContent("""{"expectedDocumentVersion":3,"reason":21,"confirmed":true}""", Encoding.UTF8, "application/json");
 
         // Act
-        using var response = await client.PostAsync(new Uri("/api/v1/documents/" + documentId + "/payment-instructions/approve", UriKind.Relative), input, ct);
+        using var response = await payments.Client.PostAsync(new Uri("/api/v1/documents/" + documentId + "/payment-instructions/approve", UriKind.Relative), input, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
@@ -163,16 +118,12 @@ public sealed class PaymentInstructionRetainedEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var sender = new PaymentEndpointSender { Status = 503 };
-        await using var factory = AdminApiTestHost.Create(
-            services => PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe()),
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
-        using var input = new StringContent(
-            """{"expectedVersion":2,"accountId":"11111111-1111-1111-1111-111111111111","expectedAccountVersion":1,"installmentIds":[]}""", Encoding.UTF8, "application/json");
+        await using var payments = PaymentsApiScenario.WithFakes(sender, new PaymentAccountQueryProbe());
+        payments.UseOperationKey();
+        using var input = new StringContent(PaymentEndpointInputs.InstructionGeneration, Encoding.UTF8, "application/json");
 
         // Act
-        using var response = await client.PostAsync(new Uri("/api/v1/documents/bookings/" + Guid.CreateVersion7() + "/payment-instructions", UriKind.Relative), input, ct);
+        using var response = await payments.Client.PostAsync(new Uri("/api/v1/documents/bookings/" + Guid.CreateVersion7() + "/payment-instructions", UriKind.Relative), input, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);

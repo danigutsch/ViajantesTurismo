@@ -94,9 +94,7 @@ public sealed class MediaUploadOverKestrelTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        scenario.Scans.Scans.ShouldBeEmpty();
-        var persistedImages = await scenario.PersistedImageCount(ct);
-        persistedImages.ShouldBe(0);
+        await scenario.ShouldHaveScannedAndPersistedNothing(ct);
     }
 
     [Fact]
@@ -118,11 +116,7 @@ public sealed class MediaUploadOverKestrelTests
 
         // Assert
         scenario.Probe.DisconnectObserved.ShouldBeTrue();
-        scenario.Scans.Scans.ShouldBeEmpty();
-        var persistedImages = await scenario.PersistedImageCount(TestContext.Current.CancellationToken);
-        persistedImages.ShouldBe(0);
-        var storedObjects = await scenario.StoredObjectCount(TestContext.Current.CancellationToken);
-        storedObjects.ShouldBe(0);
+        await scenario.ShouldHaveScannedPersistedAndStoredNothing(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -171,11 +165,7 @@ public sealed class MediaUploadOverKestrelTests
 
         // Assert
         statusLine.ShouldBe("HTTP/1.1 413 Payload Too Large");
-        scenario.Scans.Scans.ShouldBeEmpty();
-        var persistedImages = await scenario.PersistedImageCount(TestContext.Current.CancellationToken);
-        persistedImages.ShouldBe(0);
-        var storedObjects = await scenario.StoredObjectCount(TestContext.Current.CancellationToken);
-        storedObjects.ShouldBe(0);
+        await scenario.ShouldHaveScannedPersistedAndStoredNothing(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -194,11 +184,7 @@ public sealed class MediaUploadOverKestrelTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        scenario.Scans.Scans.ShouldBeEmpty();
-        var persistedImages = await scenario.PersistedImageCount(TestContext.Current.CancellationToken);
-        persistedImages.ShouldBe(0);
-        var storedObjects = await scenario.StoredObjectCount(TestContext.Current.CancellationToken);
-        storedObjects.ShouldBe(0);
+        await scenario.ShouldHaveScannedPersistedAndStoredNothing(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -219,9 +205,7 @@ public sealed class MediaUploadOverKestrelTests
 
         // Assert
         statusLine.ShouldBe("HTTP/1.1 408 Request Timeout");
-        scenario.Scans.Scans.ShouldBeEmpty();
-        var persistedImages = await scenario.PersistedImageCount(TestContext.Current.CancellationToken);
-        persistedImages.ShouldBe(0);
+        await scenario.ShouldHaveScannedAndPersistedNothing(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -245,8 +229,6 @@ public sealed class MediaUploadOverKestrelTests
 
         // Assert
         statusLine.ShouldBe("HTTP/1.1 504 Gateway Timeout");
-        scenario.Scans.Scans.ShouldBeEmpty();
-        var persistedImages = await scenario.PersistedImageCount(ct);
-        persistedImages.ShouldBe(0);
+        await scenario.ShouldHaveScannedAndPersistedNothing(ct);
     }
 }

@@ -1,4 +1,5 @@
 using System.Text;
+using ViajantesTurismo.Admin.Api.Tests.Api.Documents;
 using System.Text.Json;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Payments;
@@ -22,10 +23,8 @@ public sealed class PaymentInstructionCommandEndpointTests
     {
         // Arrange
         var sender = new PaymentEndpointSender();
-        await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe()),
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        await using var payments = PaymentsApiScenario.WithFakes(sender, new PaymentAccountQueryProbe());
+        payments.UseOperationKey();
         var json = operation == "review" ? "{\"expectedDocumentVersion\":2,\"changesRequested\":true}" : JsonSerializer.Serialize(new
         {
             expectedDocumentVersion = 2,
@@ -35,7 +34,7 @@ public sealed class PaymentInstructionCommandEndpointTests
         using var input = new StringContent(json, Encoding.UTF8, "application/json");
 
         // Act
-        using var response = await client.PostAsync(new Uri("/api/v1/documents/" + Guid.CreateVersion7() + "/payment-instructions/" + operation, UriKind.Relative), input, TestContext.Current.CancellationToken);
+        using var response = await payments.Client.PostAsync(new Uri("/api/v1/documents/" + Guid.CreateVersion7() + "/payment-instructions/" + operation, UriKind.Relative), input, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(valid || operation == "review" ? HttpStatusCode.NotFound : HttpStatusCode.BadRequest);
@@ -57,41 +56,31 @@ public sealed class PaymentInstructionCommandEndpointTests
     {
         // Arrange
         var sender = new PaymentEndpointSender { Status = status };
-        await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe()),
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        await using var payments = PaymentsApiScenario.WithFakes(sender, new PaymentAccountQueryProbe());
+        payments.UseOperationKey();
         var path = "/api/v1/documents/bookings/" + Guid.CreateVersion7() + "/payment-instructions" + (regenerate ? "/" + Guid.CreateVersion7() + "/regenerate" : "");
-        using var input = new StringContent("""{"expectedVersion":2,"accountId":"11111111-1111-1111-1111-111111111111","expectedAccountVersion":1,"installmentIds":[]}""", Encoding.UTF8, "application/json");
-        using var metrics = AdminApiTestHost.RecordMetrics(factory);
+        using var input = new StringContent(PaymentEndpointInputs.InstructionGeneration, Encoding.UTF8, "application/json");
+        using var metrics = payments.RecordMetrics();
 
         // Act
-        using var response = await client.PostAsync(new Uri(path, UriKind.Relative), input, TestContext.Current.CancellationToken);
+        using var response = await payments.Client.PostAsync(new Uri(path, UriKind.Relative), input, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe((HttpStatusCode)status);
         sender.Calls.ShouldBe(1);
         var assertionTarget = response.Headers.CacheControl?.NoStore;
         assertionTarget.ShouldNotBeNull().ShouldBeTrue();
-        var (_, count, tags) = metrics.MeasurementsOf("admin.document.operation").ShouldHaveSingleItem();
-        count.ShouldBe(1L);
-        tags.ToArray().ShouldBe(
-        [
-            new KeyValuePair<string, object?>("document.operation", regenerate ? "regenerate" : "generate"),
-            new KeyValuePair<string, object?>("document.outcome", outcome),
-        ]);
+        metrics.ShouldHaveMeasuredOnce(regenerate ? "regenerate" : "generate", outcome);
     }
 
     [Fact]
     public async Task Booking_without_retained_instructions_returns_an_empty_page()
     {
         // Arrange
-        await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe()),
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
+        await using var payments = PaymentsApiScenario.WithFakes(new PaymentEndpointSender(), new PaymentAccountQueryProbe());
 
         // Act
-        using var response = await client.GetAsync(new Uri("/api/v1/documents/bookings/" + Guid.CreateVersion7() + "/payment-instructions/page", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await payments.Client.GetAsync(new Uri("/api/v1/documents/bookings/" + Guid.CreateVersion7() + "/payment-instructions/page", UriKind.Relative), TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert
@@ -114,15 +103,12 @@ public sealed class PaymentInstructionCommandEndpointTests
     {
         // Arrange
         ArgumentNullException.ThrowIfNull(role);
-        await using var factory = AdminApiTestHost.Create(
-            services => PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe()),
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = enabled.ToString());
-        using var client = factory.CreateClientAs(role);
+        await using var payments = PaymentsApiScenario.WithFakes(new PaymentEndpointSender(), new PaymentAccountQueryProbe(), role, enabled);
         var path = new Uri($"/api/v1/documents/bookings/{Guid.CreateVersion7()}/payment-instructions/page{query}", UriKind.Relative);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.GetAsync(path, ct);
+        using var response = await payments.Client.GetAsync(path, ct);
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatus);

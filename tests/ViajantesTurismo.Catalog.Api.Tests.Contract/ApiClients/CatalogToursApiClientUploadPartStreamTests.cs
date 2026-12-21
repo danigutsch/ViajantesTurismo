@@ -1,5 +1,6 @@
 using System.Net;
 using CatalogToursApiClientTestsHelpers = SharedKernel.Testing.Contracts.ContractHttpClientTestHelper;
+using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Contracts.Http;
 
@@ -14,24 +15,21 @@ public sealed class CatalogToursApiClientUploadPartStreamTests
     {
         // Arrange
         var filePart = string.Empty;
-        using var content = new MemoryStream("image-bytes"u8.ToArray(), writable: false);
+        using var content = CatalogTourImageUploads.SeekableContent();
         using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
         {
             filePart = UploadFilePartReader.ReadInArrays(request, TestContext.Current.CancellationToken);
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
         var sut = new CatalogToursApiClient(httpClient);
-        var upload = new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass")
-        {
-            ContentLength = 0
-        };
+        var upload = CatalogTourImageUploads.OfUndeclaredLength(content);
 
         // Act
         var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
-        filePart.ShouldBe("image-bytes");
+        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
+        filePart.ShouldBe(CatalogTourImageUploads.SeekableContentText);
     }
 
     [Fact]
@@ -39,25 +37,22 @@ public sealed class CatalogToursApiClientUploadPartStreamTests
     {
         // Arrange
         var passes = (First: string.Empty, Second: string.Empty);
-        using var content = new MemoryStream("image-bytes"u8.ToArray(), writable: false);
+        using var content = CatalogTourImageUploads.SeekableContent();
         using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
         {
             passes = UploadFilePartReader.ReadInArraysTwice(request, TestContext.Current.CancellationToken);
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
         var sut = new CatalogToursApiClient(httpClient);
-        var upload = new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass")
-        {
-            ContentLength = 0
-        };
+        var upload = CatalogTourImageUploads.OfUndeclaredLength(content);
 
         // Act
         var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
-        passes.First.ShouldBe("image-bytes");
-        passes.Second.ShouldBe("image-bytes");
+        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
+        passes.First.ShouldBe(CatalogTourImageUploads.SeekableContentText);
+        passes.Second.ShouldBe(CatalogTourImageUploads.SeekableContentText);
     }
 
     [Theory]
@@ -66,8 +61,7 @@ public sealed class CatalogToursApiClientUploadPartStreamTests
     public async Task UploadTourImage_preserves_local_read_failures_when_the_transport_reads_the_file_part_itself(bool inSpans)
     {
         // Arrange
-        const string failureMessage = "The selected image could not be read.";
-        using var content = new ThrowingReadStream(new IOException(failureMessage));
+        using var content = CatalogTourImageUploads.UnreadableContent();
         using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
         {
             _ = inSpans
@@ -76,15 +70,13 @@ public sealed class CatalogToursApiClientUploadPartStreamTests
             return new HttpResponseMessage(HttpStatusCode.Created);
         });
         var sut = new CatalogToursApiClient(httpClient);
-        var upload = new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, "unreadable.jpg", "image/jpeg", "Unreadable image");
+        var upload = CatalogTourImageUploads.Unreadable(content);
 
         // Act
         Func<Task> action = async () => await sut.UploadTourImage(Guid.CreateVersion7(), upload, null, TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await action.ShouldThrow<IOException>();
-        exception.Message.ShouldBe(failureMessage);
-        content.IsDisposed.ShouldBeTrue();
+        await action.ShouldPreserveReadFailure(content);
     }
 
     [Fact]
@@ -99,6 +91,6 @@ public sealed class CatalogToursApiClientUploadPartStreamTests
 
         // Assert
         outcome.Value.ShouldBeNull();
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.MalformedBody);
+        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
     }
 }

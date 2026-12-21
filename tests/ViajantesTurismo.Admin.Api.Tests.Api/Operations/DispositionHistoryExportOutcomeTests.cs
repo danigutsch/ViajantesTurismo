@@ -18,11 +18,10 @@ public sealed class DispositionHistoryExportOutcomeTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var sender = new FixedOutcomeSender(outcome);
-        await using var host = OutcomeTestHost.Create(sender);
-        using var client = host.CreateClientAs("Admin");
+        await using var api = OutcomeApiScenario.Dispatching(sender);
 
         // Act
-        using var response = await client.PostAsync(new Uri($"{DispositionHistoryApiScenario.Route}/export", UriKind.Relative), null, ct);
+        using var response = await api.Client.PostAsync(new Uri($"{DispositionHistoryApiScenario.Route}/export", UriKind.Relative), null, ct);
 
         // Assert
         response.StatusCode.ShouldBe(expected);
@@ -54,11 +53,10 @@ public sealed class DispositionHistoryExportOutcomeTests
             Entries = []
         };
         var sender = new ScriptedSender(_ => Result.Ok(oversized));
-        await using var host = OutcomeTestHost.Create(sender);
-        using var client = host.CreateClientAs("Admin");
+        await using var api = OutcomeApiScenario.Dispatching(sender);
 
         // Act
-        using var response = await client.PostAsync(new Uri($"{DispositionHistoryApiScenario.Route}/export", UriKind.Relative), null, ct);
+        using var response = await api.Client.PostAsync(new Uri($"{DispositionHistoryApiScenario.Route}/export", UriKind.Relative), null, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert

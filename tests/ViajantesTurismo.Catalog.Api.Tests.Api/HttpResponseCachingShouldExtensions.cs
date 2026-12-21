@@ -3,6 +3,12 @@ namespace ViajantesTurismo.Catalog.Api.Tests.Api;
 /// <summary>Assertions about how a response may be cached.</summary>
 internal static class HttpResponseCachingShouldExtensions
 {
+    /// <summary>Verifies that no cache may store the response.</summary>
+    public static void ShouldNotBeStored(this HttpResponseMessage response)
+    {
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+    }
+
     /// <summary>Verifies that neither current nor legacy caches may keep the response.</summary>
     public static void ShouldForbidCaching(this HttpResponseMessage response)
     {

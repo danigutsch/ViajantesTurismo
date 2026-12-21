@@ -1,7 +1,6 @@
 using System.Net;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
-using SharedKernel.Testing.Contracts;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.Http;
 
@@ -38,15 +37,8 @@ public sealed class CatalogGalleryWorkflowPendingWakeApiClientTests
                 ]
                 """
             : "[]";
-        HttpMethod? method = null;
-        string? path = null;
-        using var client = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            method = request.Method;
-            path = request.RequestUri?.PathAndQuery;
-            return ContractHttpClientTestHelper.JsonResponse(body);
-        });
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ReadPendingWakesByWorkflow(workflowId, ct);
@@ -56,8 +48,7 @@ public sealed class CatalogGalleryWorkflowPendingWakeApiClientTests
         outcome.StatusCode.ShouldBe(HttpStatusCode.OK);
         var wakes = outcome.Value.ShouldNotBeNull().ToArray();
         wakes.ShouldBe(expected);
-        method.ShouldBe(HttpMethod.Get);
-        path.ShouldBe($"/api/v1/catalog/operations/gallery/workflows/{workflowId:D}/pending-wakes");
+        api.Request.ShouldBe($"GET /api/v1/catalog/operations/gallery/workflows/{workflowId:D}/pending-wakes");
     }
 
     [Theory]
@@ -74,8 +65,8 @@ public sealed class CatalogGalleryWorkflowPendingWakeApiClientTests
             {"eventId":"{{id}}","recordedAt":"1970-01-02T00:00:00Z","failedAttempts":0,"lastAttemptAt":null,"nextAttemptAt":null}
             """);
         var body = $"[{string.Join(",", rows)}]";
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
         var workflowId = Guid.CreateVersion7();
         var ct = TestContext.Current.CancellationToken;
 
@@ -95,8 +86,8 @@ public sealed class CatalogGalleryWorkflowPendingWakeApiClientTests
     public async Task Rejects_success_bodies_with_missing_wake_identity(string body)
     {
         // Arrange
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
         var workflowId = Guid.CreateVersion7();
         var ct = TestContext.Current.CancellationToken;
 
@@ -113,8 +104,8 @@ public sealed class CatalogGalleryWorkflowPendingWakeApiClientTests
     public async Task Preserves_the_catalog_authorization_outcome(HttpStatusCode status, HttpOutcomeKind expected)
     {
         // Arrange
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => new HttpResponseMessage(status));
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var api = RecordedApi.Replying(status);
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
         var workflowId = Guid.CreateVersion7();
         var ct = TestContext.Current.CancellationToken;
 

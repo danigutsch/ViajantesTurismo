@@ -1,7 +1,5 @@
-using System.Net;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
-using SharedKernel.Testing.Contracts;
 using ViajantesTurismo.Catalog.Contracts.Http;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Contract.ApiClients;
@@ -16,22 +14,15 @@ public sealed class CatalogGalleryDiagnosticsApiClientTests
     public async Task Diagnostics_use_the_audited_export_route_for_the_requested_placement()
     {
         // Arrange
-        string? path = null;
-        using var client = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            path = request.RequestUri?.AbsolutePath;
-            return ContractHttpClientTestHelper.JsonResponse(
-                $$"""{"catalogTourId":"{{Tour}}","sequence":7,"intentId":"{{Intent}}","status":0,"revision":null,"acceptedAt":"2026-11-28T10:00:00Z","terminalAt":null}""",
-                HttpStatusCode.OK);
-        });
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var api = RecordedApi.Replying(CatalogGalleryPlacementJson.Placement(Tour, 7, Intent));
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ReadDiagnostics(Guid.Parse(Tour), 7, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        path.ShouldBe($"/api/v1/catalog/operations/gallery/{Tour}/placements/7/diagnostics");
+        api.Path.ShouldBe($"/api/v1/catalog/operations/gallery/{Tour}/placements/7/diagnostics");
         outcome.Value.ShouldNotBeNull().IntentId.ShouldBe(Guid.Parse(Intent));
     }
 
@@ -39,10 +30,8 @@ public sealed class CatalogGalleryDiagnosticsApiClientTests
     public async Task Diagnostics_for_another_placement_are_malformed()
     {
         // Arrange
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(
-            $$"""{"catalogTourId":"{{Tour}}","sequence":8,"intentId":"{{Intent}}","status":0,"revision":null,"acceptedAt":"2026-11-28T10:00:00Z","terminalAt":null}""",
-            HttpStatusCode.OK));
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var api = RecordedApi.Replying(CatalogGalleryPlacementJson.Placement(Tour, 8, Intent));
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ReadDiagnostics(Guid.Parse(Tour), 7, TestContext.Current.CancellationToken);
@@ -56,10 +45,8 @@ public sealed class CatalogGalleryDiagnosticsApiClientTests
     {
         // Arrange
         const string otherTour = "99999999-2222-3333-4444-555555555555";
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(
-            $$"""{"catalogTourId":"{{otherTour}}","sequence":7,"intentId":"{{Intent}}","status":0,"revision":null,"acceptedAt":"2026-11-28T10:00:00Z","terminalAt":null}""",
-            HttpStatusCode.OK));
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var api = RecordedApi.Replying(CatalogGalleryPlacementJson.Placement(otherTour, 7, Intent));
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ReadDiagnostics(Guid.Parse(Tour), 7, TestContext.Current.CancellationToken);

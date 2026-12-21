@@ -38,7 +38,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.RetryHealthRequest.ShouldBe(observedAt);
         var propertyNames = body.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
         propertyNames.ShouldBe(["duePlacementCount", "oldestDueAt"]);
@@ -94,7 +94,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.Request.ShouldBe((tourId, sequence));
         var placement = payload.ShouldNotBeNull();
         var placementStatus = placement with
@@ -157,7 +157,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.Request.ShouldBe((tourId, 1L));
     }
 }

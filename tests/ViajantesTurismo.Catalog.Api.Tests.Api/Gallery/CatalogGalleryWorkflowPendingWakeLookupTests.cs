@@ -42,7 +42,7 @@ public sealed class CatalogGalleryWorkflowPendingWakeLookupTests
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatus);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.Request.ShouldBeNull();
         query.OriginalWakeRequest.ShouldBeNull();
         query.PendingWakesWorkflowRequest.ShouldBe(expectedStatus == HttpStatusCode.OK ? workflowId : null);

@@ -17,18 +17,14 @@ public sealed class RepeatedCreateEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var repeatedHost = OutcomeTestHost.Create(new FailingSender(CreationResults.AlreadyCreated()));
-        await using var duplicateHost = OutcomeTestHost.Create(new FailingSender(Result.Conflict(detail: "The name is taken.")));
-        using var repeatedClient = repeatedHost.CreateClient();
-        using var duplicateClient = duplicateHost.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(repeatedClient, "Admin");
-        AdminApiTestHost.ConfigureAuthenticatedClient(duplicateClient, "Admin");
+        await using var repeatedApi = OutcomeApiScenario.Dispatching(new FailingSender(CreationResults.AlreadyCreated()));
+        await using var duplicateApi = OutcomeApiScenario.Dispatching(new FailingSender(Result.Conflict(detail: "The name is taken.")));
         using var repeatedRequest = CreateRequestCase.Create(route, Guid.CreateVersion7());
         using var duplicateRequest = CreateRequestCase.Create(route, Guid.CreateVersion7());
 
         // Act
-        using var repeated = await repeatedClient.SendAsync(repeatedRequest, ct);
-        using var duplicate = await duplicateClient.SendAsync(duplicateRequest, ct);
+        using var repeated = await repeatedApi.Client.SendAsync(repeatedRequest, ct);
+        using var duplicate = await duplicateApi.Client.SendAsync(duplicateRequest, ct);
         var repeatedProblem = await repeated.Content.ReadFromJsonAsync<ProblemDetails>(ct);
         var duplicateProblem = await duplicate.Content.ReadFromJsonAsync<ProblemDetails>(ct);
 
@@ -46,12 +42,11 @@ public sealed class RepeatedCreateEndpointTests
     {
         // Arrange
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
-        await using var host = OutcomeTestHost.Create(sender);
-        using var client = host.CreateClientAs("Admin");
+        await using var api = OutcomeApiScenario.Dispatching(sender);
         using var request = CreateRequestCase.CreateWithoutId(route);
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);

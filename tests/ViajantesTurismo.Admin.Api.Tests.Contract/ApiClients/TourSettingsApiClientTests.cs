@@ -1,6 +1,5 @@
 using System.Net;
 using HttpOutcomeKind = SharedKernel.HttpClients.HttpOutcomeKind;
-using ContractHttp = SharedKernel.Testing.Contracts.ContractHttpClientTestHelper;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.Http;
 
@@ -28,19 +27,15 @@ public sealed class TourSettingsApiClientTests
     public async Task A_change_puts_the_settings_to_their_route()
     {
         // Arrange
-        var request = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery} {message.Content?.ReadAsStringAsync().GetAwaiter().GetResult()}";
-            return new HttpResponseMessage(HttpStatusCode.NoContent);
-        });
-        var sut = new ToursApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.NoContent);
+        var sut = new ToursApiClient(api.Client);
 
         // Act
         var outcome = await sut.UpdateTourSettings(new UpdateTourSettingsDto { DefaultCurrency = "BRL" }, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe("""PUT /api/v1/tours/settings {"defaultCurrency":"BRL"}""");
+        api.Request.ShouldBe("PUT /api/v1/tours/settings");
+        api.Body.ShouldBe("""{"defaultCurrency":"BRL"}""");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
     }
 }

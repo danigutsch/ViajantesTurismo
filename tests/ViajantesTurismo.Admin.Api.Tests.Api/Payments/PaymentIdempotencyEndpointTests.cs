@@ -26,9 +26,7 @@ public sealed class PaymentIdempotencyEndpointTests
     {
         // Arrange
         var sender = new PaymentEndpointSender();
-        await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe()),
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
+        await using var payments = PaymentsApiScenario.WithFakes(sender, new PaymentAccountQueryProbe());
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/documents/" + Guid.CreateVersion7() + "/payment-instructions/" + operation, UriKind.Relative))
         {
             Content = new StringContent("{\"expectedDocumentVersion\":2,\"changesRequested\":true,\"confirmed\":true,\"reason\":21}", Encoding.UTF8, "application/json")
@@ -39,7 +37,7 @@ public sealed class PaymentIdempotencyEndpointTests
         }
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await payments.Client.SendAsync(request, TestContext.Current.CancellationToken);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         // Assert
@@ -54,9 +52,7 @@ public sealed class PaymentIdempotencyEndpointTests
     public async Task Valid_padded_keys_reach_the_instruction_workflow(bool maximumLength)
     {
         // Arrange
-        await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe()),
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
+        await using var payments = PaymentsApiScenario.WithFakes(new PaymentEndpointSender(), new PaymentAccountQueryProbe());
         var key = maximumLength ? new string('a', 255) : "valid-key";
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/documents/" + Guid.CreateVersion7() + "/payment-instructions/approve", UriKind.Relative))
         {
@@ -65,7 +61,7 @@ public sealed class PaymentIdempotencyEndpointTests
         request.Headers.TryAddWithoutValidation("Idempotency-Key", "  " + key + "  ").ShouldBeTrue();
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await payments.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);

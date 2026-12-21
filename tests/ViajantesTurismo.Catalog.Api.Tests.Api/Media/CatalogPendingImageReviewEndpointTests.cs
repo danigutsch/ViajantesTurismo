@@ -39,7 +39,7 @@ public sealed class CatalogPendingImageReviewEndpointTests
         using var client = factory.CreateClientAs("Operator");
 
         // Act
-        using var legacy = await client.GetAsync(new Uri($"/api/v1/catalog/tours/{tourId}/images", UriKind.Relative), ct);
+        using var legacy = await client.GetAsync(CatalogTourRoutes.Images(tourId), ct);
         var legacyImages = await legacy.Content.ReadFromJsonAsync<CatalogMediaImageDto[]>(ct);
         using var next = await client.GetAsync(new Uri($"/api/v1/catalog/tours/{tourId}/images/review/next", UriKind.Relative), ct);
 
@@ -47,7 +47,7 @@ public sealed class CatalogPendingImageReviewEndpointTests
         legacy.StatusCode.ShouldBe(HttpStatusCode.OK);
         legacyImages.ShouldNotBeNull().Length.ShouldBe(imageCount);
         next.StatusCode.ShouldBe(HttpStatusCode.OK);
-        next.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        next.ShouldNotBeStored();
         using var payload = await next.Content.ReadFromJsonAsync<JsonDocument>(ct);
         var imageId = payload.ShouldNotBeNull().RootElement.GetProperty("image").GetProperty("id").GetGuid();
         imageId.ShouldBe(expected);

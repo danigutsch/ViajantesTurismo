@@ -17,16 +17,13 @@ public sealed class DocumentUnexpectedStoreFailureTests
         // Arrange
         var documentId = Guid.CreateVersion7();
         var auditStore = new CapturingDocumentAuditStore();
-        await using var factory = AdminApiTestHost.Create(services =>
-        {
-            services.UseDocumentCommandDoubles(new ThrowingDocumentStore(new InvalidOperationException("Synthetic store failure.")), new MissingDocumentServices(), auditStore, new FakeUnitOfWork());
-        });
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = DocumentApiScenario.WithCommandDoubles(
+            new ThrowingDocumentStore(new InvalidOperationException("Synthetic store failure.")), new MissingDocumentServices(), auditStore, new FakeUnitOfWork());
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"/api/v1/documents/{documentId}{suffix}", UriKind.Relative));
         request.Headers.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert

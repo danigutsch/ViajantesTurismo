@@ -1,7 +1,5 @@
 using System.Net;
-using System.Collections.Concurrent;
-using System.Diagnostics;
-using Microsoft.AspNetCore.Http;
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using HttpOutcomeKind = SharedKernel.HttpClients.HttpOutcomeKind;
 using CatalogToursApiClientTestsHelpers = SharedKernel.Testing.Contracts.ContractHttpClientTestHelper;
@@ -57,25 +55,16 @@ public sealed class CustomersApiClientTests
         const string email = "existing@example.test";
         const string missingEmail = "file-only@example.test";
         var id = Guid.CreateVersion7();
-        string[]? body = null;
-        string? path = null;
-        HttpMethod? method = null;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(async (request, ct) =>
-        {
-            path = request.RequestUri?.PathAndQuery;
-            method = request.Method;
-            body = await request.Content.ShouldNotBeNull().ReadFromJsonAsync<string[]>(ct);
-            return CatalogToursApiClientTestsHelpers.JsonResponse($"[null,\"{id}\"]");
-        });
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        using var api = RecordedApi.Replying($"[null,\"{id}\"]");
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.FindCustomerImportConflictIds([missingEmail, email], TestContext.Current.CancellationToken);
 
         // Assert
-        method.ShouldBe(HttpMethod.Post);
-        path.ShouldBe("/api/v1/customers/import/conflicts/lookup");
-        body.ShouldNotBeNull().ShouldBe([missingEmail, email]);
+        api.Request.ShouldBe("POST /api/v1/customers/import/conflicts/lookup");
+        var sentEmails = JsonSerializer.Deserialize<string[]>(api.Body.ShouldNotBeNull());
+        sentEmails.ShouldNotBeNull().ShouldBe([missingEmail, email]);
         outcome.ShouldSucceed().ShouldBe([null, id]);
     }
 
@@ -84,19 +73,14 @@ public sealed class CustomersApiClientTests
     {
         // Arrange
         var customerId = Guid.Parse("33333333-3333-3333-3333-333333333333");
-        var requestPath = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.AbsolutePath ?? string.Empty;
-            return new HttpResponseMessage(HttpStatusCode.NotFound);
-        });
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.NotFound);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.GetCustomerById(customerId, TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe($"/api/v1/customers/{customerId}");
+        api.Path.ShouldBe($"/api/v1/customers/{customerId}");
         outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
@@ -118,41 +102,30 @@ public sealed class CustomersApiClientTests
     public async Task CreateCustomer_returns_location_header()
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.AbsolutePath ?? string.Empty;
-            return new HttpResponseMessage(HttpStatusCode.Created)
-            {
-                Headers = { Location = new Uri("https://management.example/customers/created", UriKind.Absolute) }
-            };
-        });
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        var location = new Uri("https://management.example/customers/created", UriKind.Absolute);
+        using var api = RecordedApi.Creating(location);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.CreateCustomer(BuildCreateCustomerDto(), TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/customers");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.Created);
-        outcome.Location.ShouldBe(new Uri("https://management.example/customers/created", UriKind.Absolute));
+        api.Path.ShouldBe("/api/v1/customers");
+        outcome.ShouldBeCreated(location);
     }
 
     [Fact]
     public async Task CreateCustomer_returns_success_when_location_header_is_absent()
     {
         // Arrange
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.Created));
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.Created);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.CreateCustomer(BuildCreateCustomerDto(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.Created);
-        outcome.Location.ShouldBeNull();
+        outcome.ShouldBeCreated(null);
     }
 
     [Fact]
@@ -187,15 +160,14 @@ public sealed class CustomersApiClientTests
     public async Task CreateCustomer_returns_empty_body_for_empty_validation_problem()
     {
         // Arrange
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.BadRequest));
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.BadRequest);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.CreateCustomer(BuildCreateCustomerDto(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.EmptyBody);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        outcome.ShouldBeRefused(HttpOutcomeKind.EmptyBody, HttpStatusCode.BadRequest);
     }
 
     [Theory]
@@ -204,16 +176,14 @@ public sealed class CustomersApiClientTests
     public async Task CreateCustomer_returns_malformed_body_for_invalid_validation_problem(string content)
     {
         // Arrange
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ =>
-            CatalogToursApiClientTestsHelpers.JsonResponse(content, HttpStatusCode.BadRequest));
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        using var api = RecordedApi.Replying(content, HttpStatusCode.BadRequest);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.CreateCustomer(BuildCreateCustomerDto(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        outcome.ShouldBeRefused(HttpOutcomeKind.MalformedBody, HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -234,10 +204,9 @@ public sealed class CustomersApiClientTests
         entry.Level.ShouldBe(LogLevel.Warning);
         entry.EventId.Id.ShouldBe(1);
         entry.Message.ShouldBe("Customer create returned BadRequest with outcome MalformedBody.");
-        entry.Message.Contains("alice@example.test", StringComparison.Ordinal).ShouldBeFalse();
-        entry.State.Any(value => value.Value?.ToString()?.Contains("alice@example.test", StringComparison.Ordinal) == true).ShouldBeFalse();
-        entry.State.ShouldContain(value => value.Key == "StatusCode" && value.Value?.ToString() == "BadRequest");
-        entry.State.ShouldContain(value => value.Key == "OutcomeKind" && value.Value?.ToString() == "MalformedBody");
+        entry.ShouldNotLog("alice@example.test");
+        entry.ShouldHaveState("StatusCode", "BadRequest");
+        entry.ShouldHaveState("OutcomeKind", "MalformedBody");
     }
 
     [Fact]
@@ -245,34 +214,19 @@ public sealed class CustomersApiClientTests
     {
         // Arrange
         const string sensitiveValue = "alice@example.test";
-        var stoppedActivities = new ConcurrentQueue<Activity>();
-        using var listener = AdminContractsClientTelemetryTestsHelpers.CreateActivityListener(stoppedActivities);
-        using var rootActivity = AdminContractsClientTelemetryTestsHelpers.StartRootActivity();
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ =>
-            CatalogToursApiClientTestsHelpers.JsonResponse($"not json {sensitiveValue}", HttpStatusCode.BadRequest));
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        using var activities = new ClientActivityRecording();
+        using var api = RecordedApi.Replying($"not json {sensitiveValue}", HttpStatusCode.BadRequest);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.CreateCustomer(BuildCreateCustomerDto(), TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        var activity = AdminContractsClientTelemetryTestsHelpers.SingleActivity(
-            stoppedActivities,
-            rootActivity,
-            "customers.create");
+        var activity = activities.Of("customers.create");
         activity.DisplayName.ShouldBe("customers.create");
-        activity.Kind.ShouldBe(ActivityKind.Client);
-        activity.Tags.ShouldContain(new KeyValuePair<string, string?>("viajantes.api_area", "admin"));
-        activity.Tags.ShouldContain(new KeyValuePair<string, string?>("viajantes.operation", "customers.create"));
-        activity.TagObjects.ShouldContain(new KeyValuePair<string, object?>("http.response.status_code", 400));
-        activity.Tags.ShouldContain(new KeyValuePair<string, string?>("viajantes.admin_command.outcome", "MalformedBody"));
-        activity.Tags.Any(tag => tag.Value?.Contains(sensitiveValue, StringComparison.Ordinal) == true).ShouldBeFalse();
-        activity.Baggage.Any(item => item.Value?.Contains(sensitiveValue, StringComparison.Ordinal) == true).ShouldBeFalse();
-        activity.Events
-            .SelectMany(@event => @event.Tags)
-            .Any(tag => tag.Value?.ToString()?.Contains(sensitiveValue, StringComparison.Ordinal) == true)
-            .ShouldBeFalse();
+        activity.ShouldBeClientCall("customers.create", 400, "MalformedBody");
+        activity.ShouldNotExpose(sensitiveValue);
     }
 
     [Theory]
@@ -288,15 +242,14 @@ public sealed class CustomersApiClientTests
         HttpOutcomeKind expectedKind)
     {
         // Arrange
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(statusCode));
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        using var api = RecordedApi.Replying(statusCode);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.CreateCustomer(BuildCreateCustomerDto(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(expectedKind);
-        outcome.StatusCode.ShouldBe(statusCode);
+        outcome.ShouldBeRefused(expectedKind, statusCode);
     }
 
     [Fact]
@@ -304,25 +257,15 @@ public sealed class CustomersApiClientTests
     {
         // Arrange
         var customerId = Guid.Parse("44444444-4444-4444-4444-444444444444");
-        var requestPath = string.Empty;
-        var requestMethod = string.Empty;
-        var ifMatch = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.AbsolutePath ?? string.Empty;
-            requestMethod = request.Method.Method;
-            ifMatch = request.Headers.IfMatch.ToString();
-            return new HttpResponseMessage(HttpStatusCode.NoContent);
-        });
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.NoContent);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.UpdateCustomer(customerId, BuildUpdateCustomerDto(), "\"7\"", TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe($"/api/v1/customers/{customerId}");
-        requestMethod.ShouldBe(HttpMethods.Put);
-        ifMatch.ShouldBe("\"7\"");
+        api.Request.ShouldBe($"PUT /api/v1/customers/{customerId}");
+        api.HeaderValues("If-Match").ShouldHaveSingleItem().ShouldBe("\"7\"");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
     }
 
@@ -330,21 +273,16 @@ public sealed class CustomersApiClientTests
     public async Task ImportCustomers_returns_import_result()
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.AbsolutePath ?? string.Empty;
-            return CatalogToursApiClientTestsHelpers.JsonResponse("""
-                { "successCount": 1, "errorCount": 0 }
-                """);
-        });
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        using var api = RecordedApi.Replying("""
+            { "successCount": 1, "errorCount": 0 }
+            """);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.ImportCustomers(new byte[] { 1, 2, 3 }, "customers.csv", null, TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/customers/import");
+        api.Path.ShouldBe("/api/v1/customers/import");
         var result = outcome.Value.ShouldNotBeNull();
         result.SuccessCount.ShouldBe(1);
     }
@@ -353,15 +291,10 @@ public sealed class CustomersApiClientTests
     public async Task CommitImportWithResolutions_returns_import_result()
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.AbsolutePath ?? string.Empty;
-            return CatalogToursApiClientTestsHelpers.JsonResponse("""
-                { "successCount": 2, "errorCount": 0 }
-                """);
-        });
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        using var api = RecordedApi.Replying("""
+            { "successCount": 2, "errorCount": 0 }
+            """);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.CommitImportWithResolutions(
@@ -372,7 +305,7 @@ public sealed class CustomersApiClientTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/customers/import/commit");
+        api.Path.ShouldBe("/api/v1/customers/import/commit");
         var result = outcome.Value.ShouldNotBeNull();
         result.SuccessCount.ShouldBe(2);
     }
@@ -513,26 +446,19 @@ public sealed class CustomersApiClientTests
     {
         // Arrange
         var excludedCustomerId = Guid.Parse("22222222-2222-2222-2222-222222222222");
-        var request = string.Empty;
-        string? body = null;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(async (message, ct) =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            body = message.Content is null ? null : await message.Content.ReadAsStringAsync(ct);
-            return CatalogToursApiClientTestsHelpers.JsonResponse("""
-                {"items":[{"id":"11111111-1111-1111-1111-111111111111","firstName":"Alice","lastName":"Rider",
-                           "email":"alice@example.test","bikeType":1}],"total":12}
-                """);
-        });
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        using var api = RecordedApi.Replying("""
+            {"items":[{"id":"11111111-1111-1111-1111-111111111111","firstName":"Alice","lastName":"Rider",
+                       "email":"alice@example.test","bikeType":1}],"total":12}
+            """);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.SearchCustomerOptions(
             new CustomerOptionSearchDto("ali", 10, excludedCustomerId), TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe("POST /api/v1/customers/options/search");
-        body.ShouldBe("""{"query":"ali","limit":10,"excludedCustomerId":"22222222-2222-2222-2222-222222222222"}""");
+        api.Request.ShouldBe("POST /api/v1/customers/options/search");
+        api.Body.ShouldBe("""{"query":"ali","limit":10,"excludedCustomerId":"22222222-2222-2222-2222-222222222222"}""");
         var options = outcome.ShouldSucceed();
         options.Total.ShouldBe(12);
         options.Items.ShouldHaveSingleItem().Email.ShouldBe("alice@example.test");
@@ -557,15 +483,10 @@ public sealed class CustomersApiClientTests
     public async Task CommitImportWithResolutions_without_progress_posts_the_file_to_the_commit_route()
     {
         // Arrange
-        var request = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.AbsolutePath}";
-            return CatalogToursApiClientTestsHelpers.JsonResponse("""
-                { "successCount": 2, "errorCount": 0 }
-                """);
-        });
-        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        using var api = RecordedApi.Replying("""
+            { "successCount": 2, "errorCount": 0 }
+            """);
+        var sut = CustomersApiClientTestsHelpers.CreateSut(api.Client);
 
         // Act
         var outcome = await sut.CommitImportWithResolutions(
@@ -576,7 +497,7 @@ public sealed class CustomersApiClientTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe("POST /api/v1/customers/import/commit");
+        api.Request.ShouldBe("POST /api/v1/customers/import/commit");
         outcome.ShouldSucceed().SuccessCount.ShouldBe(2);
     }
 
@@ -596,6 +517,6 @@ public sealed class CustomersApiClientTests
         outcome.StatusCode.ShouldBeNull();
         var entry = logger.Records.ShouldHaveSingleItem();
         entry.Level.ShouldBe(LogLevel.Warning);
-        entry.State.ShouldContain(value => value.Key == "OutcomeKind" && value.Value?.ToString() == "TransportFailure");
+        entry.ShouldHaveState("OutcomeKind", "TransportFailure");
     }
 }

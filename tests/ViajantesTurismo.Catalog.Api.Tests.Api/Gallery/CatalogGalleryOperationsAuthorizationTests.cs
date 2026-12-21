@@ -27,7 +27,7 @@ public sealed class CatalogGalleryOperationsAuthorizationTests
 
         // Assert
         response.StatusCode.ShouldBe(expected);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.RetryHealthRequest.ShouldBeNull();
     }
 
@@ -49,7 +49,7 @@ public sealed class CatalogGalleryOperationsAuthorizationTests
 
         // Assert
         response.StatusCode.ShouldBe(expected);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.Request.ShouldBeNull();
     }
 
@@ -68,7 +68,7 @@ public sealed class CatalogGalleryOperationsAuthorizationTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.Request.ShouldBeNull();
     }
 
@@ -89,7 +89,7 @@ public sealed class CatalogGalleryOperationsAuthorizationTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.Request.ShouldBeNull();
     }
 }

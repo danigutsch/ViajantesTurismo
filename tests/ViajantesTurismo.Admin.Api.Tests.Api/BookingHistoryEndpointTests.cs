@@ -14,9 +14,9 @@ public sealed class BookingHistoryEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var factory = testHost;
-        using var client = factory.CreateClientAs("Reader");
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs("Reader");
         var expected = queries.Booking;
         var owner = byTour ? $"tour/{expected.TourId}" : $"customer/{expected.CustomerId}";
 

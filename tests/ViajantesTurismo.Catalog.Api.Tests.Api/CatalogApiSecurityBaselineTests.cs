@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.AspNetCore;
 
@@ -15,29 +14,10 @@ public sealed class CatalogApiSecurityBaselineTests
     public async Task Catalog_API_allows_configured_CORS_origin()
     {
         // Arrange
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Security:Cors:AllowedOrigins:0"] = " https://public.example\u0007 "
-            })
-            .Build();
-        using var host = await new HostBuilder()
-            .ConfigureWebHost(webBuilder => webBuilder
-                .UseTestServer()
-                .ConfigureServices(static services => services.AddTestRequestBindingDefaults())
-                .ConfigureServices(services => services.AddCatalogSecurityBaseline(configuration))
-                .Configure(app =>
-                {
-                    app.UseCors(CatalogSecurityBaseline.CorsPolicyName);
-                    app.Run(static context => Results.Ok().ExecuteAsync(context));
-                }))
-            .StartAsync(TestContext.Current.CancellationToken);
-        using var client = host.GetTestClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/", UriKind.Relative));
-        request.Headers.Add("Origin", "https://public.example");
+        using var probe = await CorsProbe.AllowingOrigin(" https://public.example\u0007 ");
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await probe.GetFromOrigin("https://public.example", TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -48,29 +28,10 @@ public sealed class CatalogApiSecurityBaselineTests
     public async Task Catalog_API_omits_CORS_headers_for_denied_origins()
     {
         // Arrange
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Security:Cors:AllowedOrigins:0"] = "https://public.example"
-            })
-            .Build();
-        using var host = await new HostBuilder()
-            .ConfigureWebHost(webBuilder => webBuilder
-                .UseTestServer()
-                .ConfigureServices(static services => services.AddTestRequestBindingDefaults())
-                .ConfigureServices(services => services.AddCatalogSecurityBaseline(configuration))
-                .Configure(app =>
-                {
-                    app.UseCors(CatalogSecurityBaseline.CorsPolicyName);
-                    app.Run(static context => Results.Ok().ExecuteAsync(context));
-                }))
-            .StartAsync(TestContext.Current.CancellationToken);
-        using var client = host.GetTestClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/", UriKind.Relative));
-        request.Headers.Add("Origin", "https://evil.example");
+        using var probe = await CorsProbe.AllowingOrigin("https://public.example");
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await probe.GetFromOrigin("https://evil.example", TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -81,24 +42,10 @@ public sealed class CatalogApiSecurityBaselineTests
     public async Task Catalog_API_omits_CORS_headers_when_no_origins_are_configured()
     {
         // Arrange
-        var configuration = new ConfigurationBuilder().Build();
-        using var host = await new HostBuilder()
-            .ConfigureWebHost(webBuilder => webBuilder
-                .UseTestServer()
-                .ConfigureServices(static services => services.AddTestRequestBindingDefaults())
-                .ConfigureServices(services => services.AddCatalogSecurityBaseline(configuration))
-                .Configure(app =>
-                {
-                    app.UseCors(CatalogSecurityBaseline.CorsPolicyName);
-                    app.Run(static context => Results.Ok().ExecuteAsync(context));
-                }))
-            .StartAsync(TestContext.Current.CancellationToken);
-        using var client = host.GetTestClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/", UriKind.Relative));
-        request.Headers.Add("Origin", "https://public.example");
+        using var probe = await CorsProbe.AllowingNoOrigin();
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await probe.GetFromOrigin("https://public.example", TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -154,26 +101,14 @@ public sealed class CatalogApiSecurityBaselineTests
 
         // Assert
         limitedResponse.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
-        var cacheControl = limitedResponse.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        limitedResponse.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = limitedResponse.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : limitedResponse.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        limitedResponse.ShouldForbidCaching();
     }
 
     [Fact]
     public void Forwarded_headers_configuration_uses_trusted_proxy_entries()
     {
         // Arrange
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["KnownProxies:0"] = "10.0.0.10",
-                ["KnownNetworks:0"] = "10.1.0.0/16"
-            })
-            .Build();
+        var configuration = ConfigurationRoots.With(("KnownProxies:0", "10.0.0.10"), ("KnownNetworks:0", "10.1.0.0/16"));
         var options = new ForwardedHeadersOptions();
 
         // Act
@@ -192,13 +127,7 @@ public sealed class CatalogApiSecurityBaselineTests
     public void Forwarded_headers_configuration_uses_configured_forward_limit()
     {
         // Arrange
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["KnownNetworks:0"] = "10.1.0.0/16",
-                ["ForwardLimit"] = "3"
-            })
-            .Build();
+        var configuration = ConfigurationRoots.With(("KnownNetworks:0", "10.1.0.0/16"), ("ForwardLimit", "3"));
         var options = new ForwardedHeadersOptions();
 
         // Act
@@ -216,12 +145,7 @@ public sealed class CatalogApiSecurityBaselineTests
     public void Forwarded_headers_configuration_rejects_invalid_networks(string network)
     {
         // Arrange
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["KnownNetworks:0"] = network
-            })
-            .Build();
+        var configuration = ConfigurationRoots.With(("KnownNetworks:0", network));
         var options = new ForwardedHeadersOptions();
 
         // Act
@@ -237,12 +161,7 @@ public sealed class CatalogApiSecurityBaselineTests
     public void Forwarded_headers_configuration_rejects_invalid_proxies()
     {
         // Arrange
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["KnownProxies:0"] = "not-an-ip"
-            })
-            .Build();
+        var configuration = ConfigurationRoots.With(("KnownProxies:0", "not-an-ip"));
         var options = new ForwardedHeadersOptions();
 
         // Act

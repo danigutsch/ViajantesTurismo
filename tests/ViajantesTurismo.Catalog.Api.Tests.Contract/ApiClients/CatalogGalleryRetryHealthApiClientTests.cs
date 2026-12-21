@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.Net;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
@@ -22,15 +20,8 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
         var body = FormattableString.Invariant($$"""
             {"duePlacementCount":{{count}},"oldestDueAt":{{timestamp}}}
             """);
-        HttpMethod? method = null;
-        string? path = null;
-        using var client = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            method = request.Method;
-            path = request.RequestUri?.PathAndQuery;
-            return ContractHttpClientTestHelper.JsonResponse(body);
-        });
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
         DateTimeOffset? expected = count == 0 ? null : new DateTimeOffset(2026, 11, 25, 10, 30, 0, TimeSpan.Zero);
 
         // Act
@@ -40,8 +31,7 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
         var summary = outcome.ShouldSucceed();
         summary.DuePlacementCount.ShouldBe(count);
         summary.OldestDueAt.ShouldBe(expected);
-        method.ShouldBe(HttpMethod.Get);
-        path.ShouldBe("/api/v1/catalog/operations/gallery/retry-health");
+        api.Request.ShouldBe("GET /api/v1/catalog/operations/gallery/retry-health");
     }
 
     [Theory]
@@ -53,8 +43,8 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
     public async Task Rejects_missing_or_inconsistent_retry_observations(string body)
     {
         // Arrange
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetRetryHealth(TestContext.Current.CancellationToken);
@@ -76,32 +66,13 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
     {
         // Arrange
         var body = readPlacement
-            ? $$"""
-                {"catalogTourId":"33333333-3333-3333-3333-333333333333","sequence":1,"intentId":"{{input}}",
-                 "status":0,"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null}
-                """
+            ? CatalogGalleryPlacementJson.Placement("33333333-3333-3333-3333-333333333333", 1, input, acceptedAt: "2026-11-24T09:00:00Z")
             : input;
         var wakeId = new Guid("11111111-1111-1111-1111-111111111111");
         var ct = TestContext.Current.CancellationToken;
-        var stopped = new ConcurrentQueue<Activity>();
-        using var parent = new Activity("catalog-gallery-observation-test");
-        parent.SetIdFormat(ActivityIdFormat.W3C).Start();
-        var parentContext = parent.Context;
-        using var listener = new ActivityListener
-        {
-            // WHY: the mapper's source is private. Only sample this test's own request.
-            ShouldListenTo = static _ => true,
-            Sample = (ref options) =>
-                options.Parent.TraceId == parentContext.TraceId
-                && options.Parent.SpanId == parentContext.SpanId
-                && string.Equals(options.Source.Name, HttpOutcomeMapper.ActivitySourceName, StringComparison.Ordinal)
-                    ? ActivitySamplingResult.AllDataAndRecorded
-                    : ActivitySamplingResult.None,
-            ActivityStopped = stopped.Enqueue,
-        };
-        ActivitySource.AddActivityListener(listener);
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var recording = new OutcomeActivityRecording();
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
 
         // Act
         HttpOutcomeKind kind;
@@ -120,7 +91,7 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
         // Assert
         kind.ShouldBe(expected);
         message.ShouldBe(expectedMessage);
-        var activity = stopped.ShouldHaveSingleItem(candidate => candidate.TraceId == parent.TraceId && candidate.ParentSpanId == parent.SpanId);
+        var activity = recording.Stopped.ShouldHaveSingleItem(candidate => candidate.TraceId == recording.Parent.TraceId && candidate.ParentSpanId == recording.Parent.SpanId);
         activity.OperationName.ShouldBe("http_client.outcome");
         var outcomeTag = activity.GetTagItem("sharedkernel.http_client.outcome") as string;
         outcomeTag.ShouldBe(expectedTag);
@@ -133,8 +104,8 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
     public async Task Retains_HTTP_failure_outcomes_without_an_empty_health_snapshot(HttpStatusCode status, HttpOutcomeKind expected)
     {
         // Arrange
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => new HttpResponseMessage(status));
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var api = RecordedApi.Replying(status);
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetRetryHealth(TestContext.Current.CancellationToken);

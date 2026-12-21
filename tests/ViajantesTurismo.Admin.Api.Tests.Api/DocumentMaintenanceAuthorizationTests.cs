@@ -14,11 +14,10 @@ public sealed class DocumentMaintenanceAuthorizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClientAs(role);
+        await using var api = AdminApiScenario.Create(role: role);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/api/v1/operations/document-maintenance", UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri("/api/v1/operations/document-maintenance", UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(expected);

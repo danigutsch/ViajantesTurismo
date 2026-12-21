@@ -32,7 +32,7 @@ public sealed class PaymentInstructionDownloadRefusalTests
         var snapshot = RetainedPaymentInstruction.Snapshot(store.Revision.Id);
         var readModel = RetainedPaymentInstruction.Document(store.Revision.Id, snapshot.Terms.BookingId);
         var auditStore = new CapturingDocumentAuditStore();
-        await using var factory = AdminApiTestHost.Create(services =>
+        await using var api = DocumentApiScenario.Create(services =>
         {
             services.RemoveAll<ISender>();
             services.AddSingleton<ISender>(new FixedOutcomeSender(refusal));
@@ -47,10 +47,9 @@ public sealed class PaymentInstructionDownloadRefusalTests
             services.RemoveAll<IPaymentInstructionStore>();
             services.AddSingleton<IPaymentInstructionStore>(new RetainedPaymentInstructionStore(snapshot));
         });
-        using var client = factory.CreateClientAs("Admin");
 
         // Act
-        using var response = await client.GetAsync(
+        using var response = await api.Client.GetAsync(
             new Uri($"/api/v1/documents/{readModel.Id}/download", UriKind.Relative), TestContext.Current.CancellationToken);
 
         // Assert

@@ -16,7 +16,10 @@ public sealed class ActiveApproverEndpointTests
     public async Task An_admin_may_decide_while_the_directory_is_empty_so_the_first_admin_can_register()
     {
         // Arrange
-        var status = await StaffDirectoryProbe.ReadStatus(new InMemoryStaffDirectoryStore());
+        var store = new InMemoryStaffDirectoryStore();
+
+        // Act
+        var status = await StaffDirectoryProbe.ReadStatus(store);
 
         // Assert
         status.ShouldBe(HttpStatusCode.OK);

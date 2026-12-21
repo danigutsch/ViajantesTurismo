@@ -21,20 +21,15 @@ public sealed class SubjectRequestApiClientTests
               "caseReference":"case-1","status":"Completed","receivedAt":"2026-11-27T09:00:00Z","openedBy":"admin-1",
               "openedAt":"2026-11-28T09:00:00Z","exportDeliveryCount":0,"erasureApprovalActiveStaffCount":1,"erasedDraftRevisionCount":2}]}
             """;
-        string? path = null;
-        using var http = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            path = request.RequestUri?.AbsolutePath;
-            return ContractHttpClientTestHelper.JsonResponse(payload, HttpStatusCode.OK);
-        });
-        var client = new SubjectRequestApiClient(http);
+        using var api = RecordedApi.Replying(payload);
+        var client = new SubjectRequestApiClient(api.Client);
 
         // Act
         var outcome = await client.List(TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        path.ShouldBe("/api/v1/privacy/subject-requests");
+        api.Path.ShouldBe("/api/v1/privacy/subject-requests");
         var item = outcome.Value.ShouldNotBeNull().Items.ShouldHaveSingleItem();
         item.Status.ShouldBe("Completed");
         item.ErasedDraftRevisionCount.ShouldBe(2);
@@ -52,20 +47,15 @@ public sealed class SubjectRequestApiClientTests
              "bookings":[{"bookingId":"0199f0aa-0000-7000-8000-0000000000b1","status":"Completed","role":"Principal",
              "notesWithheld":false,"financialRecordsRestricted":true}]}
             """;
-        string? request = null;
-        using var http = ContractHttpClientTestHelper.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.AbsolutePath}";
-            return ContractHttpClientTestHelper.JsonResponse(payload, HttpStatusCode.OK);
-        });
-        var client = new SubjectRequestApiClient(http);
+        using var api = RecordedApi.Replying(payload);
+        var client = new SubjectRequestApiClient(api.Client);
 
         // Act
         var outcome = await client.DeliverExport(CaseId, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        request.ShouldBe($"POST /api/v1/privacy/subject-requests/{CaseId:D}/access-export");
+        api.Request.ShouldBe($"POST /api/v1/privacy/subject-requests/{CaseId:D}/access-export");
         var export = outcome.Value.ShouldNotBeNull();
         export.Documents.ShouldHaveSingleItem().Status.ShouldBe("Finalized");
         export.Bookings.ShouldHaveSingleItem().FinancialRecordsRestricted.ShouldBeTrue();
@@ -79,15 +69,10 @@ public sealed class SubjectRequestApiClientTests
     public async Task Actions_post_to_their_routes_and_map_the_documented_outcomes(HttpStatusCode status, HttpOutcomeKind expected)
     {
         // Arrange
-        List<string?> requests = [];
-        using var http = ContractHttpClientTestHelper.CreateClient(message =>
-        {
-            requests.Add($"{message.Method} {message.RequestUri?.AbsolutePath}");
-            return status == HttpStatusCode.NoContent
-                ? new HttpResponseMessage(status)
-                : ContractHttpClientTestHelper.JsonResponse("""{"detail":"refused"}""", status);
-        });
-        var client = new SubjectRequestApiClient(http);
+        using var api = RecordedApi.ReplyingWith(() => status == HttpStatusCode.NoContent
+            ? new HttpResponseMessage(status)
+            : ContractHttpClientTestHelper.JsonResponse("""{"detail":"refused"}""", status));
+        var client = new SubjectRequestApiClient(api.Client);
         var ct = TestContext.Current.CancellationToken;
         var verify = new VerifySubjectIdentityDto { Method = ContractConstants.SubjectVerificationKnownContactChannel, VerificationReference = "evidence-1" };
 
@@ -102,7 +87,7 @@ public sealed class SubjectRequestApiClientTests
 
         // Assert
         outcomes.Distinct().ShouldHaveSingleItem().ShouldBe(expected);
-        requests.ShouldBe(
+        api.Requests.Select(request => request.Line).ShouldBe(
         [
             $"POST /api/v1/privacy/subject-requests/{CaseId:D}/identity-verification",
             $"POST /api/v1/privacy/subject-requests/{CaseId:D}/rejection",
@@ -117,15 +102,10 @@ public sealed class SubjectRequestApiClientTests
     public async Task Open_posts_the_case_and_maps_the_outcome(HttpStatusCode status, HttpOutcomeKind expected)
     {
         // Arrange
-        string? request = null;
-        using var http = ContractHttpClientTestHelper.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.AbsolutePath}";
-            return status == HttpStatusCode.Created
-                ? new HttpResponseMessage(status)
-                : ContractHttpClientTestHelper.JsonResponse("""{"detail":"missing"}""", status);
-        });
-        var client = new SubjectRequestApiClient(http);
+        using var api = RecordedApi.ReplyingWith(() => status == HttpStatusCode.Created
+            ? new HttpResponseMessage(status)
+            : ContractHttpClientTestHelper.JsonResponse("""{"detail":"missing"}""", status));
+        var client = new SubjectRequestApiClient(api.Client);
         var input = new CreateSubjectRequestDto
         {
             Id = CaseId,
@@ -140,6 +120,6 @@ public sealed class SubjectRequestApiClientTests
 
         // Assert
         outcome.Kind.ShouldBe(expected);
-        request.ShouldBe("POST /api/v1/privacy/subject-requests");
+        api.Request.ShouldBe("POST /api/v1/privacy/subject-requests");
     }
 }

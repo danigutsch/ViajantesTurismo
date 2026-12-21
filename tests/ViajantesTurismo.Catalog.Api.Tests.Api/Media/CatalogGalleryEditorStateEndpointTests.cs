@@ -24,7 +24,7 @@ public sealed class CatalogGalleryEditorStateEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
         body.GetProperty("streamVersion").GetInt64().ShouldBe(1);
         body.GetProperty("projectedStreamVersion").GetInt64().ShouldBe(1);

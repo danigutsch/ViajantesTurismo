@@ -46,13 +46,13 @@ public sealed class PublicRenditionLookupEndpointTests
         using var client = factory.CreateClient();
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/api/v1/public/catalog/media/{imageId}/640/jpg", UriKind.Relative),
+        using var response = await client.GetAsync(CatalogMediaRoutes.PublicRendition(imageId),
             HttpCompletionOption.ResponseHeadersRead, ct);
         var body = await response.Content.ReadAsByteArrayAsync(ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         response.Headers.GetValues("X-Content-Type-Options").ShouldHaveSingleItem().ShouldBe("nosniff");
         body.ShouldBe(expected);
         tours.GetTourCallCount.ShouldBe(0);

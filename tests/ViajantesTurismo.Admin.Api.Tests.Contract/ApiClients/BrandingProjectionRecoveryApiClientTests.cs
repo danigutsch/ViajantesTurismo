@@ -41,20 +41,15 @@ public sealed class BrandingProjectionRecoveryApiClientTests
               "eventId":"0199f0aa-0000-7000-8000-00000000000e","sourceEpoch":"0199f0aa-0000-7000-8000-000000000001",
               "sourceRevision":1,"authorizedAt":"2026-11-28T09:30:00Z"}}
             """;
-        string? path = null;
-        using var http = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            path = request.RequestUri?.AbsolutePath;
-            return ContractHttpClientTestHelper.JsonResponse(payload, HttpStatusCode.OK);
-        });
-        var client = new BrandingProjectionRecoveryApiClient(http);
+        using var api = RecordedApi.Replying(payload);
+        var client = new BrandingProjectionRecoveryApiClient(api.Client);
 
         // Act
         var outcome = await client.Read(TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        path.ShouldBe("/api/v1/operations/branding-recovery");
+        api.Path.ShouldBe("/api/v1/operations/branding-recovery");
         var status = outcome.Value.ShouldNotBeNull();
         status.IsRecovering.ShouldBeTrue();
         status.SourceEpoch.ShouldBeNull();
@@ -68,15 +63,10 @@ public sealed class BrandingProjectionRecoveryApiClientTests
     public async Task Actions_post_to_their_routes_and_map_the_documented_outcomes(HttpStatusCode status, HttpOutcomeKind expected)
     {
         // Arrange
-        List<string?> paths = [];
-        using var http = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            paths.Add($"{request.Method} {request.RequestUri?.AbsolutePath}");
-            return status == HttpStatusCode.NoContent
-                ? new HttpResponseMessage(status)
-                : ContractHttpClientTestHelper.JsonResponse("""{"detail":"refused"}""", status);
-        });
-        var client = new BrandingProjectionRecoveryApiClient(http);
+        using var api = RecordedApi.ReplyingWith(() => status == HttpStatusCode.NoContent
+            ? new HttpResponseMessage(status)
+            : ContractHttpClientTestHelper.JsonResponse("""{"detail":"refused"}""", status));
+        var client = new BrandingProjectionRecoveryApiClient(api.Client);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -95,7 +85,8 @@ public sealed class BrandingProjectionRecoveryApiClientTests
         // Assert
         begin.Kind.ShouldBe(expected);
         reseed.Kind.ShouldBe(expected);
-        paths.ShouldBe(["POST /api/v1/operations/branding-recovery/begin", "POST /api/v1/operations/branding-recovery/reseed-authorization"]);
+        api.Requests.Select(request => request.Line)
+            .ShouldBe(["POST /api/v1/operations/branding-recovery/begin", "POST /api/v1/operations/branding-recovery/reseed-authorization"]);
     }
 
     [Fact]

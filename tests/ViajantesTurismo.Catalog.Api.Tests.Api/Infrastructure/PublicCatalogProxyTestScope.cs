@@ -56,6 +56,24 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
         catalogReplicas.Add(catalog);
     }
 
+    /// <summary>Returns a route to a frontend media image that no store knows, different on every call.</summary>
+    public static Uri UnknownMediaRoute() => new($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative);
+
+    /// <summary>
+    /// Spends one visitor's whole public read allowance on unknown media routes, the first half through one frontend and the
+    /// second half through the other.
+    /// </summary>
+    public static async Task SpendMediaAllowance(HttpClient firstFrontend, HttpClient secondFrontend, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(firstFrontend);
+        ArgumentNullException.ThrowIfNull(secondFrontend);
+        for (var requestNumber = 0; requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit; requestNumber++)
+        {
+            var frontend = requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit / 2 ? firstFrontend : secondFrontend;
+            using var response = await frontend.GetAsync(UnknownMediaRoute(), ct);
+        }
+    }
+
     /// <summary>Number of requests that reached the Catalog host.</summary>
     public int CatalogRequestCount => Volatile.Read(ref catalogRequestCount);
 

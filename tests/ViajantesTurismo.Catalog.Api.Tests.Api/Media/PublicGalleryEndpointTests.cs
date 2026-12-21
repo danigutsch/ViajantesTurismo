@@ -38,7 +38,7 @@ public sealed class PublicGalleryEndpointTests
         album.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
         overrun.Kind.ShouldBe(HttpOutcomeKind.NotFound);
         unsupportedCulture.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
 
         var summary = index.Value.ShouldNotBeNull().Albums.ShouldHaveSingleItem();
         summary.Cover.Id.ShouldBe(cover.Id);

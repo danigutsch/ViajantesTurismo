@@ -5,9 +5,6 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api.Payments;
 /// <summary>Builds payment workflow requests from a route template, with a valid body for the route.</summary>
 internal static class PaymentRequestCase
 {
-    private const string GenerateInstructions =
-        """{"expectedVersion":2,"accountId":"11111111-1111-1111-1111-111111111111","expectedAccountVersion":1,"installmentIds":[]}""";
-
     private const string ChangeInstructions = """{"expectedDocumentVersion":2,"reason":21,"confirmed":true,"changesRequested":true}""";
 
     private const string FinancesMarker = "/finances/";
@@ -37,7 +34,7 @@ internal static class PaymentRequestCase
 
         if (!template.StartsWith(AccountsPrefix, StringComparison.Ordinal))
         {
-            return template.Contains("/bookings/", StringComparison.Ordinal) ? GenerateInstructions : ChangeInstructions;
+            return template.Contains("/bookings/", StringComparison.Ordinal) ? PaymentEndpointInputs.InstructionGeneration : ChangeInstructions;
         }
 
         var operation = template[AccountsPrefix.Length..] switch

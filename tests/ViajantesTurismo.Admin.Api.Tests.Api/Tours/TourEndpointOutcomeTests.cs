@@ -21,13 +21,11 @@ public sealed class TourEndpointOutcomeTests
     {
         // Arrange
         var sender = new FixedOutcomeSender(outcome);
-        var (factory, _) = OutcomeTestHost.CreateWithReads(sender);
-        await using var host = factory;
-        using var client = host.CreateClientAs("Admin");
+        await using var api = OutcomeApiScenario.DispatchingWithReads(sender);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.PutIfMatch(
+        using var response = await api.Client.PutIfMatch(
             new Uri($"/api/v1/tours/{Guid.CreateVersion7()}", UriKind.Relative), DtoBuilders.BuildUpdateTourDto(), ConditionalRequests.FirstVersion, ct);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
 
@@ -44,13 +42,11 @@ public sealed class TourEndpointOutcomeTests
     {
         // Arrange
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
-        var (factory, _) = OutcomeTestHost.CreateWithReads(sender);
-        await using var host = factory;
-        using var client = host.CreateClientAs("Admin");
+        await using var api = OutcomeApiScenario.DispatchingWithReads(sender);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.PostAsJsonAsync(new Uri("/api/v1/tours/", UriKind.Relative), DtoBuilders.BuildCreateTourDto(), ct);
+        using var response = await api.Client.PostAsJsonAsync(new Uri("/api/v1/tours/", UriKind.Relative), DtoBuilders.BuildCreateTourDto(), ct);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
 
         // Assert
@@ -65,12 +61,10 @@ public sealed class TourEndpointOutcomeTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
-        var (factory, _) = OutcomeTestHost.CreateWithReads(sender);
-        await using var host = factory;
-        using var client = host.CreateClientAs("Admin");
+        await using var api = OutcomeApiScenario.DispatchingWithReads(sender);
 
         // Act
-        using var response = await client.DeleteAsync(
+        using var response = await api.Client.DeleteAsync(
             new Uri($"/api/v1/tours/{tourId}?retirementId={Guid.CreateVersion7()}", UriKind.Relative), TestContext.Current.CancellationToken);
 
         // Assert
@@ -84,13 +78,11 @@ public sealed class TourEndpointOutcomeTests
     {
         // Arrange
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
-        var (factory, _) = OutcomeTestHost.CreateWithReads(sender);
-        await using var host = factory;
-        using var client = host.CreateClientAs("Admin");
+        await using var api = OutcomeApiScenario.DispatchingWithReads(sender);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.PutIfMatch(
+        using var response = await api.Client.PutIfMatch(
             new Uri($"/api/v1/tours/{Guid.CreateVersion7()}", UriKind.Relative), DtoBuilders.BuildUpdateTourDto(), ConditionalRequests.FirstVersion, ct);
         var body = await response.Content.ReadAsByteArrayAsync(ct);
 

@@ -29,7 +29,7 @@ public sealed class PhotoCreditEndpointTests
         published.StatusCode.ShouldBe(HttpStatusCode.OK);
         withdrawn.StatusCode.ShouldBe(HttpStatusCode.OK);
         read.StatusCode.ShouldBe(HttpStatusCode.OK);
-        read.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        read.ShouldNotBeStored();
         var body = await read.Content.ReadFromJsonAsync<CatalogPhotoCreditReviewDto>(ct);
         var review = body.ShouldNotBeNull();
         review.ImageId.ShouldBe(imageId);

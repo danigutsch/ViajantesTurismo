@@ -12,9 +12,9 @@ public sealed class CustomerOptionsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var factory = testHost;
-        using var client = factory.CreateClientAs("Reader");
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs("Reader");
 
         // Act
         using var query = JsonContent.Create(new CustomerOptionSearchDto("Jose", 10));
@@ -38,9 +38,9 @@ public sealed class CustomerOptionsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var factory = testHost;
-        using var client = factory.CreateClientAs(role);
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs(role);
 
         // Act
         using var query = JsonContent.Create(new CustomerOptionSearchDto("Jose", 10));

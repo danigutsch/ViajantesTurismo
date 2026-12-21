@@ -17,4 +17,16 @@ internal static class AdminOpenApiDocumentRegistrationTestHelpers
             : operation.RequestBody?.Content?["multipart/form-data"].Schema as OpenApiSchema
             ?? throw new InvalidOperationException($"Expected multipart schema for '{path}'.");
     }
+
+    /// <summary>Returns the POST operation at the path, which the document must describe.</summary>
+    public static OpenApiOperation GetPostOperation(OpenApiDocument document, string path)
+    {
+        var operations = document.Paths[path].Operations.ShouldNotBeNull();
+        operations.TryGetValue(HttpMethod.Post, out var operation).ShouldBeTrue();
+        return operation.ShouldNotBeNull();
+    }
+
+    /// <summary>Returns the parameters that the operation declares in a location, or none when it declares no parameters.</summary>
+    public static IOpenApiParameter[] GetParametersIn(OpenApiOperation operation, ParameterLocation location) =>
+        operation.Parameters?.Where(parameter => parameter.In == location).ToArray() ?? [];
 }

@@ -12,9 +12,9 @@ public sealed class CustomerPageEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var factory = testHost;
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(
@@ -59,9 +59,9 @@ public sealed class CustomerPageEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var factory = testHost;
-        using var client = factory.CreateClientAs("Operator");
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/page", UriKind.Relative), ct);
@@ -83,9 +83,9 @@ public sealed class CustomerPageEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var factory = testHost;
-        using var client = factory.CreateClientAs(role);
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/page", UriKind.Relative), ct);
@@ -105,9 +105,9 @@ public sealed class CustomerPageEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var factory = testHost;
-        using var client = factory.CreateClientAs("Operator");
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/page?sort={sort}", UriKind.Relative), ct);
@@ -124,9 +124,8 @@ public sealed class CustomerPageEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (testHost, _) = AdminHypermediaPathBase.CreateHost();
-        await using var factory = testHost;
-        using var client = factory.CreateClientAs("Operator");
+        await using var api = AdminHypermediaScenario.Create();
+        using var client = api.ClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/page?sort={sort}&descending=true", UriKind.Relative), ct);
@@ -140,9 +139,9 @@ public sealed class CustomerPageEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var factory = testHost;
-        using var client = factory.CreateClientAs("Operator");
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(

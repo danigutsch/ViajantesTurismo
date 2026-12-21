@@ -1,12 +1,10 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Outcomes;
-using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Payments;
@@ -25,19 +23,13 @@ public sealed class PaymentEndpointOutcomeTests
     {
         // Arrange
         var sender = new FixedOutcomeSender(ResultStatus.Forbidden);
-        await using var factory = AdminApiTestHost.Create(
-            services =>
-            {
-                PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe());
-                services.AddSingleton<ISender>(sender);
-            },
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        await using var payments = PaymentsApiScenario.WithFakes(
+            new PaymentEndpointSender(), new PaymentAccountQueryProbe(), configure: services => services.AddSingleton<ISender>(sender));
+        payments.UseOperationKey();
         using var request = PaymentRequestCase.Create(method, template, Guid.CreateVersion7());
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await payments.Client.SendAsync(request, TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert
@@ -59,18 +51,12 @@ public sealed class PaymentEndpointOutcomeTests
     {
         // Arrange
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
-        await using var factory = AdminApiTestHost.Create(
-            services =>
-            {
-                PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe());
-                services.AddSingleton<ISender>(sender);
-            },
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
+        await using var payments = PaymentsApiScenario.WithFakes(
+            new PaymentEndpointSender(), new PaymentAccountQueryProbe(), configure: services => services.AddSingleton<ISender>(sender));
         using var request = PaymentRequestCase.Create(method, template, Guid.CreateVersion7());
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await payments.Client.SendAsync(request, TestContext.Current.CancellationToken);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestContext.Current.CancellationToken);
 
         // Assert
@@ -88,19 +74,13 @@ public sealed class PaymentEndpointOutcomeTests
     {
         // Arrange
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
-        await using var factory = AdminApiTestHost.Create(
-            services =>
-            {
-                PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe());
-                services.AddSingleton<ISender>(sender);
-            },
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        await using var payments = PaymentsApiScenario.WithFakes(
+            new PaymentEndpointSender(), new PaymentAccountQueryProbe(), configure: services => services.AddSingleton<ISender>(sender));
+        payments.UseOperationKey();
         using var request = PaymentRequestCase.Create(method, template, Guid.CreateVersion7());
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await payments.Client.SendAsync(request, TestContext.Current.CancellationToken);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
 
         // Assert
@@ -121,18 +101,11 @@ public sealed class PaymentEndpointOutcomeTests
         // Arrange
         var bookingId = Guid.CreateVersion7();
         var queries = new FixedBookingFinancialQuery(known ? bookingId : null);
-        await using var factory = AdminApiTestHost.Create(
-            services =>
-            {
-                services.RemoveAll<IPaymentFinancialQueryService>();
-                services.AddSingleton<IPaymentFinancialQueryService>(queries);
-            },
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
+        await using var payments = PaymentsApiScenario.ReadingFinances(queries, "Admin", enabled: true);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/api/v1/bookings/{bookingId}/finances{suffix}", UriKind.Relative), ct);
+        using var response = await payments.Client.GetAsync(new Uri($"/api/v1/bookings/{bookingId}/finances{suffix}", UriKind.Relative), ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
@@ -157,14 +130,11 @@ public sealed class PaymentEndpointOutcomeTests
     public async Task Reading_an_instruction_that_was_never_generated_is_not_found_and_review_pages_are_bounded(string suffix, HttpStatusCode expectedStatus)
     {
         // Arrange
-        await using var factory = AdminApiTestHost.Create(
-            services => PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe()),
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClientAs("Admin");
+        await using var payments = PaymentsApiScenario.WithFakes(new PaymentEndpointSender(), new PaymentAccountQueryProbe());
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/api/v1/documents/{Guid.CreateVersion7()}/payment-instructions{suffix}", UriKind.Relative), ct);
+        using var response = await payments.Client.GetAsync(new Uri($"/api/v1/documents/{Guid.CreateVersion7()}/payment-instructions{suffix}", UriKind.Relative), ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert

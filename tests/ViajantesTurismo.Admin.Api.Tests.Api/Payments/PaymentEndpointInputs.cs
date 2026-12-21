@@ -3,6 +3,10 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api.Payments;
 /// <summary>JSON request bodies for payment endpoint boundary tests.</summary>
 internal static class PaymentEndpointInputs
 {
+    /// <summary>The body that generates a payment instruction for a booking, or regenerates one.</summary>
+    public const string InstructionGeneration =
+        """{"expectedVersion":2,"accountId":"11111111-1111-1111-1111-111111111111","expectedAccountVersion":1,"installmentIds":[]}""";
+
     /// <summary>Returns a valid account request body for the operation, defaulting to an expected-version confirmation.</summary>
     public static string Account(string operation) => operation switch
     {

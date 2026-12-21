@@ -11,9 +11,9 @@ public sealed class BookingPageEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var factory = testHost;
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(

@@ -27,8 +27,7 @@ public sealed class DocumentPrivacySafeguardTests
     public async Task Authorization_cases_cover_every_mapped_document_route_and_policy()
     {
         // Arrange
-        await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
+        await using var api = DocumentApiScenario.Create(role: null);
         var expected = DocumentEndpointRouteCase.All
             .Select(route => (route.Method, route.Pattern))
             .OrderBy(route => route.Pattern, StringComparer.Ordinal)
@@ -36,7 +35,7 @@ public sealed class DocumentPrivacySafeguardTests
             .ToArray();
 
         // Act
-        var endpoints = AdminApiTestHost.ReadRoutes(factory)
+        var endpoints = api.Routes
             .Where(endpoint => endpoint.RoutePattern.RawText?
                 .TrimStart('/')
                 .StartsWith("api/v1/documents", StringComparison.Ordinal) is true)
@@ -68,58 +67,31 @@ public sealed class DocumentPrivacySafeguardTests
         var auditStore = new CapturingDocumentAuditStore();
         var unitOfWork = new FakeUnitOfWork();
         using var loggerProvider = new RecordingLoggerProvider();
-        await using var factory = AdminApiTestHost.Create(services =>
+        await using var api = DocumentApiScenario.Create(services =>
         {
             services.RemoveAll<IDocumentAuditStore>();
             services.AddSingleton<IDocumentAuditStore>(auditStore);
             services.RemoveAll<IUnitOfWork>();
             services.AddSingleton<IUnitOfWork>(unitOfWork);
             services.AddLogging(logging => logging.AddProvider(loggerProvider));
-        });
-        using var anonymousClient = factory.CreateClient();
-        using var guestClient = factory.CreateClientAs("Guest");
-        using var invalidTokenClient = factory.CreateClient();
+        }, role: null);
+        using var guestClient = api.ClientAs("Guest");
+        using var invalidTokenClient = api.ClientAs(null);
         invalidTokenClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenMarker);
-        using var telemetryCapture = AdminApiTestHost.RecordDocumentTraces(factory);
+        using var telemetryCapture = api.RecordTraces();
         using var parentActivity = telemetryCapture.StartParent();
+        var ct = TestContext.Current.CancellationToken;
 
         // Act
-        foreach (var (Method, Pattern, RequestPath) in DocumentEndpointRouteCase.All)
-        {
-            using var anonymousRequest = new HttpRequestMessage(new HttpMethod(Method), new Uri(RequestPath, UriKind.Relative));
-            anonymousRequest.Headers.TryAddWithoutValidation("X-Synthetic-Authorization-Marker", tokenMarker);
-            if (string.Equals(Method, HttpMethod.Patch.Method, StringComparison.Ordinal))
-            {
-                anonymousRequest.Content = new StringContent($$"""{"value":"{{bodyMarker}}"}""", Encoding.UTF8, "application/json");
-            }
-
-            using var anonymousResponse = await anonymousClient.SendAsync(anonymousRequest, TestContext.Current.CancellationToken);
-            var anonymousBody = await anonymousResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-            anonymousResponse.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-            DocumentNoStoreHeaders.ArePresent(anonymousResponse).ShouldBeTrue();
-            anonymousBody.ShouldNotContain(bodyMarker, StringComparison.Ordinal);
-            anonymousBody.ShouldNotContain(tokenMarker, StringComparison.Ordinal);
-
-            using var guestRequest = new HttpRequestMessage(new HttpMethod(Method), new Uri(RequestPath, UriKind.Relative));
-            guestRequest.Headers.TryAddWithoutValidation("X-Synthetic-Authorization-Marker", tokenMarker);
-            if (string.Equals(Method, HttpMethod.Patch.Method, StringComparison.Ordinal))
-            {
-                guestRequest.Content = new StringContent($$"""{"value":"{{bodyMarker}}"}""", Encoding.UTF8, "application/json");
-            }
-
-            using var guestResponse = await guestClient.SendAsync(guestRequest, TestContext.Current.CancellationToken);
-            var guestBody = await guestResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-            guestResponse.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-            DocumentNoStoreHeaders.ArePresent(guestResponse).ShouldBeTrue();
-            guestBody.ShouldNotContain(bodyMarker, StringComparison.Ordinal);
-            guestBody.ShouldNotContain(tokenMarker, StringComparison.Ordinal);
-        }
-
+        var anonymous = await DocumentRouteSweep.Send(api.Client, DocumentRouteSweep.WithMarkers(tokenMarker, bodyMarker), ct);
+        var guest = await DocumentRouteSweep.Send(guestClient, DocumentRouteSweep.WithMarkers(tokenMarker, bodyMarker), ct);
         using var invalidTokenResponse = await invalidTokenClient.GetAsync(
             new Uri(DocumentEndpointRouteCase.All[1].RequestPath, UriKind.Relative),
             TestContext.Current.CancellationToken);
 
         // Assert
+        anonymous.ShouldAllBeRefusedWithoutDisclosure(HttpStatusCode.Unauthorized, bodyMarker, tokenMarker);
+        guest.ShouldAllBeRefusedWithoutDisclosure(HttpStatusCode.Forbidden, bodyMarker, tokenMarker);
         invalidTokenResponse.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         DocumentNoStoreHeaders.ArePresent(invalidTokenResponse).ShouldBeTrue();
         auditStore.Records.ShouldBeEmpty();
@@ -136,11 +108,10 @@ public sealed class DocumentPrivacySafeguardTests
     public async Task Authenticated_unmatched_document_path_returns_no_store_headers()
     {
         // Arrange
-        await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = DocumentApiScenario.Create();
 
         // Act
-        using var response = await client.GetAsync(
+        using var response = await api.Client.GetAsync(
             new Uri("/api/v1/documents/unmatched", UriKind.Relative),
             TestContext.Current.CancellationToken);
 
@@ -153,11 +124,10 @@ public sealed class DocumentPrivacySafeguardTests
     public async Task Document_no_store_scope_does_not_apply_to_a_sibling_path_prefix()
     {
         // Arrange
-        await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = DocumentApiScenario.Create();
 
         // Act
-        using var response = await client.GetAsync(
+        using var response = await api.Client.GetAsync(
             new Uri("/api/v1/documents-public/unmatched", UriKind.Relative),
             TestContext.Current.CancellationToken);
 
@@ -170,14 +140,13 @@ public sealed class DocumentPrivacySafeguardTests
     public async Task Unsupported_document_method_returns_no_store_headers()
     {
         // Arrange
-        await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = DocumentApiScenario.Create();
         using var request = new HttpRequestMessage(
             HttpMethod.Delete,
             new Uri($"/api/v1/documents/{Guid.CreateVersion7()}", UriKind.Relative));
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.MethodNotAllowed);
@@ -188,8 +157,7 @@ public sealed class DocumentPrivacySafeguardTests
     public async Task Rate_limited_document_mutation_returns_no_store_headers()
     {
         // Arrange
-        await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = DocumentApiScenario.Create();
         var route = new Uri(
             $"/api/v1/documents/bookings/{Guid.CreateVersion7()}/contract-drafts",
             UriKind.Relative);
@@ -199,7 +167,7 @@ public sealed class DocumentPrivacySafeguardTests
         {
             using var allowedRequest = new HttpRequestMessage(HttpMethod.Post, route);
             allowedRequest.Headers.TryAddWithoutValidation("Idempotency-Key", "invalid key");
-            using var allowedResponse = await client.SendAsync(
+            using var allowedResponse = await api.Client.SendAsync(
                 allowedRequest,
                 TestContext.Current.CancellationToken);
             allowedResponse.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -207,7 +175,7 @@ public sealed class DocumentPrivacySafeguardTests
 
         using var limitedRequest = new HttpRequestMessage(HttpMethod.Post, route);
         limitedRequest.Headers.TryAddWithoutValidation("Idempotency-Key", "invalid key");
-        using var limitedResponse = await client.SendAsync(
+        using var limitedResponse = await api.Client.SendAsync(
             limitedRequest,
             TestContext.Current.CancellationToken);
 
@@ -220,13 +188,12 @@ public sealed class DocumentPrivacySafeguardTests
     public async Task Disabled_payment_workflow_does_not_record_a_document_operation()
     {
         // Arrange
-        await using var factory = AdminApiTestHost.Create(configureConfiguration: configuration => configuration["Payments:Enabled"] = "false");
-        using var client = factory.CreateClientAs("Admin");
-        using var metrics = AdminApiTestHost.RecordMetrics(factory);
-        using var traces = AdminApiTestHost.RecordDocumentTraces(factory);
+        await using var api = DocumentApiScenario.Create(configureConfiguration: configuration => configuration["Payments:Enabled"] = "false");
+        using var metrics = api.RecordMetrics();
+        using var traces = api.RecordTraces();
 
         // Act
-        using var response = await client.GetAsync(
+        using var response = await api.Client.GetAsync(
             new Uri($"/api/v1/documents/{Guid.CreateVersion7()}/payment-instructions", UriKind.Relative),
             TestContext.Current.CancellationToken);
 
@@ -243,7 +210,7 @@ public sealed class DocumentPrivacySafeguardTests
         // Arrange
         const string failureMarker = "SYNTHETIC_DOCUMENT_STORE_FAILURE_69FE";
         using var loggerProvider = new RecordingLoggerProvider();
-        await using var factory = AdminApiTestHost.Create(services =>
+        await using var api = DocumentApiScenario.Create(services =>
         {
             services.Replace(ServiceDescriptor.Scoped<IDocumentStore>(_ =>
                 new ThrowingDocumentStore(new InvalidOperationException(failureMarker))));
@@ -256,25 +223,18 @@ public sealed class DocumentPrivacySafeguardTests
                 };
             });
         }, environment: Environments.Production);
-        using var client = factory.CreateClientAs("Admin");
-        using var metrics = AdminApiTestHost.RecordMetrics(factory);
-        using var traces = AdminApiTestHost.RecordDocumentTraces(factory);
+        using var metrics = api.RecordMetrics();
+        using var traces = api.RecordTraces();
 
         // Act
-        using var response = await client.GetAsync(
+        using var response = await api.Client.GetAsync(
             new Uri($"/api/v1/documents/{Guid.CreateVersion7()}/download", UriKind.Relative),
             TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
         DocumentNoStoreHeaders.ArePresent(response).ShouldBeTrue();
-        var (_, count, tags) = metrics.MeasurementsOf("admin.document.operation").ShouldHaveSingleItem();
-        count.ShouldBe(1L);
-        tags.ToArray().ShouldBe(
-        [
-            new KeyValuePair<string, object?>("document.operation", "download"),
-            new KeyValuePair<string, object?>("document.outcome", "failed"),
-        ]);
+        metrics.ShouldHaveMeasuredOnce("download", "failed");
         var operation = traces.DocumentOperations().ShouldHaveSingleItem();
         operation.Events.ShouldBeEmpty();
         operation.Status.ShouldBe(ActivityStatusCode.Error);
@@ -293,43 +253,15 @@ public sealed class DocumentPrivacySafeguardTests
         var missingDocuments = new MissingDocumentServices();
         var auditStore = new CapturingDocumentAuditStore();
         var unitOfWork = new FakeUnitOfWork();
-        await using var factory = AdminApiTestHost.Create(services =>
+        await using var api = DocumentApiScenario.Create(services =>
         {
             services.UseDocumentCommandDoubles(missingDocuments, missingDocuments, auditStore, unitOfWork);
             services.RemoveAll<IDocumentHoldQuery>();
             services.AddSingleton<IDocumentHoldQuery>(new FakeDocumentHoldQuery(new InMemoryDispositionHoldStore()));
         });
-        using var client = factory.CreateClientAs("Admin");
-        var outcomes = new List<(string Pattern, HttpStatusCode StatusCode, bool HasNoStoreHeaders)>();
 
         // Act
-        foreach (var (Method, Pattern, RequestPath) in DocumentEndpointRouteCase.All)
-        {
-            using var request = new HttpRequestMessage(
-                new HttpMethod(Method),
-                new Uri(RequestPath, UriKind.Relative));
-            if (Pattern.Contains("bookings/{bookingId:guid}", StringComparison.Ordinal) || Pattern.Contains("tours/{tourId:guid}", StringComparison.Ordinal))
-            {
-                request.Headers.TryAddWithoutValidation("Idempotency-Key", "invalid key");
-            }
-            else if (Pattern.EndsWith("/regenerate", StringComparison.Ordinal))
-            {
-                request.Headers.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
-            }
-
-            if (string.Equals(Method, HttpMethod.Patch.Method, StringComparison.Ordinal))
-            {
-                request.Content = new StringContent("{\"value\":\"Updated\"}", Encoding.UTF8, "application/json");
-            }
-
-            if (Pattern.Contains("/holds", StringComparison.Ordinal) && string.Equals(Method, HttpMethod.Post.Method, StringComparison.Ordinal))
-            {
-                request.Content = new StringContent("{}", Encoding.UTF8, "application/json");
-            }
-
-            using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-            outcomes.Add((Pattern, response.StatusCode, DocumentNoStoreHeaders.ArePresent(response)));
-        }
+        var outcomes = await DocumentRouteSweep.Send(api.Client, DocumentRouteSweep.WithRouteInputs(), TestContext.Current.CancellationToken);
 
         // Assert
         outcomes.Count.ShouldBe(DocumentEndpointRouteCase.All.Count);
@@ -340,11 +272,11 @@ public sealed class DocumentPrivacySafeguardTests
         outcomes.Where(outcome => !outcome.Pattern.Contains("bookings/{bookingId:guid}", StringComparison.Ordinal) && !outcome.Pattern.Contains("tours/{tourId:guid}", StringComparison.Ordinal) && !outcome.Pattern.Contains("payment-instructions", StringComparison.Ordinal) && !outcome.Pattern.Contains("/holds", StringComparison.Ordinal))
             .All(outcome => outcome.StatusCode == HttpStatusCode.NotFound)
             .ShouldBeTrue();
-        foreach (var (Pattern, StatusCode, HasNoStoreHeaders) in outcomes.Where(outcome => outcome.Pattern.Contains("payment-instructions", StringComparison.Ordinal)))
+        foreach (var outcome in outcomes.Where(outcome => outcome.Pattern.Contains("payment-instructions", StringComparison.Ordinal)))
         {
-            var assertionTarget1 = StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound or HttpStatusCode.UnsupportedMediaType;
-            assertionTarget1
-                .ShouldBeTrue($"Unexpected status for {Pattern}: {StatusCode}.");
+            var expectedStatus = outcome.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound or HttpStatusCode.UnsupportedMediaType;
+            expectedStatus
+                .ShouldBeTrue($"Unexpected status for {outcome.Pattern}: {outcome.StatusCode}.");
         }
         outcomes.Where(outcome => outcome.Pattern.Contains("/holds", StringComparison.Ordinal) && !outcome.Pattern.EndsWith("documents/holds", StringComparison.Ordinal))
             .All(outcome => outcome.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest)
@@ -363,7 +295,7 @@ public sealed class DocumentPrivacySafeguardTests
         const string tokenMarker = "SYNTHETIC_AUTHORIZATION_TOKEN_B275";
         var missingDocuments = new MissingDocumentServices();
         using var loggerProvider = new RecordingLoggerProvider();
-        await using var factory = AdminApiTestHost.Create(services =>
+        await using var api = DocumentApiScenario.Create(services =>
         {
             services.RemoveAll<IDocumentStore>();
             services.AddSingleton<IDocumentStore>(missingDocuments);
@@ -371,10 +303,9 @@ public sealed class DocumentPrivacySafeguardTests
             services.AddSingleton<IDocumentQueryService>(missingDocuments);
             services.AddLogging(logging => logging.AddProvider(loggerProvider));
         });
-        using var client = factory.CreateClientAs("Admin");
         var documentId = Guid.CreateVersion7();
-        using var metrics = AdminApiTestHost.RecordMetrics(factory);
-        using var telemetryCapture = AdminApiTestHost.RecordDocumentTraces(factory);
+        using var metrics = api.RecordMetrics();
+        using var telemetryCapture = api.RecordTraces();
         using var request = new HttpRequestMessage(
             HttpMethod.Patch,
             new Uri($"/api/v1/documents/{documentId}/fields/greeting", UriKind.Relative));
@@ -390,18 +321,12 @@ public sealed class DocumentPrivacySafeguardTests
             Encoding.UTF8,
             "application/json");
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
         var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        var (_, count, tags) = metrics.MeasurementsOf("admin.document.operation").ShouldHaveSingleItem();
-        count.ShouldBe(1L);
-        tags.ToArray().ShouldBe(
-        [
-            new KeyValuePair<string, object?>("document.operation", "update_field"),
-            new KeyValuePair<string, object?>("document.outcome", "rejected"),
-        ]);
+        metrics.ShouldHaveMeasuredOnce("update_field", "rejected");
         var operation = telemetryCapture.DocumentOperations().ShouldHaveSingleItem();
         var correlation = operation.GetTagItem("document.correlation") as string;
         Guid.TryParseExact(correlation, "N", out _).ShouldBeTrue();
@@ -436,20 +361,19 @@ public sealed class DocumentPrivacySafeguardTests
         const string requestCorrelation = "SYNTHETIC_UNTRUSTED_CORRELATION_8C4B";
         var auditStore = new CapturingDocumentAuditStore();
         using var loggerProvider = new RecordingLoggerProvider();
-        await using var factory = AdminApiTestHost.Create(services =>
+        await using var api = DocumentApiScenario.Create(services =>
         {
             services.Replace(ServiceDescriptor.Scoped<IDocumentQueryService, MissingDocumentServices>());
             services.Replace(ServiceDescriptor.Singleton<IDocumentAuditStore>(auditStore));
             services.Replace(ServiceDescriptor.Singleton<IUnitOfWork>(new FakeUnitOfWork()));
             services.AddLogging(logging => logging.AddProvider(loggerProvider));
         });
-        using var client = factory.CreateClientAs("Admin");
-        using var telemetry = AdminApiTestHost.RecordDocumentTraces(factory);
+        using var telemetry = api.RecordTraces();
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"/api/v1/documents/{Guid.CreateVersion7()}", UriKind.Relative));
         request.Headers.TryAddWithoutValidation("X-Correlation-ID", requestCorrelation);
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);

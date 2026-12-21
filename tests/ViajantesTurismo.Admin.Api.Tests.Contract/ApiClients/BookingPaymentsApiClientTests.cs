@@ -134,25 +134,16 @@ public sealed class BookingPaymentsApiClientTests
     public async Task Each_financial_command_posts_its_body_and_idempotency_key_to_its_route(string command, string expectedRoute)
     {
         // Arrange
-        var request = string.Empty;
-        string? body = null;
-        IEnumerable<string>? keys = null;
-        using var httpClient = ContractHttp.CreateClient(async (message, ct) =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            body = message.Content is null ? null : await message.Content.ReadAsStringAsync(ct);
-            message.Headers.TryGetValues(ContractConstants.IdempotencyKeyHeaderName, out keys);
-            return ContractHttp.JsonResponse(CommandResultJson);
-        });
-        var sut = new BookingPaymentsApiClient(httpClient);
+        using var api = RecordedApi.Replying(CommandResultJson);
+        var sut = new BookingPaymentsApiClient(api.Client);
 
         // Act
         var outcome = await BookingPaymentsApiClientTestsHelpers.Send(sut, command, IdempotencyKey, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"POST /api/v1/bookings/{BookingId}/finances/{expectedRoute}");
-        body.ShouldNotBeNull().ShouldContain("\"expectedVersion\":7", StringComparison.Ordinal);
-        keys.ShouldNotBeNull().ShouldHaveSingleItem().ShouldBe(IdempotencyKey);
+        api.Request.ShouldBe($"POST /api/v1/bookings/{BookingId}/finances/{expectedRoute}");
+        api.Body.ShouldNotBeNull().ShouldContain("\"expectedVersion\":7", StringComparison.Ordinal);
+        api.HeaderValues(ContractConstants.IdempotencyKeyHeaderName).ShouldHaveSingleItem().ShouldBe(IdempotencyKey);
         var result = outcome.ShouldSucceed();
         result.BookingId.ShouldBe(BookingId);
         result.ResourceId.ShouldBe(ResourceId);
@@ -189,8 +180,7 @@ public sealed class BookingPaymentsApiClientTests
         var outcome = await BookingPaymentsApiClientTestsHelpers.Send(sut, "DraftSchedule", IdempotencyKey, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.ValidationProblem);
-        outcome.ValidationErrors.ShouldNotBeNull()["Obligation"].ShouldHaveSingleItem().ShouldBe("The obligation must be positive.");
+        outcome.ShouldBeValidationProblem("Obligation", "The obligation must be positive.");
     }
 
     [Theory]
@@ -199,19 +189,14 @@ public sealed class BookingPaymentsApiClientTests
     public async Task A_financial_command_is_not_sent_without_an_idempotency_key(string key)
     {
         // Arrange
-        var requestCount = 0;
-        using var httpClient = ContractHttp.CreateClient(_ =>
-        {
-            requestCount++;
-            return ContractHttp.JsonResponse(CommandResultJson);
-        });
-        var sut = new BookingPaymentsApiClient(httpClient);
+        using var api = RecordedApi.Replying(CommandResultJson);
+        var sut = new BookingPaymentsApiClient(api.Client);
         Func<Task> action = async () => await BookingPaymentsApiClientTestsHelpers.Send(sut, "RecordReceipt", key, TestContext.Current.CancellationToken);
 
         // Act
         _ = await action.ShouldThrow<ArgumentException>();
 
         // Assert
-        requestCount.ShouldBe(0);
+        api.Requests.ShouldBeEmpty();
     }
 }

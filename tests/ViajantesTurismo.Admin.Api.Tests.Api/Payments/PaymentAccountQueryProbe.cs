@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -7,14 +6,6 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api.Payments;
 /// <summary>Query service exposing one verified EUR account and counting sensitive-detail reads.</summary>
 internal sealed class PaymentAccountQueryProbe : IPaymentAccountQueryService
 {
-    /// <summary>Creates the payment read test host with this probe and the requested feature state.</summary>
-    public WebApplicationFactory<ApiMarker> CreateHost(bool enabled) =>
-        AdminApiTestHost.Create(services =>
-        {
-            services.RemoveAll<IPaymentAccountQueryService>();
-            services.AddSingleton<IPaymentAccountQueryService>(this);
-        }, configureConfiguration: configuration => configuration["Payments:Enabled"] = enabled.ToString());
-
     /// <summary>Gets how many times sensitive account details were read.</summary>
     public int SensitiveReads
     {

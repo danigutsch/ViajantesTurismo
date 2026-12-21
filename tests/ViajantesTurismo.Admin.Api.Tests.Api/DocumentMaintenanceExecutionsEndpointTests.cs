@@ -21,11 +21,10 @@ public sealed class DocumentMaintenanceExecutionsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClientAs(role);
+        await using var api = AdminApiScenario.Create(role: role);
 
         // Act
-        using var response = await client.GetAsync(new Uri(Route, UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri(Route, UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(expected);
@@ -42,11 +41,10 @@ public sealed class DocumentMaintenanceExecutionsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.Create();
 
         // Act
-        using var response = await client.GetAsync(new Uri(Route + suffix, UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri(Route + suffix, UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -61,12 +59,11 @@ public sealed class DocumentMaintenanceExecutionsEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var query = new StubDocumentMaintenanceExecutionsQuery(new GetDocumentMaintenanceExecutionsDto([], null));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceExecutionsQuery>(query));
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.Serving<IDocumentMaintenanceExecutionsQuery>(query);
         var path = new Uri($"/api/v1/operations/document-maintenance/{job}/executions", UriKind.Relative);
 
         // Act
-        using var response = await client.GetAsync(path, ct);
+        using var response = await api.Client.GetAsync(path, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -79,11 +76,10 @@ public sealed class DocumentMaintenanceExecutionsEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var query = new StubDocumentMaintenanceExecutionsQuery(new GetDocumentMaintenanceExecutionsDto([], null));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceExecutionsQuery>(query));
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.Serving<IDocumentMaintenanceExecutionsQuery>(query);
 
         // Act
-        using var response = await client.GetAsync(new Uri(Route, UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri(Route, UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -103,18 +99,17 @@ public sealed class DocumentMaintenanceExecutionsEndpointTests
             time.AddMinutes(-3), time.AddMinutes(-1), null, DocumentMaintenanceExecutionStatus.Failed);
         var next = new DocumentMaintenanceExecutionCursorDto(execution.StartedAtUtc, execution.RunId);
         var query = new StubDocumentMaintenanceExecutionsQuery(new GetDocumentMaintenanceExecutionsDto([execution], next));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceExecutionsQuery>(query));
-        using var client = factory.CreateClientAs(role);
+        await using var api = AdminApiScenario.Serving<IDocumentMaintenanceExecutionsQuery>(query, role);
         var started = Uri.EscapeDataString(before.StartedAtUtc.ToString("O", CultureInfo.InvariantCulture));
         var path = new Uri($"{Route}?beforeStartedAt={started}&beforeRunId={before.RunId:D}", UriKind.Relative);
 
         // Act
-        using var response = await client.GetAsync(path, ct);
+        using var response = await api.Client.GetAsync(path, ct);
         var json = await response.Content.ReadAsStringAsync(ct);
         using var document = JsonDocument.Parse(json);
         var row = document.RootElement.GetProperty("executions").EnumerateArray().ShouldHaveSingleItem();
         var fields = row.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-        var typed = await new DocumentMaintenanceApiClient(client).ReadExecutions(DocumentMaintenanceJob.Drafts, before, ct);
+        var typed = await new DocumentMaintenanceApiClient(api.Client).ReadExecutions(DocumentMaintenanceJob.Drafts, before, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);

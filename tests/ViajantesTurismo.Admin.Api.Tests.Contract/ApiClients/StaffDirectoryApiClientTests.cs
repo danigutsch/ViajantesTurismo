@@ -52,22 +52,15 @@ public sealed class StaffDirectoryApiClientTests
     public async Task Ensuring_the_initial_member_posts_without_a_body()
     {
         // Arrange
-        var request = string.Empty;
-        var hasBody = true;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            hasBody = message.Content is not null;
-            return new HttpResponseMessage(HttpStatusCode.NoContent);
-        });
-        var sut = new StaffDirectoryApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.NoContent);
+        var sut = new StaffDirectoryApiClient(api.Client);
 
         // Act
         var outcome = await sut.EnsureInitialMember(TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe("POST /api/v1/staff/initial-member");
-        hasBody.ShouldBeFalse();
+        api.Request.ShouldBe("POST /api/v1/staff/initial-member");
+        api.Body.ShouldBeNull();
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
     }
 
@@ -75,16 +68,8 @@ public sealed class StaffDirectoryApiClientTests
     public async Task Registering_a_member_posts_the_identifier_subject_and_display_name()
     {
         // Arrange
-        var request = string.Empty;
-        string? body = null;
-        using var httpClient = ContractHttp.CreateClient(async (message, ct) =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            body = message.Content is null ? null : await message.Content.ReadAsStringAsync(ct);
-            return new HttpResponseMessage(HttpStatusCode.Created);
-        });
-        var sut = new StaffDirectoryApiClient(httpClient);
-
+        using var api = RecordedApi.Replying(HttpStatusCode.Created);
+        var sut = new StaffDirectoryApiClient(api.Client);
         var memberId = Guid.CreateVersion7();
 
         // Act
@@ -93,8 +78,8 @@ public sealed class StaffDirectoryApiClientTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe("POST /api/v1/staff");
-        body.ShouldBe($$"""{"id":"{{memberId}}","subjectId":"subject-2","displayName":"Grace","role":"Admin","roleConfirmed":true}""");
+        api.Request.ShouldBe("POST /api/v1/staff");
+        api.Body.ShouldBe($$"""{"id":"{{memberId}}","subjectId":"subject-2","displayName":"Grace","role":"Admin","roleConfirmed":true}""");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
     }
 
@@ -102,23 +87,16 @@ public sealed class StaffDirectoryApiClientTests
     public async Task Changing_a_role_posts_the_role_and_the_provider_confirmation_to_the_member()
     {
         // Arrange
-        var request = string.Empty;
-        var body = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            body = message.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
-            return new HttpResponseMessage(HttpStatusCode.NoContent);
-        });
-        var sut = new StaffDirectoryApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.NoContent);
+        var sut = new StaffDirectoryApiClient(api.Client);
         var memberId = Guid.CreateVersion7();
 
         // Act
         var outcome = await sut.ChangeRole(memberId, new ChangeStaffMemberRoleDto { Role = StaffRoleDto.Admin, RoleConfirmed = true }, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"POST /api/v1/staff/{memberId}/role");
-        body.ShouldBe("""{"role":"Admin","roleConfirmed":true}""");
+        api.Request.ShouldBe($"POST /api/v1/staff/{memberId}/role");
+        api.Body.ShouldBe("""{"role":"Admin","roleConfirmed":true}""");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
     }
 
@@ -152,8 +130,7 @@ public sealed class StaffDirectoryApiClientTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.ValidationProblem);
-        outcome.ValidationErrors.ShouldNotBeNull()["SubjectId"].ShouldHaveSingleItem().ShouldBe("The subject is already registered.");
+        outcome.ShouldBeValidationProblem("SubjectId", "The subject is already registered.");
     }
 
     [Fact]
@@ -180,25 +157,17 @@ public sealed class StaffDirectoryApiClientTests
     {
         // Arrange
         var memberId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        var request = string.Empty;
-        var body = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            body = message.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
-            return new HttpResponseMessage(status);
-        });
-        var sut = new StaffDirectoryApiClient(httpClient);
+        using var api = RecordedApi.Replying(status);
+        var sut = new StaffDirectoryApiClient(api.Client);
 
         // Act
         var outcome = await sut.Deactivate(
             memberId, new DeactivateStaffMemberDto { Reason = StaffDeactivationReasonDto.LeftTheCompany }, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"POST /api/v1/staff/{memberId}/deactivate");
-        body.ShouldBe("""{"reason":"LeftTheCompany"}""");
-        outcome.Kind.ShouldBe(expected);
-        outcome.StatusCode.ShouldBe(status);
+        api.Request.ShouldBe($"POST /api/v1/staff/{memberId}/deactivate");
+        api.Body.ShouldBe("""{"reason":"LeftTheCompany"}""");
+        outcome.ShouldBeRefused(expected, status);
     }
 
     [Fact]

@@ -1,6 +1,5 @@
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
-using ViajantesTurismo.Catalog.Application.Tours;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api;
 
@@ -23,7 +22,7 @@ public sealed class CatalogApiPrivacyTests
 
         // Act
         using var response = await client.PutAsJsonAsync(
-            new Uri($"/api/v1/catalog/tours/{tourId}/presentation", UriKind.Relative),
+            CatalogTourRoutes.Presentation(tourId),
             new UpsertCatalogTourPresentationRequest
             {
                 Title = "Privacy Tour",
@@ -46,23 +45,13 @@ public sealed class CatalogApiPrivacyTests
         const string sensitiveMessage = "traveler@example.com is linked to booking-123";
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "PRIVACY-TOUR",
-                sensitiveMessage,
-                "privacy-tour",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
+        await tourStore.SeedUnpublished(tourId, "PRIVACY-TOUR", sensitiveMessage, "privacy-tour");
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore());
         using var client = factory.CreateClient();
 
         // Act
         using var response = await client.PostAsJsonAsync(
-            new Uri($"/api/v1/catalog/tours/{tourId}/publish", UriKind.Relative),
+            CatalogTourRoutes.Publish(tourId),
             new CatalogTourPublicationRequest { ExpectedVersion = 1 },
             TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
@@ -106,13 +95,9 @@ public sealed class CatalogApiPrivacyTests
     public async Task Public_content_payload_does_not_expose_admin_only_customer_or_booking_fields()
     {
         // Arrange
-        var publicContentStore = new TestPublicContentStore();
-        await publicContentStore.AddContent(
-            CatalogApiCachingTestData.CreatePublishedContent("Welcome"),
-            TestContext.Current.CancellationToken);
-        await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), publicContentStore);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = null;
+        await using var scenario = PublicCatalogScenario.Empty();
+        await scenario.PublishContent("Welcome");
+        using var client = scenario.CreateAnonymousClient();
 
         // Act
         using var response = await client.GetAsync(

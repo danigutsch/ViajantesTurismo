@@ -23,16 +23,15 @@ public sealed class DocumentFieldPrivacyTests
         var ct = TestContext.Current.CancellationToken;
         var store = DocumentFieldTestStore.Create();
         var unitOfWork = new FakeUnitOfWork();
-        await using var factory = AdminApiTestHost.Create(services =>
+        await using var api = DocumentApiScenario.Create(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<IDocumentStore>(store));
             services.Replace(ServiceDescriptor.Singleton<IUnitOfWork>(unitOfWork));
         });
-        using var client = factory.CreateClientAs("Admin");
         var path = new Uri($"/api/v1/documents/{store.DocumentId}/fields/{Uri.EscapeDataString(fieldMarker)}", UriKind.Relative);
 
         // Act
-        using var response = await client.PatchAsJsonAsync(path, new UpdateDocumentFieldDto { Value = bodyMarker }, ct);
+        using var response = await api.Client.PatchAsJsonAsync(path, new UpdateDocumentFieldDto { Value = bodyMarker }, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
 

@@ -13,16 +13,8 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api.Operations;
 [TestHost(TestHost.TestServer)]
 public sealed class MessagingControlEndpointTests
 {
-    private const string Messaging = "/api/v1/operations/messaging";
-    private const string EventId = "0190f7a4-5c2e-7d11-8a3b-4c5d6e7f8091";
-
-    public static TheoryData<string> ControlRoutes =>
-    [
-        $"{Messaging}/outbox/{EventId}/body",
-        $"{Messaging}/catalog-delivery/{EventId}/body",
-        $"{Messaging}/catalog-delivery/{EventId}/requeue",
-        $"{Messaging}/events/{EventId}/export",
-    ];
+    private const string Messaging = MessagingControlRoutes.Messaging;
+    private const string EventId = MessagingControlRoutes.EventId;
 
     [Theory]
     [InlineData(null, HttpStatusCode.Unauthorized)]
@@ -34,19 +26,13 @@ public sealed class MessagingControlEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.Completed));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClientAs(role);
+        await using var api = AdminApiScenario.Serving<IMessagingControlStore>(store, role);
 
         // Act
-        List<HttpStatusCode> statuses = [];
-        foreach (var route in ControlRoutes)
-        {
-            using var response = await client.PostAsJsonAsync(new Uri(route, UriKind.Relative), MessagingOperationsFixtures.Confirmed(), ct);
-            statuses.Add(response.StatusCode);
-        }
+        var responses = await api.Client.PostToEach(MessagingOperationsFixtures.Confirmed(), ct);
 
         // Assert
-        statuses.ShouldAllSatisfy(status => status.ShouldBe(expected));
+        responses.ShouldAllSatisfy(response => response.Status.ShouldBe(expected));
         store.Received.ShouldBeNull();
     }
 
@@ -64,15 +50,14 @@ public sealed class MessagingControlEndpointTests
             Payload = """{"tourId":"synthetic"}""",
         };
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.WithBody(body)));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.Serving<IMessagingControlStore>(store);
         var input = MessagingOperationsFixtures.Confirmed() with
         {
             Reason = $"  {MessagingOperationsFixtures.Reason} "
         };
 
         // Act
-        using var response = await client.PostAsJsonAsync(new Uri($"{Messaging}/outbox/{EventId}/body", UriKind.Relative), input, ct);
+        using var response = await api.Client.PostAsJsonAsync(new Uri($"{Messaging}/outbox/{EventId}/body", UriKind.Relative), input, ct);
         var returned = await response.Content.ReadFromJsonAsync<MessagingBodyDto>(ct);
 
         // Assert
@@ -115,12 +100,11 @@ public sealed class MessagingControlEndpointTests
             _ => MessagingControlResult.Completed,
         };
         var store = new RecordingMessagingControlStore(Result.Ok(result));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.Serving<IMessagingControlStore>(store);
         var route = string.Format(System.Globalization.CultureInfo.InvariantCulture, path, EventId);
 
         // Act
-        using var response = await client.PostAsJsonAsync(new Uri($"{Messaging}/{route}", UriKind.Relative), MessagingOperationsFixtures.Confirmed(), ct);
+        using var response = await api.Client.PostAsJsonAsync(new Uri($"{Messaging}/{route}", UriKind.Relative), MessagingOperationsFixtures.Confirmed(), ct);
 
         // Assert
         response.StatusCode.ShouldBe(status);
@@ -152,11 +136,10 @@ public sealed class MessagingControlEndpointTests
             CatalogDeliveries = [],
         };
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.WithExport(export)));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.Serving<IMessagingControlStore>(store);
 
         // Act
-        using var response = await client.PostAsJsonAsync(new Uri($"{Messaging}/events/{EventId}/export", UriKind.Relative), MessagingOperationsFixtures.Confirmed(), ct);
+        using var response = await api.Client.PostAsJsonAsync(new Uri($"{Messaging}/events/{EventId}/export", UriKind.Relative), MessagingOperationsFixtures.Confirmed(), ct);
         var document = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
 
         // Assert
@@ -178,8 +161,7 @@ public sealed class MessagingControlEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.Completed));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.Serving<IMessagingControlStore>(store);
         var input = new CreateMessagingControlDto
         {
             RequestId = hasRequestId ? Guid.CreateVersion7() : Guid.Empty,
@@ -188,7 +170,7 @@ public sealed class MessagingControlEndpointTests
         };
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await api.Client.PostAsJsonAsync(
             new Uri($"{Messaging}/catalog-delivery/{EventId}/requeue", UriKind.Relative), input, ct);
 
         // Assert
@@ -202,8 +184,7 @@ public sealed class MessagingControlEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.Completed));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.Serving<IMessagingControlStore>(store);
         var longReason = MessagingOperationsFixtures.Confirmed() with
         {
             Reason = new string('r', ContractConstants.MaxMessagingControlReasonLength + 1)
@@ -211,9 +192,9 @@ public sealed class MessagingControlEndpointTests
         var longEventId = new string('e', ContractConstants.MaxMessagingEventIdLength + 1);
 
         // Act
-        using var reasonResponse = await client.PostAsJsonAsync(
+        using var reasonResponse = await api.Client.PostAsJsonAsync(
             new Uri($"{Messaging}/catalog-delivery/{EventId}/requeue", UriKind.Relative), longReason, ct);
-        using var eventResponse = await client.PostAsJsonAsync(
+        using var eventResponse = await api.Client.PostAsJsonAsync(
             new Uri($"{Messaging}/catalog-delivery/{longEventId}/requeue", UriKind.Relative), MessagingOperationsFixtures.Confirmed(), ct);
 
         // Assert
@@ -233,16 +214,10 @@ public sealed class MessagingControlEndpointTests
             ? Result.NotFound(detail: "No terminal Catalog delivery matches this event.").ConvertError<MessagingControlResult>()
             : Result.Conflict(detail: "The delivery is not a terminal failure.").ConvertError<MessagingControlResult>();
         var store = new RecordingMessagingControlStore(failure);
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.Serving<IMessagingControlStore>(store);
 
         // Act
-        List<(HttpStatusCode Status, bool NoStore)> responses = [];
-        foreach (var route in ControlRoutes)
-        {
-            using var response = await client.PostAsJsonAsync(new Uri(route, UriKind.Relative), MessagingOperationsFixtures.Confirmed(), ct);
-            responses.Add((response.StatusCode, response.Headers.CacheControl?.NoStore == true));
-        }
+        var responses = await api.Client.PostToEach(MessagingOperationsFixtures.Confirmed(), ct);
 
         // Assert
         responses.ShouldAllSatisfy(response => response.ShouldBe((expected, true)));
@@ -254,23 +229,17 @@ public sealed class MessagingControlEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.Completed));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.Serving<IMessagingControlStore>(store);
         var unconfirmed = MessagingOperationsFixtures.Confirmed() with
         {
             Confirmed = false
         };
 
         // Act
-        List<HttpStatusCode> statuses = [];
-        foreach (var route in ControlRoutes)
-        {
-            using var response = await client.PostAsJsonAsync(new Uri(route, UriKind.Relative), unconfirmed, ct);
-            statuses.Add(response.StatusCode);
-        }
+        var responses = await api.Client.PostToEach(unconfirmed, ct);
 
         // Assert
-        statuses.ShouldAllSatisfy(status => status.ShouldBe(HttpStatusCode.BadRequest));
+        responses.ShouldAllSatisfy(response => response.Status.ShouldBe(HttpStatusCode.BadRequest));
         store.Received.ShouldBeNull();
     }
 
@@ -287,9 +256,8 @@ public sealed class MessagingControlEndpointTests
             CatalogDeliveries = [],
         };
         var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.WithExport(export)));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingControlStore>(store));
-        using var client = factory.CreateClientAs("Admin");
-        var controls = new MessagingControlApiClient(client);
+        await using var api = AdminApiScenario.Serving<IMessagingControlStore>(store);
+        var controls = new MessagingControlApiClient(api.Client);
         var input = MessagingOperationsFixtures.Confirmed();
 
         // Act

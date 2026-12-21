@@ -116,25 +116,16 @@ public sealed class PaymentAccountsApiClientTests
         string command, string expectedMethod, HttpStatusCode successStatus, string expectedPath)
     {
         // Arrange
-        var request = string.Empty;
-        var hasBody = false;
-        IEnumerable<string>? keys = null;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            hasBody = message.Content is not null;
-            message.Headers.TryGetValues(ContractConstants.IdempotencyKeyHeaderName, out keys);
-            return ContractHttp.JsonResponse(AccountJson, successStatus);
-        });
-        var sut = new PaymentAccountsApiClient(httpClient);
+        using var api = RecordedApi.Replying(AccountJson, successStatus);
+        var sut = new PaymentAccountsApiClient(api.Client);
 
         // Act
         var outcome = await PaymentAccountsApiClientTestsHelpers.Send(sut, command, IdempotencyKey, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"{expectedMethod} {expectedPath}");
-        hasBody.ShouldBeTrue();
-        keys.ShouldNotBeNull().ShouldHaveSingleItem().ShouldBe(IdempotencyKey);
+        api.Request.ShouldBe($"{expectedMethod} {expectedPath}");
+        api.Body.ShouldNotBeNull();
+        api.HeaderValues(ContractConstants.IdempotencyKeyHeaderName).ShouldHaveSingleItem().ShouldBe(IdempotencyKey);
         outcome.ShouldSucceed().Label.ShouldBe("Main euro account");
     }
 
@@ -162,19 +153,14 @@ public sealed class PaymentAccountsApiClientTests
     public async Task An_account_command_is_not_sent_without_an_idempotency_key(string key)
     {
         // Arrange
-        var requestCount = 0;
-        using var httpClient = ContractHttp.CreateClient(_ =>
-        {
-            requestCount++;
-            return ContractHttp.JsonResponse(AccountJson);
-        });
-        var sut = new PaymentAccountsApiClient(httpClient);
+        using var api = RecordedApi.Replying(AccountJson);
+        var sut = new PaymentAccountsApiClient(api.Client);
         Func<Task> action = async () => await PaymentAccountsApiClientTestsHelpers.Send(sut, "Create", key, TestContext.Current.CancellationToken);
 
         // Act
         _ = await action.ShouldThrow<ArgumentException>();
 
         // Assert
-        requestCount.ShouldBe(0);
+        api.Requests.ShouldBeEmpty();
     }
 }

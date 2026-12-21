@@ -1,4 +1,3 @@
-
 namespace ViajantesTurismo.Catalog.Api.Tests.Contract;
 
 /// <summary>
@@ -12,34 +11,33 @@ public sealed class CatalogTourPresentationOpenApiContractTests
     public void Public_tour_contracts_separate_summary_and_details_from_management_fields()
     {
         // Arrange
-        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("public-catalog").AsObject();
-        var paths = document["paths"].ShouldNotBeNull().AsObject();
-        var schemas = document["components"].ShouldNotBeNull().AsObject()["schemas"].ShouldNotBeNull().AsObject();
-        var listSchema = paths["/api/v1/public/catalog/tours/browse/page"].ShouldNotBeNull().AsObject()
-            ["get"].ShouldNotBeNull().AsObject()
-            ["responses"].ShouldNotBeNull().AsObject()
-            ["200"].ShouldNotBeNull().AsObject()
-            ["content"].ShouldNotBeNull().AsObject()
-            ["application/json"].ShouldNotBeNull().AsObject()
-            ["schema"].ShouldNotBeNull().AsObject();
-        var detailsSchema = paths["/api/v1/public/catalog/tours/{slug}"].ShouldNotBeNull().AsObject()
-            ["get"].ShouldNotBeNull().AsObject()
-            ["responses"].ShouldNotBeNull().AsObject()
-            ["200"].ShouldNotBeNull().AsObject()
-            ["content"].ShouldNotBeNull().AsObject()
-            ["application/json"].ShouldNotBeNull().AsObject()
-            ["schema"].ShouldNotBeNull().AsObject();
+        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("public-catalog");
+        var paths = document.ShouldHaveObject("paths");
+        var schemas = document.ShouldHaveObject("components").ShouldHaveObject("schemas");
+        var listSchema = paths.ShouldHaveObject("/api/v1/public/catalog/tours/browse/page")
+            .ShouldHaveObject("get")
+            .ShouldHaveObject("responses")
+            .ShouldHaveObject("200")
+            .ShouldHaveObject("content")
+            .ShouldHaveObject("application/json")
+            .ShouldHaveObject("schema");
+        var detailsSchema = paths.ShouldHaveObject("/api/v1/public/catalog/tours/{slug}")
+            .ShouldHaveObject("get")
+            .ShouldHaveObject("responses")
+            .ShouldHaveObject("200")
+            .ShouldHaveObject("content")
+            .ShouldHaveObject("application/json")
+            .ShouldHaveObject("schema");
 
         // Act
-        var listReference = listSchema["$ref"].ShouldNotBeNull().GetValue<string>();
-        var pageReference = detailsSchema["$ref"].ShouldNotBeNull().GetValue<string>();
-        var listProperties = schemas["PublishedTourPageDto"].ShouldNotBeNull().AsObject()["properties"].ShouldNotBeNull().AsObject();
-        var pageProperties = schemas["PublishedTourDetailsPageDto"].ShouldNotBeNull().AsObject()["properties"].ShouldNotBeNull().AsObject();
-        var summaryReference = listProperties["tours"].ShouldNotBeNull().AsObject()
-            ["items"].ShouldNotBeNull().AsObject()["$ref"].ShouldNotBeNull().GetValue<string>();
-        var detailsReference = pageProperties["tour"].ShouldNotBeNull().AsObject()["$ref"].ShouldNotBeNull().GetValue<string>();
-        var summaryProperties = schemas["TourSummaryDto"].ShouldNotBeNull().AsObject()["properties"].ShouldNotBeNull().AsObject();
-        var detailsProperties = schemas["TourDetailsDto"].ShouldNotBeNull().AsObject()["properties"].ShouldNotBeNull().AsObject();
+        var listReference = listSchema.ShouldHaveString("$ref");
+        var pageReference = detailsSchema.ShouldHaveString("$ref");
+        var listProperties = schemas.ShouldHaveObject("PublishedTourPageDto").ShouldHaveObject("properties");
+        var pageProperties = schemas.ShouldHaveObject("PublishedTourDetailsPageDto").ShouldHaveObject("properties");
+        var summaryReference = listProperties.ShouldHaveObject("tours").ShouldHaveObject("items").ShouldHaveString("$ref");
+        var detailsReference = pageProperties.ShouldHaveObject("tour").ShouldHaveString("$ref");
+        var summaryProperties = schemas.ShouldHaveObject("TourSummaryDto").ShouldHaveObject("properties");
+        var detailsProperties = schemas.ShouldHaveObject("TourDetailsDto").ShouldHaveObject("properties");
 
         // Assert
         paths.ContainsKey("/api/v1/public/catalog/tours").ShouldBeFalse();
@@ -68,8 +66,8 @@ public sealed class CatalogTourPresentationOpenApiContractTests
     public void Management_tour_mutations_document_not_found_and_conflict_responses()
     {
         // Arrange
-        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("catalog").AsObject();
-        var paths = document["paths"].ShouldNotBeNull().AsObject();
+        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("catalog");
+        var paths = document.ShouldHaveObject("paths");
         var mutationPaths = new[]
         {
             "/api/v1/catalog/tours/{id}/presentation",
@@ -79,9 +77,9 @@ public sealed class CatalogTourPresentationOpenApiContractTests
 
         // Act
         var responses = mutationPaths
-            .Select(path => paths[path].ShouldNotBeNull().AsObject()
-                .ShouldHaveSingleItem().Value.ShouldNotBeNull().AsObject()
-                ["responses"].ShouldNotBeNull().AsObject())
+            .Select(path => paths.ShouldHaveObject(path)
+                .ShouldHaveSingleItem().Value.ShouldNotBeNull()
+                .ShouldHaveObject("responses"))
             .ToArray();
 
         // Assert
@@ -92,9 +90,7 @@ public sealed class CatalogTourPresentationOpenApiContractTests
             response.ContainsKey("202").ShouldBeTrue();
             response.ContainsKey("404").ShouldBeTrue();
             response.ContainsKey("409").ShouldBeTrue();
-            response["202"].ShouldNotBeNull().AsObject()
-                ["headers"].ShouldNotBeNull().AsObject()
-                ["Location"].ShouldNotBeNull();
+            response.ShouldHaveObject("202").ShouldHaveObject("headers").ShouldHaveNode("Location");
         }
     }
 
@@ -104,21 +100,16 @@ public sealed class CatalogTourPresentationOpenApiContractTests
     public void Management_tour_contract_requires_a_positive_version()
     {
         // Arrange
-        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("catalog").AsObject();
-        var schema = document["components"].ShouldNotBeNull().AsObject()
-            ["schemas"].ShouldNotBeNull().AsObject()
-            ["CatalogTourDto"].ShouldNotBeNull().AsObject();
+        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("catalog");
+        var schema = document.ShouldHaveObject("components").ShouldHaveObject("schemas").ShouldHaveObject("CatalogTourDto");
 
         // Act
-        var required = schema["required"].ShouldNotBeNull().AsArray()
-            .Select(item => item.ShouldNotBeNull().GetValue<string>())
-            .ToArray();
-        var version = schema["properties"].ShouldNotBeNull().AsObject()
-            ["version"].ShouldNotBeNull().AsObject();
+        var required = schema.ShouldHaveStrings("required");
+        var version = schema.ShouldHaveObject("properties").ShouldHaveObject("version");
 
         // Assert
         required.ShouldContain("version");
-        version["minimum"].ShouldNotBeNull().GetValue<long>().ShouldBe(1);
+        version.ShouldHaveNode("minimum").GetValue<long>().ShouldBe(1);
     }
 
     [Theory]
@@ -129,20 +120,15 @@ public sealed class CatalogTourPresentationOpenApiContractTests
     public void Management_tour_mutation_requests_require_a_positive_expected_version(string schemaName)
     {
         // Arrange
-        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("catalog").AsObject();
-        var schema = document["components"].ShouldNotBeNull().AsObject()
-            ["schemas"].ShouldNotBeNull().AsObject()
-            [schemaName].ShouldNotBeNull().AsObject();
+        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("catalog");
+        var schema = document.ShouldHaveObject("components").ShouldHaveObject("schemas").ShouldHaveObject(schemaName);
 
         // Act
-        var required = schema["required"].ShouldNotBeNull().AsArray()
-            .Select(item => item.ShouldNotBeNull().GetValue<string>())
-            .ToArray();
-        var expectedVersion = schema["properties"].ShouldNotBeNull().AsObject()
-            ["expectedVersion"].ShouldNotBeNull().AsObject();
+        var required = schema.ShouldHaveStrings("required");
+        var expectedVersion = schema.ShouldHaveObject("properties").ShouldHaveObject("expectedVersion");
 
         // Assert
         required.ShouldContain("expectedVersion");
-        expectedVersion["minimum"].ShouldNotBeNull().GetValue<long>().ShouldBe(1);
+        expectedVersion.ShouldHaveNode("minimum").GetValue<long>().ShouldBe(1);
     }
 }

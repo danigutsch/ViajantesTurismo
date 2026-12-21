@@ -26,11 +26,10 @@ public sealed class MessagingHealthAuthorizationTests
             CatalogOldestRetryReceivedAt = null,
             CatalogDueRetryCount = 0,
         }));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingHealthQuery>(query));
-        using var client = factory.CreateClientAs(role);
+        await using var api = AdminApiScenario.Serving<IMessagingHealthQuery>(query, role);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/api/v1/operations/messaging", UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri("/api/v1/operations/messaging", UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(expected);
@@ -56,11 +55,10 @@ public sealed class MessagingHealthAuthorizationTests
             CatalogDueRetryCount = 1,
         };
         var query = new StubMessagingHealthQuery(Task.FromResult(payload));
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IMessagingHealthQuery>(query));
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.Serving<IMessagingHealthQuery>(query);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/api/v1/operations/messaging", UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri("/api/v1/operations/messaging", UriKind.Relative), ct);
         var document = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
 
         // Assert

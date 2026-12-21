@@ -29,7 +29,7 @@ public sealed class CatalogGalleryPhotoOptionsEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
         body.GetProperty("total").GetInt32().ShouldBe(1);
         var result = body.GetProperty("items").EnumerateArray().ShouldHaveSingleItem();

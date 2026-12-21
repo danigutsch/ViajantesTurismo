@@ -36,7 +36,7 @@ public sealed class PublicCatalogDeploymentTrustTests
         using var firstFrontend = proxy.CreateVisitor(IPAddress.Parse("192.0.2.10"));
         using var secondFrontend = proxy.CreateVisitor(IPAddress.Parse("192.0.2.10"), frontendReplica: 1);
         using var thirdFrontend = proxy.CreateVisitor(IPAddress.Parse("192.0.2.10"), frontendReplica: 2);
-        var path = new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative);
+        var path = PublicCatalogProxyTestScope.UnknownMediaRoute();
         // WHY: the network case also makes the limit observable when another address matches the allowlist.
         var attackingVisitor = trustNetwork ? "192.0.2.100" : "203.0.113.10";
         var unrelatedVisitor = trustNetwork ? "192.0.2.101" : "203.0.113.20";
@@ -74,7 +74,7 @@ public sealed class PublicCatalogDeploymentTrustTests
         };
         await using var proxy = new PublicCatalogProxyTestScope(frontendConfiguration: configuration);
         using var frontend = proxy.CreateVisitor(IPAddress.Parse("192.0.2.10"));
-        var path = new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative);
+        var path = PublicCatalogProxyTestScope.UnknownMediaRoute();
         for (var requestNumber = 0; requestNumber < 120; requestNumber++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, path);
@@ -104,7 +104,7 @@ public sealed class PublicCatalogDeploymentTrustTests
         var address = IPAddress.Parse("203.0.113.10");
         using var firstFrontend = proxy.CreateVisitor(address);
         using var secondFrontend = proxy.CreateVisitor(address, frontendReplica: 1);
-        var path = new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative);
+        var path = PublicCatalogProxyTestScope.UnknownMediaRoute();
         for (var requestNumber = 0; requestNumber < 120; requestNumber++)
         {
             using var response = await firstFrontend.GetAsync(path, TestContext.Current.CancellationToken);
@@ -134,7 +134,7 @@ public sealed class PublicCatalogDeploymentTrustTests
         using var firstFrontend = proxy.CreateVisitor(IPAddress.Parse("192.0.2.10"));
         using var secondFrontend = proxy.CreateVisitor(IPAddress.Parse("192.0.2.10"), frontendReplica: 1);
         using var thirdFrontend = proxy.CreateVisitor(IPAddress.Parse("192.0.2.10"), frontendReplica: 2);
-        var path = new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative);
+        var path = PublicCatalogProxyTestScope.UnknownMediaRoute();
         for (var requestNumber = 0; requestNumber < 120; requestNumber++)
         {
             // WHY: each request forges a new leftmost address; the trusted hop's rightmost entry names the visitor.
@@ -154,10 +154,7 @@ public sealed class PublicCatalogDeploymentTrustTests
         using var unrelatedResponse = await thirdFrontend.SendAsync(unrelatedRequest, ct);
 
         // Assert
-        exhaustedResponse.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
-        exhaustedResponse.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        var retryDelay = exhaustedResponse.Headers.RetryAfter.ShouldNotBeNull().Delta.ShouldNotBeNull();
-        retryDelay.ShouldBeGreaterThan(TimeSpan.Zero);
+        exhaustedResponse.ShouldBeRefusedWithRetryDelay();
         unrelatedResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
@@ -198,7 +195,7 @@ public sealed class PublicCatalogDeploymentTrustTests
         var address = IPAddress.Parse("203.0.113.10");
         using var firstFrontend = proxy.CreateVisitor(address);
         using var secondFrontend = proxy.CreateVisitor(address, frontendReplica: 1);
-        var path = new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative);
+        var path = PublicCatalogProxyTestScope.UnknownMediaRoute();
         for (var requestNumber = 0; requestNumber < 120; requestNumber++)
         {
             using var response = await firstFrontend.GetAsync(path, ct);

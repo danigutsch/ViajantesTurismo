@@ -19,9 +19,9 @@ public sealed class AdminHypermediaOpenApiContractTests
         string documentName, string collection, string pageType, string summaryType, string createType, string detailType)
     {
         // Arrange
-        var document = AdminOpenApiArtifactDriftGuard.CreateSnapshotSet().GetCanonicalSnapshot(documentName).AsObject();
-        var paths = document["paths"].ShouldNotBeNull().AsObject();
-        var schemas = document["components"].ShouldNotBeNull()["schemas"].ShouldNotBeNull().AsObject();
+        var snapshot = CanonicalOpenApiSnapshot.Of(documentName);
+        var paths = snapshot.Paths;
+        var schemas = snapshot.Schemas;
         var collectionPath = $"/api/v1/{collection}";
 
         // Act
@@ -63,9 +63,9 @@ public sealed class AdminHypermediaOpenApiContractTests
     public void Filtered_booking_pages_use_the_same_linked_booking_schema(string documentName, string filter, string routeId)
     {
         // Arrange
-        var document = AdminOpenApiArtifactDriftGuard.CreateSnapshotSet().GetCanonicalSnapshot(documentName).AsObject();
-        var paths = document["paths"].ShouldNotBeNull().AsObject();
-        var schemas = document["components"].ShouldNotBeNull()["schemas"].ShouldNotBeNull().AsObject();
+        var snapshot = CanonicalOpenApiSnapshot.Of(documentName);
+        var paths = snapshot.Paths;
+        var schemas = snapshot.Schemas;
         var historyPath = $"/api/v1/bookings/{filter}/{{{routeId}}}";
 
         // Act

@@ -150,8 +150,7 @@ public sealed class CustomerImportUploadOverKestrelTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        scenario.ScanProbe.Recorder.CallCount.ShouldBe(0);
-        scenario.Store.AllCustomers.ShouldBeEmpty();
+        scenario.ShouldHaveScannedAndStoredNothing();
     }
 
     [Fact]
@@ -171,8 +170,7 @@ public sealed class CustomerImportUploadOverKestrelTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        scenario.ScanProbe.Recorder.CallCount.ShouldBe(0);
-        scenario.Store.AllCustomers.ShouldBeEmpty();
+        scenario.ShouldHaveScannedAndStoredNothing();
     }
 
     [Theory]
@@ -270,8 +268,7 @@ public sealed class CustomerImportUploadOverKestrelTests
 
         // Assert
         statusLine.ShouldBe("HTTP/1.1 413 Payload Too Large");
-        scenario.ScanProbe.Recorder.CallCount.ShouldBe(0);
-        scenario.Store.AllCustomers.ShouldBeEmpty();
+        scenario.ShouldHaveScannedAndStoredNothing();
     }
 
     [Theory]
@@ -292,8 +289,7 @@ public sealed class CustomerImportUploadOverKestrelTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        scenario.ScanProbe.Recorder.CallCount.ShouldBe(0);
-        scenario.Store.AllCustomers.ShouldBeEmpty();
+        scenario.ShouldHaveScannedAndStoredNothing();
     }
 
     [Theory]
@@ -315,8 +311,7 @@ public sealed class CustomerImportUploadOverKestrelTests
 
         // Assert
         statusLine.ShouldBe("HTTP/1.1 408 Request Timeout");
-        scenario.ScanProbe.Recorder.CallCount.ShouldBe(0);
-        scenario.Store.AllCustomers.ShouldBeEmpty();
+        scenario.ShouldHaveScannedAndStoredNothing();
     }
 
     [Theory]
@@ -343,7 +338,6 @@ public sealed class CustomerImportUploadOverKestrelTests
 
         // Assert
         statusLine.ShouldBe("HTTP/1.1 504 Gateway Timeout");
-        scenario.ScanProbe.Recorder.CallCount.ShouldBe(0);
-        scenario.Store.AllCustomers.ShouldBeEmpty();
+        scenario.ShouldHaveScannedAndStoredNothing();
     }
 }

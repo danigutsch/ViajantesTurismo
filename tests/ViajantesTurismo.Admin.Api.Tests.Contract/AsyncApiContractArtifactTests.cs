@@ -36,10 +36,6 @@ public sealed class AsyncApiContractArtifactTests
         var mediaHeaders = mediaMessage.GetProperty("headers");
         var adminMetadata = adminMessage.GetProperty("x-viajantes");
         var mediaMetadata = mediaMessage.GetProperty("x-viajantes");
-        var adminConsumerContexts = adminMetadata.GetProperty("consumerContexts").EnumerateArray().Select(item => item.GetString()).ToArray();
-        var adminConsumerNames = adminMetadata.GetProperty("consumerNames").EnumerateArray().Select(item => item.GetString()).ToArray();
-        var mediaConsumerContexts = mediaMetadata.GetProperty("consumerContexts").EnumerateArray().Select(item => item.GetString()).ToArray();
-        var mediaConsumerNames = mediaMetadata.GetProperty("consumerNames").EnumerateArray().Select(item => item.GetString()).ToArray();
 
         // Act
         var expectedContractTerms = new[]
@@ -88,48 +84,38 @@ public sealed class AsyncApiContractArtifactTests
 
         adminMessage.GetProperty("name").GetString().ShouldBe(AdminTourCreatedIntegrationEvent.EventType);
         adminMessage.GetProperty("payload").GetProperty("$ref").GetString().ShouldBe("#/components/schemas/AdminTourCreatedIntegrationEventV1");
-        adminHeaders.GetProperty("properties").GetProperty("eventType").GetProperty("const").GetString().ShouldBe(AdminTourCreatedIntegrationEvent.EventType);
-        adminHeaders.GetProperty("properties").GetProperty("eventVersion").GetProperty("const").GetInt32().ShouldBe(AdminTourCreatedIntegrationEvent.EventVersion);
-        adminHeaders.GetProperty("required").EnumerateArray().Select(item => item.GetString()).ShouldContain("eventType");
-        adminHeaders.GetProperty("required").EnumerateArray().Select(item => item.GetString()).ShouldContain("eventVersion");
+        adminHeaders.ShouldPinTheEvent(AdminTourCreatedIntegrationEvent.EventType, AdminTourCreatedIntegrationEvent.EventVersion);
         adminMetadata.GetProperty("producerContext").GetString().ShouldBe("Admin");
-        adminConsumerContexts.Length.ShouldBe(1);
-        adminConsumerContexts.ShouldContain("Catalog");
-        adminConsumerNames.Length.ShouldBe(1);
-        adminConsumerNames.ShouldContain(IntegrationEventConsumerNames.Catalog);
+        adminMetadata.ShouldBeConsumedOnlyByCatalog();
         adminMetadata.GetProperty("channel").GetString().ShouldBe(AdminTourCreatedIntegrationEvent.EventType);
         adminMetadata.GetProperty("sourceType").GetString().ShouldBe(typeof(AdminTourCreatedIntegrationEvent).FullName);
         adminMetadata.GetProperty("domainEventMapping").GetString().ShouldBe("ViajantesTurismo.Admin.Application.Tours.TourIntegrationEventMappings.MapTourCreated");
         adminMetadata.GetProperty("outboxOwner").GetString().ShouldBe("AdminWriteDbContext");
         adminMetadata.GetProperty("inboxOwner").GetString().ShouldBe("CatalogDbContext");
         adminMetadata.GetProperty("handler").GetString().ShouldBe("ViajantesTurismo.Catalog.Application.Tours.AdminTourCreatedIntegrationHandler");
-        adminSchema.GetProperty("properties").TryGetProperty(nameof(AdminTourCreatedIntegrationEvent.EventId), out _).ShouldBeTrue();
-        adminSchema.GetProperty("properties").TryGetProperty(nameof(AdminTourCreatedIntegrationEvent.OccurredAt), out _).ShouldBeTrue();
-        adminSchema.GetProperty("properties").TryGetProperty(nameof(AdminTourCreatedIntegrationEvent.AdminTourId), out _).ShouldBeTrue();
-        adminSchema.GetProperty("properties").TryGetProperty(nameof(AdminTourCreatedIntegrationEvent.Identifier), out _).ShouldBeTrue();
-        adminSchema.GetProperty("properties").TryGetProperty(nameof(AdminTourCreatedIntegrationEvent.Name), out _).ShouldBeTrue();
+        adminSchema.ShouldDeclare(
+            nameof(AdminTourCreatedIntegrationEvent.EventId),
+            nameof(AdminTourCreatedIntegrationEvent.OccurredAt),
+            nameof(AdminTourCreatedIntegrationEvent.AdminTourId),
+            nameof(AdminTourCreatedIntegrationEvent.Identifier),
+            nameof(AdminTourCreatedIntegrationEvent.Name));
 
         mediaMessage.GetProperty("name").GetString().ShouldBe(MediaImageOriginalStoredIntegrationEvent.EventType);
         mediaMessage.GetProperty("payload").GetProperty("$ref").GetString().ShouldBe("#/components/schemas/MediaImageOriginalStoredIntegrationEventV1");
-        mediaHeaders.GetProperty("properties").GetProperty("eventType").GetProperty("const").GetString().ShouldBe(MediaImageOriginalStoredIntegrationEvent.EventType);
-        mediaHeaders.GetProperty("properties").GetProperty("eventVersion").GetProperty("const").GetInt32().ShouldBe(MediaImageOriginalStoredIntegrationEvent.EventVersion);
-        mediaHeaders.GetProperty("required").EnumerateArray().Select(item => item.GetString()).ShouldContain("eventType");
-        mediaHeaders.GetProperty("required").EnumerateArray().Select(item => item.GetString()).ShouldContain("eventVersion");
+        mediaHeaders.ShouldPinTheEvent(MediaImageOriginalStoredIntegrationEvent.EventType, MediaImageOriginalStoredIntegrationEvent.EventVersion);
         mediaMetadata.GetProperty("producerContext").GetString().ShouldBe("Catalog");
-        mediaConsumerContexts.Length.ShouldBe(1);
-        mediaConsumerContexts.ShouldContain("Catalog");
-        mediaConsumerNames.Length.ShouldBe(1);
-        mediaConsumerNames.ShouldContain(IntegrationEventConsumerNames.Catalog);
+        mediaMetadata.ShouldBeConsumedOnlyByCatalog();
         mediaMetadata.GetProperty("channel").GetString().ShouldBe(MediaImageOriginalStoredIntegrationEvent.EventType);
         mediaMetadata.GetProperty("sourceType").GetString().ShouldBe(typeof(MediaImageOriginalStoredIntegrationEvent).FullName);
         mediaMetadata.TryGetProperty("domainEventMapping", out _).ShouldBeFalse();
         mediaMetadata.GetProperty("outboxOwner").GetString().ShouldBe("CatalogDbContext");
         mediaMetadata.GetProperty("inboxOwner").GetString().ShouldBe("CatalogDbContext");
         mediaMetadata.GetProperty("handler").GetString().ShouldBe("ViajantesTurismo.Catalog.Application.Media.MediaImageOriginalStoredIntegrationHandler");
-        mediaSchema.GetProperty("properties").TryGetProperty(nameof(MediaImageOriginalStoredIntegrationEvent.EventId), out _).ShouldBeTrue();
-        mediaSchema.GetProperty("properties").TryGetProperty(nameof(MediaImageOriginalStoredIntegrationEvent.OccurredAt), out _).ShouldBeTrue();
-        mediaSchema.GetProperty("properties").TryGetProperty(nameof(MediaImageOriginalStoredIntegrationEvent.MediaImageId), out _).ShouldBeTrue();
-        mediaSchema.GetProperty("properties").TryGetProperty(nameof(MediaImageOriginalStoredIntegrationEvent.SourceObjectKey), out _).ShouldBeTrue();
-        mediaSchema.GetProperty("properties").TryGetProperty(nameof(MediaImageOriginalStoredIntegrationEvent.ProcessingVersion), out _).ShouldBeTrue();
+        mediaSchema.ShouldDeclare(
+            nameof(MediaImageOriginalStoredIntegrationEvent.EventId),
+            nameof(MediaImageOriginalStoredIntegrationEvent.OccurredAt),
+            nameof(MediaImageOriginalStoredIntegrationEvent.MediaImageId),
+            nameof(MediaImageOriginalStoredIntegrationEvent.SourceObjectKey),
+            nameof(MediaImageOriginalStoredIntegrationEvent.ProcessingVersion));
     }
 }

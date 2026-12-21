@@ -74,20 +74,17 @@ public sealed class BookingFinancialCommandEndpointTests
         ArgumentNullException.ThrowIfNull(route);
         var bookingId = Guid.CreateVersion7();
         var sender = new PaymentEndpointSender { ResultId = Guid.CreateVersion7(), Status = status };
-        await using var factory = AdminApiTestHost.Create(services =>
-        {
-            PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe());
-        }, configureConfiguration: configuration => { configuration["Payments:Enabled"] = "true"; configuration["Payments:BusinessTimeZone"] = "UTC"; });
-        using var client = factory.CreateClientAs("Admin");
+        await using var payments = PaymentsApiScenario.WithFakes(
+            sender, new PaymentAccountQueryProbe(), configureConfiguration: configuration => configuration["Payments:BusinessTimeZone"] = "UTC");
         var path = "/api/v1/bookings/" + bookingId + "/finances/" + route.Replace("{id}", sender.ResultId.ToString(), StringComparison.Ordinal);
         var payload = PaymentEndpointInputs.ForRoute(route);
         using var first = new StringContent(payload, Encoding.UTF8, "application/json");
 
         // Act
-        using var missingKey = await client.PostAsync(new Uri(path, UriKind.Relative), first, TestContext.Current.CancellationToken);
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        using var missingKey = await payments.Client.PostAsync(new Uri(path, UriKind.Relative), first, TestContext.Current.CancellationToken);
+        payments.UseOperationKey();
         using var input = new StringContent(payload, Encoding.UTF8, "application/json");
-        using var response = await client.PostAsync(new Uri(path, UriKind.Relative), input, TestContext.Current.CancellationToken);
+        using var response = await payments.Client.PostAsync(new Uri(path, UriKind.Relative), input, TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert

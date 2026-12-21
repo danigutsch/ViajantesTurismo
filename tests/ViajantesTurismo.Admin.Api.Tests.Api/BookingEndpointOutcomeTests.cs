@@ -24,19 +24,17 @@ public sealed class BookingEndpointOutcomeTests
         // Arrange
         ArgumentNullException.ThrowIfNull(action);
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
-        var (factory, queries) = OutcomeTestHost.CreateWithReads(sender);
-        await using var host = factory;
-        using var client = host.CreateClientAs("Admin");
-        using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest(method, queries.Booking.Id, action);
+        await using var api = OutcomeApiScenario.DispatchingWithReads(sender);
+        using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest(method, api.Queries.Booking.Id, action);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.SendAsync(request, ct);
+        using var response = await api.Client.SendAsync(request, ct);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        body.RootElement.GetProperty("id").GetGuid().ShouldBe(queries.Booking.Id);
+        body.RootElement.GetProperty("id").GetGuid().ShouldBe(api.Queries.Booking.Id);
         sender.Requests.ShouldHaveSingleItem();
     }
 
@@ -57,14 +55,12 @@ public sealed class BookingEndpointOutcomeTests
         // Arrange
         ArgumentNullException.ThrowIfNull(action);
         var sender = new FixedOutcomeSender(outcome);
-        var (factory, queries) = OutcomeTestHost.CreateWithReads(sender);
-        await using var host = factory;
-        using var client = host.CreateClientAs("Admin");
-        using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest(method, queries.Booking.Id, action);
+        await using var api = OutcomeApiScenario.DispatchingWithReads(sender);
+        using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest(method, api.Queries.Booking.Id, action);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.SendAsync(request, ct);
+        using var response = await api.Client.SendAsync(request, ct);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
 
         // Assert
@@ -78,13 +74,11 @@ public sealed class BookingEndpointOutcomeTests
     {
         // Arrange
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
-        var (factory, queries) = OutcomeTestHost.CreateWithReads(sender);
-        await using var host = factory;
-        using var client = host.CreateClientAs("Admin");
-        using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest("DELETE", queries.Booking.Id, string.Empty);
+        await using var api = OutcomeApiScenario.DispatchingWithReads(sender);
+        using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest("DELETE", api.Queries.Booking.Id, string.Empty);
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -99,13 +93,11 @@ public sealed class BookingEndpointOutcomeTests
     {
         // Arrange
         var sender = new FixedOutcomeSender(outcome);
-        var (factory, _) = OutcomeTestHost.CreateWithReads(sender);
-        await using var host = factory;
-        using var client = host.CreateClientAs("Admin");
+        await using var api = OutcomeApiScenario.DispatchingWithReads(sender);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.PostAsJsonAsync(new Uri("/api/v1/bookings/", UriKind.Relative), DtoBuilders.BuildCreateBookingDto(), ct);
+        using var response = await api.Client.PostAsJsonAsync(new Uri("/api/v1/bookings/", UriKind.Relative), DtoBuilders.BuildCreateBookingDto(), ct);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
 
         // Assert

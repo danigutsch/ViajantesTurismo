@@ -34,7 +34,7 @@ public sealed class CatalogGalleryOriginalWakeLookupTests
 
         // Assert
         response.StatusCode.ShouldBe(expected);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.OriginalWakeRequest.ShouldBe(expected is HttpStatusCode.OK or HttpStatusCode.NotFound ? wakeId : null);
         query.Request.ShouldBeNull();
         if (expected == HttpStatusCode.OK)

@@ -31,12 +31,11 @@ public sealed class FailureCodeEndpointTests
             ResultStatus.NotFound => Result.NotFound("The command is refused."),
             _ => Result.Conflict("The command is refused."),
         };
-        await using var host = OutcomeTestHost.Create(new FailingSender(failure));
-        using var client = host.CreateClientAs("Admin");
+        await using var api = OutcomeApiScenario.Dispatching(new FailingSender(failure));
         using var request = CreateRequestCase.Create(Bookings, Guid.CreateVersion7());
 
         // Act
-        using var response = await client.SendAsync(request, ct);
+        using var response = await api.Client.SendAsync(request, ct);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
 
         // Assert

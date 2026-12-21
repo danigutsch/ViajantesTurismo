@@ -30,12 +30,11 @@ public sealed class AdminSubjectRequirementTests
     {
         // Arrange
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
-        await using var factory = OutcomeTestHost.Create(sender, rewriteSubject: true, subject: null);
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = OutcomeApiScenario.DispatchingForSubject(sender, null);
         using var request = ActorRequestCase.Create(method, template, Guid.CreateVersion7());
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -53,12 +52,11 @@ public sealed class AdminSubjectRequirementTests
         // Arrange
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
         var subject = oversizedSubject ? new string('s', 4096) : null;
-        await using var factory = OutcomeTestHost.Create(sender, rewriteSubject: true, subject);
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = OutcomeApiScenario.DispatchingForSubject(sender, subject);
         using var request = ActorRequestCase.Create(method, template, Guid.CreateVersion7());
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
