@@ -1,6 +1,3 @@
-using SharedKernel.BuildingBlocks;
-
-
 namespace ViajantesTurismo.Admin.Application.Tests.Steps.Tours;
 
 [Binding]
@@ -22,21 +19,14 @@ public sealed class TourIncludedServicesValidationSteps(TourContext tourContext)
         var singleRoomSupplementPrice = decimal.Parse(data["SingleRoomSupplementPrice"], CultureInfo.InvariantCulture);
         var regularBikePrice = decimal.Parse(data["RegularBikePrice"], CultureInfo.InvariantCulture);
         var eBikePrice = decimal.Parse(data["EBikePrice"], CultureInfo.InvariantCulture);
-        var currency = ParseCurrency(data["Currency"]);
+        var currency = EntityBuilders.ParseCurrency(data["Currency"].ToUpperInvariant());
 
-        tourContext.Tour = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
-            data["Identifier"],
-            data["Name"],
-            DateOnly.FromDateTime(startDate),
-            DateOnly.FromDateTime(endDate),
-            price,
-            singleRoomSupplementPrice,
-            regularBikePrice,
-            eBikePrice,
-            currency,
-            4,
-            12,
-            DefaultService)).Value;
+        tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(
+            Identifier: data["Identifier"],
+            Name: data["Name"],
+            Schedule: new TourScheduleOptions(StartDate: startDate, EndDate: endDate),
+            Pricing: new TourPricingOptions(price, singleRoomSupplementPrice, regularBikePrice, eBikePrice, currency),
+            IncludedServices: DefaultService));
     }
 
     [When("I update the tour's included services with:")]
@@ -100,12 +90,4 @@ public sealed class TourIncludedServicesValidationSteps(TourContext tourContext)
     {
         tourContext.Tour.IncludedServices.ShouldContain(expectedService, StringComparer.Ordinal);
     }
-
-    private static Currency ParseCurrency(string currencyCode) => currencyCode.ToUpperInvariant() switch
-    {
-        "USD" => Currency.Usd,
-        "EUR" => Currency.Eur,
-        "BRL" => Currency.Brl,
-        _ => throw new ArgumentException($"Unknown currency code: {currencyCode}")
-    };
 }

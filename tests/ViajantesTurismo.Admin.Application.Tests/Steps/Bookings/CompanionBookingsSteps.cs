@@ -6,176 +6,58 @@ namespace ViajantesTurismo.Admin.Application.Tests.Steps.Bookings;
 public class CompanionBookingsSteps(TourContext tourContext, BookingContext bookingContext)
 {
     [Given("a principal customer exists")]
-    public static void GivenAPrincipalCustomerExists()
-    {
-        true.ShouldBeTrue();
-    }
-
     [Given("a companion customer exists")]
-    public static void GivenACompanionCustomerExists()
+    public static void GivenAPrincipalCustomerExists()
     {
         true.ShouldBeTrue();
     }
 
     [When(
         @"I add a booking with principal customer (\d+) on regular bike and companion customer (\d+) on regular bike in double room")]
-    public void WhenIAddABookingWithPrincipalCustomerDOnRegularBikeAndCompanionCustomerDOnRegularBikeInDoubleRoom(int principalId, int companionId)
-    {
-        var principalGuid = ContextHelpers.CustomerGuid(principalId);
-        var companionGuid = ContextHelpers.CustomerGuid(companionId);
-
-        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
-            principalGuid,
-            BikeType.Regular,
-            RoomType.DoubleOccupancy,
-            DiscountType.None,
-            companionGuid,
-            BikeType.Regular), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-    }
+    public void WhenIAddABookingWithPrincipalCustomerDOnRegularBikeAndCompanionCustomerDOnRegularBikeInDoubleRoom(int principalId, int companionId) => bookingContext.BookingCreationResult = tourContext.AddBooking(BookingRequests.For(ContextHelpers.CustomerGuid(principalId), companionId: ContextHelpers.CustomerGuid(companionId), companionBike: BikeType.Regular));
 
     [When(@"I add a booking with principal customer (\d+) on regular bike and companion customer (\d+) on e-bike in double room")]
-    public void WhenIAddABookingWithPrincipalCustomerDOnRegularBikeAndCompanionCustomerDOnEBikeInDoubleRoom(int principalId, int companionId)
-    {
-        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
-            ContextHelpers.CustomerGuid(principalId),
-            BikeType.Regular,
-            RoomType.DoubleOccupancy,
-            DiscountType.None,
-            ContextHelpers.CustomerGuid(companionId),
-            BikeType.EBike), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-    }
+    public void WhenIAddABookingWithPrincipalCustomerDOnRegularBikeAndCompanionCustomerDOnEBikeInDoubleRoom(int principalId, int companionId) => bookingContext.BookingCreationResult = tourContext.AddBooking(BookingRequests.For(ContextHelpers.CustomerGuid(principalId), companionId: ContextHelpers.CustomerGuid(companionId), companionBike: BikeType.EBike));
 
     [When(@"I add a booking with principal customer (\d+) on e-bike and companion customer (\d+) on e-bike in double room")]
-    public void WhenIAddABookingWithPrincipalCustomerDOnEBikeAndCompanionCustomerDOnEBikeInDoubleRoom(int principalId, int companionId)
-    {
-        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
-            ContextHelpers.CustomerGuid(principalId),
-            BikeType.EBike,
-            RoomType.DoubleOccupancy,
-            DiscountType.None,
-            ContextHelpers.CustomerGuid(companionId),
-            BikeType.EBike), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-    }
+    public void WhenIAddABookingWithPrincipalCustomerDOnEBikeAndCompanionCustomerDOnEBikeInDoubleRoom(int principalId, int companionId) => bookingContext.BookingCreationResult = tourContext.AddBooking(BookingRequests.For(ContextHelpers.CustomerGuid(principalId), BikeType.EBike, companionId: ContextHelpers.CustomerGuid(companionId), companionBike: BikeType.EBike));
 
     [When(@"I add a booking with principal customer (\d+) on regular bike without companion in single room")]
-    public void WhenIAddABookingWithPrincipalCustomerDOnRegularBikeWithoutCompanionInSingleRoom(int principalId)
-    {
-        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
-            ContextHelpers.CustomerGuid(principalId),
-            BikeType.Regular,
-            RoomType.SingleOccupancy,
-            DiscountType.None), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-    }
+    public void WhenIAddABookingWithPrincipalCustomerDOnRegularBikeWithoutCompanionInSingleRoom(int principalId) => bookingContext.BookingCreationResult = tourContext.AddBooking(BookingRequests.For(ContextHelpers.CustomerGuid(principalId), room: RoomType.SingleOccupancy));
 
     [When(@"I add a booking with principal customer (\d+) on regular bike and companion customer (\d+) with no bike type in double room")]
-    public void WhenIAddABookingWithPrincipalCustomerDOnRegularBikeAndCompanionCustomerDWithNoBikeTypeInDoubleRoom(int principalId, int companionId)
-    {
-        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
-            ContextHelpers.CustomerGuid(principalId),
-            BikeType.Regular,
-            RoomType.DoubleOccupancy,
-            DiscountType.None,
-            ContextHelpers.CustomerGuid(companionId)), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-    }
+    public void WhenIAddABookingWithPrincipalCustomerDOnRegularBikeAndCompanionCustomerDWithNoBikeTypeInDoubleRoom(int principalId, int companionId) => bookingContext.BookingCreationResult = tourContext.AddBooking(BookingRequests.For(ContextHelpers.CustomerGuid(principalId), companionId: ContextHelpers.CustomerGuid(companionId)));
 
     [When(@"I add a booking with principal customer (\d+) with no bike type without companion in single room")]
-    public void WhenIAddABookingWithPrincipalCustomerDWithNoBikeTypeWithoutCompanionInSingleRoom(int principalId)
-    {
-        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
-            ContextHelpers.CustomerGuid(principalId),
-            BikeType.None,
-            RoomType.SingleOccupancy,
-            DiscountType.None), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-    }
+    public void WhenIAddABookingWithPrincipalCustomerDWithNoBikeTypeWithoutCompanionInSingleRoom(int principalId) => bookingContext.BookingCreationResult = tourContext.AddBooking(BookingRequests.For(ContextHelpers.CustomerGuid(principalId), BikeType.None, RoomType.SingleOccupancy));
 
     [Then("the booking should have a companion customer")]
-    public void ThenTheBookingShouldHaveACompanionCustomer()
-    {
-        bookingContext.BookingCreationResult.ShouldNotBeNull();
-        bookingContext.BookingCreationResult.Value.IsSuccess.ShouldBeTrue();
-        bookingContext.BookingCreationResult.Value.Value.CompanionCustomer.ShouldNotBeNull();
-    }
+    public void ThenTheBookingShouldHaveACompanionCustomer() => bookingContext.BookingCreationResult.ShouldNotBeNull().ShouldBeSuccess().CompanionCustomer.ShouldNotBeNull();
 
     [Then("the booking should not have a companion customer")]
-    public void ThenTheBookingShouldNotHaveACompanionCustomer()
-    {
-        bookingContext.BookingCreationResult.ShouldNotBeNull();
-        bookingContext.BookingCreationResult.Value.IsSuccess.ShouldBeTrue();
-        bookingContext.BookingCreationResult.Value.Value.CompanionCustomer.ShouldBeNull();
-    }
-
-    [Then("the booking should include principal bike price")]
-    public void ThenTheBookingShouldIncludePrincipalBikePrice()
-    {
-        bookingContext.BookingCreationResult.ShouldNotBeNull();
-        bookingContext.BookingCreationResult.Value.IsSuccess.ShouldBeTrue();
-        var booking = bookingContext.BookingCreationResult.Value.Value;
-        var tour = tourContext.Tour;
-        var expectedBikePrice = tour.Pricing.RegularBikePrice;
-        booking.PrincipalCustomer.BikePrice.ShouldBe(expectedBikePrice);
-    }
+    public void ThenTheBookingShouldNotHaveACompanionCustomer() => bookingContext.BookingCreationResult.ShouldNotBeNull().ShouldBeSuccess().CompanionCustomer.ShouldBeNull();
 
     [Then("the booking should include companion bike price")]
-    public void ThenTheBookingShouldIncludeCompanionBikePrice()
-    {
-        bookingContext.BookingCreationResult.ShouldNotBeNull();
-        bookingContext.BookingCreationResult.Value.IsSuccess.ShouldBeTrue();
-        var booking = bookingContext.BookingCreationResult.Value.Value;
-        booking.CompanionCustomer.ShouldNotBeNull();
-        var tour = tourContext.Tour;
-        var expectedBikePrice = tour.Pricing.RegularBikePrice;
-        booking.CompanionCustomer.BikePrice.ShouldBe(expectedBikePrice);
-    }
+    public void ThenTheBookingShouldIncludeCompanionBikePrice() => bookingContext.BookingCreationResult.ShouldNotBeNull().ShouldBeSuccess().CompanionCustomer.ShouldNotBeNull().BikePrice.ShouldBe(tourContext.Tour.Pricing.RegularBikePrice);
 
     [Then("the booking should include principal regular bike price")]
-    public void ThenTheBookingShouldIncludePrincipalRegularBikePrice()
-    {
-        bookingContext.BookingCreationResult.ShouldNotBeNull();
-        bookingContext.BookingCreationResult.Value.IsSuccess.ShouldBeTrue();
-        var booking = bookingContext.BookingCreationResult.Value.Value;
-        var tour = tourContext.Tour;
-        booking.PrincipalCustomer.BikePrice.ShouldBe(tour.Pricing.RegularBikePrice);
-    }
+    [Then("the booking should include principal bike price")]
+    public void ThenTheBookingShouldIncludePrincipalRegularBikePrice() => bookingContext.BookingCreationResult.ShouldNotBeNull().ShouldBeSuccess().PrincipalCustomer.BikePrice.ShouldBe(tourContext.Tour.Pricing.RegularBikePrice);
 
     [Then("the booking should include companion e-bike price")]
-    public void ThenTheBookingShouldIncludeCompanionEBikePrice()
-    {
-        bookingContext.BookingCreationResult.ShouldNotBeNull();
-        bookingContext.BookingCreationResult.Value.IsSuccess.ShouldBeTrue();
-        var booking = bookingContext.BookingCreationResult.Value.Value;
-        booking.CompanionCustomer.ShouldNotBeNull();
-        var tour = tourContext.Tour;
-        booking.CompanionCustomer.BikePrice.ShouldBe(tour.Pricing.EBikePrice);
-    }
+    public void ThenTheBookingShouldIncludeCompanionEBikePrice() => bookingContext.BookingCreationResult.ShouldNotBeNull().ShouldBeSuccess().CompanionCustomer.ShouldNotBeNull().BikePrice.ShouldBe(tourContext.Tour.Pricing.EBikePrice);
 
     [Then("both customers should have e-bike pricing")]
     public void ThenBothCustomersShouldHaveEBikePricing()
     {
-        bookingContext.BookingCreationResult.ShouldNotBeNull();
-        bookingContext.BookingCreationResult.Value.IsSuccess.ShouldBeTrue();
-        var booking = bookingContext.BookingCreationResult.Value.Value;
-        booking.CompanionCustomer.ShouldNotBeNull();
-        var tour = tourContext.Tour;
-        booking.PrincipalCustomer.BikePrice.ShouldBe(tour.Pricing.EBikePrice);
-        booking.CompanionCustomer.BikePrice.ShouldBe(tour.Pricing.EBikePrice);
+        var booking = bookingContext.BookingCreationResult.ShouldNotBeNull().ShouldBeSuccess();
+        booking.PrincipalCustomer.BikePrice.ShouldBe(tourContext.Tour.Pricing.EBikePrice);
+        booking.CompanionCustomer.ShouldNotBeNull().BikePrice.ShouldBe(tourContext.Tour.Pricing.EBikePrice);
     }
 
     [Then("the booking should include single room supplement")]
-    public void ThenTheBookingShouldIncludeSingleRoomSupplement()
-    {
-        bookingContext.BookingCreationResult.ShouldNotBeNull();
-        bookingContext.BookingCreationResult.Value.IsSuccess.ShouldBeTrue();
-        var booking = bookingContext.BookingCreationResult.Value.Value;
-        var tour = tourContext.Tour;
-        booking.RoomAdditionalCost.ShouldBe(tour.Pricing.SingleRoomSupplementPrice);
-    }
+    public void ThenTheBookingShouldIncludeSingleRoomSupplement() => bookingContext.BookingCreationResult.ShouldNotBeNull().ShouldBeSuccess().RoomAdditionalCost.ShouldBe(tourContext.Tour.Pricing.SingleRoomSupplementPrice);
 
     [Then("the booking should not include single room supplement")]
-    public void ThenTheBookingShouldNotIncludeSingleRoomSupplement()
-    {
-        bookingContext.BookingCreationResult.ShouldNotBeNull();
-        bookingContext.BookingCreationResult.Value.IsSuccess.ShouldBeTrue();
-        var booking = bookingContext.BookingCreationResult.Value.Value;
-        booking.RoomAdditionalCost.ShouldBe(0m);
-    }
+    public void ThenTheBookingShouldNotIncludeSingleRoomSupplement() => bookingContext.BookingCreationResult.ShouldNotBeNull().ShouldBeSuccess().RoomAdditionalCost.ShouldBe(0m);
 }

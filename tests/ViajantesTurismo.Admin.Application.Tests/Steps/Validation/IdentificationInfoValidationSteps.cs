@@ -10,13 +10,8 @@ public sealed class IdentificationInfoValidationSteps(CustomerContext context)
         context.IdentificationInfoResult = IdentificationInfo.Create("", "Brazilian");
     }
 
-    [When(@"I attempt to create identification info with a national ID of (\d+) characters")]
-    public void WhenIAttemptToCreateIdentificationInfoWithANationalIdOfCharacters(int length)
-    {
-        context.IdentificationInfoResult = IdentificationInfo.Create(new string('A', length), "Brazilian");
-    }
-
     [When(@"I create identification info with a national ID of (\d+) characters")]
+    [When(@"I attempt to create identification info with a national ID of (\d+) characters")]
     public void WhenICreateIdentificationInfoWithANationalIdOfCharacters(int length)
     {
         context.IdentificationInfoResult = IdentificationInfo.Create(new string('A', length), "Brazilian");
@@ -28,13 +23,8 @@ public sealed class IdentificationInfoValidationSteps(CustomerContext context)
         context.IdentificationInfoResult = IdentificationInfo.Create("12345678", "");
     }
 
-    [When(@"I attempt to create identification info with an ID nationality of (\d+) characters")]
-    public void WhenIAttemptToCreateIdentificationInfoWithAnIdNationalityOfCharacters(int length)
-    {
-        context.IdentificationInfoResult = IdentificationInfo.Create("12345678", new string('B', length));
-    }
-
     [When(@"I create identification info with an ID nationality of (\d+) characters")]
+    [When(@"I attempt to create identification info with an ID nationality of (\d+) characters")]
     public void WhenICreateIdentificationInfoWithAnIdNationalityOfCharacters(int length)
     {
         context.IdentificationInfoResult = IdentificationInfo.Create("12345678", new string('B', length));
@@ -65,47 +55,19 @@ public sealed class IdentificationInfoValidationSteps(CustomerContext context)
     }
 
     [Then("the identification info should be successfully created")]
-    public void ThenTheIdentificationInfoShouldBeSuccessfullyCreated()
-    {
-        context.IdentificationInfoResult.IsSuccess.ShouldBeTrue(context.IdentificationInfoResult.ErrorDetails?.Detail ?? "Creation failed");
-        context.IdentificationInfoResult.Value.ShouldNotBeNull();
-    }
+    public void ThenTheIdentificationInfoShouldBeSuccessfullyCreated() => context.IdentificationInfoResult.ShouldBeSuccess().ShouldNotBeNull();
 
     [Then("I should be informed that national ID is required")]
-    public void ThenIShouldBeInformedThatNationalIdIsRequired()
-    {
-        context.IdentificationInfoResult.IsFailure.ShouldBeTrue("Expected failure but got success");
-        var errors = context.IdentificationInfoResult.ErrorDetails?.ValidationErrors;
-        var allErrors = errors?.Values.SelectMany(e => e).ToList() ?? new List<string>();
-        allErrors.ShouldContain("National ID is required.", StringComparer.Ordinal);
-    }
+    public void ThenIShouldBeInformedThatNationalIdIsRequired() => context.IdentificationInfoResult.ShouldHaveFailed().ShouldReport("National ID is required.");
 
     [Then("I should be informed that national ID cannot exceed 64 characters")]
-    public void ThenIShouldBeInformedThatNationalIdCannotExceed64Characters()
-    {
-        context.IdentificationInfoResult.IsFailure.ShouldBeTrue("Expected failure but got success");
-        var errors = context.IdentificationInfoResult.ErrorDetails?.ValidationErrors;
-        var allErrors = errors?.Values.SelectMany(e => e).ToList() ?? new List<string>();
-        allErrors.ShouldContain("National ID cannot exceed 64 characters.", StringComparer.Ordinal);
-    }
+    public void ThenIShouldBeInformedThatNationalIdCannotExceed64Characters() => context.IdentificationInfoResult.ShouldHaveFailed().ShouldReport("National ID cannot exceed 64 characters.");
 
     [Then("I should be informed that ID nationality is required")]
-    public void ThenIShouldBeInformedThatIdNationalityIsRequired()
-    {
-        context.IdentificationInfoResult.IsFailure.ShouldBeTrue("Expected failure but got success");
-        var errors = context.IdentificationInfoResult.ErrorDetails?.ValidationErrors;
-        var allErrors = errors?.Values.SelectMany(e => e).ToList() ?? new List<string>();
-        allErrors.ShouldContain("ID nationality is required.", StringComparer.Ordinal);
-    }
+    public void ThenIShouldBeInformedThatIdNationalityIsRequired() => context.IdentificationInfoResult.ShouldHaveFailed().ShouldReport("ID nationality is required.");
 
     [Then("I should be informed that ID nationality cannot exceed 64 characters")]
-    public void ThenIShouldBeInformedThatIdNationalityCannotExceed64Characters()
-    {
-        context.IdentificationInfoResult.IsFailure.ShouldBeTrue("Expected failure but got success");
-        var errors = context.IdentificationInfoResult.ErrorDetails?.ValidationErrors;
-        var allErrors = errors?.Values.SelectMany(e => e).ToList() ?? new List<string>();
-        allErrors.ShouldContain("ID nationality cannot exceed 64 characters.", StringComparer.Ordinal);
-    }
+    public void ThenIShouldBeInformedThatIdNationalityCannotExceed64Characters() => context.IdentificationInfoResult.ShouldHaveFailed().ShouldReport("ID nationality cannot exceed 64 characters.");
 
     [Then("all identification fields should have normalized whitespace")]
     public void ThenAllIdentificationFieldsShouldHaveNormalizedWhitespace()

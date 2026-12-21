@@ -1,4 +1,3 @@
-using ViajantesTurismo.Admin.Application.Customers;
 using ViajantesTurismo.Admin.Domain.Shared;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Steps.Customers;
@@ -60,179 +59,72 @@ public sealed class CustomerUpdateMethodsSteps(CustomerContext customerContext)
     }
 
     [When(@"I update the personal info to ""(.*)"" ""(.*)""")]
-    public void WhenIUpdateThePersonalInfoTo(string firstName, string lastName)
+    public void WhenIUpdateThePersonalInfoTo(string firstName, string lastName) => customerContext.Revise(definition => definition with
     {
-        var definition = CustomerMapper.MapToDefinition(customerContext.Customer) with
-        {
-            PersonalInfo = new PersonalInfoDefinition(
-                firstName,
-                lastName,
-                "Male",
-                DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddYears(-30)),
-                "USA",
-                "Engineer")
-        };
-
-        var result = customerContext.Customer.Revise(definition, DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
-
-        result.IsSuccess.ShouldBeTrue();
-    }
+        PersonalInfo = new PersonalInfoDefinition(firstName, lastName, "Male", CustomerContext.Today.AddYears(-30), "USA", "Engineer")
+    }).ShouldBeSuccess();
 
     [When(@"I update the identification info to passport ""(.*)""")]
-    public void WhenIUpdateTheIdentificationInfoToPassport(string passport)
+    public void WhenIUpdateTheIdentificationInfoToPassport(string passport) => customerContext.Revise(definition => definition with
     {
-        var definition = CustomerMapper.MapToDefinition(customerContext.Customer) with
-        {
-            IdentificationInfo = new IdentificationInfoDefinition(passport, "USA")
-        };
-
-        var result = customerContext.Customer.Revise(definition, DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
-
-        result.IsSuccess.ShouldBeTrue();
-    }
+        IdentificationInfo = new IdentificationInfoDefinition(passport, "USA")
+    }).ShouldBeSuccess();
 
     [When(@"I update the contact info to email ""(.*)""")]
-    public void WhenIUpdateTheContactInfoToEmail(string email)
+    public void WhenIUpdateTheContactInfoToEmail(string email) => customerContext.Revise(definition => definition with
     {
-        var definition = CustomerMapper.MapToDefinition(customerContext.Customer) with
-        {
-            ContactInfo = new ContactInfoDefinition(email, "+1234567890", null, null)
-        };
-
-        var result = customerContext.Customer.Revise(definition, DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
-
-        result.IsSuccess.ShouldBeTrue();
-    }
+        ContactInfo = new ContactInfoDefinition(email, "+1234567890", null, null)
+    }).ShouldBeSuccess();
 
     [When(@"I update the address to city ""(.*)""")]
-    public void WhenIUpdateTheAddressToCity(string city)
+    public void WhenIUpdateTheAddressToCity(string city) => customerContext.Revise(definition => definition with
     {
-        var definition = CustomerMapper.MapToDefinition(customerContext.Customer) with
-        {
-            Address = new AddressDefinition("123 Main St", null, "Downtown", "12345", city, "CA", "US")
-        };
-
-        var result = customerContext.Customer.Revise(definition, DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
-
-        result.IsSuccess.ShouldBeTrue();
-    }
+        Address = new AddressDefinition("123 Main St", null, "Downtown", "12345", city, "CA", "US")
+    }).ShouldBeSuccess();
 
     [When("I update the physical info to height (.*)")]
-    public void WhenIUpdateThePhysicalInfoToHeight(int height)
+    public void WhenIUpdateThePhysicalInfoToHeight(int height) => customerContext.Revise(definition => definition with
     {
-        var definition = CustomerMapper.MapToDefinition(customerContext.Customer) with
-        {
-            PhysicalInfo = new PhysicalInfoDefinition(70, height, BikeType.Regular)
-        };
-
-        var result = customerContext.Customer.Revise(definition, DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
-
-        result.IsSuccess.ShouldBeTrue();
-    }
+        PhysicalInfo = new PhysicalInfoDefinition(70, height, BikeType.Regular)
+    }).ShouldBeSuccess();
 
     [When(@"I update the accommodation preferences to bed type ""(.*)""")]
-    public void WhenIUpdateTheAccommodationPreferencesToBedType(string bedType)
+    public void WhenIUpdateTheAccommodationPreferencesToBedType(string bedType) => customerContext.Revise(definition => definition with
     {
-        var definition = CustomerMapper.MapToDefinition(customerContext.Customer) with
-        {
-            AccommodationPreferences = new AccommodationPreferencesDefinition(
-                RoomType.DoubleOccupancy,
-                Enum.Parse<BedType>(bedType + "Bed"),
-                null)
-        };
-
-        var result = customerContext.Customer.Revise(definition, DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
-
-        result.IsSuccess.ShouldBeTrue();
-    }
+        AccommodationPreferences = new AccommodationPreferencesDefinition(RoomType.DoubleOccupancy, Enum.Parse<BedType>(bedType + "Bed"), null)
+    }).ShouldBeSuccess();
 
     [When(@"I update the emergency contact to ""(.*)""")]
-    public void WhenIUpdateTheEmergencyContactTo(string name)
+    public void WhenIUpdateTheEmergencyContactTo(string name) => customerContext.Revise(definition => definition with
     {
-        var definition = CustomerMapper.MapToDefinition(customerContext.Customer) with
+        HealthInfo = definition.HealthInfo with
         {
-            HealthInfo = CustomerMapper.MapToDefinition(customerContext.Customer).HealthInfo with
-            {
-                EmergencyContactName = name,
-                EmergencyContactMobile = "+9876543210"
-            }
-        };
-
-        var result = customerContext.Customer.Revise(definition, DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
-
-        result.IsSuccess.ShouldBeTrue();
-    }
+            EmergencyContactName = name,
+            EmergencyContactMobile = "+9876543210"
+        }
+    }).ShouldBeSuccess();
 
     [When(@"I update the medical info to allergies ""(.*)""")]
-    public void WhenIUpdateTheMedicalInfoToAllergies(string allergies)
+    public void WhenIUpdateTheMedicalInfoToAllergies(string allergies) => customerContext.Revise(definition => definition with
     {
-        var definition = CustomerMapper.MapToDefinition(customerContext.Customer) with
+        HealthInfo = definition.HealthInfo with
         {
-            HealthInfo = CustomerMapper.MapToDefinition(customerContext.Customer).HealthInfo with
-            {
-                Allergies = allergies,
-                AdditionalInfo = "None"
-            }
-        };
+            Allergies = allergies,
+            AdditionalInfo = "None"
+        }
+    }).ShouldBeSuccess();
 
-        var result = customerContext.Customer.Revise(definition, DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
-
-        result.IsSuccess.ShouldBeTrue();
-    }
-
+    // Each update step already verified its revision; these sentences only close the scenario.
     [Then("the customer personal info update should succeed")]
-    public void ThenTheCustomerPersonalInfoUpdateShouldSucceed()
-    {
-        customerContext.Customer.ShouldNotBeNull();
-    }
-
     [Then("the customer identification info update should succeed")]
-    public void ThenTheCustomerIdentificationInfoUpdateShouldSucceed()
-    {
-        customerContext.Customer.ShouldNotBeNull();
-    }
-
     [Then("the customer contact info update should succeed")]
-    public void ThenTheCustomerContactInfoUpdateShouldSucceed()
-    {
-        customerContext.Customer.ShouldNotBeNull();
-    }
-
     [Then("the customer address update should succeed")]
-    public void ThenTheCustomerAddressUpdateShouldSucceed()
-    {
-        customerContext.Customer.ShouldNotBeNull();
-    }
-
     [Then("the customer physical info update should succeed")]
-    public void ThenTheCustomerPhysicalInfoUpdateShouldSucceed()
-    {
-        customerContext.Customer.ShouldNotBeNull();
-    }
-
     [Then("the customer accommodation preferences update should succeed")]
-    public void ThenTheCustomerAccommodationPreferencesUpdateShouldSucceed()
-    {
-        customerContext.Customer.ShouldNotBeNull();
-    }
-
     [Then("the customer emergency contact update should succeed")]
-    public void ThenTheCustomerEmergencyContactUpdateShouldSucceed()
-    {
-        customerContext.Customer.ShouldNotBeNull();
-    }
-
     [Then("the customer medical info update should succeed")]
-    public void ThenTheCustomerMedicalInfoUpdateShouldSucceed()
-    {
-        customerContext.Customer.ShouldNotBeNull();
-    }
-
     [Then("all customer updates should succeed")]
-    public void ThenAllCustomerUpdatesShouldSucceed()
-    {
-        customerContext.Customer.ShouldNotBeNull();
-    }
+    public void ThenTheCustomerPersonalInfoUpdateShouldSucceed() => customerContext.Customer.ShouldNotBeNull();
 
     [Then(@"the customer should have first name ""(.*)""")]
     public void ThenTheCustomerShouldHaveFirstName(string expectedFirstName)

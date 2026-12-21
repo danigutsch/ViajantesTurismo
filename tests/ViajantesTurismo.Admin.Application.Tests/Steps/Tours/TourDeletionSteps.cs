@@ -8,8 +8,7 @@ public sealed class TourDeletionSteps(TourContext tourContext)
     [Given("a tour exists with no bookings")]
     public void Given_a_tour_exists_with_no_bookings()
     {
-        tourContext.Tour = EntityBuilders.BuildTour();
-        tourContext.TourStore.AddExistingTour(tourContext.Tour);
+        tourContext.HaveStoredTour();
     }
 
     [Given("the tour has a pending booking")]

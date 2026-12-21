@@ -1,4 +1,3 @@
-using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Application.Tours.CreateTour;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Steps.Tours;
@@ -7,24 +6,10 @@ namespace ViajantesTurismo.Admin.Application.Tests.Steps.Tours;
 public sealed class TourManagementSteps(TourContext tourContext)
 {
     [Given(@"^a tour exists with identifier ""([^""]+)""$")]
-    public void GivenATourExistsWithIdentifier(string identifier)
-    {
-        var tour = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
-            identifier,
-            "Existing Tour",
-            DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1)),
-            DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1).AddDays(7)),
-            2000.00m,
-            500.00m,
-            100.00m,
-            200.00m,
-            Currency.Usd,
-            4,
-            12,
-            ["Accommodation", "Meals"])).Value;
-
-        tourContext.TourStore.AddExistingTour(tour);
-    }
+    public void GivenATourExistsWithIdentifier(string identifier) => tourContext.TourStore.AddExistingTour(EntityBuilders.BuildTour(new TourOptions(
+        Identifier: identifier,
+        Name: "Existing Tour",
+        IncludedServices: ["Accommodation", "Meals"])));
 
     [When(@"I attempt to create another tour with identifier ""(.*)""")]
     public async Task WhenIAttemptToCreateAnotherTourWithIdentifier(string identifier)
@@ -44,23 +29,16 @@ public sealed class TourManagementSteps(TourContext tourContext)
             4,
             12);
 
-        var result = await tourContext.CreateTourCommandHandler.Handle(command, CancellationToken.None);
-        tourContext.CommandResult = result;
+        tourContext.CommandResult = await tourContext.CreateTourCommandHandler.Handle(command, CancellationToken.None);
     }
 
     [Then("I should be informed that the tour identifier must be unique")]
-    public void ThenIShouldBeInformedThatTheTourIdentifierMustBeUnique()
-    {
-        tourContext.CommandResult.ShouldNotBeNull();
-        tourContext.CommandResult.Value.IsSuccess.ShouldBeFalse();
-        tourContext.CommandResult.Value.ErrorDetails.ShouldNotBeNull();
-        tourContext.CommandResult.Value.ErrorDetails.Detail.ShouldContain("already exists", StringComparison.OrdinalIgnoreCase);
-    }
+    public void ThenIShouldBeInformedThatTheTourIdentifierMustBeUnique() => tourContext.CommandResult.ShouldHaveFailed().Detail.ShouldContain("already exists", StringComparison.OrdinalIgnoreCase);
 
     [Given(@"I have tour dates from ""(.*)"" to ""(.*)""")]
     public void GivenIHaveTourDatesFromTo(string startDateString, string endDateString)
     {
-        ContextHelpers.SetupValidTour(tourContext);
+        tourContext.HaveValidDetails();
         tourContext.StartDate = DateTime.Parse(startDateString, CultureInfo.InvariantCulture).ToUniversalTime();
         tourContext.EndDate = DateTime.Parse(endDateString, CultureInfo.InvariantCulture).ToUniversalTime();
     }
@@ -68,7 +46,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
     [Given(@"I have UTC tour dates from ""(.*)"" to ""(.*)""")]
     public void GivenIHaveUtcTourDatesFromTo(string startDateString, string endDateString)
     {
-        ContextHelpers.SetupValidTour(tourContext);
+        tourContext.HaveValidDetails();
         tourContext.StartDate =
             DateTime.Parse(startDateString, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal);
         tourContext.EndDate =
@@ -79,26 +57,13 @@ public sealed class TourManagementSteps(TourContext tourContext)
     public void GivenAnExistingTourWithServices(string servicesString)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(servicesString);
-        var services = servicesString.Split(", ");
-        tourContext.Tour = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
-            "TEST2024",
-            "Test Tour",
-            DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1)),
-            DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1).AddDays(7)),
-            2000.00m,
-            500.00m,
-            100.00m,
-            200.00m,
-            Currency.Usd,
-            4,
-            12,
-            services)).Value;
+        tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(IncludedServices: servicesString.Split(", ")));
     }
 
     [Given(@"I have tour details with identifier ""(.*)"" and name ""(.*)""")]
     public void GivenIHaveTourDetailsWithIdentifierAndName(string identifier, string name)
     {
-        ContextHelpers.SetupValidTour(tourContext);
+        tourContext.HaveValidDetails();
         tourContext.Identifier = identifier;
         tourContext.Name = name;
     }
@@ -106,7 +71,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
     [Given("I have tour details with identifier longer than 64 characters")]
     public void GivenIHaveTourDetailsWithIdentifierLongerThan64Characters()
     {
-        ContextHelpers.SetupValidTour(tourContext);
+        tourContext.HaveValidDetails();
         tourContext.Identifier = new string('A', 65);
         tourContext.Name = "Valid Tour Name";
     }
@@ -114,7 +79,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
     [Given("I have tour details with name longer than 128 characters")]
     public void GivenIHaveTourDetailsWithNameLongerThan128Characters()
     {
-        ContextHelpers.SetupValidTour(tourContext);
+        tourContext.HaveValidDetails();
         tourContext.Identifier = "VALID2024";
         tourContext.Name = new string('A', 129);
     }
@@ -122,10 +87,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
     [Given("I have tour details with multiple invalid values")]
     public void GivenIHaveTourDetailsWithMultipleInvalidValues()
     {
-        tourContext.Identifier = "TEST2024";
-        tourContext.Name = "Test Tour";
-        tourContext.StartDate = TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1);
-        tourContext.EndDate = tourContext.StartDate.AddDays(7);
+        tourContext.HaveValidDetails();
         tourContext.BasePrice = 0m;
         tourContext.SingleRoomSupplementPrice = 0m;
         tourContext.RegularBikePrice = 0m;
@@ -135,36 +97,21 @@ public sealed class TourManagementSteps(TourContext tourContext)
     [Given("I have tour details with (base price|single room supplement|regular bike price|e-bike price) (.*)")]
     public void GivenIHaveTourDetailsWithPriceType(string priceType, decimal amount)
     {
-        tourContext.Identifier = "TEST2024";
-        tourContext.Name = "Test Tour";
-        tourContext.StartDate = TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1);
-        tourContext.EndDate = TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1).AddDays(7);
+        tourContext.HaveValidDetails();
 
         switch (priceType)
         {
             case "base price":
                 tourContext.BasePrice = amount;
-                tourContext.SingleRoomSupplementPrice = 500.00m;
-                tourContext.RegularBikePrice = 100.00m;
-                tourContext.EBikePrice = 200.00m;
                 break;
             case "single room supplement":
                 tourContext.SingleRoomSupplementPrice = amount;
-                tourContext.BasePrice = 2000.00m;
-                tourContext.RegularBikePrice = 100.00m;
-                tourContext.EBikePrice = 200.00m;
                 break;
             case "regular bike price":
                 tourContext.RegularBikePrice = amount;
-                tourContext.BasePrice = 2000.00m;
-                tourContext.SingleRoomSupplementPrice = 500.00m;
-                tourContext.EBikePrice = 200.00m;
                 break;
             case "e-bike price":
                 tourContext.EBikePrice = amount;
-                tourContext.BasePrice = 2000.00m;
-                tourContext.SingleRoomSupplementPrice = 500.00m;
-                tourContext.RegularBikePrice = 100.00m;
                 break;
             default:
                 throw new ArgumentException($"Unknown price type: {priceType}");
@@ -175,7 +122,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
     public void GivenIHaveTourDetailsWithServices(string servicesString)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(servicesString);
-        ContextHelpers.SetupValidTour(tourContext);
+        tourContext.HaveValidDetails();
         tourContext.IncludedServices.Clear();
         foreach (var service in servicesString.Split(", "))
         {
@@ -187,10 +134,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
     public void GivenIHaveTourDetailsWithAllPrices(decimal basePrice, decimal singleRoom, decimal regularBike,
         decimal eBike)
     {
-        tourContext.Identifier = "TEST2024";
-        tourContext.Name = "Test Tour";
-        tourContext.StartDate = TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1);
-        tourContext.EndDate = TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1).AddDays(7);
+        tourContext.HaveValidDetails();
         tourContext.BasePrice = basePrice;
         tourContext.SingleRoomSupplementPrice = singleRoom;
         tourContext.RegularBikePrice = regularBike;
@@ -208,33 +152,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
 
     [When("I try to create the tour")]
     [When("I attempt to create the tour")]
-    public void WhenITryToCreateTheTour()
-    {
-        var services = tourContext.IncludedServices.Count > 0
-            ? tourContext.IncludedServices
-            : ["Hotel", "Breakfast"];
-
-        var result = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
-            tourContext.Identifier,
-            tourContext.Name,
-            DateOnly.FromDateTime(tourContext.StartDate),
-            DateOnly.FromDateTime(tourContext.EndDate),
-            tourContext.BasePrice,
-            tourContext.SingleRoomSupplementPrice,
-            tourContext.RegularBikePrice,
-            tourContext.EBikePrice,
-            Currency.Usd,
-            4,
-            12,
-            [.. services]));
-
-        tourContext.CreationResult = result;
-
-        if (result.IsSuccess)
-        {
-            tourContext.Tour = result.Value;
-        }
-    }
+    public void WhenITryToCreateTheTour() => tourContext.RecordCreation(tourContext.CreateFromDetails());
 
     [When(@"I update the services to ""(.*)""")]
     public void WhenIUpdateTheServicesTo(string servicesString)
@@ -255,36 +173,16 @@ public sealed class TourManagementSteps(TourContext tourContext)
     {
         if (tourContext.CreationResult.HasValue)
         {
-            tourContext.CreationResult.Value.IsFailure.ShouldBeTrue("Expected the tour creation to fail, but it succeeded.");
-        }
-        else if (tourContext.CommandResult.HasValue)
-        {
-            tourContext.CommandResult.Value.IsFailure.ShouldBeTrue("Expected the tour creation to fail, but it succeeded.");
+            tourContext.CreationResult.ShouldHaveFailed();
         }
         else
         {
-            false.ShouldBeTrue("No creation result found. Ensure the When step sets either CreationResult or CommandResult.");
+            tourContext.CommandResult.ShouldHaveFailed();
         }
     }
 
     [Then(@"the tour creation should fail with argument exception ""(.*)""")]
-    public void ThenTheTourCreationShouldFailWithArgumentException(string expectedMessage)
-    {
-        tourContext.CreationResult.ShouldNotBeNull();
-        tourContext.CreationResult.Value.IsFailure.ShouldBeTrue();
-
-        var errorDetails = tourContext.CreationResult.Value.ErrorDetails;
-        var messageFound = errorDetails?.Detail.Contains(expectedMessage, StringComparison.Ordinal) ?? false;
-
-        if (!messageFound && errorDetails?.ValidationErrors != null)
-        {
-            messageFound = errorDetails.ValidationErrors.Values
-                .SelectMany(errors => errors)
-                .Any(error => error.Contains(expectedMessage, StringComparison.Ordinal));
-        }
-
-        messageFound.ShouldBeTrue($"Expected message '{expectedMessage}' not found in error details or validation errors.");
-    }
+    public void ThenTheTourCreationShouldFailWithArgumentException(string expectedMessage) => tourContext.CreationResult.ShouldHaveFailed().ShouldMention(expectedMessage);
 
     [Then(@"the tour identifier should be ""(.*)""")]
     public void ThenTheTourIdentifierShouldBe(string expectedIdentifier)
@@ -318,29 +216,14 @@ public sealed class TourManagementSteps(TourContext tourContext)
     }
 
     [Then(@"the tour creation should fail with validation error for ""(.*)""")]
-    public void ThenTheTourCreationShouldFailWithValidationErrorFor(string fieldName)
-    {
-        tourContext.CreationResult.ShouldNotBeNull();
-        tourContext.CreationResult.Value.IsFailure.ShouldBeTrue();
-
-        var validationErrors = tourContext.CreationResult.Value.ErrorDetails?.ValidationErrors;
-        var foundKeys = validationErrors?.Keys.ToArray() ?? [];
-        var assertionTarget1 = validationErrors?.ContainsKey(fieldName) ?? false;
-        assertionTarget1.ShouldBeTrue($"Expected validation error for field '{fieldName}' but found: {string.Join(", ", foundKeys)}");
-    }
+    public void ThenTheTourCreationShouldFailWithValidationErrorFor(string fieldName) => tourContext.CreationResult.ShouldHaveFailed().ShouldHaveInvalidField(fieldName);
 
     [Then("the tour creation should fail with multiple validation errors")]
     public void ThenTheTourCreationShouldFailWithMultipleValidationErrors()
     {
-        tourContext.CreationResult.ShouldNotBeNull();
-        tourContext.CreationResult.Value.IsFailure.ShouldBeTrue();
-
-        var validationErrors = tourContext.CreationResult.Value.ErrorDetails?.ValidationErrors;
-        validationErrors.ShouldNotBeNull();
-
-        var totalErrors = validationErrors.Values.SelectMany(e => e).Count();
-        var assertionTarget2 = totalErrors > 1;
-        assertionTarget2.ShouldBeTrue($"Expected multiple validation errors but found {totalErrors}");
+        var errors = tourContext.CreationResult.ShouldHaveFailed().ValidationErrors.ShouldNotBeNull();
+        var totalErrors = errors.Values.SelectMany(messages => messages).Count();
+        (totalErrors > 1).ShouldBeTrue($"Expected multiple validation errors but found {totalErrors}");
     }
 
     [Then("the tour single room supplement should be (.*)")]
@@ -408,38 +291,23 @@ public sealed class TourManagementSteps(TourContext tourContext)
         ThenTheTourCreationShouldFailWithValidationErrorFor("schedule");
     }
 
-    [Then("I should be prompted to provide a tour identifier")]
-    public void ThenIShouldBePromptedToProvideATourIdentifier()
-    {
-        ThenTheTourCreationShouldFailWithValidationErrorFor("identifier");
-    }
-
     [Then("I should be informed that the identifier is too long")]
+    [Then("I should be prompted to provide a tour identifier")]
     public void ThenIShouldBeInformedThatTheIdentifierIsTooLong()
     {
         ThenTheTourCreationShouldFailWithValidationErrorFor("identifier");
     }
 
-    [Then("I should be prompted to provide a tour name")]
-    public void ThenIShouldBePromptedToProvideATourName()
-    {
-        ThenTheTourCreationShouldFailWithValidationErrorFor("name");
-    }
-
     [Then("I should be informed that the name is too long")]
+    [Then("I should be prompted to provide a tour name")]
     public void ThenIShouldBeInformedThatTheNameIsTooLong()
     {
         ThenTheTourCreationShouldFailWithValidationErrorFor("name");
     }
 
     [Then("I should be informed that prices must be positive")]
-    public void ThenIShouldBeInformedThatPricesMustBePositive()
-    {
-        ThenTheTourCreationShouldFailWithValidationErrorFor("price");
-    }
-
     [Then("I should be informed that the price exceeds our maximum rate")]
-    public void ThenIShouldBeInformedThatThePriceExceedsOurMaximumRate()
+    public void ThenIShouldBeInformedThatPricesMustBePositive()
     {
         ThenTheTourCreationShouldFailWithValidationErrorFor("price");
     }

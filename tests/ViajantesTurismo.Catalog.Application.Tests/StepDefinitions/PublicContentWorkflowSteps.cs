@@ -1,16 +1,11 @@
-using Microsoft.AspNetCore.Http;
-using ViajantesTurismo.Catalog.Api;
+using ViajantesTurismo.Catalog.Application.Tests.Scenarios;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.StepDefinitions;
 
 [Binding]
-public sealed class PublicContentWorkflowSteps
+public sealed class PublicContentWorkflowSteps(CatalogApiScenario scenario)
 {
-    private readonly TestCatalogTourReadModelStore tourStore = new();
-    private readonly TestPublicContentStore publicContentStore = new();
-    private WebApplicationFactory<CatalogApiMarker>? factory;
-    private HttpClient? client;
     private string contentKey = string.Empty;
     private UpsertPublicContentRequest? request;
     private HttpResponseMessage? response;
@@ -20,12 +15,7 @@ public sealed class PublicContentWorkflowSteps
     public void GivenLocalizedPublicContentForKeyIncludesEnglishAndPortugueseVariants(string key)
     {
         contentKey = key;
-        request = new UpsertPublicContentRequest
-        {
-            Id = Guid.CreateVersion7(),
-            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
-        };
-        request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" });
+        request = EnglishContent();
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.PortugueseBrazil, Title = "Bem-vindo", Body = "Pedale conosco", RequiresHumanReview = true });
     }
 
@@ -33,75 +23,42 @@ public sealed class PublicContentWorkflowSteps
     public void GivenLocalizedPublicContentForKeyIncludesOnlyEnglish(string key)
     {
         contentKey = key;
-        request = new UpsertPublicContentRequest
-        {
-            Id = Guid.CreateVersion7(),
-            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
-        };
-        request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" });
+        request = EnglishContent();
     }
 
     [When("I save the public content")]
-    public async Task WhenISaveThePublicContent()
-    {
-        request.ShouldNotBeNull();
-        response = await Client.PutAsJsonAsync(
-            new Uri($"/api/v1/catalog/public-content/{contentKey}", UriKind.Relative),
-            request,
-            TestContext.Current.CancellationToken);
-    }
+    public async Task WhenISaveThePublicContent() =>
+        response = await scenario.SavePublicContent(contentKey, request.ShouldNotBeNull());
 
     [Then("the public content should be stored for key {string}")]
     public async Task ThenThePublicContentShouldBeStoredForKey(string expectedKey)
     {
-        response.ShouldNotBeNull();
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-
-        var content = await response.Content.ReadFromJsonAsync<PublicContentDto>(TestContext.Current.CancellationToken);
-        content.ShouldNotBeNull();
-        content.Key.ShouldBe(expectedKey);
+        var content = await response.ShouldHaveStatus(HttpStatusCode.OK).Content.ReadFromJsonAsync<PublicContentDto>(TestContext.Current.CancellationToken);
+        content.ShouldNotBeNull().Key.ShouldBe(expectedKey);
         savedContent = content;
     }
 
     [Then("the public content should require review before publication")]
     public void ThenThePublicContentShouldRequireReviewBeforePublication()
     {
-        savedContent.ShouldNotBeNull();
-        savedContent.PublicationState.ShouldBe("ReviewRequired");
+        savedContent.ShouldNotBeNull().PublicationState.ShouldBe("ReviewRequired");
     }
 
     [Then("the public content workflow should report a localization validation problem")]
-    public async Task ThenThePublicContentWorkflowShouldReportALocalizationValidationProblem()
-    {
-        response.ShouldNotBeNull();
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-
-        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestContext.Current.CancellationToken);
-        problem.ShouldNotBeNull();
-        problem.Errors.Keys.ShouldContain("Variants");
-    }
-
-    private HttpClient Client
-    {
-        get
-        {
-            if (client is not null)
-            {
-                return client;
-            }
-
-            factory = CatalogApiTestHost.Create(tourStore, publicContentStore);
-            client = factory.CreateClient();
-
-            return client;
-        }
-    }
+    public async Task ThenThePublicContentWorkflowShouldReportALocalizationValidationProblem() =>
+        await response.ShouldReportInvalidField("Variants");
 
     [AfterScenario]
-    public void DisposeClient()
+    public void DisposeResponse() => response?.Dispose();
+
+    private static UpsertPublicContentRequest EnglishContent()
     {
-        response?.Dispose();
-        client?.Dispose();
-        factory?.Dispose();
+        var content = new UpsertPublicContentRequest
+        {
+            Id = Guid.CreateVersion7(),
+            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
+        };
+        content.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" });
+        return content;
     }
 }

@@ -33,31 +33,14 @@ public sealed class BookingCustomerEntitySteps(BookingContext bookingContext)
     }
 
     [Then("the booking customer should be created successfully")]
-    public void ThenTheBookingCustomerShouldBeCreatedSuccessfully()
-    {
-        bookingContext.BookingCustomerResult.ShouldNotBeNull();
-        bookingContext.BookingCustomerResult.Value.IsSuccess.ShouldBeTrue();
-    }
+    public void ThenTheBookingCustomerShouldBeCreatedSuccessfully() => bookingContext.BookingCustomerResult.ShouldNotBeNull().ShouldBeSuccess();
 
     [Then(@"the booking customer should have bike type ""(.*)""")]
-    public void ThenTheBookingCustomerShouldHaveBikeType(string expectedBikeType)
-    {
-        bookingContext.BookingCustomerResult.ShouldNotBeNull();
-        var type = Enum.Parse<BikeType>(expectedBikeType);
-        bookingContext.BookingCustomerResult.Value.Value.BikeType.ShouldBe(type);
-    }
+    public void ThenTheBookingCustomerShouldHaveBikeType(string expectedBikeType) => bookingContext.BookingCustomerResult.ShouldNotBeNull().ShouldBeSuccess().BikeType.ShouldBe(Enum.Parse<BikeType>(expectedBikeType));
 
     [Then("the booking customer should have bike price (.*)")]
-    public void ThenTheBookingCustomerShouldHaveBikePrice(decimal expectedPrice)
-    {
-        bookingContext.BookingCustomerResult.ShouldNotBeNull();
-        bookingContext.BookingCustomerResult.Value.Value.BikePrice.ShouldBe(expectedPrice);
-    }
+    public void ThenTheBookingCustomerShouldHaveBikePrice(decimal expectedPrice) => bookingContext.BookingCustomerResult.ShouldNotBeNull().ShouldBeSuccess().BikePrice.ShouldBe(expectedPrice);
 
     [Then("the booking customer creation should fail")]
-    public void ThenTheBookingCustomerCreationShouldFail()
-    {
-        bookingContext.BookingCustomerResult.ShouldNotBeNull();
-        bookingContext.BookingCustomerResult.Value.IsSuccess.ShouldBeFalse();
-    }
+    public void ThenTheBookingCustomerCreationShouldFail() => bookingContext.BookingCustomerResult.ShouldHaveFailed();
 }

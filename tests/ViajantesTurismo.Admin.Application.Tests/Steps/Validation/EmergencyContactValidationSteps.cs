@@ -10,13 +10,8 @@ public sealed class EmergencyContactValidationSteps(CustomerContext context)
         context.EmergencyContactResult = EmergencyContact.Create("", "+1234567890");
     }
 
-    [When(@"I attempt to create an emergency contact with a name of (\d+) characters")]
-    public void WhenIAttemptToCreateAnEmergencyContactWithANameOfCharacters(int length)
-    {
-        context.EmergencyContactResult = EmergencyContact.Create(new string('A', length), "+1234567890");
-    }
-
     [When(@"I create an emergency contact with a name of (\d+) characters")]
+    [When(@"I attempt to create an emergency contact with a name of (\d+) characters")]
     public void WhenICreateAnEmergencyContactWithANameOfCharacters(int length)
     {
         context.EmergencyContactResult = EmergencyContact.Create(new string('A', length), "+1234567890");
@@ -28,13 +23,8 @@ public sealed class EmergencyContactValidationSteps(CustomerContext context)
         context.EmergencyContactResult = EmergencyContact.Create("Jane Doe", "");
     }
 
-    [When(@"I attempt to create an emergency contact with a mobile of (\d+) characters")]
-    public void WhenIAttemptToCreateAnEmergencyContactWithAMobileOfCharacters(int length)
-    {
-        context.EmergencyContactResult = EmergencyContact.Create("Jane Doe", new string('1', length));
-    }
-
     [When(@"I create an emergency contact with a mobile of (\d+) characters")]
+    [When(@"I attempt to create an emergency contact with a mobile of (\d+) characters")]
     public void WhenICreateAnEmergencyContactWithAMobileOfCharacters(int length)
     {
         context.EmergencyContactResult = EmergencyContact.Create("Jane Doe", new string('1', length));
@@ -59,57 +49,23 @@ public sealed class EmergencyContactValidationSteps(CustomerContext context)
     }
 
     [Then("the emergency contact should be successfully created")]
-    public void ThenTheEmergencyContactShouldBeSuccessfullyCreated()
-    {
-        context.EmergencyContactResult.IsSuccess.ShouldBeTrue(context.EmergencyContactResult.ErrorDetails?.Detail ?? "Creation failed");
-        context.EmergencyContactResult.Value.ShouldNotBeNull();
-    }
+    public void ThenTheEmergencyContactShouldBeSuccessfullyCreated() => context.EmergencyContactResult.ShouldBeSuccess().ShouldNotBeNull();
 
     [Then("I should be informed that emergency contact name is required")]
-    public void ThenIShouldBeInformedThatEmergencyContactNameIsRequired()
-    {
-        context.EmergencyContactResult.IsFailure.ShouldBeTrue("Expected failure but got success");
-        var errors = context.EmergencyContactResult.ErrorDetails?.ValidationErrors;
-        var allErrors = errors?.Values.SelectMany(e => e).ToList() ?? new List<string>();
-        allErrors.ShouldContain("Emergency contact name is required.");
-    }
+    public void ThenIShouldBeInformedThatEmergencyContactNameIsRequired() => context.EmergencyContactResult.ShouldHaveFailed().ShouldReport("Emergency contact name is required.");
 
     [Then("I should be informed that emergency contact name cannot exceed 128 characters")]
-    public void ThenIShouldBeInformedThatEmergencyContactNameCannotExceed128Characters()
-    {
-        context.EmergencyContactResult.IsFailure.ShouldBeTrue("Expected failure but got success");
-        var errors = context.EmergencyContactResult.ErrorDetails?.ValidationErrors;
-        var allErrors = errors?.Values.SelectMany(e => e).ToList() ?? new List<string>();
-        allErrors.ShouldContain("Emergency contact name cannot exceed 128 characters.");
-    }
+    public void ThenIShouldBeInformedThatEmergencyContactNameCannotExceed128Characters() => context.EmergencyContactResult.ShouldHaveFailed().ShouldReport("Emergency contact name cannot exceed 128 characters.");
 
     [Then("I should be informed that emergency contact mobile is required")]
-    public void ThenIShouldBeInformedThatEmergencyContactMobileIsRequired()
-    {
-        context.EmergencyContactResult.IsFailure.ShouldBeTrue("Expected failure but got success");
-        var errors = context.EmergencyContactResult.ErrorDetails?.ValidationErrors;
-        var allErrors = errors?.Values.SelectMany(e => e).ToList() ?? new List<string>();
-        allErrors.ShouldContain("Emergency contact mobile is required.");
-    }
+    public void ThenIShouldBeInformedThatEmergencyContactMobileIsRequired() => context.EmergencyContactResult.ShouldHaveFailed().ShouldReport("Emergency contact mobile is required.");
 
     [Then("I should be informed that emergency contact mobile cannot exceed 64 characters")]
-    public void ThenIShouldBeInformedThatEmergencyContactMobileCannotExceed64Characters()
-    {
-        context.EmergencyContactResult.IsFailure.ShouldBeTrue("Expected failure but got success");
-        var errors = context.EmergencyContactResult.ErrorDetails?.ValidationErrors;
-        var allErrors = errors?.Values.SelectMany(e => e).ToList() ?? new List<string>();
-        allErrors.ShouldContain("Emergency contact mobile cannot exceed 64 characters.");
-    }
+    public void ThenIShouldBeInformedThatEmergencyContactMobileCannotExceed64Characters() => context.EmergencyContactResult.ShouldHaveFailed().ShouldReport("Emergency contact mobile cannot exceed 64 characters.");
 
     [Then("I should be informed that emergency contact mobile must be a valid phone number")]
-    public void ThenIShouldBeInformedThatEmergencyContactMobileMustBeAValidPhoneNumber()
-    {
-        context.EmergencyContactResult.IsFailure.ShouldBeTrue("Expected failure but got success");
-        var errors = context.EmergencyContactResult.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        errors.Keys.ShouldContain("Mobile");
-        errors["Mobile"].ShouldContain(
-            "Emergency contact mobile must be a phone number of 7 to 15 digits, optionally led by +, separated only by spaces, hyphens, dots or parentheses.");
-    }
+    public void ThenIShouldBeInformedThatEmergencyContactMobileMustBeAValidPhoneNumber() => context.EmergencyContactResult.ShouldHaveFailed().ShouldHaveInvalidField("Mobile").ShouldContain(
+        "Emergency contact mobile must be a phone number of 7 to 15 digits, optionally led by +, separated only by spaces, hyphens, dots or parentheses.");
 
     [Then(@"the emergency contact mobile should be ""(.*)""")]
     public void ThenTheEmergencyContactMobileShouldBe(string expected)
