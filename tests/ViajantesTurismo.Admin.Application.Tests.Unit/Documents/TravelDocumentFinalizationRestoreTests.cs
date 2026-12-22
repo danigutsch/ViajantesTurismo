@@ -39,8 +39,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void A_restored_draft_with_other_content_stays_unfinalized_and_can_no_longer_be_finalized()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, revision) = FirstRevisionScenario.Draft();
         var recorded = DocumentFinalizationTestData.Recorded(document, revision.Id, DocumentFinalizationTestData.Artifact);
         var now = DocumentFinalizationTestData.FinalizedAt.AddDays(1);
 
@@ -68,8 +67,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void A_restored_draft_that_cannot_be_rendered_requires_regeneration()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, revision) = FirstRevisionScenario.Draft();
         var recorded = DocumentFinalizationTestData.Recorded(document, revision.Id, DocumentFinalizationTestData.Artifact);
 
         // Act
@@ -105,9 +103,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     {
         // Arrange
         var (held, heldFirst, heldSecond) = ReplacedRevisionScenario.Create();
-        var lacking = TravelDocumentBuilder.Create();
-        var lackingFirst = lacking.Lineage.Revisions.ShouldHaveSingleItem();
-        DocumentFinalizationTestData.Finalize(lacking, lackingFirst.Id, "older artifact"u8.ToArray());
+        var (lacking, lackingFirst) = FirstRevisionScenario.Finalized("older artifact"u8.ToArray());
         var artifact = DocumentFinalizationTestData.Artifact;
 
         // Act
@@ -131,8 +127,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void A_revision_the_restore_already_finalized_is_left_alone_when_it_holds_the_recorded_content_and_contradicts_the_history_otherwise()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, revision) = FirstRevisionScenario.Draft();
         var artifact = DocumentFinalizationTestData.Artifact;
         DocumentFinalizationTestData.Finalize(document, revision.Id, artifact);
         var finalizedAt = revision.FinalizedAt;
@@ -153,8 +148,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void A_recorded_finalization_older_than_a_revision_the_restore_finalized_contradicts_the_history()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var first = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, first) = FirstRevisionScenario.Draft();
         var second = DocumentFinalizationTestData.AddRevision(document, first.Id);
         DocumentFinalizationTestData.Finalize(document, second.Id, "newer artifact"u8.ToArray());
         var artifact = DocumentFinalizationTestData.Artifact;
@@ -172,8 +166,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void An_empty_rendered_artifact_is_never_sealed_even_when_its_digest_is_the_recorded_one()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, revision) = FirstRevisionScenario.Draft();
         byte[] empty = [];
 
         // Act
@@ -188,8 +181,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void A_regenerated_revision_can_be_finalized_and_clears_the_regeneration_mark()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var lost = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, lost) = FirstRevisionScenario.Draft();
         var recorded = DocumentFinalizationTestData.Recorded(document, lost.Id, DocumentFinalizationTestData.Artifact);
         document.RestoreFinalization(recorded, artifact: null).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
         var regenerated = DocumentFinalizationTestData.AddRevision(document, lost.Id);
@@ -209,8 +201,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void DescribeFinalization_names_the_revision_the_lineage_the_digest_and_a_fixed_reason_code_only()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, revision) = FirstRevisionScenario.Draft();
         var artifact = DocumentFinalizationTestData.Artifact;
         DocumentFinalizationTestData.Finalize(document, revision.Id, artifact);
 
@@ -235,25 +226,22 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void DescribeFinalization_refuses_an_unfinalized_and_an_absent_revision()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, revision) = FirstRevisionScenario.Draft();
 
         // Act
         var unfinalized = document.DescribeFinalization(revision.Id);
         var absent = document.DescribeFinalization(Guid.CreateVersion7());
 
         // Assert
-        unfinalized.ShouldBe(DocumentDispositionHistoryErrors.InvalidEntry().ConvertError<DocumentDispositionEntry>());
-        absent.ShouldBe(DocumentDispositionHistoryErrors.InvalidEntry().ConvertError<DocumentDispositionEntry>());
+        unfinalized.ShouldBeRefusedAsInvalidEntry();
+        absent.ShouldBeRefusedAsInvalidEntry();
     }
 
     [Fact]
     public void A_lineage_that_no_restore_marked_requires_no_regeneration()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
-        DocumentFinalizationTestData.Finalize(document, revision.Id, DocumentFinalizationTestData.Artifact);
+        var (document, revision) = FirstRevisionScenario.Finalized(DocumentFinalizationTestData.Artifact);
 
         // Act
         var required = document.Lineage.RequiresRegenerationOf(revision);
@@ -282,8 +270,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void A_revision_regenerated_after_the_mark_requires_no_regeneration_and_finalizing_it_lifts_the_requirement()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var lost = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, lost) = FirstRevisionScenario.Draft();
         DocumentFinalizationTestData.LoseFinalization(document, lost.Id);
         var regenerated = DocumentFinalizationTestData.AddRevision(document, lost.Id);
 
@@ -305,9 +292,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void A_superseded_revision_requires_regeneration_when_the_restore_lacks_the_revision_that_replaced_it()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var held = document.Lineage.Revisions.ShouldHaveSingleItem();
-        DocumentFinalizationTestData.Finalize(document, held.Id, "older artifact"u8.ToArray());
+        var (document, held) = FirstRevisionScenario.Finalized("older artifact"u8.ToArray());
         var recorded = DocumentFinalizationTestData.Recorded(document, Guid.CreateVersion7(), DocumentFinalizationTestData.Artifact);
         document.RestoreFinalization(recorded, artifact: null).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
 
@@ -323,9 +308,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void An_older_draft_cannot_be_finalized_and_requires_regeneration_when_the_restore_lacks_the_lost_revision()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var finalized = document.Lineage.Revisions.ShouldHaveSingleItem();
-        DocumentFinalizationTestData.Finalize(document, finalized.Id, "older artifact"u8.ToArray());
+        var (document, finalized) = FirstRevisionScenario.Finalized("older artifact"u8.ToArray());
         var olderDraft = DocumentFinalizationTestData.AddRevision(document, finalized.Id);
         var now = DocumentFinalizationTestData.FinalizedAt.AddDays(1);
         document.Approved(olderDraft.Id, now);
@@ -353,8 +336,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void A_revision_of_another_lineage_requires_no_regeneration()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var lost = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, lost) = FirstRevisionScenario.Draft();
         DocumentFinalizationTestData.LoseFinalization(document, lost.Id);
         var foreign = TravelDocumentBuilder.Create().Latest();
 
@@ -369,8 +351,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void A_lost_finalization_of_an_older_revision_does_not_supersede_a_later_finalized_artifact()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var older = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, older) = FirstRevisionScenario.Draft();
         var later = DocumentFinalizationTestData.AddRevision(document, older.Id);
         DocumentFinalizationTestData.Finalize(document, later.Id, "later artifact"u8.ToArray());
         var recorded = DocumentFinalizationTestData.Recorded(document, older.Id, DocumentFinalizationTestData.Artifact);

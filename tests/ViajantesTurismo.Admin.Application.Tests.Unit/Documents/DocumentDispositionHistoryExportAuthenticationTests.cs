@@ -1,4 +1,3 @@
-using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
 
@@ -43,7 +42,6 @@ public sealed class DocumentDispositionHistoryExportAuthenticationTests
     {
         // Arrange
         var export = DocumentDispositionExportTestData.Export(BackupPoint, ExportedAt, LineageId);
-        var expected = DocumentDispositionHistoryErrors.ExportAuthenticationFailed().ConvertError<DocumentDispositionHistorySnapshot>();
         var forgedEntry = DocumentDispositionEntry.AuditRecordPurged(Guid.CreateVersion7(), LineageId, BackupPoint.AddMinutes(2)).Value.ToExport();
 
         // Act
@@ -72,11 +70,11 @@ public sealed class DocumentDispositionHistoryExportAuthenticationTests
         }).Open(DocumentDispositionExportTestData.KeyRing);
 
         // Assert
-        alteredEntry.ShouldBe(expected);
-        addedEntry.ShouldBe(expected);
-        removedEntry.ShouldBe(expected);
-        alteredWatermark.ShouldBe(expected);
-        alteredStart.ShouldBe(expected);
+        alteredEntry.ShouldBeRefusedAsAuthenticationFailed();
+        addedEntry.ShouldBeRefusedAsAuthenticationFailed();
+        removedEntry.ShouldBeRefusedAsAuthenticationFailed();
+        alteredWatermark.ShouldBeRefusedAsAuthenticationFailed();
+        alteredStart.ShouldBeRefusedAsAuthenticationFailed();
     }
 
     [Theory]
@@ -97,7 +95,7 @@ public sealed class DocumentDispositionHistoryExportAuthenticationTests
         var result = export.Open(DocumentDispositionExportTestData.KeyRing);
 
         // Assert
-        result.ShouldBe(DocumentDispositionHistoryErrors.ExportAuthenticationFailed().ConvertError<DocumentDispositionHistorySnapshot>());
+        result.ShouldBeRefusedAsAuthenticationFailed();
     }
 
     [Fact]
@@ -115,7 +113,7 @@ public sealed class DocumentDispositionHistoryExportAuthenticationTests
         var result = uppercase.Open(DocumentDispositionExportTestData.KeyRing);
 
         // Assert
-        result.ShouldBe(DocumentDispositionHistoryErrors.ExportAuthenticationFailed().ConvertError<DocumentDispositionHistorySnapshot>());
+        result.ShouldBeRefusedAsAuthenticationFailed();
     }
 
     [Fact]
@@ -142,9 +140,9 @@ public sealed class DocumentDispositionHistoryExportAuthenticationTests
         var missingKeyId = withoutKeyId.Open(DocumentDispositionExportTestData.KeyRing);
 
         // Assert
-        unknownKey.ShouldBe(DocumentDispositionHistoryErrors.ExportSigningKeyUnknown().ConvertError<DocumentDispositionHistorySnapshot>());
-        wrongKey.ShouldBe(DocumentDispositionHistoryErrors.ExportAuthenticationFailed().ConvertError<DocumentDispositionHistorySnapshot>());
-        missingKeyId.ShouldBe(DocumentDispositionHistoryErrors.ExportAuthenticationFailed().ConvertError<DocumentDispositionHistorySnapshot>());
+        unknownKey.ShouldBeRefusedAsSigningKeyUnknown();
+        wrongKey.ShouldBeRefusedAsAuthenticationFailed();
+        missingKeyId.ShouldBeRefusedAsAuthenticationFailed();
     }
 
     [Fact]
@@ -167,7 +165,7 @@ public sealed class DocumentDispositionHistoryExportAuthenticationTests
         newExport.KeyId.ShouldBe(DocumentDispositionExportTestData.OtherKey.KeyId);
         openedEarlier.IsSuccess.ShouldBeTrue();
         openedNew.IsSuccess.ShouldBeTrue();
-        afterRemoval.ShouldBe(DocumentDispositionHistoryErrors.ExportSigningKeyUnknown().ConvertError<DocumentDispositionHistorySnapshot>());
+        afterRemoval.ShouldBeRefusedAsSigningKeyUnknown();
     }
 
     [Fact]
@@ -183,6 +181,6 @@ public sealed class DocumentDispositionHistoryExportAuthenticationTests
         var result = DocumentDispositionExportTestData.Resign(export).Open(DocumentDispositionExportTestData.KeyRing);
 
         // Assert
-        result.ShouldBe(DocumentDispositionHistoryErrors.ExportFormatUnsupported().ConvertError<DocumentDispositionHistorySnapshot>());
+        result.ShouldBeRefusedAsFormatUnsupported();
     }
 }

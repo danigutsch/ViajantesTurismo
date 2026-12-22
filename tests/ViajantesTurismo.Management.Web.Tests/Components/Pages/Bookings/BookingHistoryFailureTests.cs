@@ -34,10 +34,9 @@ public sealed class BookingHistoryFailureTests : BunitContext
         cut.WaitForAssertion(() => cut.Find("[role='alert']"));
 
         // Assert
-        var alert = cut.Find("[role='alert']");
-        alert.TextContent.ShouldBe("We couldn't load bookings right now. Please try again.");
+        cut.ShouldSayBookingsCouldNotBeLoaded();
         cut.Markup.ShouldNotContain("history replica host leaked", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("Loading bookings", StringComparison.Ordinal);
-        failures.Reports.ShouldBe([(nameof(InvalidOperationException), "bookings.history.load")]);
+        failures.ShouldHaveReportedInvalidOperations("bookings.history.load");
     }
 }

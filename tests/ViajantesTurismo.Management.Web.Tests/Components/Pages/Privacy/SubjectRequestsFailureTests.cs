@@ -84,7 +84,7 @@ public sealed class SubjectRequestsFailureTests : BunitContext
         var page = Render<SubjectRequests>();
 
         // Assert
-        page.Find("section[aria-label='Requests']").TextContent.ShouldContain("The requests are unavailable.", StringComparison.Ordinal);
+        page.ShouldShowInRequests("The requests are unavailable.");
         page.FindAll("section[aria-label='Open a request']").ShouldBeEmpty();
     }
 

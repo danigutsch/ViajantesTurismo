@@ -48,7 +48,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
         cut.Find("#name").GetAttribute("value").ShouldBe("Cuba by bicycle");
         cut.Find("#services").GetAttribute("value").ShouldBe("Hotel");
         cut.Markup.ShouldNotContain("Tour created successfully!", StringComparison.Ordinal);
-        api.OnlyRecord()["name"].ShouldNotBeNull().GetValue<string>().ShouldBe("Cuba Adventure");
+        api.ShouldHaveStoredTheName("Cuba Adventure");
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
         cut.Find("[role='alert']").TextContent.ShouldContain("Tour created successfully!", StringComparison.Ordinal);
         cut.Find("a:contains('View Tour Details')").GetAttribute("href").ShouldBe($"/tours/{api.OnlyRecord()["id"]}");
         cut.Markup.ShouldNotContain("An earlier version", StringComparison.Ordinal);
-        api.OnlyRecord()["name"].ShouldNotBeNull().GetValue<string>().ShouldBe("Cuba by bicycle");
+        api.ShouldHaveStoredTheName("Cuba by bicycle");
         api.Writes.ShouldHaveSingleItem(write => write.StartsWith("PUT", StringComparison.Ordinal)).ShouldBe($"PUT /api/v1/tours/{api.OnlyRecord()["id"]}");
     }
 
@@ -87,7 +87,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
         cut.Find("[role='alert'] a").TextContent.ShouldBe("Open the saved tour in a new tab");
         cut.Find("[role='alert'] a").GetAttribute("href").ShouldBe($"/tours/{api.OnlyRecord()["id"]}");
         cut.Find("#name").GetAttribute("value").ShouldBe("Cuba by bicycle");
-        api.OnlyRecord()["name"].ShouldNotBeNull().GetValue<string>().ShouldBe("Cuba Adventure");
+        api.ShouldHaveStoredTheName("Cuba Adventure");
         api.ShouldNotHaveUpdated();
     }
 
@@ -107,7 +107,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
         cut.Find("[role='alert']").TextContent.ShouldContain(ChangedByOthers, StringComparison.Ordinal);
         cut.Find("#name").GetAttribute("value").ShouldBe("Cuba by bicycle");
         api.OnlyRecord()["price"].ShouldNotBeNull().GetValue<int>().ShouldBe(1750);
-        api.OnlyRecord()["name"].ShouldNotBeNull().GetValue<string>().ShouldBe("Cuba Adventure");
+        api.ShouldHaveStoredTheName("Cuba Adventure");
     }
 
     [Fact]
@@ -131,8 +131,8 @@ public sealed class TourRepeatedCreateTests : BunitContext
         refused.ShouldContain("The name is reserved.", StringComparison.Ordinal);
         refused.ShouldContain(NotSavedYet, StringComparison.Ordinal);
         typed.ShouldBe("Cuba by bicycle");
-        cut.Markup.ShouldContain("Tour created successfully!", StringComparison.Ordinal);
-        api.OnlyRecord()["name"].ShouldNotBeNull().GetValue<string>().ShouldBe("Cuba by e-bike");
+        cut.ShouldShowTheTourCreated();
+        api.ShouldHaveStoredTheName("Cuba by e-bike");
     }
 
     [Theory]
@@ -170,8 +170,8 @@ public sealed class TourRepeatedCreateTests : BunitContext
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        cut.Markup.ShouldContain("Tour created successfully!", StringComparison.Ordinal);
-        api.OnlyRecord()["name"].ShouldNotBeNull().GetValue<string>().ShouldBe("Cuba by e-bike");
+        cut.ShouldShowTheTourCreated();
+        api.ShouldHaveStoredTheName("Cuba by e-bike");
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        cut.Markup.ShouldContain("Tour created successfully!", StringComparison.Ordinal);
+        cut.ShouldShowTheTourCreated();
         api.ShouldNotHaveUpdated();
     }
 
@@ -224,8 +224,8 @@ public sealed class TourRepeatedCreateTests : BunitContext
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        cut.Markup.ShouldContain("Tour created successfully!", StringComparison.Ordinal);
-        api.OnlyRecord()["name"].ShouldNotBeNull().GetValue<string>().ShouldBe("Cuba by bicycle");
+        cut.ShouldShowTheTourCreated();
+        api.ShouldHaveStoredTheName("Cuba by bicycle");
     }
 
     [Fact]
@@ -258,7 +258,7 @@ public sealed class TourRepeatedCreateTests : BunitContext
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        cut.Markup.ShouldContain("Tour created successfully!", StringComparison.Ordinal);
+        cut.ShouldShowTheTourCreated();
     }
 
     [Fact]

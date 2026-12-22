@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Hosting;
 using SharedKernel.Testing;
-using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Api.Operations;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Api.Operations;
@@ -17,10 +16,7 @@ public sealed class DispositionHistorySigningOptionsTests
     public void A_host_outside_development_does_not_start_without_a_signing_key(string environmentName)
     {
         // Arrange
-        var validator = new DispositionHistorySigningOptionsValidator(new TestHostEnvironment("ViajantesTurismo.Admin.Api.Tests")
-        {
-            EnvironmentName = environmentName,
-        });
+        var validator = DispositionHistorySigningHosts.In(environmentName);
 
         // Act
         var result = validator.Validate(null, new DispositionHistorySigningOptions());
@@ -35,10 +31,7 @@ public sealed class DispositionHistorySigningOptionsTests
     {
         // Arrange
         var options = new DispositionHistorySigningOptions();
-        var validator = new DispositionHistorySigningOptionsValidator(new TestHostEnvironment("ViajantesTurismo.Admin.Api.Tests")
-        {
-            EnvironmentName = Environments.Development,
-        });
+        var validator = DispositionHistorySigningHosts.In(Environments.Development);
 
         // Act
         var result = validator.Validate(null, options);
@@ -64,10 +57,7 @@ public sealed class DispositionHistorySigningOptionsTests
             KeyId = "prod-2026-06",
             Key = EarlierKey,
         });
-        var validator = new DispositionHistorySigningOptionsValidator(new TestHostEnvironment("ViajantesTurismo.Admin.Api.Tests")
-        {
-            EnvironmentName = Environments.Production,
-        });
+        var validator = DispositionHistorySigningHosts.In(Environments.Production);
 
         // Act
         var result = validator.Validate(null, options);
@@ -110,14 +100,8 @@ public sealed class DispositionHistorySigningOptionsTests
             });
         }
 
-        var development = new DispositionHistorySigningOptionsValidator(new TestHostEnvironment("ViajantesTurismo.Admin.Api.Tests")
-        {
-            EnvironmentName = Environments.Development,
-        });
-        var production = new DispositionHistorySigningOptionsValidator(new TestHostEnvironment("ViajantesTurismo.Admin.Api.Tests")
-        {
-            EnvironmentName = Environments.Production,
-        });
+        var development = DispositionHistorySigningHosts.In(Environments.Development);
+        var production = DispositionHistorySigningHosts.In(Environments.Production);
 
         // Act
         var inDevelopment = development.Validate(null, options);

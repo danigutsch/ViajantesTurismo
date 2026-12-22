@@ -149,7 +149,7 @@ public sealed class PaymentInstructionRegenerationApprovalTests
         first.IsSuccess.ShouldBeTrue();
         repeated.IsSuccess.ShouldBeTrue();
         scenario.Documents.Acknowledgements.ShouldHaveSingleItem();
-        scenario.Instructions.Audits.Count(audit => audit.Operation == PaymentInstructionAuditOperation.Approved).ShouldBe(1);
+        scenario.ShouldHaveAuditedOnce(PaymentInstructionAuditOperation.Approved);
     }
 
     [Fact]

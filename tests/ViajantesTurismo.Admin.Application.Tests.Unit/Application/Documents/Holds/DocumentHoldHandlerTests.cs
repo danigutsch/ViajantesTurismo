@@ -112,9 +112,7 @@ public sealed class DocumentHoldHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        var errors = result.ErrorDetails.ShouldNotBeNull();
-        var rendered = string.Concat(errors.Detail, string.Join(' ', errors.ValidationErrors.ShouldNotBeNull().SelectMany(pair => pair.Value)));
-        rendered.ShouldNotContain(forbidden, StringComparison.Ordinal);
+        result.ShouldNotEchoInValidation(forbidden);
         harness.Store.Holds.ShouldBeEmpty();
     }
 

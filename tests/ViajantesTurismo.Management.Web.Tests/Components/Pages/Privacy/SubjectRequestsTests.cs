@@ -82,7 +82,7 @@ public sealed class SubjectRequestsTests : BunitContext
         using var body = JsonDocument.Parse(request.Body.ShouldNotBeNull());
         body.RootElement.GetProperty("method").GetString().ShouldBe("IdentityDocumentSighted");
         body.RootElement.GetProperty("verificationReference").GetString().ShouldBe("evidence:rs-42");
-        page.Find("section[aria-label='Requests']").TextContent.ShouldContain("Identity verified", StringComparison.Ordinal);
+        page.ShouldShowInRequests("Identity verified");
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class SubjectRequestsTests : BunitContext
 
         // Assert
         page.FindAll("section[aria-label='Open a request']").ShouldHaveSingleItem();
-        page.Find("section[aria-label='Requests']").TextContent.ShouldContain("No requests are recorded.", StringComparison.Ordinal);
+        page.ShouldShowInRequests("No requests are recorded.");
     }
 
     [Fact]
@@ -191,7 +191,7 @@ public sealed class SubjectRequestsTests : BunitContext
 
         // Assert
         page.FindAll("section[aria-label='Open a request']").ShouldBeEmpty();
-        page.Find("section[aria-label='Requests']").TextContent.ShouldContain("The requests are unavailable.", StringComparison.Ordinal);
+        page.ShouldShowInRequests("The requests are unavailable.");
     }
 
     [Fact]
@@ -222,6 +222,6 @@ public sealed class SubjectRequestsTests : BunitContext
         var page = Render<SubjectRequests>();
 
         // Assert
-        page.Find("section[aria-label='Requests']").TextContent.ShouldContain("A pending or confirmed booking still needs the data", StringComparison.Ordinal);
+        page.ShouldShowInRequests("A pending or confirmed booking still needs the data");
     }
 }

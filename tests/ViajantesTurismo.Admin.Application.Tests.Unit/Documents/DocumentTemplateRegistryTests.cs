@@ -197,11 +197,7 @@ public sealed class DocumentTemplateRegistryTests
         var result = DocumentTemplates.TourServiceContract.SelectLocale(requestedLocale);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        errors.Keys.ShouldBe(["locale"]);
-        errors["locale"].ShouldHaveSingleItem().ShouldBe(
-            $"The tour service contract template is not available in locale '{requestedLocale}'.");
+        result.ShouldBeInvalid("locale", $"The tour service contract template is not available in locale '{requestedLocale}'.");
     }
 
     [Theory]
@@ -218,10 +214,7 @@ public sealed class DocumentTemplateRegistryTests
         var result = DocumentTemplates.TourServiceContract.SelectLocale(requestedLocale);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        errors.Keys.ShouldBe(["locale"]);
-        errors["locale"].ShouldHaveSingleItem().ShouldBe("locale must be a language tag of at most 35 letters, digits, or hyphens.");
+        result.ShouldBeInvalid("locale", "locale must be a language tag of at most 35 letters, digits, or hyphens.");
     }
 
     [Fact]

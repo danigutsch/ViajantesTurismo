@@ -25,8 +25,7 @@ public sealed class PhotoCreditsPageTests : BunitContext
     public async Task A_sole_admin_records_approves_publishes_and_withdraws_a_credit()
     {
         // Arrange
-        var cut = await this.OpenFirstPhotoCredit();
-        await cut.Find("#creatorName").ChangeAsync(new ChangeEventArgs { Value = "Ana Silva" });
+        var cut = await this.OpenFirstPhotoCreditWithCreator("Ana Silva");
         await cut.Find("#creatorKind").ChangeAsync(new ChangeEventArgs { Value = nameof(CatalogPhotoCreditCreatorKind.Person) });
         await cut.Find("#workTitle").ChangeAsync(new ChangeEventArgs { Value = "Por do sol na Serra" });
         await cut.Find("#sourceUrl").ChangeAsync(new ChangeEventArgs { Value = "https://archive.example.org/photos/serra" });
@@ -76,8 +75,7 @@ public sealed class PhotoCreditsPageTests : BunitContext
     public async Task A_relative_source_address_is_reported_without_saving()
     {
         // Arrange
-        var cut = await this.OpenFirstPhotoCredit();
-        await cut.Find("#creatorName").ChangeAsync(new ChangeEventArgs { Value = "Ana Silva" });
+        var cut = await this.OpenFirstPhotoCreditWithCreator("Ana Silva");
         await cut.Find("#sourceUrl").ChangeAsync(new ChangeEventArgs { Value = "photos/serra" });
 
         // Act
@@ -93,8 +91,7 @@ public sealed class PhotoCreditsPageTests : BunitContext
     {
         // Arrange
         creditsApi.FailChangesWith = HttpOutcomeKind.ValidationProblem;
-        var cut = await this.OpenFirstPhotoCredit();
-        await cut.Find("#creatorName").ChangeAsync(new ChangeEventArgs { Value = "Ana Silva" });
+        var cut = await this.OpenFirstPhotoCreditWithCreator("Ana Silva");
 
         // Act
         await cut.Find("#record-credit").ClickAsync(new MouseEventArgs());
@@ -135,8 +132,7 @@ public sealed class PhotoCreditsPageTests : BunitContext
     public async Task A_recorded_credit_with_terms_is_shown_for_editing()
     {
         // Arrange
-        var cut = await this.OpenFirstPhotoCredit();
-        await cut.Find("#creatorName").ChangeAsync(new ChangeEventArgs { Value = "Ana Silva" });
+        var cut = await this.OpenFirstPhotoCreditWithCreator("Ana Silva");
         await cut.Find("#licenseTermsUrl").ChangeAsync(new ChangeEventArgs { Value = "https://creativecommons.org/licenses/by/4.0/" });
         await cut.Find("#record-credit").ClickAsync(new MouseEventArgs());
 
@@ -152,8 +148,7 @@ public sealed class PhotoCreditsPageTests : BunitContext
     public async Task An_unreadable_terms_address_is_reported_without_saving()
     {
         // Arrange
-        var cut = await this.OpenFirstPhotoCredit();
-        await cut.Find("#creatorName").ChangeAsync(new ChangeEventArgs { Value = "Ana Silva" });
+        var cut = await this.OpenFirstPhotoCreditWithCreator("Ana Silva");
         await cut.Find("#licenseTermsUrl").ChangeAsync(new ChangeEventArgs { Value = "terms page" });
 
         // Act

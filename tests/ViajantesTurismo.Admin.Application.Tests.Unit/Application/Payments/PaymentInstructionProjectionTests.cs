@@ -175,8 +175,7 @@ public sealed class PaymentInstructionProjectionTests
         var ct = TestContext.Current.CancellationToken;
         var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var first = await scenario.GenerateInstruction(account, installment, quoteId: null, ct);
-        var regenerate = new GeneratePaymentInstructionsCommand(scenario.BookingId, first,
-            scenario.GenerateInput(account, [installment.Id], expectedDocumentVersion: scenario.DocumentVersion(first)), "owner", PaymentApplicationInputs.Key());
+        var regenerate = scenario.RegenerateCommand(account, installment, first);
         var second = (await scenario.GenerateHandler().Handle(regenerate, ct)).Value;
 
         // Act

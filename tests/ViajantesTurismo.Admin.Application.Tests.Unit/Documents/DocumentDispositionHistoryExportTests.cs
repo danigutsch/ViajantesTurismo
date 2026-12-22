@@ -81,7 +81,6 @@ public sealed class DocumentDispositionHistoryExportTests
     {
         // Arrange
         var export = DocumentDispositionExportTestData.Export(BackupPoint, ExportedAt, LineageId);
-        var expected = DocumentDispositionHistoryErrors.ExportFormatUnsupported().ConvertError<DocumentDispositionHistorySnapshot>();
 
         // Act
         var otherFormat = (export with
@@ -94,8 +93,8 @@ public sealed class DocumentDispositionHistoryExportTests
         }).Open(DocumentDispositionExportTestData.KeyRing);
 
         // Assert
-        otherFormat.ShouldBe(expected);
-        newerVersion.ShouldBe(expected);
+        otherFormat.ShouldBeRefusedAsFormatUnsupported();
+        newerVersion.ShouldBeRefusedAsFormatUnsupported();
     }
 
     [Fact]
@@ -104,7 +103,6 @@ public sealed class DocumentDispositionHistoryExportTests
         // Arrange
         var export = DocumentDispositionExportTestData.Export(BackupPoint, ExportedAt, LineageId);
         var first = export.Entries[0];
-        var expected = DocumentDispositionHistoryErrors.ExportIntegrityFailed().ConvertError<DocumentDispositionHistorySnapshot>();
 
         // Act
         var changedEntry = (export with
@@ -137,12 +135,12 @@ public sealed class DocumentDispositionHistoryExportTests
         }).Open(DocumentDispositionExportTestData.KeyRing);
 
         // Assert
-        changedEntry.ShouldBe(expected);
-        droppedEntry.ShouldBe(expected);
-        droppedAndRecounted.ShouldBe(expected);
-        movedWatermark.ShouldBe(expected);
-        movedStart.ShouldBe(expected);
-        otherHash.ShouldBe(expected);
+        changedEntry.ShouldBeRefusedAsIntegrityFailed();
+        droppedEntry.ShouldBeRefusedAsIntegrityFailed();
+        droppedAndRecounted.ShouldBeRefusedAsIntegrityFailed();
+        movedWatermark.ShouldBeRefusedAsIntegrityFailed();
+        movedStart.ShouldBeRefusedAsIntegrityFailed();
+        otherHash.ShouldBeRefusedAsIntegrityFailed();
     }
 
     [Fact]
@@ -151,8 +149,6 @@ public sealed class DocumentDispositionHistoryExportTests
         // Arrange
         var export = DocumentDispositionExportTestData.Export(BackupPoint, ExportedAt, LineageId);
         var first = export.Entries[0];
-        var invalidEntry = DocumentDispositionHistoryErrors.InvalidEntry().ConvertError<DocumentDispositionHistorySnapshot>();
-        var inconsistent = DocumentDispositionHistoryErrors.ExportInconsistent().ConvertError<DocumentDispositionHistorySnapshot>();
 
         // Act
         var unknownKind = DocumentDispositionExportTestData.Resign(export with
@@ -202,16 +198,16 @@ public sealed class DocumentDispositionHistoryExportTests
         }).Open(DocumentDispositionExportTestData.KeyRing);
 
         // Assert
-        unknownKind.ShouldBe(invalidEntry);
-        numericKind.ShouldBe(invalidEntry);
-        extraField.ShouldBe(invalidEntry);
-        emptyId.ShouldBe(invalidEntry);
-        localTime.ShouldBe(invalidEntry);
-        duplicate.ShouldBe(inconsistent);
-        beyondWatermark.ShouldBe(inconsistent);
-        beforeStart.ShouldBe(inconsistent);
+        unknownKind.ShouldBeRefusedAsInvalidEntry();
+        numericKind.ShouldBeRefusedAsInvalidEntry();
+        extraField.ShouldBeRefusedAsInvalidEntry();
+        emptyId.ShouldBeRefusedAsInvalidEntry();
+        localTime.ShouldBeRefusedAsInvalidEntry();
+        duplicate.ShouldBeRefusedAsInconsistent();
+        beyondWatermark.ShouldBeRefusedAsInconsistent();
+        beforeStart.ShouldBeRefusedAsInconsistent();
         unsettledWatermark.Status.ShouldBe(ResultStatus.Invalid);
-        watermarkFromTheFuture.ShouldBe(inconsistent);
+        watermarkFromTheFuture.ShouldBeRefusedAsInconsistent();
     }
 
     [Fact]

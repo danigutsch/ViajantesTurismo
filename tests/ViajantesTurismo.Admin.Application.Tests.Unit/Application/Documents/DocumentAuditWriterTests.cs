@@ -1,7 +1,5 @@
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
@@ -13,12 +11,10 @@ public sealed class DocumentAuditWriterTests
     public async Task Add_rejects_a_missing_audit_context()
     {
         // Arrange
-        var auditStore = new FakeDocumentAuditStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var writer = new DocumentAuditWriter(auditStore, unitOfWork, TimeProvider.System);
+        var scenario = DocumentAuditWriterScenario.Create();
 
         // Act
-        var result = await writer.Add(
+        var result = await scenario.Writer.Add(
             null!,
             DocumentAuditOperation.Finalize,
             Guid.CreateVersion7(),
@@ -30,8 +26,8 @@ public sealed class DocumentAuditWriterTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        auditStore.Records.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.AuditStore.Records.ShouldBeEmpty();
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 
     [Fact]
@@ -39,15 +35,13 @@ public sealed class DocumentAuditWriterTests
     {
         // Arrange
         var occurredAt = new DateTimeOffset(2026, 7, 18, 10, 30, 0, TimeSpan.Zero);
-        var auditStore = new FakeDocumentAuditStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var writer = new DocumentAuditWriter(auditStore, unitOfWork, new FakeTimeProvider(occurredAt));
+        var scenario = DocumentAuditWriterScenario.At(occurredAt);
         var auditContext = DocumentAuditTestData.CreateContext();
         var documentId = Guid.CreateVersion7();
         var bookingId = Guid.CreateVersion7();
 
         // Act
-        var result = await writer.Add(
+        var result = await scenario.Writer.Add(
             auditContext,
             DocumentAuditOperation.Read,
             documentId,
@@ -59,26 +53,24 @@ public sealed class DocumentAuditWriterTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var record = auditStore.Records.ShouldHaveSingleItem();
+        var record = scenario.AuditStore.Records.ShouldHaveSingleItem();
         record.ActorId.ShouldBe(auditContext.ActorId);
         record.CorrelationId.ShouldBe(auditContext.CorrelationId);
         record.DocumentId.ShouldBe(documentId);
         record.BookingId.ShouldBe(bookingId);
         record.DocumentRevision.ShouldBe(3);
         record.OccurredAtUtc.ShouldBe(occurredAt.UtcDateTime);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 
     [Fact]
     public async Task Add_records_a_not_found_rejection_without_the_unresolved_document_ID()
     {
         // Arrange
-        var auditStore = new FakeDocumentAuditStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var writer = new DocumentAuditWriter(auditStore, unitOfWork, TimeProvider.System);
+        var scenario = DocumentAuditWriterScenario.Create();
 
         // Act
-        var result = await writer.Add(
+        var result = await scenario.Writer.Add(
             DocumentAuditTestData.CreateContext(),
             DocumentAuditOperation.Approve,
             Guid.CreateVersion7(),
@@ -90,7 +82,7 @@ public sealed class DocumentAuditWriterTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var record = auditStore.Records.ShouldHaveSingleItem();
+        var record = scenario.AuditStore.Records.ShouldHaveSingleItem();
         record.DocumentId.ShouldBeNull();
         record.ReasonCode.ShouldBe(DocumentAuditReasonCode.DocumentNotFound);
     }
@@ -99,12 +91,10 @@ public sealed class DocumentAuditWriterTests
     public async Task AddHold_records_a_not_found_rejection_without_the_unresolved_document_ID()
     {
         // Arrange
-        var auditStore = new FakeDocumentAuditStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var writer = new DocumentAuditWriter(auditStore, unitOfWork, TimeProvider.System);
+        var scenario = DocumentAuditWriterScenario.Create();
 
         // Act
-        var result = await writer.AddHold(
+        var result = await scenario.Writer.AddHold(
             DocumentAuditTestData.CreateContext(),
             DocumentAuditOperation.PlaceHold,
             Guid.CreateVersion7(),
@@ -116,19 +106,17 @@ public sealed class DocumentAuditWriterTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        auditStore.Records.ShouldHaveSingleItem().DocumentId.ShouldBeNull();
+        scenario.AuditStore.Records.ShouldHaveSingleItem().DocumentId.ShouldBeNull();
     }
 
     [Fact]
     public async Task Add_does_not_persist_invalid_record_metadata()
     {
         // Arrange
-        var auditStore = new FakeDocumentAuditStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var writer = new DocumentAuditWriter(auditStore, unitOfWork, TimeProvider.System);
+        var scenario = DocumentAuditWriterScenario.Create();
 
         // Act
-        var result = await writer.Add(
+        var result = await scenario.Writer.Add(
             DocumentAuditTestData.CreateContext(),
             DocumentAuditOperation.Read,
             Guid.Empty,
@@ -140,7 +128,7 @@ public sealed class DocumentAuditWriterTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        auditStore.Records.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.AuditStore.Records.ShouldBeEmpty();
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 }

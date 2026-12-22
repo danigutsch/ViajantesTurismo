@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Testing.Builders;
 
@@ -15,15 +14,12 @@ public sealed class TourContractValidationTests
     {
         // Arrange
         var tour = DtoBuilders.BuildCreateTourDto(startDate: Start, endDate: Start.AddDays(days));
-        var results = new List<ValidationResult>();
 
         // Act
-        var valid = Validator.TryValidateObject(tour, new ValidationContext(tour), results, validateAllProperties: true);
+        var validation = TourContractValidationOutcome.Of(tour);
 
         // Assert
-        valid.ShouldBeFalse();
-        var result = results.ShouldHaveSingleItem();
-        result.MemberNames.ShouldBe([nameof(CreateTourDto.StartDate), nameof(CreateTourDto.EndDate)]);
+        var result = validation.ShouldBeRejectedOnBothDates();
         result.ErrorMessage.ShouldBe(
             $"The tour must be at least {ContractConstants.MinimumTourDurationDays} days long. "
             + $"End date must be more than {ContractConstants.MinimumTourDurationDays} days after start date.");
@@ -35,14 +31,12 @@ public sealed class TourContractValidationTests
         // Arrange
         var tour = DtoBuilders.BuildCreateTourDto(
             startDate: Start, endDate: Start.AddDays(ContractConstants.MinimumTourDurationDays + 1));
-        var results = new List<ValidationResult>();
 
         // Act
-        var valid = Validator.TryValidateObject(tour, new ValidationContext(tour), results, validateAllProperties: true);
+        var validation = TourContractValidationOutcome.Of(tour);
 
         // Assert
-        valid.ShouldBeTrue();
-        results.ShouldBeEmpty();
+        validation.ShouldBeAccepted();
     }
 
     [Theory]
@@ -52,15 +46,12 @@ public sealed class TourContractValidationTests
     {
         // Arrange
         var tour = DtoBuilders.BuildUpdateTourDto(startDate: Start, endDate: Start.AddDays(days));
-        var results = new List<ValidationResult>();
 
         // Act
-        var valid = Validator.TryValidateObject(tour, new ValidationContext(tour), results, validateAllProperties: true);
+        var validation = TourContractValidationOutcome.Of(tour);
 
         // Assert
-        valid.ShouldBeFalse();
-        results.ShouldHaveSingleItem().MemberNames
-            .ShouldBe([nameof(UpdateTourDto.StartDate), nameof(UpdateTourDto.EndDate)]);
+        validation.ShouldBeRejectedOnBothDates();
     }
 
     [Fact]
@@ -69,13 +60,11 @@ public sealed class TourContractValidationTests
         // Arrange
         var tour = DtoBuilders.BuildUpdateTourDto(
             startDate: Start, endDate: Start.AddDays(ContractConstants.MinimumTourDurationDays + 1));
-        var results = new List<ValidationResult>();
 
         // Act
-        var valid = Validator.TryValidateObject(tour, new ValidationContext(tour), results, validateAllProperties: true);
+        var validation = TourContractValidationOutcome.Of(tour);
 
         // Assert
-        valid.ShouldBeTrue();
-        results.ShouldBeEmpty();
+        validation.ShouldBeAccepted();
     }
 }

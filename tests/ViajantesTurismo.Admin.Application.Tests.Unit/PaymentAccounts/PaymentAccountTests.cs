@@ -32,8 +32,7 @@ public sealed class PaymentAccountTests
     {
         // Arrange
         var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
-        var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR account", recipient, "admin", now).Value;
+        var account = PaymentAccountStartingStates.DraftIbanAccount("admin", now);
         var revision = account.Current.Id;
 
         // Act
@@ -56,8 +55,7 @@ public sealed class PaymentAccountTests
     {
         // Arrange
         var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
-        var recipient = PaymentRecipientDetails.CreatePix("Recipient", PixKeyType.Email, "payments@example.com").Value;
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "Pix account", recipient, "first", now).Value;
+        var account = PaymentAccountStartingStates.DraftPixAccount("first", now);
 
         // Act
         var verified = account.Verify(account.Version, "second", now, PaymentAccountVerificationMethod.RecipientConfirmation, now, true, true, TestStaffing.SoleAdmin);
@@ -142,9 +140,7 @@ public sealed class PaymentAccountTests
     {
         // Arrange
         var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
-        var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR account", recipient, "admin", now).Value;
-        account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+        var account = PaymentAccountStartingStates.VerifiedIbanAccount("admin", now);
         var state = account.ExportState();
 
         // Act
@@ -174,8 +170,7 @@ public sealed class PaymentAccountTests
     {
         // Arrange
         var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
-        var recipient = PaymentRecipientDetails.CreatePix("Recipient", PixKeyType.Email, "payments@example.com").Value;
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "Pix account", recipient, "admin", now).Value;
+        var account = PaymentAccountStartingStates.DraftPixAccount("admin", now);
 
         // Act
         var result = account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, attested, confirmed, TestStaffing.SoleAdmin);

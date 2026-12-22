@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 using SharedKernel.Blazor;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Management.Web.Components.Layout;
+using ViajantesTurismo.Management.Web.Tests.Components.Pages.Bookings;
 using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Layout;
@@ -31,7 +32,7 @@ public sealed class MainLayoutTests : BunitContext
         alert.TextContent.ShouldContain("Something went wrong on this page", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain(ThrowingContent.SecretDetail, StringComparison.Ordinal);
         cut.Find("div.sidebar").ShouldNotBeNull();
-        reporter.Reports.ShouldBe([(nameof(InvalidOperationException), "management.layout.content")]);
+        reporter.ShouldHaveReportedInvalidOperations("management.layout.content");
     }
 
     [Fact]
@@ -205,6 +206,6 @@ public sealed class MainLayoutTests : BunitContext
         // Assert
         cut.FindAll("article.content [role=alert]").Count.ShouldBe(1);
         cut.Find("article.content").TextContent.ShouldNotContain("Healthy page", StringComparison.Ordinal);
-        reporter.Reports.ShouldBe([(nameof(InvalidOperationException), "management.layout.content")]);
+        reporter.ShouldHaveReportedInvalidOperations("management.layout.content");
     }
 }

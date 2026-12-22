@@ -15,8 +15,7 @@ public sealed class AdminAuthorizationTests
         var permissionsByRole = AdminAuthorization.PermissionsByRole;
 
         // Assert
-        permissionsByRole.Keys.Except(expectedRoles, StringComparer.Ordinal).ShouldBeEmpty();
-        expectedRoles.Except(permissionsByRole.Keys, StringComparer.Ordinal).ShouldBeEmpty();
+        permissionsByRole.Keys.ShouldHoldExactly(expectedRoles);
         permissionsByRole.ContainsKey("admin").ShouldBeFalse();
         permissionsByRole.ContainsKey("Auditor").ShouldBeFalse();
     }
@@ -58,8 +57,7 @@ public sealed class AdminAuthorizationTests
         var actualPermissions = AdminAuthorization.PermissionsByRole["Admin"];
 
         // Assert
-        actualPermissions.Except(expectedPermissions, StringComparer.Ordinal).ShouldBeEmpty();
-        expectedPermissions.Except(actualPermissions, StringComparer.Ordinal).ShouldBeEmpty();
+        actualPermissions.ShouldHoldExactly(expectedPermissions);
     }
 
     [Fact]
@@ -104,8 +102,7 @@ public sealed class AdminAuthorizationTests
         var actualPermissions = AdminAuthorization.PermissionsByRole["OperationsScheduleController"];
 
         // Assert
-        actualPermissions.Except(expectedPermissions, StringComparer.Ordinal).ShouldBeEmpty();
-        expectedPermissions.Except(actualPermissions, StringComparer.Ordinal).ShouldBeEmpty();
+        actualPermissions.ShouldHoldExactly(expectedPermissions);
         actualPermissions.ShouldNotContain(AdminAuthorization.BrandingRecovery);
     }
 
@@ -129,8 +126,7 @@ public sealed class AdminAuthorizationTests
         var actualPermissions = AdminAuthorization.PermissionsByRole["Operator"];
 
         // Assert
-        actualPermissions.Except(expectedPermissions, StringComparer.Ordinal).ShouldBeEmpty();
-        expectedPermissions.Except(actualPermissions, StringComparer.Ordinal).ShouldBeEmpty();
+        actualPermissions.ShouldHoldExactly(expectedPermissions);
         actualPermissions.ShouldNotContain(AdminAuthorization.BookingDelete);
         actualPermissions.ShouldNotContain(AdminAuthorization.CustomerImport);
         actualPermissions.ShouldNotContain(AdminAuthorization.CustomerSensitiveRead);
@@ -158,8 +154,7 @@ public sealed class AdminAuthorizationTests
         var actualPermissions = AdminAuthorization.PermissionsByRole["Reader"];
 
         // Assert
-        actualPermissions.Except(expectedPermissions, StringComparer.Ordinal).ShouldBeEmpty();
-        expectedPermissions.Except(actualPermissions, StringComparer.Ordinal).ShouldBeEmpty();
+        actualPermissions.ShouldHoldExactly(expectedPermissions);
         actualPermissions.ShouldNotContain(AdminAuthorization.BookingWrite);
         actualPermissions.ShouldNotContain(AdminAuthorization.BookingDelete);
         actualPermissions.ShouldNotContain(AdminAuthorization.CustomerWrite);

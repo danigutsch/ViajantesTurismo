@@ -119,7 +119,7 @@ public sealed class PaymentInstructionFinalizationTests
         // Assert
         result.IsFailure.ShouldBeTrue();
         scenario.DispositionHistory.Entries.ShouldHaveSingleItem();
-        scenario.Instructions.Audits.Count(audit => audit.Operation == PaymentInstructionAuditOperation.Finalized).ShouldBe(1);
+        scenario.ShouldHaveAuditedOnce(PaymentInstructionAuditOperation.Finalized);
     }
 
     [Fact]

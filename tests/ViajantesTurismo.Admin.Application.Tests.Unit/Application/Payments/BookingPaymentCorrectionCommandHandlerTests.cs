@@ -31,7 +31,7 @@ public sealed class BookingPaymentCorrectionCommandHandlerTests
         state.RefundCorrections.ShouldHaveSingleItem();
         state.Refunds.ShouldHaveSingleItem().Id.ShouldBe(refund);
         scenario.Payments.History.GetReceiptRefundableCash(receipt).ShouldBe(100m);
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
     }
 
     [Theory]
@@ -54,7 +54,7 @@ public sealed class BookingPaymentCorrectionCommandHandlerTests
         result.Status.ShouldBe(expected);
         scenario.Payments.History.ExportState().RefundCorrections.ShouldBeEmpty();
         scenario.Payments.History.GetReceiptRefundableCash(receipt).ShouldBe(50m);
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class BookingPaymentCorrectionCommandHandlerTests
         result.IsSuccess.ShouldBeTrue();
         scenario.Payments.History.GetReceiptRefundableCash(receipt).ShouldBe(0m);
         scenario.Payments.History.ExportState().Receipts.ShouldHaveSingleItem().Id.ShouldBe(receipt);
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
     }
 
     [Theory]
@@ -94,7 +94,7 @@ public sealed class BookingPaymentCorrectionCommandHandlerTests
         // Assert
         result.Status.ShouldBe(expected);
         scenario.Payments.History.GetReceiptRefundableCash(receipt).ShouldBe(100m);
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public sealed class BookingPaymentCorrectionCommandHandlerTests
         result.IsSuccess.ShouldBeTrue();
         scenario.Payments.History.ExportState().Withdrawals.ShouldHaveSingleItem().TargetId.ShouldBe(schedule);
         scenario.Payments.History.CanInstruct(scenario.Payments.Booking.TotalPrice, scenario.Payments.Booking.Status).ShouldBeFalse();
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
     }
 
     [Theory]
@@ -164,7 +164,7 @@ public sealed class BookingPaymentCorrectionCommandHandlerTests
         review.ReviewerId.ShouldBe("reviewer");
         review.ChangesRequested.ShouldBe(changesRequested);
         scenario.Payments.History.ApprovedSchedule.ShouldNotBeNull().Id.ShouldBe(schedule);
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
     }
 
     [Fact]
@@ -184,6 +184,6 @@ public sealed class BookingPaymentCorrectionCommandHandlerTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         scenario.Payments.History.ExportState().Reviews.ShouldBeEmpty();
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 }

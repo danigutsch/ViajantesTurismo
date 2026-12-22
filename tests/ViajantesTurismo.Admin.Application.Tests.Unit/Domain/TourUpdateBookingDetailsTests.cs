@@ -21,10 +21,7 @@ public class TourUpdateBookingDetailsTests
             null);
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.NotFound);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("not found in this tour", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.NotFound, "not found in this tour");
     }
 
     [Fact]
@@ -42,10 +39,7 @@ public class TourUpdateBookingDetailsTests
             null);
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("Invalid room type", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "Invalid room type");
     }
 
     [Fact]
@@ -63,10 +57,7 @@ public class TourUpdateBookingDetailsTests
             null);
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("Invalid bike type", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "Invalid bike type");
     }
 
     [Fact]
@@ -84,10 +75,7 @@ public class TourUpdateBookingDetailsTests
             (BikeType)999);
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("Invalid bike type", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "Invalid bike type");
     }
 
     [Fact]
@@ -105,10 +93,7 @@ public class TourUpdateBookingDetailsTests
             BikeType.EBike);
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("cannot be specified without a companion customer", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "cannot be specified without a companion customer");
     }
 
     [Fact]
@@ -126,10 +111,7 @@ public class TourUpdateBookingDetailsTests
             null);
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("Companion bike type is required", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "Companion bike type is required");
     }
 
     [Fact]
@@ -147,10 +129,7 @@ public class TourUpdateBookingDetailsTests
             BikeType.EBike);
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("cannot be the same person", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "cannot be the same person");
     }
 
     [Fact]
@@ -169,10 +148,7 @@ public class TourUpdateBookingDetailsTests
             null);
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("cannot be modified", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Conflict, "cannot be modified");
     }
 
     [Fact]

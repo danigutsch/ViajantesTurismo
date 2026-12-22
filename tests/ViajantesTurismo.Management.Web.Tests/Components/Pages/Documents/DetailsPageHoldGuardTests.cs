@@ -26,13 +26,8 @@ public sealed class DetailsPageHoldGuardTests : BunitContext
     {
         // Arrange
         var ct = Xunit.TestContext.Current.CancellationToken;
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome<GetDocumentHoldDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        documentsApiClient.PlaceHoldHandler = _ =>
-        {
-            started.TrySetResult();
-            return response.Task;
-        };
+        var slowApi = new PendingDocumentsReply<GetDocumentHoldDto>();
+        documentsApiClient.PlaceHoldHandler = slowApi.Receive;
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.FillPlaceForm(cut);
         await cut.Find("#hold-expiry").ChangeAsync(new ChangeEventArgs { Value = "2031-02-03" });
@@ -44,10 +39,10 @@ public sealed class DetailsPageHoldGuardTests : BunitContext
         var pending = confirm.ClickAsync();
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {
-            await started.Task.WaitAsync(ct);
+            await slowApi.WaitUntilRequested(ct);
             var repeated = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm placement");
             await repeated.TriggerEventAsync("onclick", new MouseEventArgs());
-        }, () => response.TrySetResult(HttpOutcomeMapper.Status<GetDocumentHoldDto>(HttpOutcomeKind.Forbidden, System.Net.HttpStatusCode.Forbidden)));
+        }, () => slowApi.Reply(HttpOutcomeMapper.Status<GetDocumentHoldDto>(HttpOutcomeKind.Forbidden, System.Net.HttpStatusCode.Forbidden)));
         await pending;
 
         // Assert
@@ -63,26 +58,20 @@ public sealed class DetailsPageHoldGuardTests : BunitContext
     {
         // Arrange
         var ct = Xunit.TestContext.Current.CancellationToken;
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome<GetDocumentHoldDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        documentsApiClient.ReleaseHoldHandler = _ =>
-        {
-            started.TrySetResult();
-            return response.Task;
-        };
+        var hold = documentsApiClient.AddRestrainingHold();
+        var slowApi = new PendingDocumentsReply<GetDocumentHoldDto>();
+        documentsApiClient.ReleaseHoldHandler = slowApi.Receive;
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.OpenRelease(cut, hold.Id);
-        await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
+        await HoldPageActions.EnterReleaseReason(cut, "CLAIM-CLOSED");
 
         // Act
         var pending = HoldPageActions.SubmitRelease(cut);
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {
-            await started.Task.WaitAsync(ct);
+            await slowApi.WaitUntilRequested(ct);
             await HoldPageActions.SubmitRelease(cut);
-        }, () => response.TrySetResult(HttpOutcomeMapper.Status<GetDocumentHoldDto>(HttpOutcomeKind.Forbidden, System.Net.HttpStatusCode.Forbidden)));
+        }, () => slowApi.Reply(HttpOutcomeMapper.Status<GetDocumentHoldDto>(HttpOutcomeKind.Forbidden, System.Net.HttpStatusCode.Forbidden)));
         await pending;
 
         // Assert
@@ -108,14 +97,9 @@ public sealed class DetailsPageHoldGuardTests : BunitContext
             }
         };
         documentsApiClient.Holds.Add(hold);
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome<GetDocumentHoldDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        documentsApiClient.ApproveReleaseHandler = _ =>
-        {
-            started.TrySetResult();
-            return response.Task;
-        };
-        documentsApiClient.WithdrawReleaseHandler = documentsApiClient.ApproveReleaseHandler;
+        var slowApi = new PendingDocumentsReply<GetDocumentHoldDto>();
+        documentsApiClient.ApproveReleaseHandler = slowApi.Receive;
+        documentsApiClient.WithdrawReleaseHandler = slowApi.Receive;
         var approveLabel = $"button[aria-label='Approve release of hold {hold.Id}']";
         var withdrawLabel = $"button[aria-label='Withdraw release request of hold {hold.Id}']";
         var cut = HoldPageActions.Render(this, document.Id);
@@ -124,10 +108,10 @@ public sealed class DetailsPageHoldGuardTests : BunitContext
         var pending = cut.Find(approveFirst ? approveLabel : withdrawLabel).ClickAsync();
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {
-            await started.Task.WaitAsync(ct);
+            await slowApi.WaitUntilRequested(ct);
             await cut.Find(approveLabel).TriggerEventAsync("onclick", new MouseEventArgs());
             await cut.Find(withdrawLabel).TriggerEventAsync("onclick", new MouseEventArgs());
-        }, () => response.TrySetResult(HttpOutcomeMapper.Status<GetDocumentHoldDto>(HttpOutcomeKind.Conflict, System.Net.HttpStatusCode.Conflict)));
+        }, () => slowApi.Reply(HttpOutcomeMapper.Status<GetDocumentHoldDto>(HttpOutcomeKind.Conflict, System.Net.HttpStatusCode.Conflict)));
         await pending;
 
         // Assert

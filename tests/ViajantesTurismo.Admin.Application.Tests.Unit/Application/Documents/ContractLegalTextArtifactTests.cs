@@ -27,7 +27,7 @@ public sealed class ContractLegalTextArtifactTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var html = Encoding.UTF8.GetString(draft.GetFacts(draft.Latest().Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull().Span);
+        var html = draft.ShouldHaveArtifactHtml(draft.Latest().Id);
         html.ShouldContain(WebUtility.HtmlEncode(legalText.SectionHeading), StringComparison.Ordinal);
         html.ShouldContain("Legal text evidence", StringComparison.Ordinal);
         html.ShouldContain("tour-service-contract version 1", StringComparison.Ordinal);
@@ -70,9 +70,7 @@ public sealed class ContractLegalTextArtifactTests
 
         // Assert
         var sealedHtml = Encoding.UTF8.GetString(sealedArtifact);
-        sealedHtml.ShouldContain("BR-en-1", StringComparison.Ordinal);
-        sealedHtml.ShouldContain(first.ClauseSetSha256, StringComparison.Ordinal);
-        sealedHtml.ShouldContain("Original liability wording.", StringComparison.Ordinal);
+        sealedHtml.ShouldStateLegalText("BR-en-1", first.ClauseSetSha256, "Original liability wording.");
         sealedHtml.ShouldNotContain("BR-en-2", StringComparison.Ordinal);
         sealedHtml.ShouldNotContain("Revised liability wording.", StringComparison.Ordinal);
         finalized.GetFacts(finalized.Latest().Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull().ToArray().ShouldBe(sealedArtifact);
@@ -80,10 +78,8 @@ public sealed class ContractLegalTextArtifactTests
         staleResult.Status.ShouldBe(ResultStatus.Conflict);
         staleResult.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(DocumentErrors.TemplateChangedSinceDraft().ErrorDetails?.Detail);
         currentResult.IsSuccess.ShouldBeTrue();
-        var currentHtml = Encoding.UTF8.GetString(current.GetFacts(current.Latest().Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull().Span);
-        currentHtml.ShouldContain("BR-en-2", StringComparison.Ordinal);
-        currentHtml.ShouldContain(second.ClauseSetSha256, StringComparison.Ordinal);
-        currentHtml.ShouldContain("Revised liability wording.", StringComparison.Ordinal);
+        var currentHtml = current.ShouldHaveArtifactHtml(current.Latest().Id);
+        currentHtml.ShouldStateLegalText("BR-en-2", second.ClauseSetSha256, "Revised liability wording.");
         currentHtml.ShouldNotContain("Original liability wording.", StringComparison.Ordinal);
     }
 }

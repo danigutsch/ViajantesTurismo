@@ -33,13 +33,9 @@ public sealed class DocumentVoidHistoryEntryTests
         entry.ReasonCode.ShouldBe(reasonCode);
         entry.ActorId.ShouldBeNull();
         entry.ContentSha256.ShouldBeNull();
-        entry.HoldBasis.ShouldBeNull();
-        entry.PurposeCode.ShouldBeNull();
-        entry.AuthorityReference.ShouldBeNull();
-        entry.IdempotencyScope.ShouldBeNull();
-        entry.IdempotencyKey.ShouldBeNull();
-        entry.ReleaseRequestId.ShouldBeNull();
-        entry.ActiveStaffCount.ShouldBeNull();
+        entry.ShouldNameNoHold();
+        entry.ShouldNameNoIdempotencyEntry();
+        entry.ShouldNameNoReleaseRequest();
         entry.SubjectCustomerId.ShouldBeNull();
         entry.SubjectRequestKind.ShouldBeNull();
         entry.VerificationMethod.ShouldBeNull();
@@ -63,7 +59,7 @@ public sealed class DocumentVoidHistoryEntryTests
         // Assert
         foreach (var result in results)
         {
-            result.ShouldBe(DocumentDispositionHistoryErrors.InvalidEntry().ConvertError<DocumentDispositionEntry>());
+            result.ShouldBeRefusedAsInvalidEntry();
         }
     }
 

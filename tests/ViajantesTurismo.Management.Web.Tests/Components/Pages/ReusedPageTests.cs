@@ -49,7 +49,7 @@ public sealed class ReusedPageTests : BunitContext
         // Arrange
         var (first, second) = _bookings.AddTwoNotedBookings();
         var cut = Render<BookingDetails>(parameters => parameters.Add(page => page.Id, first.Id));
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("First booking notes", StringComparison.Ordinal));
+        cut.ShouldEventuallyShowOnReusedPage("First booking notes");
 
         // Act
         cut.Render(parameters => parameters.Add(page => page.Id, second.Id));
@@ -92,7 +92,7 @@ public sealed class ReusedPageTests : BunitContext
         cut.Render(parameters => parameters.Add(page => page.Id, second.Id));
 
         // Assert
-        cut.WaitForAssertion(() => cut.Find("#firstName").GetAttribute("value").ShouldBe("Segunda"));
+        cut.ShouldEventuallyHaveValueOnReusedPage("#firstName", "Segunda");
     }
 
     [Fact]
@@ -104,13 +104,13 @@ public sealed class ReusedPageTests : BunitContext
         _tours.AddTour(first);
         _tours.AddTour(second);
         var cut = Render<TourEdit>(parameters => parameters.Add(page => page.Id, first.Id));
-        cut.WaitForAssertion(() => cut.Find("#name").GetAttribute("value").ShouldBe("First tour"));
+        cut.ShouldEventuallyHaveValueOnReusedPage("#name", "First tour");
 
         // Act
         cut.Render(parameters => parameters.Add(page => page.Id, second.Id));
 
         // Assert
-        cut.WaitForAssertion(() => cut.Find("#name").GetAttribute("value").ShouldBe("Second tour"));
+        cut.ShouldEventuallyHaveValueOnReusedPage("#name", "Second tour");
     }
 
     [Fact]
@@ -121,13 +121,13 @@ public sealed class ReusedPageTests : BunitContext
         var second = IndexPageTestsHelpers.CreateTour("TOUR-2", "Second tour", "second-tour", isPublished: false);
         _catalog.Tours = [first, second];
         var cut = Render<EditPresentation>(parameters => parameters.Add(page => page.Id, first.Id));
-        cut.WaitForAssertion(() => cut.Find("#title").GetAttribute("value").ShouldBe("First tour"));
+        cut.ShouldEventuallyHaveValueOnReusedPage("#title", "First tour");
 
         // Act
         cut.Render(parameters => parameters.Add(page => page.Id, second.Id));
 
         // Assert
-        cut.WaitForAssertion(() => cut.Find("#title").GetAttribute("value").ShouldBe("Second tour"));
+        cut.ShouldEventuallyHaveValueOnReusedPage("#title", "Second tour");
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class ReusedPageTests : BunitContext
         // Arrange
         _catalog.HasOnlyPhoto("First photo");
         var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("First photo", StringComparison.Ordinal));
+        cut.ShouldEventuallyShowOnReusedPage("First photo");
         _catalog.HasOnlyPhoto("Second photo");
 
         // Act
@@ -152,14 +152,14 @@ public sealed class ReusedPageTests : BunitContext
         // Arrange
         _catalog.HasOnlyPhoto("First photo", requiresHumanReview: true);
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        cut.WaitForAssertion(() => cut.Find("#altText").GetAttribute("value").ShouldBe("First photo"));
+        cut.ShouldEventuallyHaveValueOnReusedPage("#altText", "First photo");
         _catalog.HasOnlyPhoto("Second photo", requiresHumanReview: true);
 
         // Act
         cut.Render(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
 
         // Assert
-        cut.WaitForAssertion(() => cut.Find("#altText").GetAttribute("value").ShouldBe("Second photo"));
+        cut.ShouldEventuallyHaveValueOnReusedPage("#altText", "Second photo");
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public sealed class ReusedPageTests : BunitContext
         var navigation = this.GetNavigationManager();
         navigation.NavigateTo("/catalog/tours?page=2");
         var cut = Render<CatalogIndex>();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("TOUR-011", StringComparison.Ordinal));
+        cut.ShouldEventuallyShowOnReusedPage("TOUR-011");
 
         // Act
         navigation.NavigateTo("/catalog/tours");

@@ -30,6 +30,6 @@ public sealed class DocumentPreviewEndpointTests
         // Assert
         response.StatusCode.ShouldBe(expectedStatusCode);
         documentsApiClient.DocumentLookupCount.ShouldBe(0);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
     }
 }

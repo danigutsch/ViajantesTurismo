@@ -38,7 +38,7 @@ public sealed class PublicContentConcurrencyTests : BunitContext
         link.GetAttribute("target").ShouldBe("_blank");
         cut.Find("#en-us-title").GetAttribute("value").ShouldBe("My title");
         api.Content.ShouldHaveSingleItem().Variants.Select(variant => variant.Title).Distinct().ShouldHaveSingleItem().ShouldBe("Their title");
-        cut.Markup.ShouldNotContain("Public content saved", StringComparison.Ordinal);
+        cut.ShouldNotShowSaveConfirmation();
     }
 
     [Fact]

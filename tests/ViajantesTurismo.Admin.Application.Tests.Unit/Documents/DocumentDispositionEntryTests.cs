@@ -136,11 +136,8 @@ public sealed class DocumentDispositionEntryTests
         {
             (entry.OccurredAt, entry.ReasonCode, entry.DocumentLineageId, entry.ActorId)
                 .ShouldBe((Now, DocumentDispositionEntry.SubjectErasureReasonCode, null, null));
-            entry.HoldBasis.ShouldBeNull();
-            entry.PurposeCode.ShouldBeNull();
-            entry.AuthorityReference.ShouldBeNull();
-            entry.IdempotencyScope.ShouldBeNull();
-            entry.IdempotencyKey.ShouldBeNull();
+            entry.ShouldNameNoHold();
+            entry.ShouldNameNoIdempotencyEntry();
         }
     }
 
@@ -151,8 +148,7 @@ public sealed class DocumentDispositionEntryTests
         var audit = DocumentDispositionEntry.AuditRecordPurged(Guid.CreateVersion7(), LineageId, Now).Value;
 
         // Assert
-        audit.IdempotencyScope.ShouldBeNull();
-        audit.IdempotencyKey.ShouldBeNull();
+        audit.ShouldNameNoIdempotencyEntry();
     }
 
     [Fact]

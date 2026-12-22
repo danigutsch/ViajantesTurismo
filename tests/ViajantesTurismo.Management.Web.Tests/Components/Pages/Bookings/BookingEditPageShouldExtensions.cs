@@ -16,6 +16,24 @@ internal static class BookingEditPageShouldExtensions
         cut.Find("button[type='submit']").HasAttribute("disabled").ShouldBeFalse();
     }
 
+    /// <summary>Asserts the page does not show the raw transport failure text behind a failed request.</summary>
+    public static void ShouldNotLeakTheTransportFailure(this IRenderedComponent<Edit> cut)
+    {
+        cut.Markup.ShouldNotContain("HTTP transport failed.", StringComparison.Ordinal);
+    }
+
+    /// <summary>Asserts the submit button is enabled.</summary>
+    public static void ShouldAllowSubmitting(this IRenderedComponent<Edit> cut)
+    {
+        cut.Find("button[type='submit']").HasAttribute("disabled").ShouldBeFalse();
+    }
+
+    /// <summary>Asserts the submit button is disabled.</summary>
+    public static void ShouldBlockSubmitting(this IRenderedComponent<Edit> cut)
+    {
+        cut.Find("button[type='submit']").HasAttribute("disabled").ShouldBeTrue();
+    }
+
     /// <summary>The toast shows the message.</summary>
     public static async Task ShouldShowToast(this IRenderedComponent<Edit> cut, string message) =>
         await cut.WaitForAssertionAsync(() => cut.Find(".toast__body").TextContent.ShouldContain(message, StringComparison.Ordinal));

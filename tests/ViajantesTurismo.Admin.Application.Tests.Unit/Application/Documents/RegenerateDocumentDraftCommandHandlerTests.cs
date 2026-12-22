@@ -203,7 +203,7 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
         // Arrange
         var scenario = DocumentSourceScenario.Empty();
         var documentId = Guid.CreateVersion7();
-        var auditCommand = new RegenerateDocumentDraftCommand(documentId, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
+        var auditCommand = RegenerateDraftCommands.ToContractVersion2(documentId);
 
         // Act
         var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
@@ -229,7 +229,7 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
 
         // Act
         var result = await scenario.RegenerateHandler.Handle(
-            new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey()),
+            RegenerateDraftCommands.ToContractVersion2(revision.Id),
             CancellationToken.None);
 
         // Assert
@@ -258,12 +258,7 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
 
         // Act
         var result = await scenario.RegenerateHandler.Handle(
-            new RegenerateDocumentDraftCommand(
-                revision.Id,
-                DocumentTemplates.TourServiceContractId,
-                "2",
-                DocumentAuditTestData.CreateContext(),
-                DocumentIdempotencyTestData.NewKey()),
+            RegenerateDraftCommands.ToContractVersion2(revision.Id),
             CancellationToken.None);
 
         // Assert
@@ -286,7 +281,7 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
         var scenario = DocumentSourceScenario.WithBooking(aggregateStatus);
         var document = scenario.AddDraftDocument();
         var revision = document.Latest();
-        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
+        var auditCommand = RegenerateDraftCommands.ToContractVersion2(revision.Id);
 
         // Act
         var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
@@ -344,7 +339,7 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
         var scenario = DocumentSourceScenario.Empty();
         var document = scenario.AddDraftDocument();
         var revision = document.Latest();
-        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
+        var auditCommand = RegenerateDraftCommands.ToContractVersion2(revision.Id);
 
         // Act
         var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
@@ -364,7 +359,7 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
         var revision = document.Latest();
         scenario.Booking = DtoBuilders.BuildBookingDto(id: scenario.BookingId, tourId: scenario.TourId, status: BookingStatusDto.Confirmed);
         scenario.Tour = DtoBuilders.BuildTourDto(id: scenario.TourId);
-        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
+        var auditCommand = RegenerateDraftCommands.ToContractVersion2(revision.Id);
 
         // Act
         var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
@@ -384,7 +379,7 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
         var revision = document.Latest();
         scenario.Booking = DtoBuilders.BuildBookingDto(id: document.BookingId, status: BookingStatusDto.Confirmed);
         scenario.Tour = null;
-        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
+        var auditCommand = RegenerateDraftCommands.ToContractVersion2(revision.Id);
 
         // Act
         var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);

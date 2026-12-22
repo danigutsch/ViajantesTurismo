@@ -43,7 +43,7 @@ public sealed class DetailsPageTests : BunitContext
         alert.TextContent.ShouldContain("We couldn't load the booking right now. Please try again.", StringComparison.Ordinal);
         alert.TextContent.ShouldNotContain("Booking not found.", StringComparison.Ordinal);
         alert.TextContent.ShouldNotContain("connection string leaked", StringComparison.Ordinal);
-        _failures.Reports.ShouldBe([(nameof(InvalidOperationException), "bookings.details.load")]);
+        _failures.ShouldHaveReportedInvalidOperations("bookings.details.load");
     }
 
     [Fact]
@@ -190,9 +190,7 @@ public sealed class DetailsPageTests : BunitContext
 
         // Assert
         navigationManager.Uri.ShouldBe($"http://localhost/bookings/{booking.Id}");
-        cut.Find("[role='alert']").TextContent.ShouldContain(
-            "The contract draft could not be generated.",
-            StringComparison.Ordinal);
+        cut.ShouldSayTheContractDraftCouldNotBeGenerated();
         cut.Markup.ShouldNotContain("No generated document was configured.", StringComparison.Ordinal);
     }
 
@@ -231,8 +229,7 @@ public sealed class DetailsPageTests : BunitContext
         await cut.InvokeAsync(() => generateButton.Click());
 
         // Assert
-        _fakeDocumentsApi.GenerationKeys.Count.ShouldBe(2);
-        _fakeDocumentsApi.GenerationKeys[1].ShouldNotBe(_fakeDocumentsApi.GenerationKeys[0]);
+        _fakeDocumentsApi.ShouldHaveGeneratedTwiceWithDifferentKeys();
     }
 
     [Fact]
@@ -253,8 +250,7 @@ public sealed class DetailsPageTests : BunitContext
         await cut.InvokeAsync(() => generateButton.Click());
 
         // Assert
-        _fakeDocumentsApi.GenerationKeys.Count.ShouldBe(2);
-        _fakeDocumentsApi.GenerationKeys[1].ShouldNotBe(_fakeDocumentsApi.GenerationKeys[0]);
+        _fakeDocumentsApi.ShouldHaveGeneratedTwiceWithDifferentKeys();
     }
 
     [Fact]
@@ -310,9 +306,8 @@ public sealed class DetailsPageTests : BunitContext
         await cut.InvokeAsync(() => generateButton.Click());
 
         // Assert
-        var alert = cut.Find("[role='alert']");
-        alert.TextContent.ShouldContain("The contract draft could not be generated.", StringComparison.Ordinal);
-        alert.TextContent.ShouldNotContain("template path leaked", StringComparison.Ordinal);
-        _failures.Reports.ShouldBe([(nameof(InvalidOperationException), "bookings.details.contract-draft")]);
+        cut.ShouldSayTheContractDraftCouldNotBeGenerated();
+        cut.Find("[role='alert']").TextContent.ShouldNotContain("template path leaked", StringComparison.Ordinal);
+        _failures.ShouldHaveReportedInvalidOperations("bookings.details.contract-draft");
     }
 }

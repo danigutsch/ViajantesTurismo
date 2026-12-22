@@ -43,6 +43,16 @@ internal sealed class DocumentDispositionExportScenario
     /// <summary>Gets the audit records both handlers wrote.</summary>
     public FakeDocumentAuditStore Audits { get; } = new();
 
+    /// <summary>
+    /// Adds to the source history the purge of an audit record one minute after the backup point and the watermark that
+    /// completes the history one hour after it.
+    /// </summary>
+    public void AddAuditPurgeAndWatermark(Guid lineageId, DateTimeOffset backupPoint)
+    {
+        Source.Add(DocumentDispositionTestData.Removal(lineageId, backupPoint.AddMinutes(1)));
+        Source.Add(DocumentDispositionTestData.Watermark(backupPoint.AddHours(1)));
+    }
+
     /// <summary>Exports the source history from <paramref name="since" /> as a synthetic actor.</summary>
     public async ValueTask<Result<DocumentDispositionHistoryExportDto>> Export(DateTimeOffset? since, CancellationToken ct) =>
         await export.Handle(new ExportDocumentDispositionHistoryCommand(since, DocumentAuditTestData.CreateContext()), ct);

@@ -142,7 +142,7 @@ public sealed class CustomerBookingCreateFormStateTests : BunitContext
         var alert = cut.Find("div.alert-danger[role='alert']");
         alert.TextContent.ShouldContain("The selected tour could not be loaded.", StringComparison.Ordinal);
         alert.TextContent.ShouldNotContain("tour storage host leaked", StringComparison.Ordinal);
-        failures.Reports.ShouldBe([(nameof(InvalidOperationException), "bookings.create.load-tour")]);
+        failures.ShouldHaveReportedInvalidOperations("bookings.create.load-tour");
         cut.Find("button[type='submit']").HasAttribute("disabled").ShouldBeTrue();
     }
 

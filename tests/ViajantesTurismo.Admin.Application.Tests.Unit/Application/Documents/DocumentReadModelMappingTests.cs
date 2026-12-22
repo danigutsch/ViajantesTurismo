@@ -43,8 +43,7 @@ public sealed class DocumentReadModelMappingTests
     {
         // Arrange
         var scenario = new DocumentDispositionExportScenario(BackupPoint.AddHours(3));
-        scenario.Source.Add(DocumentDispositionTestData.Removal(Guid.CreateVersion7(), BackupPoint.AddMinutes(1)));
-        scenario.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
+        scenario.AddAuditPurgeAndWatermark(Guid.CreateVersion7(), BackupPoint);
         var complete = (await scenario.Export(null, TestContext.Current.CancellationToken)).Value;
         var partial = withoutWatermark
             ? complete with
@@ -69,8 +68,7 @@ public sealed class DocumentReadModelMappingTests
     {
         // Arrange
         var scenario = new DocumentDispositionExportScenario(BackupPoint.AddHours(3));
-        scenario.Source.Add(DocumentDispositionTestData.Removal(Guid.CreateVersion7(), BackupPoint.AddMinutes(1)));
-        scenario.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
+        scenario.AddAuditPurgeAndWatermark(Guid.CreateVersion7(), BackupPoint);
         var complete = (await scenario.Export(null, TestContext.Current.CancellationToken)).Value;
         var partial = complete with
         {

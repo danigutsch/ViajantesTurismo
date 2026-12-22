@@ -31,8 +31,8 @@ public sealed class DocumentDetailsNavigationTests : BunitContext
         {
             TemplateVersion = "current-preview"
         };
-        var earlierParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Details.Id)] = earlier.Id });
-        var currentParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Details.Id)] = current.Id });
+        var earlierParameters = DocumentDetailsPageActions.ParametersFor(earlier.Id);
+        var currentParameters = DocumentDetailsPageActions.ParametersFor(current.Id);
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var response = new TaskCompletionSource<HttpOutcome<GetDocumentDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
         documentsApiClient.AddDocument(earlier);
@@ -84,8 +84,8 @@ public sealed class DocumentDetailsNavigationTests : BunitContext
         var ct = Xunit.TestContext.Current.CancellationToken;
         var earlier = DocumentDetailsTestData.Create(DocumentStatusDto.Finalized);
         var current = DocumentDetailsTestData.Create(DocumentStatusDto.Finalized);
-        var earlierParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Details.Id)] = earlier.Id });
-        var currentParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Details.Id)] = current.Id });
+        var earlierParameters = DocumentDetailsPageActions.ParametersFor(earlier.Id);
+        var currentParameters = DocumentDetailsPageActions.ParametersFor(current.Id);
         var earlierStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var currentStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var earlierResponse = new TaskCompletionSource<HttpOutcome<GetDocumentHoldOverviewPageDto>>(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -16,14 +16,22 @@ internal static class DispositionHistoryPageDriver
         await page.Click("Record watermark");
     }
 
+    /// <summary>Enters the backup point of the replay form.</summary>
+    public static async Task EnterReplayPoint(this IRenderedComponent<DispositionHistory> page, string point) =>
+        await page.Find("#disposition-replay-point").InputAsync(new ChangeEventArgs { Value = point });
+
+    /// <summary>Selects the given file in the replay form.</summary>
+    public static void SelectFile(this IRenderedComponent<DispositionHistory> page, InputFileContent file) =>
+        page.FindComponent<InputFile>().UploadFiles(file);
+
     /// <summary>Selects an export file with the given content.</summary>
     public static void SelectFile(this IRenderedComponent<DispositionHistory> page, string content) =>
-        page.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(content, "export.json", contentType: "application/json"));
+        page.SelectFile(InputFileContent.CreateFromText(content, "export.json", contentType: "application/json"));
 
     /// <summary>Enters a backup point, selects the scenario file and confirms the replay.</summary>
     public static async Task Replay(this IRenderedComponent<DispositionHistory> page, string point)
     {
-        await page.Find("#disposition-replay-point").InputAsync(new ChangeEventArgs { Value = point });
+        await page.EnterReplayPoint(point);
         page.SelectFile(DispositionHistoryScenario.File);
         await page.Click("Confirm replay");
     }

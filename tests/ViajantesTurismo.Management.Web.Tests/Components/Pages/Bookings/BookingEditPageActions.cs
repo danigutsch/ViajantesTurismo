@@ -17,6 +17,10 @@ internal static class BookingEditPageActions
         await cut.InvokeAsync(() => button.Click());
     }
 
+    /// <summary>Presses the named button of the open unsaved-changes dialog.</summary>
+    public static async Task ChooseInUnsavedChangesDialog(this IRenderedComponent<Edit> cut, string text) =>
+        await cut.InvokeAsync(() => cut.FindAll(".confirm-dialog button").First(button => button.TextContent.Trim() == text).Click());
+
     /// <summary>Answers "No" to the open confirmation dialog.</summary>
     public static async Task DeclineDialog(this IRenderedComponent<Edit> cut)
     {

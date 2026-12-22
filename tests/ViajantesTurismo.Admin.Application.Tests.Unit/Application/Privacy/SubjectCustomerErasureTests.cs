@@ -76,10 +76,8 @@ public sealed class SubjectCustomerErasureTests
     public async Task An_erasure_is_refused_while_the_customer_has_a_confirmed_booking()
     {
         // Arrange
-        var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
-        harness.Records.Link(harness.Customer.Id, SubjectRequestTestData.Booking(BookingStatus.Confirmed, hasNotes: true));
-        var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Erasure", ct);
+        var (harness, caseId) = await SubjectRequestHarness.WithConfirmedBookingErasureCase(ct);
 
         // Act
         var result = await harness.RequestErasure.Handle(new RequestSubjectErasureCommand(caseId, AdminId), ct);
@@ -96,10 +94,8 @@ public sealed class SubjectCustomerErasureTests
     public async Task An_already_anonymized_customer_completes_a_second_erasure_without_changing_again()
     {
         // Arrange
-        var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
-        harness.Customer.Anonymize(SubjectRequestTestData.Now).IsSuccess.ShouldBeTrue();
-        var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Erasure", ct);
+        var (harness, caseId) = await SubjectRequestHarness.WithAnonymizedCustomerErasureCase(ct);
 
         // Act
         var result = await harness.RequestErasure.Handle(new RequestSubjectErasureCommand(caseId, AdminId), ct);

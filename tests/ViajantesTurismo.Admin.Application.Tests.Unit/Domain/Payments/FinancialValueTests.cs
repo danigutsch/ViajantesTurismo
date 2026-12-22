@@ -151,8 +151,7 @@ public sealed class FinancialValueTests
     public void Financial_values_never_print_amounts_rates_or_references_in_diagnostics()
     {
         // Arrange
-        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
-        var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, FinancialHistoryTestData.VerifiedEuroAccount(), [installment.Id], null, "secret-reference", PaymentScenario.Now).Value;
+        var (scenario, _, _, instruction) = FrozenInstructionStartingStates.FrozenForVerifiedEuroAccount("secret-reference");
         object[] values =
         [
             scenario.History,
@@ -206,8 +205,8 @@ public sealed class FinancialValueTests
     public void Stored_payment_instruction_terms_never_print_their_content_in_diagnostics()
     {
         // Arrange
-        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
-        var terms = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, FinancialHistoryTestData.VerifiedEuroAccount(), [installment.Id], null, "secret-reference", PaymentScenario.Now).Value.ExportState();
+        var (_, _, _, instruction) = FrozenInstructionStartingStates.FrozenForVerifiedEuroAccount("secret-reference");
+        var terms = instruction.ExportState();
         object[] records = [terms, terms.Installments[0]];
 
         // Act

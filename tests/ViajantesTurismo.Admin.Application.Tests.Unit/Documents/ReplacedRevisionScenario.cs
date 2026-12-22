@@ -1,6 +1,5 @@
 using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
@@ -13,9 +12,7 @@ internal sealed record ReplacedRevisionScenario(TravelDocument Document, Documen
     /// <summary>Creates the document with its finalized revision and the replacing draft.</summary>
     public static ReplacedRevisionScenario Create()
     {
-        var document = TravelDocumentBuilder.Create();
-        var first = document.Lineage.Revisions.ShouldHaveSingleItem();
-        DocumentFinalizationTestData.Finalize(document, first.Id, "older artifact"u8.ToArray());
+        var (document, first) = FirstRevisionScenario.Finalized("older artifact"u8.ToArray());
         return new(document, first, DocumentFinalizationTestData.AddRevision(document, first.Id));
     }
 }

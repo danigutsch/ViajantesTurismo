@@ -73,10 +73,7 @@ public sealed class DocumentHoldAuditTests
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
         harness.Store.Holds.ShouldBeEmpty();
-        var record = command.TakeRejectionAudit().ShouldNotBeNull();
-        record.ReasonCode.ShouldBe(DocumentAuditReasonCode.DocumentNotFound);
-        record.DocumentId.ShouldBeNull();
-        record.DocumentLineageId.ShouldBeNull();
+        var record = command.TakeRejectionAudit().ShouldRejectAnUnknownDocument();
         harness.AuditStore.Records.ShouldBeEmpty();
     }
 
@@ -179,10 +176,7 @@ public sealed class DocumentHoldAuditTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
-        var record = command.TakeRejectionAudit().ShouldNotBeNull();
-        record.ReasonCode.ShouldBe(DocumentAuditReasonCode.DocumentNotFound);
-        record.DocumentId.ShouldBeNull();
-        record.DocumentLineageId.ShouldBeNull();
+        var record = command.TakeRejectionAudit().ShouldRejectAnUnknownDocument();
         record.HoldId.ShouldBe(command.HoldId);
         harness.AuditStore.Records.ShouldBeEmpty();
     }

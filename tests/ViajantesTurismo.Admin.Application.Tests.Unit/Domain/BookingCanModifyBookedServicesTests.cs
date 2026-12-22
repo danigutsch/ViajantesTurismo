@@ -22,8 +22,7 @@ public sealed class BookingCanModifyBookedServicesTests
     public void Confirmed_booking_can_modify_booked_services()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking();
-        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        var (_, booking) = BookingDomainTestDataFactory.CreateTourWithConfirmedBooking();
 
         // Act
         var canModify = booking.CanModifyBookedServices;
@@ -36,8 +35,7 @@ public sealed class BookingCanModifyBookedServicesTests
     public void Cancelled_booking_cannot_modify_booked_services()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking();
-        tour.CancelBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        var (_, booking) = BookingDomainTestDataFactory.CreateTourWithCancelledBooking();
 
         // Act
         var canModify = booking.CanModifyBookedServices;
@@ -50,9 +48,7 @@ public sealed class BookingCanModifyBookedServicesTests
     public void Completed_booking_cannot_modify_booked_services()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking();
-        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
-        tour.CompleteBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        var (_, booking) = BookingDomainTestDataFactory.CreateTourWithCompletedBooking();
 
         // Act
         var canModify = booking.CanModifyBookedServices;
@@ -65,8 +61,7 @@ public sealed class BookingCanModifyBookedServicesTests
     public void Cancelled_booking_rejects_a_discount_change_that_the_fact_forbids()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking();
-        tour.CancelBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithCancelledBooking();
         var canModify = booking.CanModifyBookedServices;
 
         // Act

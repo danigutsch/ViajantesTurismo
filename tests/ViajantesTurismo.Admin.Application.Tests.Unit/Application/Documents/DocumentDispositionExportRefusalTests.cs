@@ -36,8 +36,7 @@ public sealed class DocumentDispositionExportRefusalTests
     {
         // Arrange
         var scenario = new DocumentDispositionExportScenario(Now);
-        scenario.Source.Add(DocumentDispositionTestData.Removal(Guid.CreateVersion7(), BackupPoint.AddMinutes(1)));
-        scenario.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
+        scenario.AddAuditPurgeAndWatermark(Guid.CreateVersion7(), BackupPoint);
         var file = (await scenario.Export(null, TestContext.Current.CancellationToken)).Value;
         var command = new ReplayDocumentDispositionHistoryExportCommand(BackupPoint, file, null!);
 

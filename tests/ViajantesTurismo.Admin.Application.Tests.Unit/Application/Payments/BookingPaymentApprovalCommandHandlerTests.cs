@@ -33,7 +33,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
         approved.Id.ShouldBe(schedule);
         approved.SelfApproved.ShouldBeTrue();
         scenario.Payments.Booking.RemainingBalance.ShouldBe(100m);
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
         scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 
@@ -53,7 +53,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
         scenario.Payments.History.ApprovedSchedule.ShouldBeNull();
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
         // Assert
         result.ShouldBeInvalidFor("approval");
         scenario.Payments.History.ApprovedSchedule.ShouldBeNull();
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
         scenario.IdempotencyStore.CompletedCount.ShouldBe(0);
     }
 
@@ -130,7 +130,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
         result.IsSuccess.ShouldBeTrue();
         var approved = scenario.Payments.History.ApprovedQuote(quote).ShouldNotBeNull();
         approved.Rate.ShouldBe(6m);
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
     }
 
     [Theory]
@@ -152,7 +152,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
         // Assert
         result.ShouldBeInvalidFor(expectedField);
         scenario.Payments.History.ApprovedQuote(quote).ShouldBeNull();
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         scenario.Payments.History.GetReceiptRefundableCash(receipt).ShouldBe(50m);
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
     }
 
     [Theory]
@@ -192,6 +192,6 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
         // Assert
         result.ShouldBeInvalidFor(expectedField);
         scenario.Payments.History.GetReceiptRefundableCash(receipt).ShouldBe(100m);
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 }

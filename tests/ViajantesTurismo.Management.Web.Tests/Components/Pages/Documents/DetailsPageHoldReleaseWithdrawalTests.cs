@@ -23,9 +23,7 @@ public sealed class DetailsPageHoldReleaseWithdrawalTests : BunitContext
     public async Task A_pending_release_request_is_withdrawn_and_the_hold_can_be_released_again()
     {
         // Arrange
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
-        documentsApiClient.ReleaseRequiresApproval = true;
+        var hold = documentsApiClient.AddHoldWhoseReleaseNeedsApproval();
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.RequestRelease(cut, hold.Id);
 
@@ -46,9 +44,7 @@ public sealed class DetailsPageHoldReleaseWithdrawalTests : BunitContext
     public async Task A_withdrawal_without_a_pending_request_explains_the_conflict()
     {
         // Arrange
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
-        documentsApiClient.ReleaseRequiresApproval = true;
+        var hold = documentsApiClient.AddHoldWhoseReleaseNeedsApproval();
         documentsApiClient.WithdrawReleaseFailure = HttpOutcomeKind.Conflict;
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.RequestRelease(cut, hold.Id);
@@ -65,9 +61,7 @@ public sealed class DetailsPageHoldReleaseWithdrawalTests : BunitContext
     public async Task A_failed_withdrawal_keeps_the_pending_request_and_reports_the_failure()
     {
         // Arrange
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
-        documentsApiClient.ReleaseRequiresApproval = true;
+        var hold = documentsApiClient.AddHoldWhoseReleaseNeedsApproval();
         documentsApiClient.WithdrawReleaseFailure = HttpOutcomeKind.TransportFailure;
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.RequestRelease(cut, hold.Id);

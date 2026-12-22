@@ -251,9 +251,7 @@ public sealed class DocumentHoldReadTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        var errors = result.ErrorDetails.ShouldNotBeNull();
-        var rendered = string.Concat(errors.Detail, string.Join(' ', errors.ValidationErrors.ShouldNotBeNull().SelectMany(pair => pair.Value)));
-        rendered.ShouldNotContain(pageSize.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        result.ShouldNotEchoInValidation(pageSize.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [Fact]

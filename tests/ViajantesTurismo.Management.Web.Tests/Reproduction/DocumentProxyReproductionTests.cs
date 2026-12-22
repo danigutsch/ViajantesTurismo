@@ -72,9 +72,7 @@ public sealed class DocumentProxyReproductionTests
         if (expectedStatus == HttpStatusCode.OK)
         {
             requestedDocuments.ShouldHaveSingleItem().ShouldBe(documentId);
-            response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-            response.Headers.Pragma.ShouldContain(value => string.Equals(value.Name, "no-cache", StringComparison.OrdinalIgnoreCase));
-            response.Content.Headers.GetValues("Expires").ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+            response.ShouldForbidAllCaching();
             response.Headers.GetValues("X-Content-Type-Options").ShouldHaveSingleItem().ShouldBe("nosniff");
             response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem().ShouldBe("default-src 'none'; sandbox");
             response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("text/html");

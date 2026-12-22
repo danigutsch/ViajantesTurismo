@@ -47,7 +47,7 @@ public sealed class MessagingTriageActionTests : BunitContext
         var page = Render<CatalogDelivery>();
 
         // Act
-        await page.FindAll("tbody tr button").ShouldHaveSingleItem(button => button.TextContent.Trim() == action).ClickAsync();
+        await page.ClickRowAction(action);
         var heading = page.Find("#messaging-control-heading").TextContent;
         await MessagingControlScenario.FindButton(page, "Cancel").ClickAsync();
 
@@ -62,7 +62,7 @@ public sealed class MessagingTriageActionTests : BunitContext
         // Arrange
         using var scenario = new MessagingTriagePageScenario(this, DeliveryPage);
         var page = Render<CatalogDelivery>();
-        await page.FindAll("tbody tr button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Requeue").ClickAsync();
+        await page.ClickRowAction("Requeue");
         var readsBeforeRequeue = scenario.Queries.Count(query => query.Contains("limit=", StringComparison.Ordinal));
 
         // Act
@@ -83,7 +83,7 @@ public sealed class MessagingTriageActionTests : BunitContext
         var page = Render<OutboxDelivery>();
 
         // Act
-        await page.FindAll("tbody tr button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Export metadata").ClickAsync();
+        await page.ClickRowAction("Export metadata");
         var heading = page.Find("#messaging-control-heading").TextContent;
         await MessagingControlScenario.FindButton(page, "Cancel").ClickAsync();
 

@@ -84,9 +84,7 @@ public sealed class TourBookingPaymentGuardTests
     public void An_instruction_frozen_for_another_tours_booking_is_neither_deliverable_nor_reproducible()
     {
         // Arrange
-        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
-        var account = FinancialHistoryTestData.VerifiedEuroAccount();
-        var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], null, "reference", PaymentScenario.Now).Value;
+        var (scenario, installment, account, instruction) = FrozenInstructionStartingStates.FrozenForVerifiedEuroAccount();
         var otherTour = new PaymentScenario().Tour;
 
         // Act

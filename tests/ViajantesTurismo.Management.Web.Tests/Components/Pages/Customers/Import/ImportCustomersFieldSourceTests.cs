@@ -16,25 +16,18 @@ public sealed class ImportCustomersFieldSourceTests : BunitContext
         Services.AddUiFailureReporting();
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton<ICustomersApiClient>(customers);
-        customers.SetImportCustomersResult(new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
+        ImportCustomersDuplicateResolutionTestHelper.SeedConflictWithExistingCustomer(customers);
         customers.SetCommitImportResult(new ImportResultDto(1, 0));
-        ImportCustomersDuplicateResolutionTestHelper.SeedExistingCustomer(customers, "a@example.com", "ExistingFirst", "ExistingLast");
-        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithOverrides(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["FirstName"] = "IncomingFirst",
-            ["LastName"] = "IncomingLast",
-            ["Email"] = "a@example.com",
-        }));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithIncomingNames("a@example.com"));
         cut.Find("button[data-action='mixed']").Click();
         cut.WaitForAssertion(() => cut.FindAll("button[data-action='field-incoming']").ShouldNotBeEmpty());
-        const string rows = "table.table.table-sm.mb-0 tbody tr";
-        ImportCustomersTestDomHelper.FindRowContainingText(cut, rows, "First Name").QuerySelector("button[data-action='field-incoming']").ShouldNotBeNull().Click();
-        ImportCustomersTestDomHelper.FindRowContainingText(cut, rows, "Last Name").QuerySelector("button[data-action='field-incoming']").ShouldNotBeNull().Click();
+        ImportCustomersTestDomHelper.FindFieldSourceButton(cut, "First Name", "incoming").Click();
+        ImportCustomersTestDomHelper.FindFieldSourceButton(cut, "Last Name", "incoming").Click();
 
         // Act
-        ImportCustomersTestDomHelper.FindRowContainingText(cut, rows, "First Name").QuerySelector("button[data-action='field-existing']").ShouldNotBeNull().Click();
+        ImportCustomersTestDomHelper.FindFieldSourceButton(cut, "First Name", "existing").Click();
         cut.Find("button[data-action='confirm-import']").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("1 customer(s) imported successfully", StringComparison.Ordinal));
+        cut.ShouldShowImported(1);
 
         // Assert
         var committed = ImportCustomersDuplicateResolutionTestHelper.ParseSingleDataRow(customers.LastCommitFileContent);

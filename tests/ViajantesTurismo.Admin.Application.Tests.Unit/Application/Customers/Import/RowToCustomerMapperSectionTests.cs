@@ -22,8 +22,7 @@ public sealed class RowToCustomerMapperSectionTests
         var result = RowToCustomerMapper.MapCustomer(document, row, new DateOnly(2030, 1, 1));
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
+        var validationErrors = result.ShouldFailWithValidationErrors();
         validationErrors["headers"].ShouldContain($"Required header '{header}' is missing.");
     }
 
@@ -42,8 +41,7 @@ public sealed class RowToCustomerMapperSectionTests
         var result = RowToCustomerMapper.MapCustomer(document, row, new DateOnly(2030, 1, 1));
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
+        var validationErrors = result.ShouldFailWithValidationErrors();
         validationErrors[field].ShouldHaveSingleItem().ShouldBe($"{field} has invalid format.");
     }
 
@@ -58,8 +56,7 @@ public sealed class RowToCustomerMapperSectionTests
         var result = RowToCustomerMapper.MapCustomer(document, row, new DateOnly(2030, 1, 1));
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
+        var validationErrors = result.ShouldFailWithValidationErrors();
         validationErrors.Keys.ShouldContain("Allergies");
     }
 
@@ -78,8 +75,7 @@ public sealed class RowToCustomerMapperSectionTests
         var result = RowToCustomerMapper.MapCustomer(document, row, new DateOnly(2030, 1, 1));
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        var keys = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys;
+        var keys = result.ShouldFailWithValidationErrors().Keys;
         keys.ShouldContain("NationalId");
         keys.ShouldContain("Street");
         keys.ShouldContain("Name");

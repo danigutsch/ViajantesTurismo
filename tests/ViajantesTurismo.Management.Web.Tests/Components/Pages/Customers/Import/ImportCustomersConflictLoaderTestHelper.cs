@@ -3,6 +3,21 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Customers.Impor
 /// <summary>Test data helper for the import conflict loader tests.</summary>
 internal static class ImportCustomersConflictLoaderTestHelper
 {
+    /// <summary>Builds the list entry of an existing customer with the given id and email, named ExistingFirst unless told otherwise.</summary>
+    public static GetCustomerDto BuildExistingCustomer(Guid customerId, string email, string lastName = "ExistingLast", string firstName = "ExistingFirst")
+    {
+        return new GetCustomerDto
+        {
+            Id = customerId,
+            FirstName = firstName,
+            LastName = lastName,
+            Email = email,
+            Mobile = "+551111111111",
+            Nationality = "Brazilian",
+            BikeType = BikeTypeDto.Regular,
+        };
+    }
+
     /// <summary>Builds complete existing-customer details with the given id, email and last name.</summary>
     public static CustomerDetailsDto BuildCustomerDetails(Guid customerId, string email, string lastName)
     {

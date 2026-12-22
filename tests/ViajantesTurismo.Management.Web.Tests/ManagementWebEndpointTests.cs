@@ -74,8 +74,7 @@ public sealed class ManagementWebEndpointTests
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var assertionTarget = response.Content.Headers.ContentType?.MediaType;
         assertionTarget.ShouldNotBeNull().ShouldBe("image/jpeg");
-        var assertionTarget1 = response.Headers.CacheControl?.NoStore;
-        assertionTarget1.ShouldNotBeNull().ShouldBeTrue();
+        response.ShouldNotBeStored();
         response.Headers.GetValues("X-Content-Type-Options").ShouldHaveSingleItem().ShouldBe("nosniff");
         content.ShouldBe("image"u8.ToArray());
         catalogApi.LastMediaId.ShouldBe(imageId);

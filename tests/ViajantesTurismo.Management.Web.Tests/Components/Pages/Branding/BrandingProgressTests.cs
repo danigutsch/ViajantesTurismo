@@ -47,14 +47,14 @@ public sealed class BrandingProgressTests : BunitContext
 
         // Act
         var uploading = Task.Run(() => cut.UploadLogo([1, 2, 3]), ct);
-        cut.WaitForAssertion(() => cut.Find("#branding-logo-status").TextContent.ShouldBe("Uploading logo..."));
+        cut.WaitForAssertion(() => cut.ShouldShowLogoStatus("Uploading logo..."));
         var inputDisabled = cut.Find("#branding-logo-file").HasAttribute("disabled");
         gate.SetResult();
         await uploading;
 
         // Assert
         inputDisabled.ShouldBeTrue();
-        cut.WaitForAssertion(() => cut.Find("#branding-logo-status").TextContent.ShouldBe("A logo is set."));
+        cut.WaitForAssertion(() => cut.ShouldShowLogoStatus("A logo is set."));
         cut.Find("#branding-logo-file").HasAttribute("disabled").ShouldBeFalse();
         cut.Find("[role=status].alert-success").TextContent.ShouldBe("Logo uploaded.");
     }
@@ -75,7 +75,7 @@ public sealed class BrandingProgressTests : BunitContext
         await uploading;
 
         // Assert
-        cut.WaitForAssertion(() => cut.Find("#branding-logo-status").TextContent.ShouldBe("No logo is set."));
+        cut.WaitForAssertion(() => cut.ShouldShowLogoStatus("No logo is set."));
         brandingApi.GetCount.ShouldBe(readsBefore);
         cut.FindAll("#branding-logo-error").ShouldBeEmpty();
         cut.FindAll(".alert-success").ShouldBeEmpty();
@@ -90,7 +90,7 @@ public sealed class BrandingProgressTests : BunitContext
         cut.WaitForAssertion(() => cut.FindAll("button:contains('Remove logo')").Count.ShouldBe(1));
         brandingApi.LogoGate = gate.Task;
         var removing = cut.Find("button:contains('Remove logo')").ClickAsync();
-        cut.WaitForAssertion(() => cut.Find("#branding-logo-status").TextContent.ShouldBe("Uploading logo..."));
+        cut.WaitForAssertion(() => cut.ShouldShowLogoStatus("Uploading logo..."));
         var removeDisabled = cut.Find("button:contains('Remove logo')").HasAttribute("disabled");
 
         // Act
@@ -98,7 +98,7 @@ public sealed class BrandingProgressTests : BunitContext
 
         // Assert
         removeDisabled.ShouldBeTrue();
-        cut.WaitForAssertion(() => cut.Find("#branding-logo-status").TextContent.ShouldBe("A logo is set."));
+        cut.WaitForAssertion(() => cut.ShouldShowLogoStatus("A logo is set."));
         removing.IsFaulted.ShouldBeFalse();
         brandingApi.RemovedEntityTag.ShouldBeNull();
         brandingApi.Branding.LogoUri.ShouldBe(GeneratedLogoUri);

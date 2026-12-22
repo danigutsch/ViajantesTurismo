@@ -39,14 +39,10 @@ public sealed class TourPresentationGenerationRejectionTests
             _ => (DocumentTemplates.TourPresentation.Id, DocumentTemplates.TourPresentation.Version),
         };
         var store = new FakeDocumentStore();
-        var handler = new GenerateTourPresentationCommandHandler(
+        var handler = AudienceGenerationHandlers.TourPresentation(
             new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), tour),
             store,
-            rejection == "branding"
-                ? DocumentBrandingTestData.Projection(null)
-                : DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create());
+            rejection == "branding" ? DocumentBrandingTestData.Projection(null) : null);
         var command = new GenerateTourPresentationCommand(
             tour.Id, templateId, templateVersion, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key());
 

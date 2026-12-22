@@ -79,9 +79,7 @@ public sealed class AcknowledgeDocumentChangesCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        var audit = command.TakeRejectionAudit().ShouldNotBeNull();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(revision.Id);
+        command.TakeRejectionAudit().ShouldRecordForDocument(DocumentAuditReasonCode.StateConflict, revision.Id);
         store.SaveCount.ShouldBe(0);
     }
 

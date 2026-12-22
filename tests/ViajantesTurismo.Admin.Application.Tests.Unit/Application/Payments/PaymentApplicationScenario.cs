@@ -243,6 +243,14 @@ internal sealed class PaymentApplicationScenario
         InstallmentIds = installmentIds
     };
 
+    /// <summary>Builds the command by which <c>owner</c> regenerates the revision from the current history, account and document versions.</summary>
+    public GeneratePaymentInstructionsCommand RegenerateCommand(PaymentAccount account, PaymentInstallment installment, Guid replaces) =>
+        new(BookingId, replaces, GenerateInput(account, [installment.Id], quoteId: null, DocumentVersion(replaces)), "owner", PaymentApplicationInputs.Key());
+
+    /// <summary>Builds the command by which <c>owner</c> asks for the first instruction revision of the installment.</summary>
+    public GeneratePaymentInstructionsCommand FirstGenerationCommand(PaymentAccount account, PaymentInstallment installment) =>
+        new(BookingId, null, GenerateInput(account, [installment.Id]), "owner", PaymentApplicationInputs.Key());
+
     /// <summary>Generates the first instruction revision for the installment as <c>owner</c> and returns its document identifier.</summary>
     public async Task<Guid> GenerateInstruction(PaymentAccount account, PaymentInstallment installment, Guid? quoteId, CancellationToken ct)
     {
@@ -262,6 +270,10 @@ internal sealed class PaymentApplicationScenario
     /// <summary>Gets the instruction revision.</summary>
     public DocumentRevision Revision(Guid documentId) =>
         Document(documentId).Lineage.GetRevision(documentId) ?? throw new InvalidOperationException("The instruction revision does not exist.");
+
+    /// <summary>Captures the lifecycle status of the instruction revision and the saves counted so far.</summary>
+    public PaymentInstructionLifecycleBaseline LifecycleBaseline(Guid documentId) =>
+        new(Revision(documentId).Status, UnitOfWork.SaveEntitiesCallCount);
 
     /// <summary>Gets the document owning the instruction revision.</summary>
     public TravelDocument Document(Guid documentId) =>

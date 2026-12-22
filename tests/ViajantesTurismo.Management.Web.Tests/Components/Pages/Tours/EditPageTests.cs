@@ -40,12 +40,9 @@ public class EditPageTests : BunitContext
         var tour = await EditPageTestsHelper.CreateTestTour(_fakeToursApi);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = await this.OpenEditPage(tour.Id);
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
-
         cut.Find("input#identifier").GetAttribute("value").ShouldBe("CUBA2024");
         cut.Find("input#name").GetAttribute("value").ShouldBe("Cuba Adventure");
     }
@@ -172,10 +169,7 @@ public class EditPageTests : BunitContext
         var tour = await EditPageTestsHelper.CreateTestTour(_fakeToursApi);
         _fakeToursApi.SetUpdateTourOutcome(FakeApiClientOutcomes.TransportFailure());
 
-        var cut = Render<Edit>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
-
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
+        var cut = await this.OpenEditPage(tour.Id);
 
         // Act
         await cut.Rename();
@@ -193,9 +187,7 @@ public class EditPageTests : BunitContext
         // Arrange
         var tour = await EditPageTestsHelper.CreateTestTour(_fakeToursApi);
         _fakeToursApi.SetUpdateTourOutcome(FakeApiClientOutcomes.TransportFailure());
-        var cut = Render<Edit>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
+        var cut = await this.OpenEditPage(tour.Id);
         await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
 
         // Act
@@ -271,12 +263,9 @@ public class EditPageTests : BunitContext
         var tour = await EditPageTestsHelper.CreateTestTour(_fakeToursApi);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = await this.OpenEditPage(tour.Id);
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
-
         var identifier = cut.Find("input#identifier");
         identifier.HasAttribute("disabled").ShouldBeFalse();
     }
@@ -288,12 +277,9 @@ public class EditPageTests : BunitContext
         var tour = EditPageTestsHelper.CreateTestTourWithBookings(_fakeToursApi);
 
         // Act
-        var cut = Render<Edit>(parameters => parameters
-            .Add(p => p.Id, tour.Id));
+        var cut = await this.OpenEditPage(tour.Id);
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
-
         var identifier = cut.Find("input#identifier");
         identifier.HasAttribute("disabled").ShouldBeTrue();
     }

@@ -1,4 +1,3 @@
-using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 using Edit = ViajantesTurismo.Management.Web.Components.Pages.Tours.Edit;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Tours;
@@ -20,7 +19,4 @@ internal static class EditPageActions
         await cut.Find("#name").ChangeAsync(name);
         await cut.Find("form").SubmitAsync();
     }
-
-    /// <summary>Returns the name that the API stores.</summary>
-    public static string StoredName(LostReplyAdminApi api) => api.OnlyRecord()["name"].ShouldNotBeNull().GetValue<string>();
 }

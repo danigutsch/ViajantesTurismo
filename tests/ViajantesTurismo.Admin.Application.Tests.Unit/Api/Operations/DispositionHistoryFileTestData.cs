@@ -1,5 +1,6 @@
 using System.Text.Json;
 using SharedKernel.Results;
+using SharedKernel.Testing.MalwareScanning;
 using ViajantesTurismo.Admin.Api;
 using ViajantesTurismo.Admin.Api.Operations;
 using ViajantesTurismo.Admin.Application.Mappings;
@@ -31,6 +32,9 @@ internal static class DispositionHistoryFileTestData
         var export = DocumentDispositionHistoryExport.From(DocumentDispositionTestData.Snapshot(BackupPoint, watermark, entries), BackupPoint.AddHours(3), DocumentDispositionExportTestData.Key);
         return DocumentDispositionHistoryExportMapper.MapToDto(export.Value);
     }
+
+    /// <summary>Creates a scanner that keeps the bytes it receives and passes them.</summary>
+    public static TestMalwareScanner CapturingScanner() => new() { ContentHandling = MalwareScanContentHandling.Capture };
 
     /// <summary>Serializes an export as the API writes it.</summary>
     public static byte[] Bytes(DocumentDispositionHistoryExportDto export)

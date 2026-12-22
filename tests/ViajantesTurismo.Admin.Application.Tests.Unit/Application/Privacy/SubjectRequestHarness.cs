@@ -110,6 +110,26 @@ internal sealed class SubjectRequestHarness
         return (harness, await SubjectRequestHandlerTestData.VerifiedCase(harness, kind, ct));
     }
 
+    /// <summary>A harness whose customer has a confirmed booking with notes, holding an opened, identity-verified erasure case.</summary>
+    public static async Task<(SubjectRequestHarness Harness, Guid CaseId)> WithConfirmedBookingErasureCase(CancellationToken ct)
+    {
+        var harness = new SubjectRequestHarness();
+        harness.Records.Link(harness.Customer.Id, SubjectRequestTestData.Booking(Admin.Domain.Tours.BookingStatus.Confirmed, hasNotes: true));
+        return (harness, await SubjectRequestHandlerTestData.VerifiedCase(harness, "Erasure", ct));
+    }
+
+    /// <summary>A harness whose customer is already anonymized, holding an opened, identity-verified erasure case.</summary>
+    public static async Task<(SubjectRequestHarness Harness, Guid CaseId)> WithAnonymizedCustomerErasureCase(CancellationToken ct)
+    {
+        var harness = new SubjectRequestHarness();
+        if (harness.Customer.Anonymize(SubjectRequestTestData.Now).IsFailure)
+        {
+            throw new InvalidOperationException("The synthetic customer could not be anonymized.");
+        }
+
+        return (harness, await SubjectRequestHandlerTestData.VerifiedCase(harness, "Erasure", ct));
+    }
+
     /// <summary>Registers a second active staff member, so erasures need a different approver.</summary>
     public void AddSecondStaffMember()
     {

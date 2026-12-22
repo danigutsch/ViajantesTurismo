@@ -18,6 +18,14 @@ internal static class PhotoCreditsPageDriver
         return cut;
     }
 
+    /// <summary>Opens the credit of the first photo and types <paramref name="creatorName" /> as its creator.</summary>
+    public static async Task<IRenderedComponent<PhotoCredits>> OpenFirstPhotoCreditWithCreator(this BunitContext context, string creatorName)
+    {
+        var cut = await context.OpenFirstPhotoCredit();
+        await cut.Find("#creatorName").ChangeAsync(creatorName);
+        return cut;
+    }
+
     /// <summary>Stores a recorded, not yet approved credit that names only its creator.</summary>
     public static void StoreRecorded(this FakePhotoCreditsApiClient credits, Guid imageId, string creatorName) =>
         credits.Store(imageId, CatalogPhotoCreditStatus.Recorded, new CatalogPhotoCreditDto { CreatorName = creatorName });

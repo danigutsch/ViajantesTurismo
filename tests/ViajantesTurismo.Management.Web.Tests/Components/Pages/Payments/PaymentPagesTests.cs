@@ -34,10 +34,7 @@ public sealed class PaymentPagesTests : BunitContext
         var page = this.OpenFinances(booking.Id, "#schedule-obligation");
 
         // Assert
-        foreach (var input in page.FindAll("input[id],select[id]"))
-        {
-            page.FindAll($"label[for='{input.Id}']").Count.ShouldBe(1);
-        }
+        page.ShouldLabelEveryControl("input[id],select[id]");
         page.Markup.ShouldContain("Saving does not approve terms", StringComparison.Ordinal);
         Handler.Keys.Count.ShouldBe(0);
     }
@@ -179,8 +176,7 @@ public sealed class PaymentPagesTests : BunitContext
 
         // Assert
         page.WaitForAssertion(() => Handler.Keys.Count.ShouldBe(2));
-        Handler.Keys[0].ShouldBe(Handler.Keys[1]);
-        Handler.Payloads[0].ShouldBe(Handler.Payloads[1]);
+        Handler.ShouldBeARetryOfTheSameSubmission();
         page.Markup.ShouldNotContain("Private bank data", StringComparison.Ordinal);
     }
     [Fact]
@@ -191,10 +187,7 @@ public sealed class PaymentPagesTests : BunitContext
         page.WaitForAssertion(() => page.Find("#account-iban"));
 
         // Assert
-        foreach (var input in page.FindAll("input[id],select[id]"))
-        {
-            page.FindAll($"label[for='{input.Id}']").Count.ShouldBe(1);
-        }
+        page.ShouldLabelEveryControl("input[id],select[id]");
         page.Markup.ShouldContain("Format validation does not prove ownership", StringComparison.Ordinal);
         page.Markup.ShouldContain("Save unverified draft", StringComparison.Ordinal);
         Handler.Keys.Count.ShouldBe(0);
@@ -902,10 +895,7 @@ public sealed class PaymentPagesTests : BunitContext
         // Assert
         var inputs = page.FindAll("input[id^='us-'],select[id^='us-']");
         inputs.Count.ShouldBe(16);
-        foreach (var input in inputs)
-        {
-            page.FindAll($"label[for='{input.Id}']").Count.ShouldBe(1);
-        }
+        page.ShouldLabelEveryControl("input[id^='us-'],select[id^='us-']");
         page.Find("#us-bank-country").GetAttribute("value").ShouldBe("US");
         page.Markup.ShouldContain("Settlement currency: USD", StringComparison.Ordinal);
     }
@@ -1206,8 +1196,7 @@ public sealed class PaymentPagesTests : BunitContext
 
         // Assert
         page.WaitForAssertion(() => Handler.Keys.Count.ShouldBe(2));
-        Handler.Keys[0].ShouldBe(Handler.Keys[1]);
-        Handler.Payloads[0].ShouldBe(Handler.Payloads[1]);
+        Handler.ShouldBeARetryOfTheSameSubmission();
         page.WaitForAssertion(() => page.FindAll("#instruction-confirm").Count.ShouldBe(0));
         page.Markup.ShouldNotContain("Private bank data", StringComparison.Ordinal);
     }
@@ -1230,8 +1219,7 @@ public sealed class PaymentPagesTests : BunitContext
 
         // Assert
         page.WaitForAssertion(() => Handler.Keys.Count.ShouldBe(2));
-        Handler.Keys[0].ShouldBe(Handler.Keys[1]);
-        Handler.Payloads[0].ShouldBe(Handler.Payloads[1]);
+        Handler.ShouldBeARetryOfTheSameSubmission();
         page.WaitForAssertion(() => page.FindAll("#account-confirm-title").Count.ShouldBe(0));
     }
 

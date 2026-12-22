@@ -60,6 +60,12 @@ internal static class HoldPageActions
         await cut.Find($"button[aria-label='Release hold {holdId}']").ClickAsync();
     }
 
+    /// <summary>Types a reason code into the open release dialog.</summary>
+    public static async Task EnterReleaseReason(IRenderedComponent<Details> cut, string reasonCode)
+    {
+        await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = reasonCode });
+    }
+
     /// <summary>Submits the release dialog form.</summary>
     public static async Task SubmitRelease(IRenderedComponent<Details> cut)
     {

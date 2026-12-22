@@ -120,10 +120,7 @@ public sealed class BookingFinancialHistoryTests
         // Arrange
         var scenario = new PaymentScenario();
         var now = PaymentScenario.Now;
-        var schedule = scenario.Tour.DraftBookingPaymentSchedule(scenario.Booking.Id, 0, 100m,
-            [PaymentInstallment.Create(100m, PaymentScenario.DueDate).Value], "owner", now).Value;
-        scenario.Tour.ApproveBookingPaymentSchedule(scenario.Booking.Id, scenario.History.Version, schedule,
-            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+        scenario.ApproveSchedule();
 
         // Act
         scenario.Tour.CancelBooking(scenario.Booking.Id).IsSuccess.ShouldBeTrue();
@@ -175,11 +172,7 @@ public sealed class BookingFinancialHistoryTests
     {
         // Arrange
         var scenario = new PaymentScenario();
-        var now = PaymentScenario.Now;
-        var schedule = scenario.Tour.DraftBookingPaymentSchedule(scenario.Booking.Id, 0, 100m,
-            [PaymentInstallment.Create(100m, PaymentScenario.DueDate).Value], "owner", now).Value;
-        scenario.Tour.ApproveBookingPaymentSchedule(scenario.Booking.Id, scenario.History.Version, schedule,
-            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+        scenario.ApproveSchedule();
 
         // Act
         // Assert

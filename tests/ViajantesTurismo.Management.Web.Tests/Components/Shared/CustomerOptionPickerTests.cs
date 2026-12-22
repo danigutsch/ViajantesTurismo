@@ -40,8 +40,7 @@ public sealed class CustomerOptionPickerTests : BunitContext
         await cut.Find(field).ChangeAsync(new ChangeEventArgs { Value = "not-a-customer" });
 
         // Assert
-        changes.ShouldBe(0);
-        editContext.GetValidationMessages().ShouldBeEmpty();
+        editContext.ShouldHaveIgnoredTheForgedChoice(changes);
     }
 
     [Theory]

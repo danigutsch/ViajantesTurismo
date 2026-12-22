@@ -10,8 +10,7 @@ public sealed class FinancialHistoryDeletionTests
     public void Pending_booking_with_receipts_cannot_be_removed()
     {
         // Arrange
-        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
-        scenario.RecordReceipt(1m, 0m, installment);
+        var (scenario, _, _) = PaymentScenario.WithReceipt(1m, 0m);
 
         // Act
         var result = scenario.Tour.RemoveBooking(scenario.Booking.Id);
@@ -27,8 +26,7 @@ public sealed class FinancialHistoryDeletionTests
     public void Pending_booking_with_receipts_reports_that_it_cannot_be_removed()
     {
         // Arrange
-        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
-        scenario.RecordReceipt(1m, 0m, installment);
+        var (scenario, _, _) = PaymentScenario.WithReceipt(1m, 0m);
 
         // Act
         var canBeRemoved = scenario.Booking.CanBeRemoved;
@@ -42,8 +40,7 @@ public sealed class FinancialHistoryDeletionTests
     public void Parent_tour_can_retire_and_retain_a_cancelled_booking_receipt()
     {
         // Arrange
-        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
-        scenario.RecordReceipt(1m, 0m, installment);
+        var (scenario, _, _) = PaymentScenario.WithReceipt(1m, 0m);
         scenario.Tour.CancelBooking(scenario.Booking.Id).IsSuccess.ShouldBeTrue();
 
         // Act

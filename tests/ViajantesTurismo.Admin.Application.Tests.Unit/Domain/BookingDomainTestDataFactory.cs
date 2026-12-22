@@ -47,6 +47,64 @@ internal static class BookingDomainTestDataFactory
         return (tour, bookingResult.Value);
     }
 
+    /// <summary>Creates a tour with one confirmed single-customer booking and returns both.</summary>
+    public static (Tour Tour, Booking Booking) CreateTourWithConfirmedBooking()
+    {
+        var (tour, booking) = CreateTourWithSingleBooking();
+        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        return (tour, booking);
+    }
+
+    /// <summary>Creates a tour with one cancelled single-customer booking and returns both.</summary>
+    public static (Tour Tour, Booking Booking) CreateTourWithCancelledBooking()
+    {
+        var (tour, booking) = CreateTourWithSingleBooking();
+        tour.CancelBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        return (tour, booking);
+    }
+
+    /// <summary>Creates a tour with one completed single-customer booking and returns both.</summary>
+    public static (Tour Tour, Booking Booking) CreateTourWithCompletedBooking()
+    {
+        var (tour, booking) = CreateTourWithSingleBooking();
+        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        tour.CompleteBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        return (tour, booking);
+    }
+
+    /// <summary>Creates a cancelled single-customer booking.</summary>
+    public static Booking CreateCancelledBooking()
+    {
+        var booking = CreateSingleBooking();
+        booking.Cancel().IsSuccess.ShouldBeTrue();
+        return booking;
+    }
+
+    /// <summary>Creates a completed single-customer booking.</summary>
+    public static Booking CreateCompletedBooking()
+    {
+        var booking = CreateSingleBooking();
+        booking.Confirm().IsSuccess.ShouldBeTrue();
+        booking.Complete().IsSuccess.ShouldBeTrue();
+        return booking;
+    }
+
+    /// <summary>Creates a tour with one single-customer booking, then raises the tour prices.</summary>
+    public static (Tour Tour, Booking Booking) CreateTourRepricedAfterSingleBooking(SingleBookingOptions? options = null)
+    {
+        var (tour, booking) = CreateTourWithSingleBooking(options);
+        RaisePrices(tour);
+        return (tour, booking);
+    }
+
+    /// <summary>Creates a tour with one double-customer booking, then raises the tour prices.</summary>
+    public static (Tour Tour, Booking Booking) CreateTourRepricedAfterDoubleBooking(DoubleBookingOptions? options = null)
+    {
+        var (tour, booking) = CreateTourWithDoubleBooking(options);
+        RaisePrices(tour);
+        return (tour, booking);
+    }
+
     /// <summary>Raises the default test prices: single room 500 to 650, regular bike 100 to 150, e-bike 200 to 260.</summary>
     public static void RaisePrices(Tour tour) =>
         tour.UpdatePricing(650m, 150m, 260m, tour.Pricing.Currency).IsSuccess.ShouldBeTrue();

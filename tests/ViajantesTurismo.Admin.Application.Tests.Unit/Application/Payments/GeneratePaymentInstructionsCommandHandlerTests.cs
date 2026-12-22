@@ -22,8 +22,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
-        var command = new GeneratePaymentInstructionsCommand(
-            scenario.BookingId, null, scenario.GenerateInput(account, [installment.Id]), "owner", PaymentApplicationInputs.Key());
+        var command = scenario.FirstGenerationCommand(account, installment);
 
         // Act
         var result = await scenario.GenerateHandler().Handle(command, ct);
@@ -186,8 +185,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         scenario.Branding.Current = null;
         var installment = scenario.Payments.ApproveSchedule();
         var account = scenario.AddVerifiedAccount();
-        var command = new GeneratePaymentInstructionsCommand(
-            scenario.BookingId, null, scenario.GenerateInput(account, [installment.Id]), "owner", PaymentApplicationInputs.Key());
+        var command = scenario.FirstGenerationCommand(account, installment);
 
         // Act
         var result = await scenario.GenerateHandler().Handle(command, TestContext.Current.CancellationToken);
@@ -221,8 +219,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         var scenario = new PaymentApplicationScenario();
         var installment = scenario.Payments.ApproveSchedule();
         var account = scenario.AddDraftAccount();
-        var command = new GeneratePaymentInstructionsCommand(
-            scenario.BookingId, null, scenario.GenerateInput(account, [installment.Id]), "owner", PaymentApplicationInputs.Key());
+        var command = scenario.FirstGenerationCommand(account, installment);
 
         // Act
         var result = await scenario.GenerateHandler().Handle(command, TestContext.Current.CancellationToken);
@@ -239,8 +236,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         var ct = TestContext.Current.CancellationToken;
         var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         await scenario.GenerateInstruction(account, installment, quoteId: null, ct);
-        var command = new GeneratePaymentInstructionsCommand(
-            scenario.BookingId, null, scenario.GenerateInput(account, [installment.Id]), "owner", PaymentApplicationInputs.Key());
+        var command = scenario.FirstGenerationCommand(account, installment);
 
         // Act
         var result = await scenario.GenerateHandler().Handle(command, ct);
@@ -274,8 +270,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         var ct = TestContext.Current.CancellationToken;
         var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var first = await scenario.GenerateInstruction(account, installment, quoteId: null, ct);
-        var input = scenario.GenerateInput(account, [installment.Id], expectedDocumentVersion: scenario.DocumentVersion(first));
-        var command = new GeneratePaymentInstructionsCommand(scenario.BookingId, first, input, "owner", PaymentApplicationInputs.Key());
+        var command = scenario.RegenerateCommand(account, installment, first);
 
         // Act
         var result = await scenario.GenerateHandler().Handle(command, ct);

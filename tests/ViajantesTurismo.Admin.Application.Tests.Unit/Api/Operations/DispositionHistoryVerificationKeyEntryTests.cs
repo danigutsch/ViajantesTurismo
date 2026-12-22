@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Hosting;
 using SharedKernel.Testing;
-using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Api.Operations;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Api.Operations;
@@ -18,10 +17,7 @@ public sealed class DispositionHistoryVerificationKeyEntryTests
             Key = Convert.ToBase64String(Enumerable.Repeat((byte)7, 32).ToArray()),
         };
         options.VerificationKeys.Add(null!);
-        var validator = new DispositionHistorySigningOptionsValidator(new TestHostEnvironment("ViajantesTurismo.Admin.Api.Tests")
-        {
-            EnvironmentName = Environments.Production,
-        });
+        var validator = DispositionHistorySigningHosts.In(Environments.Production);
 
         // Act
         var result = validator.Validate(null, options);

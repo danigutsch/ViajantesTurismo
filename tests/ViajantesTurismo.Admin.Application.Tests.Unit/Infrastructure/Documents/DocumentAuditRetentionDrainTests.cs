@@ -1,6 +1,5 @@
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.Documents;
 
@@ -37,7 +36,7 @@ public sealed class DocumentAuditRetentionDrainTests
 
         // Assert
         thrown.ShouldBeSameAs(failure);
-        fixture.AuditStore.PurgeRecords.ShouldHaveSingleItem().Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
+        fixture.AuditStore.ShouldHaveRecordedOneRejectedPurge();
     }
 
     [Fact]
@@ -53,7 +52,7 @@ public sealed class DocumentAuditRetentionDrainTests
 
         // Assert
         thrown.Message.ShouldBe("The document retention command PurgeExpiredDocumentAuditsCommand failed: concurrency_conflict.");
-        fixture.AuditStore.PurgeRecords.ShouldHaveSingleItem().Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
+        fixture.AuditStore.ShouldHaveRecordedOneRejectedPurge();
     }
 
     [Fact]

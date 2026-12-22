@@ -42,9 +42,8 @@ public sealed class BookingFinancialPagingTests : BunitContext
     public void Each_financial_list_requests_only_its_own_window_and_can_return_to_the_first_page(string label, BookingFinancialSection section)
     {
         // Arrange
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, _bookingId));
         var pager = $"nav[aria-label='{label}']";
-        page.WaitForAssertion(() => page.Find(pager));
+        var page = this.OpenFinances(_bookingId, pager);
         var originalSummary = page.FindAll("p").First(item => item.TextContent.StartsWith("Approved obligation", StringComparison.Ordinal)).TextContent;
 
         // Act
@@ -68,9 +67,8 @@ public sealed class BookingFinancialPagingTests : BunitContext
     public void Nested_financial_paging_uses_the_visible_parent_and_replaces_its_details(string label, BookingFinancialSection section, string parentId, int pageSize)
     {
         // Arrange
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, _bookingId));
         var pager = $"nav[aria-label='{label}']";
-        page.WaitForAssertion(() => page.Find(pager));
+        var page = this.OpenFinances(_bookingId, pager);
 
         // Act
         page.Find($"{pager} button:last-child").Click();
@@ -134,9 +132,8 @@ public sealed class BookingFinancialPagingTests : BunitContext
     public void A_failed_list_page_keeps_the_visible_snapshot_and_allows_retry()
     {
         // Arrange
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, _bookingId));
         const string pager = "nav[aria-label='Receipt history pages']";
-        page.WaitForAssertion(() => page.Find(pager));
+        var page = this.OpenFinances(_bookingId, pager);
         Scenario.NextReadStatus = HttpStatusCode.Forbidden;
 
         // Act

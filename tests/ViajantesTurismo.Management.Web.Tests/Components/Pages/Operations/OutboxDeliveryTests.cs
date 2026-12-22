@@ -212,7 +212,7 @@ public sealed class OutboxDeliveryTests : BunitContext
         var page = Render<OutboxDelivery>();
 
         // Act
-        var earlierPage = page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Next page").ClickAsync();
+        var earlierPage = page.NavButton("Next page").ClickAsync();
         await page.Find("#outbox-include-published").ChangeAsync(new ChangeEventArgs { Value = true });
         await page.Find("#outbox-event-id").ChangeAsync(new ChangeEventArgs { Value = retainedId });
         var currentSearch = page.Find("form").SubmitAsync();
@@ -278,10 +278,10 @@ public sealed class OutboxDeliveryTests : BunitContext
         await page.Find("#outbox-recorded-since").ChangeAsync(new ChangeEventArgs { Value = "2026-11-20" });
         await page.Find("form").SubmitAsync();
         await page.Find("#outbox-event-id").ChangeAsync(new ChangeEventArgs { Value = " event & detail+ " });
-        await page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Next page").ClickAsync();
+        await page.NavButton("Next page").ClickAsync();
         var lastRow = page.Find("tbody tr").TextContent;
-        var lastNextDisabled = page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Next page").HasAttribute("disabled");
-        await page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "First page").ClickAsync();
+        var lastNextDisabled = page.NavButton("Next page").HasAttribute("disabled");
+        await page.NavButton("First page").ClickAsync();
         var firstPageRowCount = page.FindAll("tbody tr").Count;
         await page.Find("form").SubmitAsync();
 
@@ -338,9 +338,9 @@ public sealed class OutboxDeliveryTests : BunitContext
         var heading = (AngleSharp.Dom.IElement)page.Find("h1").Clone();
 
         // Act
-        await page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Next page").ClickAsync();
+        await page.NavButton("Next page").ClickAsync();
         var alert = page.Find("[role='alert']").TextContent;
-        await page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "First page").ClickAsync();
+        await page.NavButton("First page").ClickAsync();
 
         // Assert
         alert.ShouldBe("Admin outbox metadata is unavailable.");
@@ -410,6 +410,6 @@ public sealed class OutboxDeliveryTests : BunitContext
         searchDisabled.ShouldBeFalse();
         page.Find("[role='status']").TextContent.ShouldBe("No pending outbox messages match this search.");
         page.FindAll("table").ShouldBeEmpty();
-        page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Next page").HasAttribute("disabled").ShouldBeTrue();
+        page.NavButton("Next page").HasAttribute("disabled").ShouldBeTrue();
     }
 }

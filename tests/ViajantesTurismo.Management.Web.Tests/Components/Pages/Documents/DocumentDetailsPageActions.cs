@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using ViajantesTurismo.Management.Web.Components.Pages.Documents;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Documents;
@@ -12,4 +13,8 @@ internal static class DocumentDetailsPageActions
         await cut.WaitForAssertionAsync(() => cut.Find("h1"));
         return cut;
     }
+
+    /// <summary>Builds the parameters that point an open details page at another document.</summary>
+    public static ParameterView ParametersFor(Guid documentId) =>
+        ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Details.Id)] = documentId });
 }

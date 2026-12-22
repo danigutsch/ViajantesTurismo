@@ -35,7 +35,7 @@ public sealed class ApproveBookingReceiptReconciliationCommandHandlerTests
         result.IsSuccess.ShouldBeTrue();
         scenario.Payments.Booking.RemainingBalance.ShouldBe(0m);
         scenario.Payments.History.UnallocatedCredit.ShouldBe(20m);
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class ApproveBookingReceiptReconciliationCommandHandlerTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
         scenario.Payments.Booking.RemainingBalance.ShouldBe(100m);
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 
     [Theory]
@@ -79,7 +79,7 @@ public sealed class ApproveBookingReceiptReconciliationCommandHandlerTests
         // Assert
         result.ShouldBeInvalidFor(expectedField);
         scenario.Payments.Booking.AmountPaid.ShouldBe(0m);
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 
     [Fact]
@@ -178,6 +178,6 @@ public sealed class ApproveBookingReceiptReconciliationCommandHandlerTests
         // Assert
         result.ShouldBeInvalidFor("instruction");
         scenario.Payments.Booking.AmountPaid.ShouldBe(0m);
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 }

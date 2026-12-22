@@ -12,16 +12,9 @@ public sealed class BookingServiceUpdateGuardTests
     public void Principal_bike_of_a_closed_booking_cannot_be_changed(bool completed)
     {
         // Arrange
-        var booking = BookingDomainTestDataFactory.CreateSingleBooking();
-        if (completed)
-        {
-            booking.Confirm().IsSuccess.ShouldBeTrue();
-            booking.Complete().IsSuccess.ShouldBeTrue();
-        }
-        else
-        {
-            booking.Cancel().IsSuccess.ShouldBeTrue();
-        }
+        var booking = completed
+            ? BookingDomainTestDataFactory.CreateCompletedBooking()
+            : BookingDomainTestDataFactory.CreateCancelledBooking();
 
         // Act
         var result = booking.UpdatePrincipalBike(BikeType.EBike, 200m);

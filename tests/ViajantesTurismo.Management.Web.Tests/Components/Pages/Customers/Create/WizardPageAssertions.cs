@@ -10,6 +10,11 @@ internal static class WizardPageAssertions
         where TPage : IComponent =>
         await cut.WaitForAssertionAsync(() => navigation.Uri.ShouldEndWith(path, StringComparison.Ordinal));
 
+    /// <summary>Asserts the page tells the user to complete all steps before submitting.</summary>
+    public static void ShouldWarnThatStepsAreIncomplete<TPage>(this IRenderedComponent<TPage> cut)
+        where TPage : IComponent =>
+        cut.Markup.ShouldContain("Please complete all steps before submitting.", StringComparison.Ordinal);
+
     /// <summary>Waits until the alert says the customer was not created, without the text of the server.</summary>
     public static async Task ShouldShowSafeCreateFailure<TPage>(this IRenderedComponent<TPage> cut, string serverText)
         where TPage : IComponent =>

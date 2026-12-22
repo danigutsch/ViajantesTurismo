@@ -186,7 +186,7 @@ public sealed class EditPresentationPageTests : BunitContext
         cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
 
         // Assert
-        cut.Find(".alert-danger").TextContent.ShouldContain("Catalog tour presentation could not be saved", StringComparison.Ordinal);
+        cut.ShouldSayThePresentationCouldNotBeSaved();
         cut.ShouldNotShowHostileServerText();
     }
 
@@ -248,7 +248,7 @@ public sealed class EditPresentationPageTests : BunitContext
         cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
 
         // Assert
-        cut.Find(".alert-danger").TextContent.ShouldContain("Catalog tour presentation could not be saved", StringComparison.Ordinal);
+        cut.ShouldSayThePresentationCouldNotBeSaved();
         cut.Markup.ShouldNotContain("Secret rule text.", StringComparison.Ordinal);
     }
 
@@ -275,7 +275,7 @@ public sealed class EditPresentationPageTests : BunitContext
         var link = cut.Find("#error-summary a");
         link.GetAttribute("href").ShouldNotBeNull().ShouldEndWith("#slug", StringComparison.Ordinal);
         link.TextContent.ShouldBe("Slug is already used.");
-        JSInterop.Invocations.ShouldContain(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus");
+        JSInterop.ShouldHaveMovedFocus();
     }
 
     [Fact]
@@ -311,7 +311,7 @@ public sealed class EditPresentationPageTests : BunitContext
         cut.WaitForState(() => cut.Markup.Contains("Catalog tour presentation could not be saved", StringComparison.Ordinal));
 
         // Assert
-        cut.Find(".alert-danger").TextContent.ShouldContain("Catalog tour presentation could not be saved", StringComparison.Ordinal);
+        cut.ShouldSayThePresentationCouldNotBeSaved();
     }
 
     [Theory]
@@ -353,7 +353,7 @@ public sealed class EditPresentationPageTests : BunitContext
         cut.WaitForState(() => cut.Markup.Contains("accepted", StringComparison.OrdinalIgnoreCase));
 
         // Assert
-        cut.Find(".alert-success").TextContent.ShouldContain("reload", StringComparison.OrdinalIgnoreCase);
+        cut.ShouldAskForAReload();
         cut.Find("#title").GetAttribute("value").ShouldBe("Pending title");
     }
 
@@ -371,7 +371,7 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Assert
         cut.Markup.ShouldContain("Status: Draft", StringComparison.Ordinal);
-        cut.Find(".alert-success").TextContent.ShouldContain("reload", StringComparison.OrdinalIgnoreCase);
+        cut.ShouldAskForAReload();
         catalogApi.LastPublicationRequest.ShouldNotBeNull();
         catalogApi.LastPublicationRequest.ExpectedVersion.ShouldBe(tour.Version);
     }
@@ -392,7 +392,7 @@ public sealed class EditPresentationPageTests : BunitContext
         var link = cut.Find("#error-summary a");
         link.GetAttribute("href").ShouldNotBeNull().ShouldEndWith("#title", StringComparison.Ordinal);
         catalogApi.LastPresentationRequest.ShouldBeNull();
-        JSInterop.Invocations.ShouldContain(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus");
+        JSInterop.ShouldHaveMovedFocus();
     }
 
     [Fact]

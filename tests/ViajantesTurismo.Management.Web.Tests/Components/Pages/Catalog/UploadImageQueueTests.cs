@@ -36,7 +36,7 @@ public sealed class UploadImageQueueTests : BunitContext
         after.ShouldContain(notice, StringComparison.Ordinal);
         cut.Find("#imageFile").GetAttribute("aria-describedby").ShouldBe("imageFileHelp");
         cut.Find("#imageFolder").GetAttribute("aria-describedby").ShouldBe("imageFileHelp");
-        file.MaximumAllowedSize.ShouldBeNull();
+        file.ShouldNotHaveBeenOpened();
     }
 
     [Fact]
@@ -86,8 +86,8 @@ public sealed class UploadImageQueueTests : BunitContext
         countAtLimit.ShouldBe(10);
         cut.FindAll(selectedRows).ShouldBeEmpty();
         cut.Find("[role='alert']").TextContent.ShouldBe("Select up to 10 images at a time.");
-        filesAtLimit.ShouldAllSatisfy(file => file.MaximumAllowedSize.ShouldBeNull());
-        extraFile.MaximumAllowedSize.ShouldBeNull();
+        filesAtLimit.ShouldAllSatisfy(file => file.ShouldNotHaveBeenOpened());
+        extraFile.ShouldNotHaveBeenOpened();
         catalogApi.UploadTourImageCallCount.ShouldBe(0);
     }
 
@@ -97,8 +97,7 @@ public sealed class UploadImageQueueTests : BunitContext
         // Arrange
         var held = HeldFirstUpload.On(catalogApi);
         var cut = this.OpenUploadPage();
-        var first = new FakeBrowserFile([0x01], "mountains.jpg", "image/jpeg");
-        var second = new FakeBrowserFile([0x01], "river.png", "image/png");
+        var (first, second) = UploadQueueFiles.MountainsAndRiver();
         await cut.SelectFiles(first, second);
 
         // Act
@@ -120,8 +119,7 @@ public sealed class UploadImageQueueTests : BunitContext
     public async Task Canceling_an_active_image_keeps_the_submitted_sibling_uploading_without_another_submit()
     {
         // Arrange
-        var first = new FakeBrowserFile([0x01], "mountains.jpg", "image/jpeg");
-        var second = new FakeBrowserFile([0x01], "river.png", "image/png");
+        var (first, second) = UploadQueueFiles.MountainsAndRiver();
         var held = HeldFirstUpload.On(catalogApi);
         var cut = this.OpenUploadPage();
         await cut.SelectDescribedPair(first, second);
@@ -152,8 +150,7 @@ public sealed class UploadImageQueueTests : BunitContext
         // Arrange
         var held = HeldUpload.On(catalogApi);
         var cut = this.OpenUploadPage();
-        var first = new FakeBrowserFile([0x01], "mountains.jpg", "image/jpeg");
-        var second = new FakeBrowserFile([0x01], "river.png", "image/png");
+        var (first, second) = UploadQueueFiles.MountainsAndRiver();
         await cut.SelectDescribedPair(first, second);
         var submit = await held.Submit(cut);
         var requestToken = held.RequestToken;
@@ -165,7 +162,7 @@ public sealed class UploadImageQueueTests : BunitContext
 
         // Assert
         requestToken.IsCancellationRequested.ShouldBeTrue();
-        second.MaximumAllowedSize.ShouldBeNull();
+        second.ShouldNotHaveBeenOpened();
         catalogApi.UploadTourImageCallCount.ShouldBe(1);
     }
 
@@ -192,8 +189,8 @@ public sealed class UploadImageQueueTests : BunitContext
         guidance.ShouldHaveCount(2);
         guidance[0].ShouldContain("no larger than", StringComparison.Ordinal);
         guidance[1].ShouldContain("JPEG, PNG, WebP, or AVIF", StringComparison.Ordinal);
-        tooLarge.MaximumAllowedSize.ShouldBeNull();
-        wrongType.MaximumAllowedSize.ShouldBeNull();
+        tooLarge.ShouldNotHaveBeenOpened();
+        wrongType.ShouldNotHaveBeenOpened();
         catalogApi.UploadTourImageCallCount.ShouldBe(1);
         catalogApi.LastUploadedFileName.ShouldBe(valid.Name);
     }
@@ -203,8 +200,7 @@ public sealed class UploadImageQueueTests : BunitContext
     {
         // Arrange
         var cut = this.OpenUploadPage();
-        var first = new FakeBrowserFile([0x01], "mountains.jpg", "image/jpeg");
-        var second = new FakeBrowserFile([0x01], "river.png", "image/png");
+        var (first, second) = UploadQueueFiles.MountainsAndRiver();
         var sent = new List<string>();
         var sentIds = new List<Guid>();
         catalogApi.UploadTourImageHandler = (_, request, _, _) =>

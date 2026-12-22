@@ -67,8 +67,7 @@ public sealed class SubjectRequestCaseValidationTests
     {
         // Arrange
         var verified = SubjectRequestTestData.Verified(SubjectRequestKind.Erasure);
-        var requested = SubjectRequestTestData.Verified(SubjectRequestKind.Erasure);
-        requested.RequestErasure(AdminId, Now, SoleAdmin).IsSuccess.ShouldBeTrue();
+        var requested = SubjectRequestStartingStates.ErasureRequested(AdminId, Now, SoleAdmin);
 
         // Act
         var notRequested = verified.ApproveErasure(AdminId, Now, SoleAdmin, SubjectErasureOutcome.Erased(0, 0));

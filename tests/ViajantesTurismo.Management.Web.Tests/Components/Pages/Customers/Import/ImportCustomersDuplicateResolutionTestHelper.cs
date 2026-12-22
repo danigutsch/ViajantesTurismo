@@ -27,21 +27,19 @@ internal static class ImportCustomersDuplicateResolutionTestHelper
             .ToDictionary(StringComparer.Ordinal);
     }
 
+    /// <summary>Makes the import answer with a conflict on a@example.com, and stores the existing customer ExistingFirst ExistingLast of that email.</summary>
+    public static void SeedConflictWithExistingCustomer(FakeCustomersApiClient fakeCustomersApi)
+    {
+        fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
+        SeedExistingCustomer(fakeCustomersApi, "a@example.com", "ExistingFirst", "ExistingLast");
+    }
+
     /// <summary>Adds a customer and its full details to the fake API under a new id.</summary>
     public static void SeedExistingCustomer(FakeCustomersApiClient fakeCustomersApi, string email, string firstName, string lastName)
     {
         var customerId = Guid.NewGuid();
 
-        fakeCustomersApi.AddCustomer(new GetCustomerDto
-        {
-            Id = customerId,
-            FirstName = firstName,
-            LastName = lastName,
-            Email = email,
-            Mobile = "+551111111111",
-            Nationality = "Brazilian",
-            BikeType = BikeTypeDto.Regular,
-        });
+        fakeCustomersApi.AddCustomer(ImportCustomersConflictLoaderTestHelper.BuildExistingCustomer(customerId, email, lastName, firstName));
 
         fakeCustomersApi.AddCustomerDetails(new CustomerDetailsDto
         {

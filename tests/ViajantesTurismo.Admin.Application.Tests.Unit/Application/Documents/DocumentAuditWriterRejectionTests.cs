@@ -2,7 +2,6 @@ using SharedKernel.DispositionHold;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
@@ -16,9 +15,7 @@ public sealed class DocumentAuditWriterRejectionTests
     {
         // Arrange
         var occurredAt = new DateTimeOffset(2026, 7, 18, 10, 30, 0, TimeSpan.Zero);
-        var auditStore = new FakeDocumentAuditStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var writer = new DocumentAuditWriter(auditStore, unitOfWork, new FakeTimeProvider(occurredAt));
+        var scenario = DocumentAuditWriterScenario.At(occurredAt);
         var auditContext = DocumentAuditTestData.CreateContext();
         var rejection = new DocumentRejectionAudit(
             DocumentAuditReasonCode.StateConflict,
@@ -28,12 +25,12 @@ public sealed class DocumentAuditWriterRejectionTests
             HoldId: Guid.CreateVersion7());
 
         // Act
-        var result = await writer.AddRejected(
+        var result = await scenario.Writer.AddRejected(
             auditContext, DocumentAuditOperation.ReleaseHold, rejection, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var record = auditStore.Records.ShouldHaveSingleItem();
+        var record = scenario.AuditStore.Records.ShouldHaveSingleItem();
         record.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
         record.Operation.ShouldBe(DocumentAuditOperation.ReleaseHold);
         record.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
@@ -42,6 +39,6 @@ public sealed class DocumentAuditWriterRejectionTests
         record.HoldId.ShouldBe(rejection.HoldId);
         record.HoldBasis.ShouldBe(nameof(HoldBasis.LegalClaim));
         record.OccurredAtUtc.ShouldBe(occurredAt.UtcDateTime);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 }

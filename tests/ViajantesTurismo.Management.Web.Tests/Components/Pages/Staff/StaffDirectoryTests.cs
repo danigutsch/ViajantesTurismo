@@ -30,8 +30,7 @@ public sealed class StaffDirectoryTests : BunitContext
         var component = Render<StaffDirectory>();
 
         // Assert
-        component.ShouldEventuallyCount("1 active Admin");
-        component.Find("[data-active-count]").TextContent.ShouldContain("completed by the sole Admin", StringComparison.Ordinal);
+        component.ShouldEventuallyShowTheSoleAdmin();
         component.FindAll("button").Select(button => button.TextContent).ShouldNotContain("Deactivate");
         scenario.Requests.ShouldBe(["POST /api/v1/staff/initial-member", "GET /api/v1/staff"]);
     }
@@ -78,8 +77,7 @@ public sealed class StaffDirectoryTests : BunitContext
         var component = Render<StaffDirectory>();
 
         // Assert
-        component.ShouldEventuallyCount("1 active Admin");
-        component.Find("[data-active-count]").TextContent.ShouldContain("completed by the sole Admin", StringComparison.Ordinal);
+        component.ShouldEventuallyShowTheSoleAdmin();
         component.FindAll("[data-member-role]").Select(cell => cell.TextContent).ShouldBe(["Admin", "Operator", "Reader"]);
         component.FindAll("button").Select(button => button.GetAttribute("aria-label")).Where(label => label is not null)
             .ShouldBe(["Change the role of Bruno", "Deactivate Bruno", "Change the role of Carla", "Deactivate Carla"]);
@@ -119,7 +117,7 @@ public sealed class StaffDirectoryTests : BunitContext
         component.Find("form").Submit();
 
         // Assert
-        component.Find("[role=alert]").TextContent.ShouldBe("Confirm that the person holds the Admin role at the identity provider.");
+        component.ShouldAlertToConfirmTheAdminRole();
         scenario.RegisteredRoles.ShouldBeEmpty();
     }
 
@@ -169,7 +167,7 @@ public sealed class StaffDirectoryTests : BunitContext
         component.Find("form[data-role-change]").Submit();
 
         // Assert
-        component.Find("[role=alert]").TextContent.ShouldBe("Confirm that the person holds the Admin role at the identity provider.");
+        component.ShouldAlertToConfirmTheAdminRole();
         scenario.RoleChanges.ShouldBeEmpty();
     }
 

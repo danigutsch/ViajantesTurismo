@@ -212,8 +212,7 @@ public class DetailsPageTests : BunitContext
             cut.Markup.ShouldContain("Failed to create booking. Please try again.", StringComparison.Ordinal);
             cut.Markup.ShouldContain("This value is not valid. Check it and try again.", StringComparison.Ordinal);
         });
-        cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
+        cut.ShouldNotShowTheHostileServerText();
     }
 
     [Theory]

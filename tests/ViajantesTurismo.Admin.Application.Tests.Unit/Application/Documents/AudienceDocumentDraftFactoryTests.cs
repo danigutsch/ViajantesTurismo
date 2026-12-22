@@ -1,6 +1,5 @@
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 using SharedKernel.DocumentRendering;
-using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -48,9 +47,7 @@ public sealed class AudienceDocumentDraftFactoryTests
             fields.ShouldNotContain(field => field.Value.Contains(marker, StringComparison.Ordinal));
         }
 
-        fields.ShouldHaveSingleItem(field => field.Id == "traveler-count").Value.ShouldBe("2");
-        fields.ShouldHaveSingleItem(field => field.Id == "regular-bike-count").Value.ShouldBe("1");
-        fields.ShouldHaveSingleItem(field => field.Id == "e-bike-count").Value.ShouldBe("1");
+        fields.ShouldCountTravelers("2", "1", "1");
         fields.ShouldHaveSingleItem(field => field.Id == "included-services").Value.ShouldBe("Guide, Breakfast");
         fields.ShouldHaveSingleItem(field => field.Id == "partner-instructions").IsEditable.ShouldBeTrue();
         fields.Where(field => field.Id != "partner-instructions").ShouldNotContain(field => field.IsEditable);
@@ -69,9 +66,7 @@ public sealed class AudienceDocumentDraftFactoryTests
 
         // Assert
         var fields = result.Value.Content.ReviewedFields();
-        fields.ShouldHaveSingleItem(field => field.Id == "traveler-count").Value.ShouldBe("1");
-        fields.ShouldHaveSingleItem(field => field.Id == "regular-bike-count").Value.ShouldBe("0");
-        fields.ShouldHaveSingleItem(field => field.Id == "e-bike-count").Value.ShouldBe("0");
+        fields.ShouldCountTravelers("1", "0", "0");
     }
 
     [Fact]
@@ -128,9 +123,7 @@ public sealed class AudienceDocumentDraftFactoryTests
         var result = TourPresentationDraftFactory.Create(tour, DocumentTemplates.TourPresentation, AudienceDocumentTestData.Branding());
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys
-            .ShouldBe([missing == "name" ? "tour-name" : "tour-reference"]);
+        result.ShouldBeInvalid(missing == "name" ? "tour-name" : "tour-reference");
     }
 
     [Fact]

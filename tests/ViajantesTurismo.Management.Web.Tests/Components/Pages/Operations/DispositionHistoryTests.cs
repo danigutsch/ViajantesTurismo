@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Operations;
 using ContractConstants = ViajantesTurismo.Admin.Contracts.Application.ContractConstants;
@@ -146,7 +145,7 @@ public sealed class DispositionHistoryTests : BunitContext
         // Arrange
         using var scenario = new DispositionHistoryScenario(this);
         var page = Render<DispositionHistory>();
-        await page.Find("#disposition-replay-point").InputAsync(new ChangeEventArgs { Value = DispositionHistoryPageDriver.Point });
+        await page.EnterReplayPoint(DispositionHistoryPageDriver.Point);
 
         // Act
         await page.Click("Confirm replay");
@@ -166,10 +165,10 @@ public sealed class DispositionHistoryTests : BunitContext
         var page = Render<DispositionHistory>();
         var size = bytesOverLimit == 0 ? 0 : ContractConstants.DispositionHistoryExportMaxFileBytes + bytesOverLimit;
         var file = InputFileContent.CreateFromBinary(new byte[size], "export.json");
-        await page.Find("#disposition-replay-point").InputAsync(new ChangeEventArgs { Value = DispositionHistoryPageDriver.Point });
+        await page.EnterReplayPoint(DispositionHistoryPageDriver.Point);
 
         // Act
-        page.FindComponent<InputFile>().UploadFiles(file);
+        page.SelectFile(file);
         await page.Click("Confirm replay");
 
         // Assert
@@ -184,10 +183,10 @@ public sealed class DispositionHistoryTests : BunitContext
         using var scenario = new DispositionHistoryScenario(this);
         var page = Render<DispositionHistory>();
         var file = InputFileContent.CreateFromBinary(new byte[ContractConstants.DispositionHistoryExportMaxFileBytes], "export.json");
-        await page.Find("#disposition-replay-point").InputAsync(new ChangeEventArgs { Value = DispositionHistoryPageDriver.Point });
+        await page.EnterReplayPoint(DispositionHistoryPageDriver.Point);
 
         // Act
-        page.FindComponent<InputFile>().UploadFiles(file);
+        page.SelectFile(file);
         await page.Click("Confirm replay");
 
         // Assert

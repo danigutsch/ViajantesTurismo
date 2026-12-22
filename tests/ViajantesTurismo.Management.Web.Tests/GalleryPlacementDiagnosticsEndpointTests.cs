@@ -73,11 +73,7 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.ShouldNotBeStored();
-        response.Headers.GetValues("X-Content-Type-Options").ShouldContain("nosniff");
-        response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/json");
-        var attachment = response.Content.Headers.ContentDisposition.ShouldNotBeNull();
-        attachment.DispositionType.ShouldBe("attachment");
-        attachment.FileNameStar.ShouldBe($"gallery-placement-{intentId:N}.json");
+        response.ShouldBeAJsonAttachment($"gallery-placement-{intentId:N}.json");
         content.ShouldNotContain("synthetic-", StringComparison.Ordinal);
 
         using var export = JsonDocument.Parse(content);

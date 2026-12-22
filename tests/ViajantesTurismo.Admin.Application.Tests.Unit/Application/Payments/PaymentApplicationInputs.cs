@@ -1,5 +1,6 @@
 using SharedKernel.Idempotency;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Payments;
 
@@ -42,6 +43,37 @@ internal static class PaymentApplicationInputs
         ExpectedDocumentVersion = expectedDocumentVersion,
         Reason = reason,
         Confirmed = confirmed
+    };
+
+    /// <summary>Builds a first schedule of 100 EUR with one installment of the given amount.</summary>
+    public static CreatePaymentScheduleDto SingleInstallmentSchedule(decimal installmentAmount) => new()
+    {
+        ExpectedVersion = 0,
+        Obligation = 100m,
+        Installments = [new PaymentInstallmentDto { Amount = installmentAmount, DueDate = PaymentScenario.DueDate }]
+    };
+
+    /// <summary>Builds a BRL rate-6 bank quote agreed at the given instant that expires a day after the scenario instant.</summary>
+    public static CreatePaymentQuoteDto BrlQuote(long expectedVersion, DateTimeOffset agreedAt) => new()
+    {
+        SettlementCurrency = "BRL",
+        ExpectedVersion = expectedVersion,
+        Rate = 6m,
+        Source = "bank",
+        Reference = "quote-1",
+        AgreedAt = agreedAt,
+        ExpiresAt = PaymentScenario.Now.AddDays(1),
+        ForRefund = false
+    };
+
+    /// <summary>Builds a confirmed bank-statement verification, checked at the scenario instant, with an independent-check attestation.</summary>
+    public static VerifyPaymentAccountDto Verification(long expectedVersion, PaymentAccountVerificationMethodDto method = PaymentAccountVerificationMethodDto.BankStatement) => new()
+    {
+        ExpectedVersion = expectedVersion,
+        Method = method,
+        CheckedAt = PaymentScenario.Now,
+        IndependentCheckAttested = true,
+        Confirmed = true
     };
 
     /// <summary>Builds a valid EUR IBAN recipient.</summary>

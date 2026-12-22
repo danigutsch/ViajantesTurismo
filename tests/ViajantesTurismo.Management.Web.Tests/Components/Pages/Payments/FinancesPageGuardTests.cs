@@ -32,8 +32,7 @@ public sealed class FinancesPageGuardTests : BunitContext
         var ct = Xunit.TestContext.Current.CancellationToken;
         var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve terms").ShouldNotBeEmpty());
+        var page = this.OpenFinancesAwaitingApproval(booking.Id);
         var refresh = PaymentPageAuthentication.ReviewButtons(page, Refresh).ShouldHaveSingleItem();
         var confirmationsWhileLoading = -1;
         ProjectionGate.HoldNext("/finances", string.Empty);
@@ -176,8 +175,7 @@ public sealed class FinancesPageGuardTests : BunitContext
         // Arrange
         var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve terms").ShouldNotBeEmpty());
+        var page = this.OpenFinancesAwaitingApproval(booking.Id);
         PaymentPageAuthentication.ReviewButtons(page, "Approve terms")[0].Click();
         page.Find("section[aria-labelledby='financial-confirm'] input[type=checkbox]").Change(true);
         var confirm = PaymentPageAuthentication.ReviewButtons(page, "Confirm schedule").ShouldHaveSingleItem();
@@ -218,8 +216,7 @@ public sealed class FinancesPageGuardTests : BunitContext
         var ct = Xunit.TestContext.Current.CancellationToken;
         var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve terms").ShouldNotBeEmpty());
+        var page = this.OpenFinancesAwaitingApproval(booking.Id);
         var refresh = PaymentPageAuthentication.ReviewButtons(page, Refresh).ShouldHaveSingleItem();
         var evidence = PaymentPageAuthentication.ReviewButtons(page, "View quote evidence references (audited)").ShouldHaveSingleItem();
         ProjectionGate.HoldNext("/finances", string.Empty);
@@ -244,8 +241,7 @@ public sealed class FinancesPageGuardTests : BunitContext
         var ct = Xunit.TestContext.Current.CancellationToken;
         var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve terms").ShouldNotBeEmpty());
+        var page = this.OpenFinancesAwaitingApproval(booking.Id);
         await PaymentPageAuthentication.ReviewButtons(page, "Approve terms")[0].ClickAsync(new MouseEventArgs());
         await page.Find("section[aria-labelledby='financial-confirm'] input[type=checkbox]").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
         var confirm = PaymentPageAuthentication.ReviewButtons(page, "Confirm schedule").ShouldHaveSingleItem();

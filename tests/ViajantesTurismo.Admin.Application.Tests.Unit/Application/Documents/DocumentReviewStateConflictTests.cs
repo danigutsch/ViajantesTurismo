@@ -23,9 +23,7 @@ public sealed class DocumentReviewStateConflictTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        var audit = command.TakeRejectionAudit().ShouldNotBeNull();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(scenario.Revision.Id);
+        command.TakeRejectionAudit().ShouldRecordForDocument(DocumentAuditReasonCode.StateConflict, scenario.Revision.Id);
         scenario.Revision.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         scenario.Store.SaveCount.ShouldBe(0);
     }
@@ -42,9 +40,7 @@ public sealed class DocumentReviewStateConflictTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        var audit = command.TakeRejectionAudit().ShouldNotBeNull();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(scenario.Revision.Id);
+        command.TakeRejectionAudit().ShouldRecordForDocument(DocumentAuditReasonCode.StateConflict, scenario.Revision.Id);
         scenario.Revision.Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
         scenario.Store.SaveCount.ShouldBe(0);
     }

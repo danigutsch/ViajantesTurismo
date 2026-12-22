@@ -20,6 +20,14 @@ internal static class ImportResultAssertions
         result.ErrorCount.ShouldBe(errors);
     }
 
+    /// <summary>Asserts the counts and that the listed success rows and error rows are as many as the counts say.</summary>
+    public static void ShouldListAsManyRowsAsItCounts(this ImportResultDto result, int successes, int errors)
+    {
+        result.ShouldHaveCounts(successes, errors);
+        (result.SuccessRows?.Count ?? 0).ShouldBe(successes);
+        (result.ErrorRows?.Count ?? 0).ShouldBe(errors);
+    }
+
     /// <summary>Asserts that exactly one row error is reported, with these values.</summary>
     public static void ShouldReportOnly(this ImportResultDto result, int line, string field, string message, string email)
     {

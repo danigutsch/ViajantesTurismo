@@ -56,7 +56,7 @@ public sealed class ReviewPageNavigationTests : BunitContext
 
         // Assert
         createButtons.ShouldBe(0);
-        cut.Markup.ShouldContain("Please complete all steps before submitting.", StringComparison.Ordinal);
+        cut.ShouldWarnThatStepsAreIncomplete();
         navigation.ToBaseRelativePath(navigation.Uri).ShouldBe("customers/create/personal-info");
     }
 }

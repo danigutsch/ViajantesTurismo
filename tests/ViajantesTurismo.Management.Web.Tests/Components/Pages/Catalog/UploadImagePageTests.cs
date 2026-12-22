@@ -55,12 +55,7 @@ public sealed class UploadImagePageTests : BunitContext
         // Arrange
         var tourId = Guid.CreateVersion7();
         var file = TestBrowserFiles.TourImage();
-        catalogApi.UploadedImage = new CatalogMediaImageDto
-        {
-            Id = Guid.CreateVersion7(),
-            AltText = "Cyclists on a mountain pass.",
-            ResponsiveVariants = []
-        };
+        catalogApi.UploadedImage = UploadReplies.Accepted("Cyclists on a mountain pass.");
         var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, tourId));
         var fileInput = cut.FindComponent<InputFile>();
 
@@ -117,12 +112,7 @@ public sealed class UploadImagePageTests : BunitContext
         cancelButton.TagName.ShouldBe("BUTTON");
         cancelButton.GetAttribute("type").ShouldBe("button");
         await cancelButton.ClickAsync();
-        upload.Reply.TrySetResult(new CatalogMediaImageDto
-        {
-            Id = Guid.CreateVersion7(),
-            AltText = "Cyclists on a mountain pass.",
-            ResponsiveVariants = []
-        });
+        upload.Reply.TrySetResult(UploadReplies.Accepted("Cyclists on a mountain pass."));
         await uploadTask;
 
         // Assert
@@ -164,12 +154,7 @@ public sealed class UploadImagePageTests : BunitContext
             }
 
             progress?.Report(request.ContentLength);
-            return Task.FromResult<CatalogMediaImageDto?>(new CatalogMediaImageDto
-            {
-                Id = Guid.CreateVersion7(),
-                AltText = request.AltText,
-                ResponsiveVariants = []
-            });
+            return Task.FromResult<CatalogMediaImageDto?>(UploadReplies.Accepted(request.AltText));
         };
         var cut = this.OpenUploadPage();
         await cut.SelectDescribedImage();
@@ -224,12 +209,7 @@ public sealed class UploadImagePageTests : BunitContext
         cut.Find("[data-upload-status]").TextContent.ShouldContain("scanning, validating, decoding", StringComparison.Ordinal);
         cut.Find("[data-upload-status]").TextContent.ShouldContain("Progress is indeterminate", StringComparison.Ordinal);
 
-        requestCompletion.TrySetResult(new CatalogMediaImageDto
-        {
-            Id = Guid.CreateVersion7(),
-            AltText = "Cyclists on a mountain pass.",
-            ResponsiveVariants = []
-        });
+        requestCompletion.TrySetResult(UploadReplies.Accepted("Cyclists on a mountain pass."));
         await uploadTask;
     }
 
@@ -250,12 +230,7 @@ public sealed class UploadImagePageTests : BunitContext
 
             retryToken = ct;
             progress?.Report(request.ContentLength);
-            return Task.FromResult<CatalogMediaImageDto?>(new CatalogMediaImageDto
-            {
-                Id = Guid.CreateVersion7(),
-                AltText = request.AltText,
-                ResponsiveVariants = []
-            });
+            return Task.FromResult<CatalogMediaImageDto?>(UploadReplies.Accepted(request.AltText));
         };
         var cut = this.OpenUploadPage();
         await cut.SelectDescribedImage();
@@ -309,12 +284,7 @@ public sealed class UploadImagePageTests : BunitContext
         // Assert
         announcements.Count.ShouldBeLessThanOrEqualTo(10);
 
-        requestCompletion.TrySetResult(new CatalogMediaImageDto
-        {
-            Id = Guid.CreateVersion7(),
-            AltText = "Cyclists on a mountain pass.",
-            ResponsiveVariants = []
-        });
+        requestCompletion.TrySetResult(UploadReplies.Accepted("Cyclists on a mountain pass."));
         await uploadTask;
     }
 

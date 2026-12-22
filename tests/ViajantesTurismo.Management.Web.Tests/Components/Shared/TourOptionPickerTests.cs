@@ -36,8 +36,7 @@ public sealed class TourOptionPickerTests : BunitContext
         await cut.Find("#tourId").ChangeAsync(new ChangeEventArgs { Value = "not-a-tour" });
 
         // Assert
-        changes.ShouldBe(0);
-        editContext.GetValidationMessages().ShouldBeEmpty();
+        editContext.ShouldHaveIgnoredTheForgedChoice(changes);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Customers.Create;
+using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Management.Web.Tests;
@@ -34,7 +35,7 @@ public sealed class ManagementWebMaintenanceTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         response.Headers.Contains("Content-Security-Policy").ShouldBeTrue();
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("text/html");
         body.ShouldContain("<h1>Scheduled maintenance</h1>", StringComparison.Ordinal);

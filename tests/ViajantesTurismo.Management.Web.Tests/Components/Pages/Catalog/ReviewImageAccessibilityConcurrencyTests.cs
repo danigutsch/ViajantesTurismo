@@ -75,8 +75,7 @@ public sealed class ReviewImageAccessibilityConcurrencyTests : BunitContext
         await cut.Find(Approve).ClickAsync();
 
         // Assert
-        cut.FindAll("[role='alert']").ShouldBeEmpty();
-        cut.Markup.ShouldContain("Accessibility text approved for publication.", StringComparison.Ordinal);
+        cut.ShouldConfirmApprovalWithoutAlerts();
         api.Images.ShouldHaveSingleItem().AltText.ShouldBe("My description");
         api.SentImageEntityTags.ShouldBe(["\"2\""]);
     }
@@ -146,8 +145,7 @@ public sealed class ReviewImageAccessibilityConcurrencyTests : BunitContext
 
         // Assert
         afterLostReply.ShouldBe("Accessibility text could not be saved. Try again later.");
-        cut.FindAll("[role='alert']").ShouldBeEmpty();
-        cut.Markup.ShouldContain("Accessibility text approved for publication.", StringComparison.Ordinal);
+        cut.ShouldConfirmApprovalWithoutAlerts();
         api.SentImageEntityTags.ShouldBe(["\"1\"", "\"1\""]);
     }
 

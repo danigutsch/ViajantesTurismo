@@ -223,7 +223,7 @@ public sealed class PaymentInstructionApprovalTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        scenario.Instructions.Audits.Count(audit => audit.Operation == PaymentInstructionAuditOperation.Approved).ShouldBe(1);
+        scenario.ShouldHaveAuditedOnce(PaymentInstructionAuditOperation.Approved);
     }
 
     [Fact]
@@ -243,7 +243,7 @@ public sealed class PaymentInstructionApprovalTests
         first.IsSuccess.ShouldBeTrue();
         replay.IsSuccess.ShouldBeTrue();
         replay.Value.ShouldBe(documentId);
-        scenario.Instructions.Audits.Count(audit => audit.Operation == PaymentInstructionAuditOperation.Approved).ShouldBe(1);
+        scenario.ShouldHaveAuditedOnce(PaymentInstructionAuditOperation.Approved);
     }
 
     [Fact]

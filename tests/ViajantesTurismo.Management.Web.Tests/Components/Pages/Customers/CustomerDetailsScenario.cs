@@ -35,6 +35,16 @@ internal sealed class CustomerDetailsScenario
         return customer;
     }
 
+    /// <summary>Stores a customer whose only social profiles are the given ones, and returns the customer.</summary>
+    public CustomerDetailsDto StoreCustomerWithSocials(string? instagram = null, string? facebook = null) =>
+        Store(BuildCustomerDetailsDto(contactInfo: new ContactInfoDto
+        {
+            Email = "test@example.com",
+            Mobile = "+1234567890",
+            Instagram = instagram,
+            Facebook = facebook
+        }));
+
     /// <summary>Stores a customer who can be booked on one stored tour.</summary>
     public (CustomerDetailsDto Customer, GetTourDto Tour) StoreBookableCustomer()
     {

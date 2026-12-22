@@ -77,7 +77,7 @@ public sealed class EditPageTests : BunitContext
         // Assert
         cut.Find("#companionId").GetAttribute(ValueAttributeName).ShouldBe(companionId.ToString());
         cut.Markup.ShouldContain("Other companion choices are unavailable", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("HTTP transport failed.", StringComparison.Ordinal);
+        cut.ShouldNotLeakTheTransportFailure();
         cut.FindAll(".alert.alert-danger").ShouldBeEmpty();
     }
 
@@ -468,9 +468,9 @@ public sealed class EditPageTests : BunitContext
             cut.Markup.ShouldContain("Booking updated successfully!", StringComparison.Ordinal);
             cut.Markup.ShouldContain("The change was saved, but we couldn't refresh the booking", StringComparison.Ordinal);
             cut.Markup.ShouldNotContain("We couldn't update the booking", StringComparison.Ordinal);
-            cut.Markup.ShouldNotContain("HTTP transport failed.", StringComparison.Ordinal);
+            cut.ShouldNotLeakTheTransportFailure();
             cut.Find("#notes").GetAttribute(ValueAttributeName).ShouldBe("Updated notes");
-            cut.Find("button[type='submit']").HasAttribute(DisabledAttributeName).ShouldBeTrue();
+            cut.ShouldBlockSubmitting();
         });
         _page.Bookings.UpdateBookingNotesCallCount.ShouldBe(1);
     }
@@ -498,8 +498,8 @@ public sealed class EditPageTests : BunitContext
         cut.Find("#totalPrice").GetAttribute(ValueAttributeName).ShouldBe(MoneyText.Of(1300.00m, "BRL"));
         cut.Find("#notes").GetAttribute(ValueAttributeName).ShouldBe("Attempted notes");
         cut.Markup.ShouldContain("We couldn't update the booking", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("HTTP transport failed.", StringComparison.Ordinal);
-        cut.Find("button[type='submit']").HasAttribute(DisabledAttributeName).ShouldBeFalse();
+        cut.ShouldNotLeakTheTransportFailure();
+        cut.ShouldAllowSubmitting();
     }
 
     [Fact]
@@ -520,8 +520,8 @@ public sealed class EditPageTests : BunitContext
 
         // Assert
         cut.Markup.ShouldContain("Some changes may have been saved, but we couldn't refresh the booking", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("HTTP transport failed.", StringComparison.Ordinal);
-        cut.Find("button[type='submit']").HasAttribute(DisabledAttributeName).ShouldBeTrue();
+        cut.ShouldNotLeakTheTransportFailure();
+        cut.ShouldBlockSubmitting();
     }
     [Fact]
     [Trait(TestTraitNames.AreaName, TestAreas.ManagementWeb)]
@@ -1213,7 +1213,7 @@ public sealed class EditPageTests : BunitContext
         await cut.WaitForAssertionAsync(() =>
         {
             cut.Markup.ShouldContain("Some changes may have been saved, but we couldn't refresh the booking", StringComparison.Ordinal);
-            cut.Find("button[type='submit']").HasAttribute(DisabledAttributeName).ShouldBeTrue();
+            cut.ShouldBlockSubmitting();
         });
         _page.Failures.ShouldHaveReportedInvalidOperations("bookings.edit.update", "bookings.edit.reconcile");
     }

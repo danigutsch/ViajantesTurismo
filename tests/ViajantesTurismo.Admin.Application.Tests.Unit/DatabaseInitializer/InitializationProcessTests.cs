@@ -58,8 +58,7 @@ public sealed class InitializationProcessTests
         host.StartCalled.ShouldBeTrue();
         host.InitializationCalled.ShouldBeTrue();
         host.InitializationToken.ShouldBe(host.ApplicationStopping);
-        host.StopCalled.ShouldBeTrue();
-        host.DisposeCalled.ShouldBeTrue();
+        host.ShouldHaveStoppedAndDisposed();
         host.LifecycleEvents.ShouldBe(["Start", "Initialize", "Stop", "Dispose"]);
         host.StartToken.IsCancellationRequested.ShouldBeFalse();
         host.StopToken.ShouldBe(CancellationToken.None);
@@ -81,8 +80,7 @@ public sealed class InitializationProcessTests
         reportedFailure.ShouldBeSameAs(failure);
         host.StartCalled.ShouldBeTrue();
         host.InitializationCalled.ShouldBeTrue();
-        host.StopCalled.ShouldBeTrue();
-        host.DisposeCalled.ShouldBeTrue();
+        host.ShouldHaveStoppedAndDisposed();
         host.LifecycleEvents.ShouldBe(["Start", "Initialize", "Stop", "Dispose"]);
         host.StopToken.ShouldBe(CancellationToken.None);
     }
@@ -120,8 +118,7 @@ public sealed class InitializationProcessTests
         // Assert
         exitCode.ShouldBe(1);
         host.InitializationToken.IsCancellationRequested.ShouldBeTrue();
-        host.StopCalled.ShouldBeTrue();
-        host.DisposeCalled.ShouldBeTrue();
+        host.ShouldHaveStoppedAndDisposed();
     }
 
     [Fact]
@@ -156,8 +153,7 @@ public sealed class InitializationProcessTests
 
         // Assert
         exitCode.ShouldBe(1);
-        host.StopCalled.ShouldBeTrue();
-        host.DisposeCalled.ShouldBeTrue();
+        host.ShouldHaveStoppedAndDisposed();
     }
 
     [Fact]
@@ -173,8 +169,7 @@ public sealed class InitializationProcessTests
 
         // Assert
         exitCode.ShouldBe(1);
-        host.StopCalled.ShouldBeTrue();
-        host.DisposeCalled.ShouldBeTrue();
+        host.ShouldHaveStoppedAndDisposed();
     }
 
     [Fact]

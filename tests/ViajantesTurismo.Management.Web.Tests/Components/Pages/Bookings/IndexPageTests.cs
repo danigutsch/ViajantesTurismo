@@ -40,7 +40,7 @@ public class IndexPageTests : BunitContext
         alert.TextContent.ShouldContain("We couldn't load bookings right now. Please try again.", StringComparison.Ordinal);
         alert.TextContent.ShouldNotContain("database password leaked", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("Bookings Overview", StringComparison.Ordinal);
-        _failures.Reports.ShouldBe([(nameof(InvalidOperationException), "bookings.index.load")]);
+        _failures.ShouldHaveReportedInvalidOperations("bookings.index.load");
     }
 
     [Fact]

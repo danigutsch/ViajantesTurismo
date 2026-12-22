@@ -202,14 +202,7 @@ public sealed class DetailsPageTests : BunitContext
     public void Displays_instagram_when_present()
     {
         // Arrange
-        var contactInfo = new ContactInfoDto
-        {
-            Email = "test@example.com",
-            Mobile = "+1234567890",
-            Instagram = "johndoe",
-            Facebook = null
-        };
-        var customer = _page.Store(BuildCustomerDetailsDto(contactInfo: contactInfo));
+        var customer = _page.StoreCustomerWithSocials(instagram: "johndoe");
 
         // Act
         var cut = _page.Open(customer.Id);
@@ -222,14 +215,7 @@ public sealed class DetailsPageTests : BunitContext
     public void Does_not_display_instagram_when_empty()
     {
         // Arrange
-        var contactInfo = new ContactInfoDto
-        {
-            Email = "test@example.com",
-            Mobile = "+1234567890",
-            Instagram = null,
-            Facebook = null
-        };
-        var customer = _page.Store(BuildCustomerDetailsDto(contactInfo: contactInfo));
+        var customer = _page.StoreCustomerWithSocials();
 
         // Act
         var cut = _page.Open(customer.Id);
@@ -243,14 +229,7 @@ public sealed class DetailsPageTests : BunitContext
     public void Displays_facebook_when_present()
     {
         // Arrange
-        var contactInfo = new ContactInfoDto
-        {
-            Email = "test@example.com",
-            Mobile = "+1234567890",
-            Instagram = null,
-            Facebook = "john.doe"
-        };
-        var customer = _page.Store(BuildCustomerDetailsDto(contactInfo: contactInfo));
+        var customer = _page.StoreCustomerWithSocials(facebook: "john.doe");
 
         // Act
         var cut = _page.Open(customer.Id);

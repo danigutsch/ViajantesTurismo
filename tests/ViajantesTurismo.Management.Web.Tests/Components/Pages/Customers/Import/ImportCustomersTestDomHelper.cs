@@ -26,6 +26,13 @@ internal static class ImportCustomersTestDomHelper
             .QuerySelector($"button[data-action='{action}']").ShouldNotBeNull();
     }
 
+    /// <summary>Finds the button that takes the field labeled <paramref name="fieldLabel" /> from the incoming file or from the existing customer in the mixed decision; <paramref name="source" /> is incoming or existing.</summary>
+    internal static IElement FindFieldSourceButton(IRenderedComponent<ImportCustomers> cut, string fieldLabel, string source)
+    {
+        return FindRowContainingText(cut, "table.table.table-sm.mb-0 tbody tr", fieldLabel)
+            .QuerySelector($"button[data-action='field-{source}']").ShouldNotBeNull();
+    }
+
     /// <summary>Finds the single element matching the selector whose normalized text contains the given text, ignoring case.</summary>
     internal static IElement FindRowContainingText(IRenderedComponent<ImportCustomers> cut, string selector, string text)
     {

@@ -20,11 +20,7 @@ public sealed class CustomerImportWorkflowServiceTests
         // Act
         var result = await scenario.Service.Import(csv, TestContext.Current.CancellationToken);
         // Assert
-        result.ShouldHaveCounts(successes, errors);
-        var actualValue = result.SuccessRows?.Count ?? 0;
-        actualValue.ShouldBe(successes);
-        var actualValue1 = result.ErrorRows?.Count ?? 0;
-        actualValue1.ShouldBe(errors);
+        result.ShouldListAsManyRowsAsItCounts(successes, errors);
         scenario.Store.AllCustomers.Count.ShouldBe(successes);
         clock.ReadCount.ShouldBe(1);
     }
@@ -45,11 +41,7 @@ public sealed class CustomerImportWorkflowServiceTests
         // Act
         var result = await scenario.Service.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
         // Assert
-        result.ShouldHaveCounts(successes, errors);
-        var actualValue = result.SuccessRows?.Count ?? 0;
-        actualValue.ShouldBe(successes);
-        var actualValue1 = result.ErrorRows?.Count ?? 0;
-        actualValue1.ShouldBe(errors);
+        result.ShouldListAsManyRowsAsItCounts(successes, errors);
         scenario.Store.AllCustomers.Count.ShouldBe(successes);
         clock.ReadCount.ShouldBe(1);
     }

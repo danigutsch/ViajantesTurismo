@@ -1,4 +1,3 @@
-using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
 
@@ -20,8 +19,7 @@ public sealed class DocumentLegalTextTests
         var result = DocumentLegalClause.Create(id, heading, text);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        result.ShouldBeInvalid(expectedField);
     }
 
     [Fact]
@@ -38,9 +36,9 @@ public sealed class DocumentLegalTextTests
 
         // Assert
         longest.Value.FieldId.ShouldBe($"legal-clause-{longestId}");
-        idTooLong.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["legalClauseId"]);
-        headingTooLong.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["legalClauseHeading"]);
-        textTooLong.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["legalClauseText"]);
+        idTooLong.ShouldBeRefusedFor("legalClauseId");
+        headingTooLong.ShouldBeRefusedFor("legalClauseHeading");
+        textTooLong.ShouldBeRefusedFor("legalClauseText");
     }
 
     [Theory]
@@ -59,8 +57,7 @@ public sealed class DocumentLegalTextTests
             jurisdiction, locale, version, heading, [DocumentLegalTextTestData.Clause("governing-law")], DocumentLegalTextApprovalState.CounselApproved);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        result.ShouldBeInvalid(expectedField);
     }
 
     [Fact]
@@ -74,10 +71,10 @@ public sealed class DocumentLegalTextTests
         var versionTooLong = DocumentLegalTextTestData.Create(version: new string('1', DocumentLimits.MaxLegalTextVersionLength + 1));
 
         // Assert
-        noClauses.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["legalTextClauses"]);
-        duplicateClauses.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["legalTextClauses"]);
-        unknownState.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["legalTextApprovalState"]);
-        versionTooLong.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["legalTextVersion"]);
+        noClauses.ShouldBeRefusedFor("legalTextClauses");
+        duplicateClauses.ShouldBeRefusedFor("legalTextClauses");
+        unknownState.ShouldBeRefusedFor("legalTextApprovalState");
+        versionTooLong.ShouldBeRefusedFor("legalTextVersion");
     }
 
     [Theory]

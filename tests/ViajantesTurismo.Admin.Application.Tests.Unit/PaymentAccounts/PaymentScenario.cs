@@ -69,4 +69,15 @@ internal sealed class PaymentScenario
         return Tour.RecordBookingReceipt(Booking.Id, History.Version, ReceiptSettlement.Create(Tour.Pricing.Currency, gross, fees).Value,
             new DateOnly(2030, 1, 5), Now, PaymentMethod.BankTransfer, "receipt", [InstallmentAllocation.Create(installment.Id, Math.Min(gross, installment.Amount)).Value], "owner", Now, new DateOnly(2030, 1, 5)).Value;
     }
+    /// <summary>Drafts a reconciliation of the receipt against the allocations and approves it as the sole administrator; throws when the starting state cannot be reached.</summary>
+    public void ApproveReconciliation(Guid receipt, decimal credit, Guid? quote, IReadOnlyList<InstallmentAllocation> allocations, FinancialReason reason)
+    {
+        var reconciliation = Tour.DraftBookingReceiptReconciliation(Booking.Id, History.Version, receipt, credit, quote, allocations, "owner", Now).Value;
+        var approved = Tour.ApproveBookingReceiptReconciliation(Booking.Id, History.Version, reconciliation,
+            FinancialApproval.Create("owner", Now, reason, true).Value, TestStaffing.SoleAdmin);
+        if (approved.IsFailure)
+        {
+            throw new InvalidOperationException("The reconciliation could not be approved.");
+        }
+    }
 }

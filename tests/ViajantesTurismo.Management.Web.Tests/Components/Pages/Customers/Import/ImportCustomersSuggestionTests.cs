@@ -46,7 +46,7 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
 
         // Assert
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("1 customer(s) imported successfully", StringComparison.Ordinal));
+        cut.ShouldShowImported(1);
         submittedCsv.ShouldNotBeNull().ShouldStartWith(CustomerImportCsvTestData.AllCanonicalHeaders, StringComparison.Ordinal);
     }
 
@@ -114,7 +114,7 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
 
         // Assert
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("1 customer(s) imported successfully", StringComparison.Ordinal));
+        cut.ShouldShowImported(1);
         submittedCsv.ShouldNotBeNull().ShouldStartWith(expectedHeaders, StringComparison.Ordinal);
     }
 

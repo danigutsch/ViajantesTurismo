@@ -30,6 +30,23 @@ internal static class CustomerImportCsvTestData
         return AllCanonicalHeaders + "\n" + BuildCsvRow(valuesByField);
     }
 
+    /// <summary>Builds the UTF-8 bytes of a header plus one data row using the given values by field name, placeholders elsewhere.</summary>
+    public static byte[] BuildCsvBytes(IReadOnlyDictionary<string, string> valuesByField)
+    {
+        return System.Text.Encoding.UTF8.GetBytes(BuildCsvWithOverrides(valuesByField));
+    }
+
+    /// <summary>Builds a header plus one data row for <paramref name="email" /> whose first name is IncomingFirst and whose last name is IncomingLast.</summary>
+    public static string BuildCsvWithIncomingNames(string email)
+    {
+        return BuildCsvWithOverrides(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["FirstName"] = "IncomingFirst",
+            ["LastName"] = "IncomingLast",
+            ["Email"] = email,
+        });
+    }
+
     /// <summary>Builds one data row in canonical column order, using the placeholder for fields not supplied.</summary>
     public static string BuildCsvRow(IReadOnlyDictionary<string, string> valuesByField)
     {

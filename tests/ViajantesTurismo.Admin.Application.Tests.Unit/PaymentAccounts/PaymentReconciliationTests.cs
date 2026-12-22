@@ -14,10 +14,7 @@ public sealed class PaymentReconciliationTests
     {
         // Arrange
         var (scenario, installment, receipt) = PaymentScenario.WithReceipt(120m, 0m);
-        var first = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, 60m, null,
-            [InstallmentAllocation.Create(installment.Id, 60m).Value], "owner", PaymentScenario.Now).Value;
-        scenario.Tour.ApproveBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, first,
-            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.MismatchedReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+        scenario.ApproveReconciliation(receipt, 60m, null, [InstallmentAllocation.Create(installment.Id, 60m).Value], FinancialReason.MismatchedReceipt);
 
         // Act
         var later = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, 60m, null,
@@ -81,10 +78,7 @@ public sealed class PaymentReconciliationTests
     {
         // Arrange
         var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 5m);
-        var reconciliation = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, 95m, null,
-            [InstallmentAllocation.Create(installment.Id, 95m).Value], "owner", PaymentScenario.Now).Value;
-        scenario.Tour.ApproveBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, reconciliation,
-            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.FeeDifference, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+        scenario.ApproveReconciliation(receipt, 95m, null, [InstallmentAllocation.Create(installment.Id, 95m).Value], FinancialReason.FeeDifference);
         var allocation = scenario.History.ExportState().Allocations.ShouldHaveSingleItem();
 
         // Act

@@ -172,7 +172,7 @@ public sealed class ImportCustomersPageTests : BunitContext
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
 
         // Assert
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("3 customer(s) imported successfully", StringComparison.Ordinal));
+        cut.ShouldShowImported(3);
         cut.Markup.ShouldNotContain("could not be imported", StringComparison.Ordinal);
     }
 
@@ -187,7 +187,7 @@ public sealed class ImportCustomersPageTests : BunitContext
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
 
         // Assert
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("2 customer(s) imported successfully", StringComparison.Ordinal));
+        cut.ShouldShowImported(2);
         cut.Markup.ShouldContain("1 row(s) could not be imported", StringComparison.Ordinal);
     }
 
@@ -242,22 +242,16 @@ public sealed class ImportCustomersPageTests : BunitContext
     public async Task Cancel_moves_focus_to_the_status_region_that_outlives_the_cancel_button()
     {
         // Arrange
-        var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requestCompletion = new TaskCompletionSource<ImportResultDto>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _fakeCustomersApi.SetImportCustomersHandler((_, _, _, _) =>
-        {
-            requestStarted.TrySetResult();
-            return requestCompletion.Task;
-        });
+        var held = HeldImportRequest.OnImport(_fakeCustomersApi);
         var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
         var importTask = ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
-        await requestStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        await held.Started;
 
         // Act
         var cancel = cut.Find("button[aria-label='Cancel upload of customers.csv']");
         await cancel.FocusAsync();
         await cancel.ClickAsync();
-        requestCompletion.TrySetResult(new ImportResultDto(1, 0));
+        held.Reply.TrySetResult(new ImportResultDto(1, 0));
         await importTask;
 
         // Assert
@@ -269,23 +263,17 @@ public sealed class ImportCustomersPageTests : BunitContext
     public async Task Cancel_targets_the_current_file_and_late_completion_cannot_replace_canceled_state()
     {
         // Arrange
-        var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requestCompletion = new TaskCompletionSource<ImportResultDto>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _fakeCustomersApi.SetImportCustomersHandler((_, _, _, _) =>
-        {
-            requestStarted.TrySetResult();
-            return requestCompletion.Task;
-        });
+        var held = HeldImportRequest.OnImport(_fakeCustomersApi);
         var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
         var importTask = ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
-        await requestStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        await held.Started;
         var cancelButton = cut.Find("button[aria-label='Cancel upload of customers.csv']");
         cancelButton.TagName.ShouldBe("BUTTON");
         cancelButton.GetAttribute("type").ShouldBe("button");
         await cancelButton.ClickAsync();
-        requestCompletion.TrySetResult(new ImportResultDto(1, 0));
+        held.Reply.TrySetResult(new ImportResultDto(1, 0));
         await importTask;
 
         // Assert
