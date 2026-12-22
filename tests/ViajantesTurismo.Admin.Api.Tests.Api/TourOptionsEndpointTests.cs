@@ -15,7 +15,7 @@ public sealed class TourOptionsEndpointTests
         var ct = TestContext.Current.CancellationToken;
         await using var api = AdminHypermediaScenario.Create();
         var queries = api.Queries;
-        using var client = api.ClientAs(role);
+        var client = api.ClientAs(role);
 
         // Act
         using var query = JsonContent.Create(new TourOptionSearchDto("serra", 10));

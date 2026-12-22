@@ -14,6 +14,7 @@ internal sealed class GalleryBoundaryScenario : IAsyncDisposable
 {
     private readonly CatalogTourDraftReadModel tour;
     private WebApplicationFactory<CatalogApiMarker>? factory;
+    private readonly List<HttpClient> clients = [];
 
     private GalleryBoundaryScenario(CatalogTourDraftReadModel tour) => this.tour = tour;
 
@@ -96,12 +97,19 @@ internal sealed class GalleryBoundaryScenario : IAsyncDisposable
     public HttpClient CreateClientAs(string role)
     {
         factory ??= CatalogApiTestHost.Create(Tours, Images, Events);
-        return factory.CreateClientAs(role);
+        var client = factory.CreateClientAs(role);
+        clients.Add(client);
+        return client;
     }
 
-    /// <summary>Disposes the host when it was started.</summary>
+    /// <summary>Disposes the clients it created and the host when it was started.</summary>
     public async ValueTask DisposeAsync()
     {
+        foreach (var client in clients)
+        {
+            client.Dispose();
+        }
+
         if (factory is not null)
         {
             await factory.DisposeAsync();

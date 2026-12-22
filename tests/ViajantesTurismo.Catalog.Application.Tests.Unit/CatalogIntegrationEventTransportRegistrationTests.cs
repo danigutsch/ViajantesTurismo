@@ -75,10 +75,10 @@ public sealed class CatalogIntegrationEventTransportRegistrationTests
         using var scenario = CatalogInfrastructureTestServices.CreateScenario();
 
         // Act
-        var idempotencyStore = scenario.ShouldResolve<IIdempotencyStore>();
+        var idempotencyStore = scenario.Resolve<IIdempotencyStore>();
 
         // Assert
-        idempotencyStore.ShouldNotBeNull();
+        idempotencyStore.ShouldBeRegistered();
     }
 
     [Fact]
@@ -88,9 +88,9 @@ public sealed class CatalogIntegrationEventTransportRegistrationTests
         using var scenario = CatalogInfrastructureTestServices.CreateScenario();
 
         // Act
-        var created = scenario.ShouldResolve<IIntegrationEventHandler<AdminTourCreatedIntegrationEvent>>();
-        var wake = scenario.ShouldResolve<IIntegrationEventHandler<CatalogGalleryPlacementQueuedIntegrationEvent>>();
-        var stored = scenario.ShouldResolve<IIntegrationEventHandler<MediaImageOriginalStoredIntegrationEvent>>();
+        var created = scenario.Resolve<IIntegrationEventHandler<AdminTourCreatedIntegrationEvent>>();
+        var wake = scenario.Resolve<IIntegrationEventHandler<CatalogGalleryPlacementQueuedIntegrationEvent>>();
+        var stored = scenario.Resolve<IIntegrationEventHandler<MediaImageOriginalStoredIntegrationEvent>>();
 
         // Assert
         created.ShouldBeOfType<IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>>();
@@ -103,7 +103,7 @@ public sealed class CatalogIntegrationEventTransportRegistrationTests
     {
         // Arrange
         using var scenario = CatalogInfrastructureTestServices.CreateScenario();
-        var dbContext = scenario.ShouldResolve<CatalogDbContext>();
+        var dbContext = scenario.Require<CatalogDbContext>();
 
         // Act
         var entityType = dbContext.Model.GetEntityTypes().ShouldHaveSingleItem(entity => entity.GetTableName() == "idempotency_keys");
@@ -137,7 +137,7 @@ public sealed class CatalogIntegrationEventTransportRegistrationTests
         // Act
 
         // Assert
-        scenario.ShouldResolveDbContextOptions<CatalogIntegrationTransportDbContext>();
+        scenario.Resolve<DbContextOptions<CatalogIntegrationTransportDbContext>>().ShouldBeRegistered();
     }
 
     [Fact]

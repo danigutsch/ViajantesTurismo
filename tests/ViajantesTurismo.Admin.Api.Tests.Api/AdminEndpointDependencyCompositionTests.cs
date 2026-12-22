@@ -17,7 +17,7 @@ public sealed class AdminEndpointDependencyCompositionTests
         await using var factory = AdminApiTestHost.Create();
 
         // Assert
-        AdminApiTestHost.VerifyMappedMutationDependencies(factory);
+        factory.ShouldResolveMappedMutationDependencies();
     }
 
     [Fact]
@@ -27,7 +27,7 @@ public sealed class AdminEndpointDependencyCompositionTests
         await using var factory = AdminApiTestHost.Create();
 
         // Assert
-        AdminApiTestHost.VerifyMappedDocumentDependencies(factory);
+        factory.ShouldResolveMappedDocumentDependencies();
     }
 
     [Fact]

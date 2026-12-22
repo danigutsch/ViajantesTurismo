@@ -1,10 +1,8 @@
 using System.Text;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedKernel.MalwareScanning;
 using SharedKernel.Testing;
 using SharedKernel.Testing.MalwareScanning;
 using ViajantesTurismo.Admin.Contracts.Application;
-using SharedKernel.Testing.Http;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Customers.Import;
 
@@ -19,12 +17,9 @@ public sealed class CustomerImportOutcomeOverKestrelTests
         var ct = TestContext.Current.CancellationToken;
         const string route = CustomerImportKestrelScenario.ImportRoute;
         var scanner = TestMalwareScanner.Returning(MalwareScanStatus.Rejected);
-        await using var scenario = CustomerImportKestrelScenario.Start(
-            route,
-            host => host.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IMalwareScanner>(scanner))));
+        await using var scenario = CustomerImportKestrelScenario.Start(route, scanner);
         using var metrics = scenario.RecordMetrics();
-        using var form = new MultipartFormDataContent();
-        form.Add(MultipartPayload.FilePart(Encoding.UTF8.GetBytes(CustomerImportKestrelScenario.ValidCsv), ContractConstants.CustomerImportTextCsvContentType), "file", "customers.csv");
+        using var form = CustomerImportKestrelScenario.Upload(Encoding.UTF8.GetBytes(CustomerImportKestrelScenario.ValidCsv), "customers.csv");
 
         // Act
         using var response = await scenario.Client.PostAsync(new Uri(route, UriKind.Relative), form, ct);
@@ -33,8 +28,7 @@ public sealed class CustomerImportOutcomeOverKestrelTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         body.ShouldContain("Invalid customer import file.", StringComparison.Ordinal);
-        var (_, _, tags) = metrics.MeasurementsOf("admin.customer_import.attempts").ShouldHaveSingleItem();
-        tags.ShouldContain(new KeyValuePair<string, object?>("import.outcome", "rejected"));
+        metrics.ShouldHaveRecordedOneImportAttempt("rejected");
         scenario.Store.AllCustomers.ShouldBeEmpty();
     }
 
@@ -47,8 +41,7 @@ public sealed class CustomerImportOutcomeOverKestrelTests
         await using var scenario = CustomerImportKestrelScenario.Start(route);
         scenario.Store.SeedEmail("ana@example.com");
         using var metrics = scenario.RecordMetrics();
-        using var form = new MultipartFormDataContent();
-        form.Add(MultipartPayload.FilePart(Encoding.UTF8.GetBytes(CustomerImportKestrelScenario.ValidCsv), ContractConstants.CustomerImportTextCsvContentType), "file", "customers.csv");
+        using var form = CustomerImportKestrelScenario.Upload(Encoding.UTF8.GetBytes(CustomerImportKestrelScenario.ValidCsv), "customers.csv");
 
         // Act
         using var response = await scenario.Client.PostAsync(new Uri(route, UriKind.Relative), form, ct);
@@ -60,8 +53,7 @@ public sealed class CustomerImportOutcomeOverKestrelTests
         imported.SuccessCount.ShouldBe(0);
         imported.ErrorCount.ShouldBe(0);
         imported.Conflicts.ShouldNotBeNull().ShouldHaveSingleItem();
-        var (_, _, tags) = metrics.MeasurementsOf("admin.customer_import.attempts").ShouldHaveSingleItem();
-        tags.ShouldContain(new KeyValuePair<string, object?>("import.outcome", "rejected"));
+        metrics.ShouldHaveRecordedOneImportAttempt("rejected");
         scenario.Store.AllCustomers.ShouldBeEmpty();
     }
 
@@ -84,8 +76,7 @@ public sealed class CustomerImportOutcomeOverKestrelTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         scenario.ScanProbe.Recorder.CallCount.ShouldBe(0);
-        var (_, _, tags) = metrics.MeasurementsOf("admin.customer_import.attempts").ShouldHaveSingleItem();
-        tags.ShouldContain(new KeyValuePair<string, object?>("import.outcome", "rejected"));
+        metrics.ShouldHaveRecordedOneImportAttempt("rejected");
         scenario.Store.AllCustomers.ShouldBeEmpty();
     }
 }

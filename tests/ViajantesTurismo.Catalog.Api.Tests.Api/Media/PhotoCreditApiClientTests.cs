@@ -13,18 +13,16 @@ public sealed class PhotoCreditApiClientTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("client", "Caption", ct);
-        using var admin = scope.CreateCatalogCaller("Admin");
-        var client = new CatalogPhotoCreditsApiClient(admin);
+        await using var scenario = await PhotoCreditScenario.UnrecordedPhoto("client", ct);
+        var client = new CatalogPhotoCreditsApiClient(scenario.Admin);
 
         // Act
-        var missing = await client.GetCredit(imageId, ct);
-        var recorded = await client.RecordCredit(imageId, PhotoCreditRequests.Credit(), entityTag: null, ct);
-        var approved = await client.ApproveCredit(imageId, recorded.ETag.ShouldNotBeNull(), ct);
-        var published = await client.PublishCredit(imageId, approved.ETag.ShouldNotBeNull(), ct);
-        var withdrawn = await client.WithdrawCredit(imageId, published.ETag.ShouldNotBeNull(), ct);
-        var read = await client.GetCredit(imageId, ct);
+        var missing = await client.GetCredit(scenario.ImageId, ct);
+        var recorded = await client.RecordCredit(scenario.ImageId, PhotoCreditRequests.Credit(), entityTag: null, ct);
+        var approved = await client.ApproveCredit(scenario.ImageId, recorded.ETag.ShouldNotBeNull(), ct);
+        var published = await client.PublishCredit(scenario.ImageId, approved.ETag.ShouldNotBeNull(), ct);
+        var withdrawn = await client.WithdrawCredit(scenario.ImageId, published.ETag.ShouldNotBeNull(), ct);
+        var read = await client.GetCredit(scenario.ImageId, ct);
 
         // Assert
         missing.Kind.ShouldBe(HttpOutcomeKind.NotFound);
@@ -42,20 +40,18 @@ public sealed class PhotoCreditApiClientTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("client-invalid", "Caption", ct);
-        using var admin = scope.CreateCatalogCaller("Admin");
-        var client = new CatalogPhotoCreditsApiClient(admin);
+        await using var scenario = await PhotoCreditScenario.UnrecordedPhoto("client-invalid", ct);
+        var client = new CatalogPhotoCreditsApiClient(scenario.Admin);
         var credit = PhotoCreditRequests.Credit() with
         {
             License = CatalogPhotoCreditLicense.CcBySa,
         };
 
         // Act
-        var outcome = await client.RecordCredit(imageId, credit, entityTag: null, ct);
+        var outcome = await client.RecordCredit(scenario.ImageId, credit, entityTag: null, ct);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.ValidationProblem);
-        scope.PhotoCredits.AuditRecords.ShouldBeEmpty();
+        scenario.Credits.AuditRecords.ShouldBeEmpty();
     }
 }

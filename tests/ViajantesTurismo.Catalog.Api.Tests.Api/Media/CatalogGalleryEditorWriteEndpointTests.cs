@@ -47,9 +47,9 @@ public sealed class CatalogGalleryEditorWriteEndpointTests
         accepted.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         repeated.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         pending.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        staleProblem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
-        repeatedProblem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
-        pendingProblem.GetProperty("code").GetString().ShouldBe("gallery_placement_pending");
+        staleProblem.ShouldHaveProblemCode("concurrency_conflict");
+        repeatedProblem.ShouldHaveProblemCode("concurrency_conflict");
+        pendingProblem.ShouldHaveProblemCode("gallery_placement_pending");
         var location = accepted.Headers.Location.ShouldNotBeNull();
         location.ToString().ShouldBe($"{scenario.EditorPath}?placementSequence=1");
 

@@ -67,16 +67,9 @@ public sealed class DocumentPrivacySafeguardTests
         var auditStore = new CapturingDocumentAuditStore();
         var unitOfWork = new FakeUnitOfWork();
         using var loggerProvider = new RecordingLoggerProvider();
-        await using var api = DocumentApiScenario.Create(services =>
-        {
-            services.RemoveAll<IDocumentAuditStore>();
-            services.AddSingleton<IDocumentAuditStore>(auditStore);
-            services.RemoveAll<IUnitOfWork>();
-            services.AddSingleton<IUnitOfWork>(unitOfWork);
-            services.AddLogging(logging => logging.AddProvider(loggerProvider));
-        }, role: null);
-        using var guestClient = api.ClientAs("Guest");
-        using var invalidTokenClient = api.ClientAs(null);
+        await using var api = DocumentApiScenario.RecordingAuditsAndLogs(auditStore, unitOfWork, loggerProvider, role: null);
+        var guestClient = api.ClientAs("Guest");
+        var invalidTokenClient = api.ClientAs(null);
         invalidTokenClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenMarker);
         using var telemetryCapture = api.RecordTraces();
         using var parentActivity = telemetryCapture.StartParent();

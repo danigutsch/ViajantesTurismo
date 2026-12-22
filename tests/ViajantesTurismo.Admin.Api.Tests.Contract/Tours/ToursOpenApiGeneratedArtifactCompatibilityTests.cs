@@ -9,11 +9,15 @@ public sealed class ToursOpenApiGeneratedArtifactCompatibilityTests
     public async Task Generated_tours_artifact_matches_the_canonical_artifact_contract_slice()
     {
         // Arrange
-        var generatedContract = await ToursOpenApiDocumentClient.GetGeneratedContract(TestContext.Current.CancellationToken);
-        var canonicalContract = await ToursOpenApiDocumentClient.GetContract(TestContext.Current.CancellationToken);
+        var generatedDocument = await ToursOpenApiDocumentClient.GetGeneratedDocument(TestContext.Current.CancellationToken);
+        var canonicalDocument = await ToursOpenApiDocumentClient.GetDocument(TestContext.Current.CancellationToken);
+        var generatedContract = generatedDocument.ToContract();
+        var canonicalContract = canonicalDocument.ToContract();
 
         // Assert
-        var nonNullGeneratedContract = generatedContract.ShouldNotBeNull();
-        ToursOpenApiAssertions.MatchesGeneratedArtifact(canonicalContract, nonNullGeneratedContract);
+        generatedDocument.ShouldNotDefineSupersededOperations();
+        canonicalDocument.ShouldNotDefineSupersededOperations();
+        generatedContract.ShouldMatchCanonicalConsumerSlice();
+        generatedContract.ShouldMatchCanonicalArtifact(canonicalContract);
     }
 }

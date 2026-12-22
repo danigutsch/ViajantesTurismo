@@ -1,6 +1,3 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.Testing;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Branding;
@@ -62,23 +59,11 @@ public sealed class BrandingRecoveryAuthorizationTests
     public async Task A_raw_permission_claim_cannot_run_branding_recovery()
     {
         // Arrange
-        await using var factory = AdminApiTestHost.Create(services =>
-            services.PostConfigureAll<JwtBearerOptions>(options =>
-            {
-                var onTokenValidated = options.Events.OnTokenValidated;
-                options.Events.OnTokenValidated = async context =>
-                {
-                    await onTokenValidated(context);
-                    var identity = context.Principal?.Identity as ClaimsIdentity
-                        ?? throw new InvalidOperationException("The test token requires a claims identity.");
-                    identity.AddClaim(new Claim(ApiAuthenticationDefaults.PermissionClaimType, "operations.branding.recovery"));
-                };
-            }));
-        using var client = factory.CreateClientAs("Reader");
+        await using var api = AdminApiScenario.WithRawPermissionClaim("operations.branding.recovery", "Reader");
         using var request = AdminApiMutationRequestFactory.Create("POST", RecoveryRoute + Begin);
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);

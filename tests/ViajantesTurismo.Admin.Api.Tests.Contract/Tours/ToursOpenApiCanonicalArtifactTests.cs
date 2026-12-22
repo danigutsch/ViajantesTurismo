@@ -9,9 +9,11 @@ public sealed class ToursOpenApiCanonicalArtifactTests
     public async Task Reads_the_tours_OpenApi_document_through_the_canonical_artifact()
     {
         // Act
-        var contract = await ToursOpenApiDocumentClient.GetContract(TestContext.Current.CancellationToken);
+        var document = await ToursOpenApiDocumentClient.GetDocument(TestContext.Current.CancellationToken);
+        var contract = document.ToContract();
 
         // Assert
-        ToursOpenApiAssertions.MatchesCanonicalConsumerSlice(contract);
+        document.ShouldNotDefineSupersededOperations();
+        contract.ShouldMatchCanonicalConsumerSlice();
     }
 }

@@ -9,9 +9,11 @@ public sealed class CustomersOpenApiCanonicalArtifactTests
     public async Task Reads_the_customers_OpenApi_document_through_the_canonical_artifact()
     {
         // Act
-        var contract = await CustomersOpenApiDocumentClient.GetContract(TestContext.Current.CancellationToken);
+        var document = await CustomersOpenApiDocumentClient.GetDocument(TestContext.Current.CancellationToken);
+        var contract = document.ToContract();
 
         // Assert
-        CustomersOpenApiAssertions.MatchesCanonicalConsumerSlice(contract);
+        document.ShouldNotDefineSupersededOperations();
+        contract.ShouldMatchCanonicalConsumerSlice();
     }
 }

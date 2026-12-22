@@ -76,14 +76,13 @@ public sealed class DocumentMaintenanceTimelineEndpointTests
         var json = await response.Content.ReadAsStringAsync(ct);
         using var document = JsonDocument.Parse(json);
         var row = document.RootElement.GetProperty("runs").EnumerateArray().ShouldHaveSingleItem();
-        var fields = row.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
         var page = await response.Content.ReadFromJsonAsync<GetDocumentMaintenanceTimelineDto>(ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
         query.Request.ShouldBe((DocumentMaintenanceJob.Drafts, 1, before));
-        fields.ShouldBe(["heldCount", "occurredAtUtc", "outcome", "purgedCount"]);
+        row.ShouldHaveExactlyTheFields(["heldCount", "occurredAtUtc", "outcome", "purgedCount"]);
         page.ShouldNotBeNull().Next.ShouldBe(next);
     }
 

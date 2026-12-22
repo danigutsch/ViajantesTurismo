@@ -6,6 +6,7 @@ using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Testing.Fakes;
+using SharedKernel.MalwareScanning;
 using SharedKernel.Testing.Http;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Customers.Import;
@@ -113,6 +114,18 @@ internal sealed class CustomerImportKestrelScenario : IAsyncDisposable
 
         var host = KestrelTestHost.StartFromFactory(factory);
         return new CustomerImportKestrelScenario(root, host, probe, scanProbe, store, unitOfWork);
+    }
+
+    /// <summary>Starts the server with <paramref name="scanner"/> as the malware scanner; <paramref name="routeSuffix"/> selects the observed route.</summary>
+    public static CustomerImportKestrelScenario Start(string routeSuffix, IMalwareScanner scanner) =>
+        Start(routeSuffix, host => host.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton(scanner))));
+
+    /// <summary>Builds the multipart form that uploads <paramref name="csv"/> as the file named <paramref name="fileName"/>.</summary>
+    public static MultipartFormDataContent Upload(byte[] csv, string fileName = "customers.csv")
+    {
+        var form = new MultipartFormDataContent();
+        form.Add(MultipartPayload.FilePart(csv, ContractConstants.CustomerImportTextCsvContentType), "file", fileName);
+        return form;
     }
 
     /// <summary>Builds the multipart form for a CSV file, with the empty resolutions field the commit route accepts.</summary>

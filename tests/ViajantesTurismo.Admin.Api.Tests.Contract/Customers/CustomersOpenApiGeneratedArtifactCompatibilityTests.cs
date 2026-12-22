@@ -9,11 +9,15 @@ public sealed class CustomersOpenApiGeneratedArtifactCompatibilityTests
     public async Task Generated_customers_artifact_matches_the_canonical_artifact_contract_slice()
     {
         // Arrange
-        var generatedContract = await CustomersOpenApiDocumentClient.GetGeneratedContract(TestContext.Current.CancellationToken);
-        var canonicalContract = await CustomersOpenApiDocumentClient.GetContract(TestContext.Current.CancellationToken);
+        var generatedDocument = await CustomersOpenApiDocumentClient.GetGeneratedDocument(TestContext.Current.CancellationToken);
+        var canonicalDocument = await CustomersOpenApiDocumentClient.GetDocument(TestContext.Current.CancellationToken);
+        var generatedContract = generatedDocument.ToContract();
+        var canonicalContract = canonicalDocument.ToContract();
 
         // Assert
-        var nonNullGeneratedContract = generatedContract.ShouldNotBeNull();
-        CustomersOpenApiAssertions.MatchesGeneratedArtifact(canonicalContract, nonNullGeneratedContract);
+        generatedDocument.ShouldNotDefineSupersededOperations();
+        canonicalDocument.ShouldNotDefineSupersededOperations();
+        generatedContract.ShouldMatchCanonicalConsumerSlice();
+        generatedContract.ShouldMatchCanonicalArtifact(canonicalContract);
     }
 }

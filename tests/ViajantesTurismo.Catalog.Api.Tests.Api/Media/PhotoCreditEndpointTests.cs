@@ -12,16 +12,14 @@ public sealed class PhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("sole-admin", "Caption", ct);
-        using var admin = scope.CreateCatalogCaller("Admin");
+        await using var scenario = await PhotoCreditScenario.UnrecordedPhoto("sole-admin", ct);
 
         // Act
-        using var recorded = await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit(), ifMatch: null, ct);
-        using var approved = await PhotoCreditRequests.Transition(admin, imageId, "approve", "\"1\"", ct);
-        using var published = await PhotoCreditRequests.Transition(admin, imageId, "publish", "\"2\"", ct);
-        using var withdrawn = await PhotoCreditRequests.Transition(admin, imageId, "withdraw", "\"3\"", ct);
-        using var read = await admin.GetAsync(PhotoCreditRequests.Address(imageId), ct);
+        using var recorded = await PhotoCreditRequests.Record(scenario.Admin, scenario.ImageId, PhotoCreditRequests.Credit(), ifMatch: null, ct);
+        using var approved = await PhotoCreditRequests.Transition(scenario.Admin, scenario.ImageId, "approve", "\"1\"", ct);
+        using var published = await PhotoCreditRequests.Transition(scenario.Admin, scenario.ImageId, "publish", "\"2\"", ct);
+        using var withdrawn = await PhotoCreditRequests.Transition(scenario.Admin, scenario.ImageId, "withdraw", "\"3\"", ct);
+        using var read = await scenario.Admin.GetAsync(PhotoCreditRequests.Address(scenario.ImageId), ct);
 
         // Assert
         recorded.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -32,7 +30,7 @@ public sealed class PhotoCreditEndpointTests
         read.ShouldNotBeStored();
         var body = await read.Content.ReadFromJsonAsync<CatalogPhotoCreditReviewDto>(ct);
         var review = body.ShouldNotBeNull();
-        review.ImageId.ShouldBe(imageId);
+        review.ImageId.ShouldBe(scenario.ImageId);
         review.Status.ShouldBe(CatalogPhotoCreditStatus.Withdrawn);
         review.Credit.WorkTitle.ShouldBe("Por do sol na Serra");
         review.Audit.Select(entry => entry.Operation).ShouldBe([
@@ -54,10 +52,9 @@ public sealed class PhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("operator", "Caption", ct);
-        using var operatorClient = scope.CreateCatalogCaller("Operator");
-        using var request = new HttpRequestMessage(new HttpMethod(method), PhotoCreditRequests.Address(imageId, transition))
+        await using var scenario = await PhotoCreditScenario.UnrecordedPhoto("operator", ct);
+        using var operatorClient = scenario.ClientAs("Operator");
+        using var request = new HttpRequestMessage(new HttpMethod(method), PhotoCreditRequests.Address(scenario.ImageId, transition))
         {
             Content = method == "PUT" ? JsonContent.Create(PhotoCreditRequests.Credit()) : null,
         };
@@ -67,7 +64,7 @@ public sealed class PhotoCreditEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        scope.PhotoCredits.AuditRecords.ShouldBeEmpty();
+        scenario.Credits.AuditRecords.ShouldBeEmpty();
     }
 
     [Fact]
@@ -75,12 +72,11 @@ public sealed class PhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("anonymous", "Caption", ct);
-        using var anonymous = scope.CreateDirectCatalogCaller(IPAddress.Loopback);
+        await using var scenario = await PhotoCreditScenario.UnrecordedPhoto("anonymous", ct);
+        using var anonymous = scenario.Anonymous();
 
         // Act
-        using var response = await anonymous.GetAsync(PhotoCreditRequests.Address(imageId), ct);
+        using var response = await anonymous.GetAsync(PhotoCreditRequests.Address(scenario.ImageId), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -91,11 +87,10 @@ public sealed class PhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scope = new PublicCatalogProxyTestScope();
-        using var admin = scope.CreateCatalogCaller("Admin");
+        await using var scenario = PhotoCreditScenario.WithoutPhoto();
 
         // Act
-        using var response = await PhotoCreditRequests.Record(admin, Guid.CreateVersion7(), PhotoCreditRequests.Credit(), ifMatch: null, ct);
+        using var response = await PhotoCreditRequests.Record(scenario.Admin, Guid.CreateVersion7(), PhotoCreditRequests.Credit(), ifMatch: null, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -106,12 +101,10 @@ public sealed class PhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("unrecorded", "Caption", ct);
-        using var admin = scope.CreateCatalogCaller("Admin");
+        await using var scenario = await PhotoCreditScenario.UnrecordedPhoto("unrecorded", ct);
 
         // Act
-        using var response = await admin.GetAsync(PhotoCreditRequests.Address(imageId), ct);
+        using var response = await scenario.Admin.GetAsync(PhotoCreditRequests.Address(scenario.ImageId), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -122,18 +115,16 @@ public sealed class PhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("conflict", "Caption", ct);
-        using var admin = scope.CreateCatalogCaller("Admin");
-        using var recorded = await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit(), ifMatch: null, ct);
+        await using var scenario = await PhotoCreditScenario.UnrecordedPhoto("conflict", ct);
+        using var recorded = await PhotoCreditRequests.Record(scenario.Admin, scenario.ImageId, PhotoCreditRequests.Credit(), ifMatch: null, ct);
 
         // Act
-        using var response = await PhotoCreditRequests.Transition(admin, imageId, "publish", "\"1\"", ct);
+        using var response = await PhotoCreditRequests.Transition(scenario.Admin, scenario.ImageId, "publish", "\"1\"", ct);
 
         // Assert
         recorded.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        scope.PhotoCredits.AuditRecords.Count.ShouldBe(1);
+        scenario.Credits.AuditRecords.Count.ShouldBe(1);
     }
 
     [Fact]
@@ -141,21 +132,19 @@ public sealed class PhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("invalid", "Caption", ct);
-        using var admin = scope.CreateCatalogCaller("Admin");
+        await using var scenario = await PhotoCreditScenario.UnrecordedPhoto("invalid", ct);
         var credit = PhotoCreditRequests.Credit() with
         {
             SourceUrl = new Uri("/photos/serra", UriKind.Relative),
         };
 
         // Act
-        using var response = await PhotoCreditRequests.Record(admin, imageId, credit, ifMatch: null, ct);
+        using var response = await PhotoCreditRequests.Record(scenario.Admin, scenario.ImageId, credit, ifMatch: null, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var problem = await response.Content.ReadAsStringAsync(ct);
         problem.ShouldContain("SourceUrl", StringComparison.OrdinalIgnoreCase);
-        scope.PhotoCredits.AuditRecords.ShouldBeEmpty();
+        scenario.Credits.AuditRecords.ShouldBeEmpty();
     }
 }

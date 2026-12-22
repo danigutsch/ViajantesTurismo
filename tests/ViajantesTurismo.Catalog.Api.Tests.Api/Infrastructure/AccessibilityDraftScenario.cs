@@ -10,6 +10,7 @@ namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
 internal sealed class AccessibilityDraftScenario : IAsyncDisposable
 {
     private WebApplicationFactory<CatalogApiMarker>? factory;
+    private readonly List<HttpClient> clients = [];
 
     private AccessibilityDraftScenario(PublicMediaImage image, TestImageTextGenerator generator)
     {
@@ -71,12 +72,19 @@ internal sealed class AccessibilityDraftScenario : IAsyncDisposable
     public HttpClient CreateClient()
     {
         factory ??= CatalogApiTestHost.Create(Images, Objects, Generator);
-        return factory.CreateClient();
+        var client = factory.CreateClient();
+        clients.Add(client);
+        return client;
     }
 
-    /// <summary>Disposes the host when it was started.</summary>
+    /// <summary>Disposes the clients it created and the host when it was started.</summary>
     public async ValueTask DisposeAsync()
     {
+        foreach (var client in clients)
+        {
+            client.Dispose();
+        }
+
         if (factory is not null)
         {
             await factory.DisposeAsync();

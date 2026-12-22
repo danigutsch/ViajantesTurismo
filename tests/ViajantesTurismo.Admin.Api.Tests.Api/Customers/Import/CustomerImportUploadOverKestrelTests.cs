@@ -1,7 +1,5 @@
 using System.Text;
 using Microsoft.AspNetCore.Http.Timeouts;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using SharedKernel.MalwareScanning;
 using SharedKernel.Testing;
 using SharedKernel.Testing.MalwareScanning;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -33,9 +31,8 @@ public sealed class CustomerImportUploadOverKestrelTests
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = CustomerImportKestrelScenario.Start(route);
         using var metrics = scenario.RecordMetrics();
-        using var form = new MultipartFormDataContent();
         var csv = Encoding.UTF8.GetBytes(valid ? CustomerImportKestrelScenario.ValidCsv : "Unexpected header\nprivate-data@example.test");
-        form.Add(MultipartPayload.FilePart(csv, ContractConstants.CustomerImportTextCsvContentType), "file", "untrusted-customer-name.csv");
+        using var form = CustomerImportKestrelScenario.Upload(csv, "untrusted-customer-name.csv");
         KeyValuePair<string, object?>[] tags =
         [
             new("import.operation", operation),
@@ -72,12 +69,9 @@ public sealed class CustomerImportUploadOverKestrelTests
         var ct = TestContext.Current.CancellationToken;
         const string route = CustomerImportKestrelScenario.ImportRoute;
         var scanner = TestMalwareScanner.Throwing(new IOException("Cannot scan traveler@example.test in private.csv"));
-        await using var scenario = CustomerImportKestrelScenario.Start(
-            route,
-            host => host.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IMalwareScanner>(scanner))));
+        await using var scenario = CustomerImportKestrelScenario.Start(route, scanner);
         using var metrics = scenario.RecordMetrics();
-        using var form = new MultipartFormDataContent();
-        form.Add(MultipartPayload.FilePart(new byte[size], ContractConstants.CustomerImportTextCsvContentType), "file", "private.csv");
+        using var form = CustomerImportKestrelScenario.Upload(new byte[size], "private.csv");
         KeyValuePair<string, object?>[] tags =
         [
             new("import.operation", "import"),
@@ -106,9 +100,7 @@ public sealed class CustomerImportUploadOverKestrelTests
         const string route = CustomerImportKestrelScenario.ImportRoute;
         var gate = new MalwareScanGate();
         var scanner = TestMalwareScanner.Blocking(gate);
-        await using var scenario = CustomerImportKestrelScenario.Start(
-            route,
-            host => host.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IMalwareScanner>(scanner))));
+        await using var scenario = CustomerImportKestrelScenario.Start(route, scanner);
         using var metrics = scenario.RecordMetrics();
         var csv = Encoding.UTF8.GetBytes(CustomerImportKestrelScenario.ValidCsv);
         var payload = await CustomerImportKestrelScenario.Form(csv, ct);
@@ -135,9 +127,8 @@ public sealed class CustomerImportUploadOverKestrelTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = CustomerImportKestrelScenario.Start(route);
-        using var form = new MultipartFormDataContent();
         var csv = Encoding.UTF8.GetBytes(CustomerImportKestrelScenario.ValidCsv);
-        form.Add(MultipartPayload.FilePart(csv, ContractConstants.CustomerImportTextCsvContentType), "file", "customers.csv");
+        using var form = CustomerImportKestrelScenario.Upload(csv, "customers.csv");
         if (includesResolutions)
         {
             form.Add(new StringContent("[]"), "conflictResolutions");
@@ -160,9 +151,8 @@ public sealed class CustomerImportUploadOverKestrelTests
         var ct = TestContext.Current.CancellationToken;
         const string route = CustomerImportKestrelScenario.CommitRoute;
         await using var scenario = CustomerImportKestrelScenario.Start(route);
-        using var form = new MultipartFormDataContent();
         var csv = Encoding.UTF8.GetBytes(CustomerImportKestrelScenario.ValidCsv);
-        form.Add(MultipartPayload.FilePart(csv, ContractConstants.CustomerImportTextCsvContentType), "file", "customers.csv");
+        using var form = CustomerImportKestrelScenario.Upload(csv, "customers.csv");
         form.Add(new StringContent(new string(' ', (int)ContractConstants.CustomerImportConflictResolutionsMaxBytes) + "[]"), "conflictResolutions");
 
         // Act

@@ -1,6 +1,3 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.Testing;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api;
@@ -33,23 +30,11 @@ public sealed class DocumentMaintenanceControlAuthorizationTests
     public async Task A_raw_permission_claim_cannot_control_the_schedule()
     {
         // Arrange
-        await using var factory = AdminApiTestHost.Create(services =>
-            services.PostConfigureAll<JwtBearerOptions>(options =>
-            {
-                var onTokenValidated = options.Events.OnTokenValidated;
-                options.Events.OnTokenValidated = async context =>
-                {
-                    await onTokenValidated(context);
-                    var identity = context.Principal?.Identity as ClaimsIdentity
-                        ?? throw new InvalidOperationException("The test token requires a claims identity.");
-                    identity.AddClaim(new Claim(ApiAuthenticationDefaults.PermissionClaimType, "operations.schedule.control"));
-                };
-            }));
-        using var client = factory.CreateClientAs("Reader");
+        await using var api = AdminApiScenario.WithRawPermissionClaim("operations.schedule.control", "Reader");
         using var request = AdminApiMutationRequestFactory.Create("POST", "/api/v1/operations/document-maintenance/drafts/trigger");
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);

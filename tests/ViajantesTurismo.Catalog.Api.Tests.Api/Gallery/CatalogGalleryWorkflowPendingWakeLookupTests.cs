@@ -53,8 +53,7 @@ public sealed class CatalogGalleryWorkflowPendingWakeLookupTests
             wakes.ShouldNotBeNull().ShouldBe(expectedWakes);
             foreach (var wake in body.EnumerateArray())
             {
-                var fields = wake.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-                fields.ShouldBe(["eventId", "failedAttempts", "lastAttemptAt", "nextAttemptAt", "recordedAt"]);
+                wake.ShouldHaveExactlyProperties("eventId", "failedAttempts", "lastAttemptAt", "nextAttemptAt", "recordedAt");
             }
         }
     }

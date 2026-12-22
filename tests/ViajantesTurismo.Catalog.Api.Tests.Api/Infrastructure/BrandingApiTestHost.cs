@@ -1,5 +1,4 @@
 using System.Diagnostics.Metrics;
-using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using SharedKernel.Branding.AspNetCore;
@@ -82,16 +81,6 @@ internal static class BrandingApiTestHost
     /// <summary>Configures the client with an administrator token for the wrong audience.</summary>
     public static void ConfigureClientWithWrongAudience(HttpClient client) =>
         ApiTestAuthentication.ConfigureAuthenticatedClient(client, WrongAudience, AdministratorRole);
-
-    /// <summary>Verifies the services needed by the mapped mutation endpoints resolve from the host.</summary>
-    public static void VerifyMappedMutationDependencies(WebApplicationFactory<CatalogApiMarker> factory)
-    {
-        ArgumentNullException.ThrowIfNull(factory);
-
-        using var scope = factory.Services.CreateScope();
-        _ = scope.ServiceProvider.GetRequiredService<IBrandingSettingsStore>();
-        _ = scope.ServiceProvider.GetRequiredService<IOutputCacheStore>();
-    }
 
     private static WebApplicationFactory<CatalogApiMarker> Create(
         string? environment,

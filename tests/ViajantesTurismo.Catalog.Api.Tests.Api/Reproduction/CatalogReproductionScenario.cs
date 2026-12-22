@@ -118,7 +118,12 @@ internal static class CatalogReproductionScenario
         var localized = PublicContentVariant.Create(PublicContentCultures.PortugueseBrazil,
             LocalizedTitle, LocalizedBody, null, null, null, requiresHumanReview: false);
         var entry = EditablePublicContent.Create(Guid.CreateVersion7(), key, PublicContentCultures.EnglishUnitedStates, [source.Value, localized.Value]).Value;
-        entry.Publish().IsSuccess.ShouldBeTrue();
+        var published = entry.Publish();
+        if (published.IsFailure)
+        {
+            throw new InvalidOperationException(published.ErrorDetails.Detail);
+        }
+
         await store.AddContent(entry, ct);
         return key;
     }

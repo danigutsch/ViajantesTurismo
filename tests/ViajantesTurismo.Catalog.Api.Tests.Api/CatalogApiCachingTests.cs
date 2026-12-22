@@ -270,15 +270,12 @@ public sealed class CatalogApiCachingTests
 
         // Assert
         firstResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        firstContent.ShouldNotBeNull();
-        firstContent.Title.ShouldBe("Original content");
+        firstContent.ShouldHaveTitle("Original content");
         cachedResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        cachedContent.ShouldNotBeNull();
-        cachedContent.Title.ShouldBe("Original content");
+        cachedContent.ShouldHaveTitle("Original content");
         updateResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         refreshedResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        refreshedContent.ShouldNotBeNull();
-        refreshedContent.Title.ShouldBe("Invalidated content");
+        refreshedContent.ShouldHaveTitle("Invalidated content");
     }
 
     [Fact]
@@ -299,11 +296,9 @@ public sealed class CatalogApiCachingTests
 
         // Assert
         firstResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        firstContent.ShouldNotBeNull();
-        firstContent.Title.ShouldBe("Original content");
+        firstContent.ShouldHaveTitle("Original content");
         cachedResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        cachedContent.ShouldNotBeNull();
-        cachedContent.Title.ShouldBe("Original content");
+        cachedContent.ShouldHaveTitle("Original content");
     }
 
     [Fact]
@@ -338,8 +333,7 @@ public sealed class CatalogApiCachingTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        content.ShouldNotBeNull();
-        content.Title.ShouldBe("Default content");
+        content.ShouldHaveTitle("Default content");
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using SharedKernel.Testing.ObjectStorage;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Domain.Media;
+using ViajantesTurismo.Catalog.Domain.PublicContent;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
 
@@ -11,6 +12,7 @@ namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
 internal sealed class CatalogMediaScenario : IAsyncDisposable
 {
     private WebApplicationFactory<CatalogApiMarker>? factory;
+    private readonly List<HttpClient> clients = [];
 
     private CatalogMediaScenario(Guid tourId) => TourId = tourId;
 
@@ -73,6 +75,21 @@ internal sealed class CatalogMediaScenario : IAsyncDisposable
         return image;
     }
 
+    /// <summary>Creates a ready image whose English accessibility text is an AI draft awaiting review, links it to the scenario's tour and stores it.</summary>
+    public async Task<PublicMediaImage> AddImageAwaitingReview(
+        string sourceName, string variantName, string checksum, string altText, string draftText)
+    {
+        var image = NewReadyImage(sourceName, variantName, checksum, altText);
+        var draft = image.SetAiDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, draftText, null);
+        if (draft.IsFailure)
+        {
+            throw new InvalidOperationException(draft.ErrorDetails.Detail);
+        }
+
+        await Add(image);
+        return image;
+    }
+
     /// <summary>Places the image as the only and cover photo of the scenario's tour gallery.</summary>
     public async Task PlaceInGallery(PublicMediaImage image)
     {
@@ -84,12 +101,27 @@ internal sealed class CatalogMediaScenario : IAsyncDisposable
     public HttpClient CreateClient()
     {
         factory ??= CatalogApiTestHost.Create(Tours, Media, Objects);
-        return factory.CreateClient();
+        var client = factory.CreateClient();
+        clients.Add(client);
+        return client;
     }
 
-    /// <summary>Disposes the host when it was started.</summary>
+    /// <summary>Creates a client signed in with the role, starting the host on first use.</summary>
+    public HttpClient CreateClientAs(string role)
+    {
+        var client = CreateClient();
+        CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
+        return client;
+    }
+
+    /// <summary>Disposes the clients it created and the host when it was started.</summary>
     public async ValueTask DisposeAsync()
     {
+        foreach (var client in clients)
+        {
+            client.Dispose();
+        }
+
         if (factory is not null)
         {
             await factory.DisposeAsync();

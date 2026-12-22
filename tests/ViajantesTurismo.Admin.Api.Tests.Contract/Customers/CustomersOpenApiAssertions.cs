@@ -3,17 +3,15 @@ using SharedKernel.Testing.Contracts;
 namespace ViajantesTurismo.Admin.Api.Tests.Contract.Customers;
 
 /// <summary>
-/// Shared assertions for the customers OpenAPI contract slice.
+/// Expectations on the customers OpenAPI contract slice.
 /// </summary>
 internal static class CustomersOpenApiAssertions
 {
     /// <summary>
-    /// Verifies the canonical customers contract slice values that consumers rely on.
+    /// Expects the canonical customers contract slice values that consumers rely on.
     /// </summary>
-    public static void MatchesCanonicalConsumerSlice(CustomersOpenApiContractDto contract)
+    public static void ShouldMatchCanonicalConsumerSlice(this CustomersOpenApiContractDto contract)
     {
-        ArgumentNullException.ThrowIfNull(contract);
-
         contract.OpenApiVersion.ShouldBe("3.2.0");
         contract.Title.ShouldBe("ViajantesTurismo.Admin.Api | customers");
         contract.GetCustomerPageOperationId.ShouldBe("GetCustomerPage");
@@ -31,15 +29,22 @@ internal static class CustomersOpenApiAssertions
     }
 
     /// <summary>
-    /// Verifies that the generated customers artifact stays compatible with the canonical artifact.
+    /// Expects the generated customers contract slice to stay compatible with the canonical one.
     /// </summary>
-    public static void MatchesGeneratedArtifact(
-        CustomersOpenApiContractDto canonicalContract,
-        CustomersOpenApiContractDto generatedContract)
+    public static void ShouldMatchCanonicalArtifact(
+        this CustomersOpenApiContractDto generatedContract,
+        CustomersOpenApiContractDto canonicalContract)
     {
-        ArgumentNullException.ThrowIfNull(canonicalContract);
-        ArgumentNullException.ThrowIfNull(generatedContract);
-
         ContractArtifactAssertions.MatchesGeneratedArtifact(canonicalContract, generatedContract);
+    }
+
+    /// <summary>
+    /// Expects a document without the superseded customers operation: no GET on the collection.
+    /// </summary>
+    public static void ShouldNotDefineSupersededOperations(this CustomersOpenApiDocumentDto document)
+    {
+        var collection = document.Paths.ShouldNotBeNull().GetValueOrDefault(CustomersOpenApiDocumentClient.RoutePrefix).ShouldNotBeNull();
+
+        collection.Get.ShouldBeNull();
     }
 }

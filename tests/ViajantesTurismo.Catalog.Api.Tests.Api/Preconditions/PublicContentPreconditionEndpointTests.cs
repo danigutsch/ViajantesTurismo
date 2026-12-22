@@ -66,7 +66,7 @@ public sealed class PublicContentPreconditionEndpointTests
 
         // Assert
         change.StatusCode.ShouldBe(expectedStatus);
-        problem.GetProperty(ApiProblemCodes.ExtensionName).GetString().ShouldBe(expectedCode);
+        problem.ShouldHaveProblemCode(expectedCode);
         stored.ShouldNotBeNull().Variants.Select(variant => variant.Title).ShouldContain("Original");
         overview.ShouldNotBeNull().Total.ShouldBe(1);
     }
@@ -86,6 +86,6 @@ public sealed class PublicContentPreconditionEndpointTests
 
         // Assert
         conflict.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty(ApiProblemCodes.ExtensionName).GetString().ShouldBe(ApiProblemCodes.ContentKeyInUse);
+        problem.ShouldHaveProblemCode(ApiProblemCodes.ContentKeyInUse);
     }
 }

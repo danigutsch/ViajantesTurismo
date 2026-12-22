@@ -64,8 +64,7 @@ public sealed class MessagingHealthAuthorizationTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        var fields = document.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-        fields.ShouldBe([
+        document.ShouldHaveExactlyTheFields([
             "adminOldestPendingOutboxEnqueuedAt", "adminPendingOutboxCount",
             "catalogDueRetryCount", "catalogOldestRetryReceivedAt", "catalogOldestTerminalFailureAt",
             "catalogRetryCount", "catalogTerminalDeliveryFailureCount", "observedAtUtc",

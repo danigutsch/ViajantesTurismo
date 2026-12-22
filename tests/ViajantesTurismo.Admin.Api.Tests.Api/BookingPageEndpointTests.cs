@@ -13,7 +13,7 @@ public sealed class BookingPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         await using var api = AdminHypermediaScenario.Create();
         var queries = api.Queries;
-        using var client = api.ClientAs("Admin");
+        var client = api.ClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(

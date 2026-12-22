@@ -40,8 +40,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.ShouldNotBeStored();
         query.RetryHealthRequest.ShouldBe(observedAt);
-        var propertyNames = body.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-        propertyNames.ShouldBe(["duePlacementCount", "oldestDueAt"]);
+        body.ShouldHaveExactlyProperties("duePlacementCount", "oldestDueAt");
         body.Deserialize<GetCatalogGalleryRetryHealthDto>(JsonSerializerOptions.Web).ShouldBe(expected);
     }
 
@@ -89,7 +88,6 @@ public sealed class CatalogGalleryOperationsEndpointTests
         using var response = await host.Client.GetAsync(route, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
         using var json = JsonDocument.Parse(body);
-        var fields = json.RootElement.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
         var payload = await response.Content.ReadFromJsonAsync<GetCatalogGalleryPlacementStatusDto>(ct);
 
         // Assert
@@ -117,20 +115,15 @@ public sealed class CatalogGalleryOperationsEndpointTests
             expectedFields.AddRange(["causationEventId", "triggeringWake", "triggeringWakeEventId"]);
             json.RootElement.GetProperty("causationEventId").GetGuid().ShouldBe(causationEventId);
             json.RootElement.GetProperty("triggeringWakeEventId").GetGuid().ShouldBe(causationEventId);
-            var triggeringFields = json.RootElement.GetProperty("triggeringWake").EnumerateObject()
-                .Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-            triggeringFields.ShouldBe(["failedAttempts", "lastAttemptAt", "nextAttemptAt", "publishedAt", "recordedAt"]);
+            json.RootElement.GetProperty("triggeringWake").ShouldHaveExactlyProperties("failedAttempts", "lastAttemptAt", "nextAttemptAt", "publishedAt", "recordedAt");
         }
 
         if (hasRetainedWake)
         {
             expectedFields.AddRange(["originalWake", "relatedPendingWakes"]);
-            var wakeFields = json.RootElement.GetProperty("originalWake").EnumerateObject()
-                .Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-            wakeFields.ShouldBe(["failedAttempts", "lastAttemptAt", "nextAttemptAt", "publishedAt", "recordedAt"]);
+            json.RootElement.GetProperty("originalWake").ShouldHaveExactlyProperties("failedAttempts", "lastAttemptAt", "nextAttemptAt", "publishedAt", "recordedAt");
             var pendingWake = json.RootElement.GetProperty("relatedPendingWakes").EnumerateArray().ToArray().ShouldHaveSingleItem();
-            var pendingFields = pendingWake.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-            pendingFields.ShouldBe(["eventId", "failedAttempts", "lastAttemptAt", "nextAttemptAt", "recordedAt"]);
+            pendingWake.ShouldHaveExactlyProperties("eventId", "failedAttempts", "lastAttemptAt", "nextAttemptAt", "recordedAt");
             placement.RelatedPendingWakes.ShouldNotBeNull().ShouldHaveSingleItem()
                 .ShouldBe(new CatalogGalleryPendingWakeDeliveryDto(relatedWakeId, accepted, 2, accepted.AddMinutes(1), accepted.AddMinutes(3)));
         }
@@ -139,7 +132,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
             placement.RelatedPendingWakes.ShouldBeNull();
         }
 
-        fields.ShouldBe([.. expectedFields.Order(StringComparer.Ordinal)]);
+        json.RootElement.ShouldHaveExactlyProperties([.. expectedFields]);
     }
 
     [Fact]

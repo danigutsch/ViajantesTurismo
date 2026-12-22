@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.TestHost;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Contracts.Application;
@@ -24,7 +23,7 @@ public sealed class CatalogGalleryOperationsAuditTests
         var placement = new GetCatalogGalleryPlacementStatusDto(
             tourId, 3, intentId, CatalogGalleryPlacementStatusDto.Pending, null, DateTimeOffset.UnixEpoch, null);
         var audit = new TestGalleryOperationsAccessAudit();
-        await using var host = GalleryOperationsAuditHost.CreateAdmin(new StubCatalogGalleryOperationsQuery(placement), audit);
+        await using var host = GalleryOperationsHost.SignedInAs(new StubCatalogGalleryOperationsQuery(placement), "Admin", audit);
         var client = host.Client;
         var route = diagnostics ? $"{Path}/{tourId:D}/placements/3/diagnostics" : $"{Path}/{tourId:D}/placements/3";
 
@@ -45,7 +44,7 @@ public sealed class CatalogGalleryOperationsAuditTests
         var tourId = Guid.CreateVersion7();
         var wakeId = Guid.CreateVersion7();
         var audit = new TestGalleryOperationsAccessAudit();
-        await using var host = GalleryOperationsAuditHost.CreateAdmin(new StubCatalogGalleryOperationsQuery(null), audit);
+        await using var host = GalleryOperationsHost.SignedInAs(new StubCatalogGalleryOperationsQuery(null), "Admin", audit);
         var client = host.Client;
 
         // Act
@@ -75,7 +74,7 @@ public sealed class CatalogGalleryOperationsAuditTests
             RelatedPendingWakes = [new CatalogGalleryPendingWakeDeliveryDto(workflowId, recordedAt, 2, recordedAt, recordedAt.AddMinutes(1))],
         };
         var audit = new TestGalleryOperationsAccessAudit();
-        await using var host = GalleryOperationsAuditHost.CreateAdmin(new StubCatalogGalleryOperationsQuery(placement), audit);
+        await using var host = GalleryOperationsHost.SignedInAs(new StubCatalogGalleryOperationsQuery(placement), "Admin", audit);
         var client = host.Client;
 
         // Act
@@ -101,16 +100,10 @@ public sealed class CatalogGalleryOperationsAuditTests
         var ct = TestContext.Current.CancellationToken;
         var query = new StubCatalogGalleryOperationsQuery(null);
         var audit = new TestGalleryOperationsAccessAudit();
-        await using var baseline = CatalogApiTestHost.CreateAnonymous();
-        await using var factory = baseline.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-        {
-            services.AddSingleton<ICatalogGalleryOperationsQuery>(query);
-            services.AddSingleton<IGalleryOperationsAccessAudit>(audit);
-        }));
-        using var client = factory.CreateClientAs(role);
+        await using var host = GalleryOperationsHost.SignedInAs(query, role, audit);
 
         // Act
-        using var response = await client.GetAsync(new Uri($"{Path}/{Guid.CreateVersion7():D}/placements/1/diagnostics", UriKind.Relative), ct);
+        using var response = await host.Client.GetAsync(new Uri($"{Path}/{Guid.CreateVersion7():D}/placements/1/diagnostics", UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(expected);
@@ -126,7 +119,7 @@ public sealed class CatalogGalleryOperationsAuditTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var audit = new TestGalleryOperationsAccessAudit();
-        await using var host = GalleryOperationsAuditHost.CreateAdmin(new StubCatalogGalleryOperationsQuery(null), audit);
+        await using var host = GalleryOperationsHost.SignedInAs(new StubCatalogGalleryOperationsQuery(null), "Admin", audit);
         var client = host.Client;
 
         // Act

@@ -8,5 +8,5 @@ namespace ViajantesTurismo.Admin.Api.Tests.Contract.Bookings;
 /// <param name="Paths">The path items keyed by route template.</param>
 internal sealed record BookingsOpenApiDocumentDto(
     string OpenApi,
-    BookingsOpenApiInfoDto Info,
-    IReadOnlyDictionary<string, BookingsOpenApiPathDto> Paths);
+    BookingsOpenApiInfoDto? Info,
+    IReadOnlyDictionary<string, BookingsOpenApiPathDto>? Paths);

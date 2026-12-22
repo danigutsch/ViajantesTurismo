@@ -6,7 +6,6 @@ using SharedKernel.Testing.AI;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
-using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Preconditions;
 
@@ -80,7 +79,7 @@ public sealed class ImageReviewPreconditionEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatus);
-        problem.GetProperty(ApiProblemCodes.ExtensionName).GetString().ShouldBe(expectedCode);
+        problem.ShouldHaveProblemCode(expectedCode);
         stored.ShouldNotBeNull().AltText.ShouldBe("Riders");
         scenario.Generator.LastRequest.ShouldBeNull();
     }
@@ -117,7 +116,7 @@ public sealed class ImageReviewPreconditionEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
-        problem.GetProperty(ApiProblemCodes.ExtensionName).GetString().ShouldBe(PreconditionProblems.FailedCode);
+        problem.ShouldHaveProblemCode(PreconditionProblems.FailedCode);
         kept.ShouldNotBeNull().AltText.ShouldBe("Riders at dawn");
     }
 

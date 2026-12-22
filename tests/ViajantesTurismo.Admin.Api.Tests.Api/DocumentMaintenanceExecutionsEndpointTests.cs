@@ -108,14 +108,13 @@ public sealed class DocumentMaintenanceExecutionsEndpointTests
         var json = await response.Content.ReadAsStringAsync(ct);
         using var document = JsonDocument.Parse(json);
         var row = document.RootElement.GetProperty("executions").EnumerateArray().ShouldHaveSingleItem();
-        var fields = row.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
         var typed = await new DocumentMaintenanceApiClient(api.Client).ReadExecutions(DocumentMaintenanceJob.Drafts, before, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
         query.Request.ShouldBe((DocumentMaintenanceJob.Drafts, ContractConstants.DefaultDocumentMaintenancePageSize, before));
-        fields.ShouldBe(["finishedAtUtc", "retryAtUtc", "runId", "scheduledForUtc", "startedAtUtc", "status"]);
+        row.ShouldHaveExactlyTheFields(["finishedAtUtc", "retryAtUtc", "runId", "scheduledForUtc", "startedAtUtc", "status"]);
         row.GetProperty("status").GetString().ShouldBe("Failed");
         var page = typed.Value.ShouldNotBeNull();
         page.Executions.ShouldHaveSingleItem().ShouldBe(execution);

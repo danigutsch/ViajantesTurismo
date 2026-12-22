@@ -141,8 +141,7 @@ public sealed class MessagingSearchFilterTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var row = document.GetProperty("rows").EnumerateArray().ShouldHaveSingleItem();
-        var fields = row.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-        fields.ShouldBe([
+        row.ShouldHaveExactlyTheFields([
             "attempts", "eventId", "eventType", "lastAttemptAt", "nextAttemptAt", "recordedAt", "storageId",
             "terminalAt", "workflowCorrelationId",
         ]);
