@@ -62,6 +62,13 @@
       AppHost.Tests graph passes Dependency Review.
     -->
     <PackageVersion Include="Microsoft.TestPlatform.ObjectModel" Version="18.12.0" />
+    <!--
+      Aspire.Hosting 17.0.1 requires YamlDotNet 18.1.0, which has a known high severity
+      vulnerability (GHSA-r5w3-c3gf-w53h, fixed in 18.1.2) that fails restore through
+      NuGet audit.
+      Remove the pin when Aspire.Hosting requires 18.1.2 or a later patched version.
+    -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- PostgreSQL caching and EF Core provider -->
     <PackageVersion Include="Microsoft.Extensions.Caching.Postgres" Version="1.2.2" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
