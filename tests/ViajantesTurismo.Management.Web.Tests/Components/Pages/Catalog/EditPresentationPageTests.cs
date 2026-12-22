@@ -22,12 +22,10 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Saves_catalog_tour_presentation_fields()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour);
         cut.Find("#title").Change("Published Tour");
         cut.Find("#slug").Change("published-tour");
         cut.Find("#summary").Change("A concise tour summary.");
@@ -57,12 +55,10 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Publishes_a_draft_with_an_explicit_action()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour, "Status: Draft");
         cut.Find("#publish").Click();
         cut.WaitForState(() => cut.Markup.Contains("Catalog tour published", StringComparison.Ordinal));
 
@@ -79,12 +75,10 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Publish_is_disabled_while_presentation_edits_are_unsaved()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour, "Status: Draft");
         cut.Find("#summary").Change("An unsaved summary change.");
 
         // Assert
@@ -99,12 +93,10 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Unpublishes_a_published_tour_with_an_explicit_action()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Published Tour", "published-tour", isPublished: true);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListPublishedTour();
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Published", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour, "Status: Published");
         cut.Find("#unpublish").Click();
         cut.WaitForState(() => cut.Markup.Contains("Catalog tour unpublished", StringComparison.Ordinal));
 
@@ -121,12 +113,10 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Published_tour_presentation_fields_are_disabled_until_unpublished()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Published Tour", "published-tour", isPublished: true);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListPublishedTour();
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Published", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour, "Status: Published");
 
         // Assert
         cut.Find("#title").HasAttribute("disabled").ShouldBeTrue();
@@ -154,10 +144,8 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Shows_not_found_when_catalog_tour_disappears_during_save()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
+        var tour = catalogApi.ListDraftTour();
+        var cut = this.OpenPresentationEditor(tour);
         catalogApi.Tours = [];
 
         // Act
@@ -186,38 +174,33 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Shows_fixed_copy_instead_of_server_validation_text_when_presentation_save_fails_validation()
     {
         // Arrange
-        var hostile = "<script>alert(1)</script> at Server.Internal.Handler() in /src/Secret.cs:line 42 " + new string('x', 5000);
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var hostile = HostileServerText.Create();
+        var tour = catalogApi.ListDraftTour();
         catalogApi.ValidationException = new ContractValidationException(
             "Validation failed",
             new Dictionary<string, string[]> { ["unmappedField"] = [hostile] });
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour);
         cut.Find("form").Submit();
         cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
 
         // Assert
         cut.Find(".alert-danger").TextContent.ShouldContain("Catalog tour presentation could not be saved", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
+        cut.ShouldNotShowHostileServerText();
     }
 
     [Fact]
     public void Shows_the_server_field_message_next_to_the_matching_field_and_no_free_form_alert()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
         catalogApi.ValidationException = new ContractValidationException(
             "Validation failed",
             new Dictionary<string, string[]> { ["slug"] = ["Slug is already used."] });
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour);
         cut.Find("form").Submit();
         cut.WaitForState(() => cut.FindAll(".validation-message").Count > 0);
 
@@ -231,16 +214,14 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Truncates_hostile_server_field_text_and_never_renders_it_as_markup()
     {
         // Arrange
-        var hostile = "<script>alert(1)</script> at Server.Internal.Handler() in /src/Secret.cs:line 42 " + new string('x', 5000);
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var hostile = HostileServerText.Create();
+        var tour = catalogApi.ListDraftTour();
         catalogApi.ValidationException = new ContractValidationException(
             "Validation failed",
             new Dictionary<string, string[]> { ["title"] = [hostile] });
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour);
         cut.Find("form").Submit();
         cut.WaitForState(() => cut.FindAll(".validation-message").Count > 0);
 
@@ -256,15 +237,13 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Falls_back_to_fixed_copy_when_the_server_field_key_is_unknown()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
         catalogApi.ValidationException = new ContractValidationException(
             "Validation failed",
             new Dictionary<string, string[]> { ["notAField"] = ["Secret rule text."] });
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour);
         cut.Find("form").Submit();
         cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
 
@@ -277,15 +256,13 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Error_summary_links_to_the_field_and_receives_focus()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
         catalogApi.ValidationException = new ContractValidationException(
             "Validation failed",
             new Dictionary<string, string[]> { ["slug"] = ["Slug is already used."] });
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour);
         cut.Find("form").Submit();
         cut.WaitForState(() => cut.FindAll("#error-summary").Count == 1);
 
@@ -305,36 +282,31 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Shows_fixed_copy_instead_of_server_validation_text_when_publication_fails_validation()
     {
         // Arrange
-        var hostile = "<script>alert(1)</script> at Server.Internal.Handler() in /src/Secret.cs:line 42 " + new string('x', 5000);
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var hostile = HostileServerText.Create();
+        var tour = catalogApi.ListDraftTour();
         catalogApi.PublicationValidationException = new ContractValidationException(
             "Validation failed",
             new Dictionary<string, string[]> { ["slug"] = [hostile] });
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour, "Status: Draft");
         cut.Find("#publish").Click();
         cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
 
         // Assert
         cut.Find(".alert-danger").TextContent.ShouldContain("Catalog tour publication could not be changed", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
+        cut.ShouldNotShowHostileServerText();
     }
 
     [Fact]
     public void Shows_fallback_error_when_validation_has_no_messages()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
         catalogApi.ValidationException = new ContractValidationException("Validation problem response body was not JSON.");
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour);
         cut.Find("form").Submit();
         cut.WaitForState(() => cut.Markup.Contains("Catalog tour presentation could not be saved", StringComparison.Ordinal));
 
@@ -350,13 +322,11 @@ public sealed class EditPresentationPageTests : BunitContext
     public void A_conflict_says_what_happened_and_keeps_the_unsaved_presentation(string code, string expected)
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
         catalogApi.UpdateConflictCode = code;
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour);
         cut.Find("#title").Change("My unsaved title");
         cut.Find("#summary").Change("My unsaved summary");
         cut.Find("form").Submit();
@@ -373,13 +343,11 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Accepted_update_prompts_reload_and_preserves_unsaved_presentation()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
         catalogApi.ThrowAcceptedOnUpdate = true;
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour);
         cut.Find("#title").Change("Pending title");
         cut.Find("form").Submit();
         cut.WaitForState(() => cut.Markup.Contains("accepted", StringComparison.OrdinalIgnoreCase));
@@ -393,13 +361,11 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Accepted_publication_does_not_advance_local_status_or_version()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
         catalogApi.ThrowAcceptedOnPublication = true;
 
         // Act
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour, "Status: Draft");
         cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Contains("Publish", StringComparison.Ordinal)).Click();
         cut.WaitForState(() => cut.Markup.Contains("accepted", StringComparison.OrdinalIgnoreCase));
 
@@ -414,10 +380,8 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Invalid_submit_shows_a_focused_error_summary_linking_to_the_field_without_saving()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
+        var tour = catalogApi.ListDraftTour();
+        var cut = this.OpenPresentationEditor(tour);
         cut.Find("#title").Change(string.Empty);
 
         // Act
@@ -435,11 +399,9 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Shows_fixed_copy_when_the_presentation_save_fails_in_transport()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
         catalogApi.FailTransportOnUpdate = true;
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour);
 
         // Act
         cut.Find("form").Submit();
@@ -455,11 +417,9 @@ public sealed class EditPresentationPageTests : BunitContext
     public void Shows_fixed_copy_and_keeps_the_draft_status_when_publishing_fails_in_transport()
     {
         // Arrange
-        var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
-        catalogApi.Tours = [tour];
+        var tour = catalogApi.ListDraftTour();
         catalogApi.FailTransportOnPublication = true;
-        var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal));
+        var cut = this.OpenPresentationEditor(tour, "Status: Draft");
 
         // Act
         cut.Find("#publish").Click();

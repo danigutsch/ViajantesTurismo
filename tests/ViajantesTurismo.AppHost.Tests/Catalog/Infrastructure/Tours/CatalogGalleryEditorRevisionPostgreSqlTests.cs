@@ -20,14 +20,10 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
-        await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
-        var accepted = await scenario.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 1, 0, canPublish: false, ct);
-        var intent = await scenario.Intents.GetIntent(tour.Id, accepted.Value, ct);
-        var wake = await scenario.GetWake(intent.ShouldNotBeNull().Id, ct);
+        var (accepted, wake) = await scenario.QueuePlacement(tour.Id, photo, ct);
 
         // Act
         var stale = await scenario.Writer.QueueGallery(tour.Id, [], null, 1, 0, canPublish: false, ct);
@@ -65,8 +61,7 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
@@ -110,8 +105,7 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var accepted = await scenario.Writer.QueueGallery(tour.Id, [], null, 1, 0, canPublish: false, ct);

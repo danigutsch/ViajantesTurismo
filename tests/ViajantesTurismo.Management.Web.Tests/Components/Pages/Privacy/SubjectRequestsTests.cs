@@ -34,11 +34,10 @@ public sealed class SubjectRequestsTests : BunitContext
         await page.Find("#subject-request-kind").ChangeAsync(new ChangeEventArgs { Value = "Erasure" });
         await page.Find("#subject-request-customer").InputAsync(new ChangeEventArgs { Value = SubjectRequestsScenario.CustomerId });
         await page.Find("#subject-request-reference").InputAsync(new ChangeEventArgs { Value = "case:2026-0001" });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Open request").ClickAsync();
+        await page.Click("Open request");
 
         // Assert
-        var request = scenario.Actions.ShouldHaveSingleItem();
-        request.Message.RequestUri.ShouldNotBeNull().AbsolutePath.ShouldBe("/api/v1/privacy/subject-requests");
+        var request = scenario.ShouldHaveSentOneActionTo("/api/v1/privacy/subject-requests");
         using var body = JsonDocument.Parse(request.Body.ShouldNotBeNull());
         body.RootElement.GetProperty("kind").GetString().ShouldBe("Erasure");
         body.RootElement.GetProperty("subjectCustomerId").GetString().ShouldBe(SubjectRequestsScenario.CustomerId);
@@ -57,11 +56,11 @@ public sealed class SubjectRequestsTests : BunitContext
         // Act
         await page.Find("#subject-request-customer").InputAsync(new ChangeEventArgs { Value = SubjectRequestsScenario.CustomerId });
         await page.Find("#subject-request-reference").InputAsync(new ChangeEventArgs { Value = "jane@example.test" });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Open request").ClickAsync();
+        await page.Click("Open request");
 
         // Assert
         scenario.Actions.ShouldBeEmpty();
-        page.Find("[role='alert']").TextContent.ShouldContain("opaque case reference", StringComparison.Ordinal);
+        page.ShouldAlert("opaque case reference");
     }
 
     [Fact]
@@ -69,18 +68,17 @@ public sealed class SubjectRequestsTests : BunitContext
     {
         // Arrange
         using var scenario = new SubjectRequestsScenario(
-            this, SubjectRequestsScenario.List("Access", "AwaitingVerification"), SubjectRequestsScenario.List("Access", "Verified"));
+            this, SubjectRequestsScenario.UnverifiedAccess, SubjectRequestsScenario.VerifiedAccess);
         var page = Render<SubjectRequests>();
 
         // Act
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Verify identity").ClickAsync();
+        await page.Click("Verify identity");
         await page.Find("#subject-request-method").ChangeAsync(new ChangeEventArgs { Value = "IdentityDocumentSighted" });
         await page.Find("#subject-request-evidence").InputAsync(new ChangeEventArgs { Value = "evidence:rs-42" });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm verification").ClickAsync();
+        await page.Click("Confirm verification");
 
         // Assert
-        var request = scenario.Actions.ShouldHaveSingleItem();
-        request.Message.RequestUri.ShouldNotBeNull().AbsolutePath.ShouldBe($"/api/v1/privacy/subject-requests/{SubjectRequestsScenario.CaseId}/identity-verification");
+        var request = scenario.ShouldHaveSentOneActionTo($"/api/v1/privacy/subject-requests/{SubjectRequestsScenario.CaseId}/identity-verification");
         using var body = JsonDocument.Parse(request.Body.ShouldNotBeNull());
         body.RootElement.GetProperty("method").GetString().ShouldBe("IdentityDocumentSighted");
         body.RootElement.GetProperty("verificationReference").GetString().ShouldBe("evidence:rs-42");
@@ -93,7 +91,7 @@ public sealed class SubjectRequestsTests : BunitContext
         // Arrange
         using var scenario = new SubjectRequestsScenario(
             this,
-            SubjectRequestsScenario.List("Erasure", "Verified"),
+            SubjectRequestsScenario.VerifiedErasure,
             SubjectRequestsScenario.List("Erasure", "Completed",
                 ""","erasureApprovedBy":"admin-1","erasureApprovalActiveStaffCount":1,"erasedDraftRevisionCount":2,"retainedFinalizedRevisionCount":1"""));
         var page = Render<SubjectRequests>();
@@ -102,8 +100,7 @@ public sealed class SubjectRequestsTests : BunitContext
         await SubjectErasurePage.ChooseAndConfirm(page, "Request erasure");
 
         // Assert
-        scenario.Actions.ShouldHaveSingleItem().Message.RequestUri.ShouldNotBeNull().AbsolutePath
-            .ShouldBe($"/api/v1/privacy/subject-requests/{SubjectRequestsScenario.CaseId}/erasure");
+        scenario.ShouldHaveSentOneActionTo($"/api/v1/privacy/subject-requests/{SubjectRequestsScenario.CaseId}/erasure");
         var table = page.Find("section[aria-label='Requests']").TextContent;
         table.ShouldContain("2 draft revisions erased, 0 booking notes cleared, 1 finalized revisions kept", StringComparison.Ordinal);
         table.ShouldContain("with 1 active staff", StringComparison.Ordinal);
@@ -113,7 +110,7 @@ public sealed class SubjectRequestsTests : BunitContext
     public async Task With_two_active_members_a_refused_self_approval_explains_the_second_person_rule()
     {
         // Arrange
-        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Erasure", "AwaitingErasureApproval"));
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.ErasureAwaitingApproval);
         scenario.ActionStatus = HttpStatusCode.Conflict;
         var page = Render<SubjectRequests>();
 
@@ -121,9 +118,8 @@ public sealed class SubjectRequestsTests : BunitContext
         await SubjectErasurePage.ChooseAndConfirm(page, "Approve erasure");
 
         // Assert
-        scenario.Actions.ShouldHaveSingleItem().Message.RequestUri.ShouldNotBeNull().AbsolutePath
-            .ShouldBe($"/api/v1/privacy/subject-requests/{SubjectRequestsScenario.CaseId}/erasure/approval");
-        page.Find("[role='alert']").TextContent.ShouldContain("a different Admin approves an erasure", StringComparison.Ordinal);
+        scenario.ShouldHaveSentOneActionTo($"/api/v1/privacy/subject-requests/{SubjectRequestsScenario.CaseId}/erasure/approval");
+        page.ShouldAlert("a different Admin approves an erasure");
         page.Markup.ShouldNotContain("synthetic-private-detail", StringComparison.Ordinal);
     }
 
@@ -133,20 +129,19 @@ public sealed class SubjectRequestsTests : BunitContext
         // Arrange
         using var scenario = new SubjectRequestsScenario(
             this, SubjectRequestsScenario.List("Erasure", "Refused", ""","refusalReason":"DispositionHold" """),
-            SubjectRequestsScenario.List("Access", "AwaitingVerification"));
+            SubjectRequestsScenario.UnverifiedAccess);
         var page = Render<SubjectRequests>();
         var refused = page.Find("section[aria-label='Requests']").TextContent;
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Refresh").ClickAsync();
+        await page.Click("Refresh");
 
         // Act
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Reject").ClickAsync();
+        await page.Click("Reject");
         await page.Find("#subject-request-rejection").InputAsync(new ChangeEventArgs { Value = "identity-not-confirmed" });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm rejection").ClickAsync();
+        await page.Click("Confirm rejection");
 
         // Assert
         refused.ShouldContain("A document hold applies; nothing was erased.", StringComparison.Ordinal);
-        var request = scenario.Actions.ShouldHaveSingleItem();
-        request.Message.RequestUri.ShouldNotBeNull().AbsolutePath.ShouldBe($"/api/v1/privacy/subject-requests/{SubjectRequestsScenario.CaseId}/rejection");
+        var request = scenario.ShouldHaveSentOneActionTo($"/api/v1/privacy/subject-requests/{SubjectRequestsScenario.CaseId}/rejection");
         using var body = JsonDocument.Parse(request.Body.ShouldNotBeNull());
         body.RootElement.GetProperty("reasonCode").GetString().ShouldBe("identity-not-confirmed");
     }
@@ -155,15 +150,14 @@ public sealed class SubjectRequestsTests : BunitContext
     public async Task A_verified_access_request_delivers_the_export_and_lists_its_documents()
     {
         // Arrange
-        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Access", "Verified"));
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.VerifiedAccess);
         var page = Render<SubjectRequests>();
 
         // Act
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Deliver export").ClickAsync();
+        await page.Click("Deliver export");
 
         // Assert
-        scenario.Actions.ShouldHaveSingleItem().Message.RequestUri.ShouldNotBeNull().AbsolutePath
-            .ShouldBe($"/api/v1/privacy/subject-requests/{SubjectRequestsScenario.CaseId}/access-export");
+        scenario.ShouldHaveSentOneActionTo($"/api/v1/privacy/subject-requests/{SubjectRequestsScenario.CaseId}/access-export");
         var export = page.Find("section[aria-label='Access export']").TextContent;
         export.ShouldContain("BookingConfirmationContract revision 1", StringComparison.Ordinal);
         export.ShouldContain("Finalized", StringComparison.Ordinal);

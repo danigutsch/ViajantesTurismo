@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Behavior;
 
@@ -19,8 +18,7 @@ public sealed class PaymentMigrationPostgreSqlTests(AppHostPostgreSqlFixture fix
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         var tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
         var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value;
         var now = scenario.Clock.GetUtcNow();
@@ -52,9 +50,8 @@ public sealed class PaymentMigrationPostgreSqlTests(AppHostPostgreSqlFixture fix
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", scenario.Clock.GetUtcNow()).Value;
+        await using var session = await scenario.OpenMigrated(ct);
+        var account = scenario.EurIbanAccount();
         await session.SeedAccount(account, ct);
 
         // Act

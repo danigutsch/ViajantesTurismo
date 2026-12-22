@@ -60,9 +60,8 @@ public sealed class ImportGuardTests
     public async Task The_import_command_handler_rejects_a_missing_command()
     {
         // Arrange
-        var store = new FakeCustomerStore();
-        var handler = new CustomerImportCommandHandler(store, new FakeUnitOfWork(), TimeProvider.System);
-        Func<Task> handle = async () => await handler.Handle(null!, TestContext.Current.CancellationToken);
+        var scenario = CustomerImportHandlerScenario.Empty();
+        Func<Task> handle = async () => await scenario.Handler.Handle(null!, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await handle.ShouldThrow<ArgumentNullException>();
@@ -75,11 +74,10 @@ public sealed class ImportGuardTests
     public async Task The_import_command_handler_honors_a_cancelled_token_before_reading_the_CSV()
     {
         // Arrange
-        var store = new FakeCustomerStore();
-        var handler = new CustomerImportCommandHandler(store, new FakeUnitOfWork(), TimeProvider.System);
+        var scenario = CustomerImportHandlerScenario.Empty();
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> handle = async () => await handler.Handle(new CustomerImportCommand(string.Empty, false), cancellation.Token);
+        Func<Task> handle = async () => await scenario.Handler.Handle(new CustomerImportCommand(string.Empty, false), cancellation.Token);
 
         // Act
         // Assert

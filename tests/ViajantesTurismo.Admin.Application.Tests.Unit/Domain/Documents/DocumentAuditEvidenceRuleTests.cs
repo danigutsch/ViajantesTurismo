@@ -1,7 +1,7 @@
-using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing;
+using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Domain.Documents;
 
@@ -29,8 +29,7 @@ public sealed class DocumentAuditEvidenceRuleTests
         var result = DocumentAuditRecord.Create("actor-0001", documentId, bookingId, 1, operation, DocumentAuditOutcome.Succeeded, reasonCode, "corr", Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["auditEvidence"]);
+        result.ShouldBeInvalid("auditEvidence");
     }
 
     [Theory]
@@ -54,8 +53,7 @@ public sealed class DocumentAuditEvidenceRuleTests
         var result = DocumentAuditRecord.Create("actor-0001", documentId, null, null, operation, DocumentAuditOutcome.Rejected, reasonCode, "corr", Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["auditEvidence"]);
+        result.ShouldBeInvalid("auditEvidence");
     }
 
     [Theory]
@@ -72,8 +70,7 @@ public sealed class DocumentAuditEvidenceRuleTests
         var result = DocumentAuditPurgeRecord.Create(actor, "corr", purged, held, Now, outcome, Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["auditEvidence"]);
+        result.ShouldBeInvalid("auditEvidence");
     }
 
     [Fact]
@@ -86,8 +83,7 @@ public sealed class DocumentAuditEvidenceRuleTests
         var result = DocumentAuditPurgeRecord.Create("system", "corr", 0, 0, localCutoff, DocumentAuditOutcome.Succeeded, Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["occurredAtUtc"]);
+        result.ShouldBeInvalid("occurredAtUtc");
     }
 
     [Theory]
@@ -108,8 +104,7 @@ public sealed class DocumentAuditEvidenceRuleTests
             localRecordedAt ? recordedAt.ToOffset(offset) : recordedAt);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["completeThrough"]);
+        result.ShouldBeInvalid("completeThrough");
     }
 
     [Fact]
@@ -131,7 +126,6 @@ public sealed class DocumentAuditEvidenceRuleTests
         restored.Value.ToExport().ShouldBe(exported);
         restored.Value.Covers(completeThrough).ShouldBeTrue();
         restored.Value.Covers(completeThrough.AddTicks(1)).ShouldBeFalse();
-        anonymous.Status.ShouldBe(ResultStatus.Invalid);
-        anonymous.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["entries"]);
+        anonymous.ShouldBeInvalid("entries");
     }
 }

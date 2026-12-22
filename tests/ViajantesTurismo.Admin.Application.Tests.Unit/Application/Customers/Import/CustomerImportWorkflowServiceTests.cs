@@ -1,15 +1,9 @@
-using ViajantesTurismo.Admin.Application.Customers.Import;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Customers.Import;
 
 public sealed class CustomerImportWorkflowServiceTests
 {
-    private const string CsvHeaders =
-        "FirstName,LastName,Gender,BirthDate,Nationality,Occupation,NationalId,IdNationality," +
-        "Email,Mobile,Street,Neighborhood,PostalCode,City,State,Country," +
-        "WeightKg,HeightCentimeters,BikeType,RoomType,BedType,EmergencyContactName,EmergencyContactMobile";
-
     [Theory]
     [InlineData(1999, 12, 31, 0, 1)]
     [InlineData(2000, 1, 1, 1, 0)]
@@ -21,20 +15,17 @@ public sealed class CustomerImportWorkflowServiceTests
         {
             AutoAdvance = TimeSpan.FromDays(1)
         };
-        var store = new FakeCustomerStore();
-        var handler = new CustomerImportCommandHandler(store, new FakeUnitOfWork(), clock);
-        var sut = new CustomerImportWorkflowService(store, new CustomerImportConflictDetector(store), new CustomerImportTestSender(handler.Handle), clock);
-        var csv = $"{CsvHeaders}\n{CustomerImportWorkflowCsvRows.Build("Ana", "Silva", "birthday@example.com")}";
+        var scenario = CustomerImportWorkflowScenario.At(clock);
+        var csv = CustomerImportWorkflowScenario.CsvFor("Ana", "Silva", "birthday@example.com");
         // Act
-        var result = await sut.Import(csv, TestContext.Current.CancellationToken);
+        var result = await scenario.Service.Import(csv, TestContext.Current.CancellationToken);
         // Assert
-        result.SuccessCount.ShouldBe(successes);
-        result.ErrorCount.ShouldBe(errors);
+        result.ShouldHaveCounts(successes, errors);
         var actualValue = result.SuccessRows?.Count ?? 0;
         actualValue.ShouldBe(successes);
         var actualValue1 = result.ErrorRows?.Count ?? 0;
         actualValue1.ShouldBe(errors);
-        store.AllCustomers.Count.ShouldBe(successes);
+        scenario.Store.AllCustomers.Count.ShouldBe(successes);
         clock.ReadCount.ShouldBe(1);
     }
 
@@ -49,20 +40,17 @@ public sealed class CustomerImportWorkflowServiceTests
         {
             AutoAdvance = TimeSpan.FromDays(1)
         };
-        var store = new FakeCustomerStore();
-        var handler = new CustomerImportCommandHandler(store, new FakeUnitOfWork(), clock);
-        var sut = new CustomerImportWorkflowService(store, new CustomerImportConflictDetector(store), new CustomerImportTestSender(handler.Handle), clock);
-        var csv = $"{CsvHeaders}\n{CustomerImportWorkflowCsvRows.Build("Ana", "Silva", "commit-birthday@example.com")}";
+        var scenario = CustomerImportWorkflowScenario.At(clock);
+        var csv = CustomerImportWorkflowScenario.CsvFor("Ana", "Silva", "commit-birthday@example.com");
         // Act
-        var result = await sut.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
+        var result = await scenario.Service.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
         // Assert
-        result.SuccessCount.ShouldBe(successes);
-        result.ErrorCount.ShouldBe(errors);
+        result.ShouldHaveCounts(successes, errors);
         var actualValue = result.SuccessRows?.Count ?? 0;
         actualValue.ShouldBe(successes);
         var actualValue1 = result.ErrorRows?.Count ?? 0;
         actualValue1.ShouldBe(errors);
-        store.AllCustomers.Count.ShouldBe(successes);
+        scenario.Store.AllCustomers.Count.ShouldBe(successes);
         clock.ReadCount.ShouldBe(1);
     }
 
@@ -72,17 +60,14 @@ public sealed class CustomerImportWorkflowServiceTests
     {
         // Arrange
         var clock = new FakeTimeProvider(new DateTimeOffset(1999, 12, 31, 23, 59, 59, TimeSpan.Zero));
-        var store = new FakeCustomerStore();
-        var handler = new CustomerImportCommandHandler(store, new FakeUnitOfWork(), clock);
-        var sut = new CustomerImportWorkflowService(store, new CustomerImportConflictDetector(store), new CustomerImportTestSender(handler.Handle), clock);
-        var csv = $"{CsvHeaders}\n{CustomerImportWorkflowCsvRows.Build("Ana", "Silva", "boundary@example.com")}";
+        var scenario = CustomerImportWorkflowScenario.At(clock);
+        var csv = CustomerImportWorkflowScenario.CsvFor("Ana", "Silva", "boundary@example.com");
         // Act
-        var result = await sut.Import(csv, TestContext.Current.CancellationToken);
+        var result = await scenario.Service.Import(csv, TestContext.Current.CancellationToken);
         // Assert
-        result.SuccessCount.ShouldBe(0);
-        result.ErrorCount.ShouldBe(1);
+        result.ShouldHaveCounts(0, 1);
         result.ErrorRows.ShouldNotBeNull().ShouldHaveSingleItem().Field.ShouldBe("BirthDate");
-        store.AllCustomers.ShouldBeEmpty();
+        scenario.Store.AllCustomers.ShouldBeEmpty();
     }
 
     [Fact]
@@ -93,30 +78,22 @@ public sealed class CustomerImportWorkflowServiceTests
         const string nameDuplicateEmail = "jose.silva.2@example.com";
         const string dbDuplicateEmail = "existing@example.com";
 
-        var csv =
-            $"""
-             {CsvHeaders}
-             {CustomerImportWorkflowCsvRows.Build("José", "Silva", firstEmail)}
-             {CustomerImportWorkflowCsvRows.Build("Jose", "Silva", nameDuplicateEmail)}
-             {CustomerImportWorkflowCsvRows.Build("Maria", "Souza", dbDuplicateEmail)}
-             """;
+        var csv = CustomerImportWorkflowScenario.Csv(
+            CustomerImportWorkflowCsvRows.Build("José", "Silva", firstEmail),
+            CustomerImportWorkflowCsvRows.Build("Jose", "Silva", nameDuplicateEmail),
+            CustomerImportWorkflowCsvRows.Build("Maria", "Souza", dbDuplicateEmail));
 
-        var store = new FakeCustomerStore([dbDuplicateEmail]);
-        var unitOfWork = new FakeUnitOfWork();
-        var conflictDetector = new CustomerImportConflictDetector(store);
-        var handler = new CustomerImportCommandHandler(store, unitOfWork, TimeProvider.System);
-        var sut = new CustomerImportWorkflowService(store, conflictDetector, new CustomerImportTestSender(handler.Handle), TimeProvider.System);
+        var scenario = CustomerImportWorkflowScenario.WithSeededEmail(dbDuplicateEmail);
 
         // Act
-        var result = await sut.Import(csv, CancellationToken.None);
+        var result = await scenario.Service.Import(csv, CancellationToken.None);
 
         // Assert
         result.Conflicts.ShouldNotBeNull();
         result.Conflicts.Count.ShouldBe(2);
         result.Conflicts.ShouldContain(c => c.Email.Equals(nameDuplicateEmail, StringComparison.OrdinalIgnoreCase));
         result.Conflicts.ShouldContain(c => c.Email.Equals(dbDuplicateEmail, StringComparison.OrdinalIgnoreCase));
-        result.SuccessCount.ShouldBe(0);
-        result.ErrorCount.ShouldBe(0);
+        result.ShouldHaveCounts(0, 0);
     }
 
     [Fact]
@@ -124,22 +101,14 @@ public sealed class CustomerImportWorkflowServiceTests
     {
         // Arrange
         const string email = "concurrent@example.com";
-        var csv = $"{CsvHeaders}\n{CustomerImportWorkflowCsvRows.Build("Maria", "Souza", email)}";
-        var store = new FakeCustomerStore();
-        var conflictDetector = new CustomerImportConflictDetector(store);
-        var unitOfWork = new ConcurrentCustomerEmailConflictUnitOfWork(store, email);
-        var handler = new CustomerImportCommandHandler(store, unitOfWork, TimeProvider.System);
-        var sut = new CustomerImportWorkflowService(store, conflictDetector, new CustomerImportTestSender(CustomerImportPipeline.Around(handler)), TimeProvider.System);
+        var csv = CustomerImportWorkflowScenario.CsvFor("Maria", "Souza", email);
+        var scenario = CustomerImportWorkflowScenario.WithConcurrentInsertOf(email);
 
         // Act
-        var result = await sut.Import(csv, TestContext.Current.CancellationToken);
+        var result = await scenario.Service.Import(csv, TestContext.Current.CancellationToken);
 
         // Assert
-        result.SuccessCount.ShouldBe(0);
-        result.SuccessRows.ShouldBeNull();
-        result.Conflicts.ShouldNotBeNull();
-        result.Conflicts.ShouldHaveSingleItem(conflict =>
-            conflict.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
+        result.ShouldReportOnlyAConflictFor(email);
     }
 
     [Fact]
@@ -147,22 +116,14 @@ public sealed class CustomerImportWorkflowServiceTests
     {
         // Arrange
         const string email = "concurrent-commit@example.com";
-        var csv = $"{CsvHeaders}\n{CustomerImportWorkflowCsvRows.Build("Maria", "Souza", email)}";
-        var store = new FakeCustomerStore();
-        var conflictDetector = new CustomerImportConflictDetector(store);
-        var unitOfWork = new ConcurrentCustomerEmailConflictUnitOfWork(store, email);
-        var handler = new CustomerImportCommandHandler(store, unitOfWork, TimeProvider.System);
-        var sut = new CustomerImportWorkflowService(store, conflictDetector, new CustomerImportTestSender(CustomerImportPipeline.Around(handler)), TimeProvider.System);
+        var csv = CustomerImportWorkflowScenario.CsvFor("Maria", "Souza", email);
+        var scenario = CustomerImportWorkflowScenario.WithConcurrentInsertOf(email);
 
         // Act
-        var result = await sut.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
+        var result = await scenario.Service.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
 
         // Assert
-        result.SuccessCount.ShouldBe(0);
-        result.SuccessRows.ShouldBeNull();
-        result.Conflicts.ShouldNotBeNull();
-        result.Conflicts.ShouldHaveSingleItem(conflict =>
-            conflict.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
+        result.ShouldReportOnlyAConflictFor(email);
     }
 
     [Fact]
@@ -170,19 +131,14 @@ public sealed class CustomerImportWorkflowServiceTests
     {
         // Arrange
         const string email = "transient-conflict@example.com";
-        var csv = $"{CsvHeaders}\n{CustomerImportWorkflowCsvRows.Build("Maria", "Souza", email)}";
-        var store = new FakeCustomerStore();
-        var conflictDetector = new CustomerImportConflictDetector(store);
-        var unitOfWork = new RolledBackCustomerEmailConflictUnitOfWork(store);
-        var handler = new CustomerImportCommandHandler(store, unitOfWork, TimeProvider.System);
-        var sut = new CustomerImportWorkflowService(store, conflictDetector, new CustomerImportTestSender(CustomerImportPipeline.Around(handler)), TimeProvider.System);
+        var csv = CustomerImportWorkflowScenario.CsvFor("Maria", "Souza", email);
+        var scenario = CustomerImportWorkflowScenario.WithRolledBackEmailConflict();
 
         // Act
-        var result = await sut.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
+        var result = await scenario.Service.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
 
         // Assert
-        result.SuccessCount.ShouldBe(0);
-        result.ErrorCount.ShouldBe(1);
+        result.ShouldHaveCounts(0, 1);
         result.SuccessRows.ShouldBeNull();
         result.Conflicts.ShouldBeNull();
         var errorRows = result.ErrorRows.ShouldNotBeNull();

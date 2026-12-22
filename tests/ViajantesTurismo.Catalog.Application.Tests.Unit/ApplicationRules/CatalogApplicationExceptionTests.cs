@@ -17,10 +17,8 @@ public sealed class CatalogApplicationExceptionTests
         var wrapped = new MediaGalleryPlacementConflictException("The gallery moved.", cause);
 
         // Assert
-        plain.Message.ShouldBe("The gallery moved.");
-        plain.InnerException.ShouldBeNull();
-        wrapped.Message.ShouldBe("The gallery moved.");
-        wrapped.InnerException.ShouldBeSameAs(cause);
+        plain.ShouldCarryOnly("The gallery moved.");
+        wrapped.ShouldCarry("The gallery moved.", cause);
     }
 
     [Fact]
@@ -34,10 +32,8 @@ public sealed class CatalogApplicationExceptionTests
         var wrapped = new MediaImageChangedException("The image changed.", cause);
 
         // Assert
-        plain.Message.ShouldBe("The image changed.");
-        plain.InnerException.ShouldBeNull();
-        wrapped.Message.ShouldBe("The image changed.");
-        wrapped.InnerException.ShouldBeSameAs(cause);
+        plain.ShouldCarryOnly("The image changed.");
+        wrapped.ShouldCarry("The image changed.", cause);
     }
 
     [Fact]
@@ -51,10 +47,8 @@ public sealed class CatalogApplicationExceptionTests
         var wrapped = new CatalogTourSlugConflictException("The slug is taken.", cause);
 
         // Assert
-        plain.Message.ShouldBe("The slug is taken.");
-        plain.InnerException.ShouldBeNull();
-        wrapped.Message.ShouldBe("The slug is taken.");
-        wrapped.InnerException.ShouldBeSameAs(cause);
+        plain.ShouldCarryOnly("The slug is taken.");
+        wrapped.ShouldCarry("The slug is taken.", cause);
     }
 
     [Fact]
@@ -64,7 +58,6 @@ public sealed class CatalogApplicationExceptionTests
         var pending = new CatalogTourProjectionPendingException("Still projecting.");
 
         // Assert
-        pending.Message.ShouldBe("Still projecting.");
-        pending.InnerException.ShouldBeNull();
+        pending.ShouldCarryOnly("Still projecting.");
     }
 }

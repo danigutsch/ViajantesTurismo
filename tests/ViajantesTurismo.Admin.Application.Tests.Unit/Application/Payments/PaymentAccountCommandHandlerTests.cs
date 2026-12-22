@@ -78,8 +78,7 @@ public sealed class PaymentAccountCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipient"]);
+        result.ShouldBeInvalidFor("recipient");
         scenario.Accounts.Stored.ShouldBeEmpty();
     }
 
@@ -100,8 +99,7 @@ public sealed class PaymentAccountCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipient"]);
+        result.ShouldBeInvalidFor("recipient");
         scenario.Accounts.Stored.ShouldBeEmpty();
     }
 
@@ -127,8 +125,7 @@ public sealed class PaymentAccountCommandHandlerTests
     public async Task Updating_a_verified_account_adds_a_recipient_revision_that_must_be_verified_again()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithVerifiedAccount();
         var verifiedRevision = account.Current.Id;
         var handler = new UpdatePaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock);
         var input = new UpdatePaymentAccountDto { ExpectedVersion = account.Version, Label = "Renamed", Recipient = PaymentApplicationInputs.IbanRecipient("New Recipient") };
@@ -144,16 +141,14 @@ public sealed class PaymentAccountCommandHandlerTests
         account.Revisions.Count.ShouldBe(2);
         account.Current.Recipient.RecipientName.ShouldBe("New Recipient");
         account.CanDeliver(verifiedRevision).ShouldBeFalse();
-        account.CanDeliver(account.Current.Id).ShouldBeFalse();
-        scenario.Accounts.Saved.ShouldHaveSingleItem().ShouldBeSameAs(account);
+        scenario.ShouldHaveSavedAsUndeliverable(account);
     }
 
     [Fact]
     public async Task Updating_an_account_without_recipient_details_is_rejected()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddDraftAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithDraftAccount();
         var handler = new UpdatePaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock);
         var input = new UpdatePaymentAccountDto { ExpectedVersion = account.Version, Label = "Renamed", Recipient = null! };
         var command = new UpdatePaymentAccountCommand(account.Id, input, "owner", PaymentApplicationInputs.Key());
@@ -162,8 +157,7 @@ public sealed class PaymentAccountCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipient"]);
+        result.ShouldBeInvalidFor("recipient");
         account.Label.ShouldBe("EUR account");
         scenario.Accounts.Saved.ShouldBeEmpty();
     }
@@ -172,8 +166,7 @@ public sealed class PaymentAccountCommandHandlerTests
     public async Task Updating_an_account_with_an_unsupported_settlement_currency_is_rejected()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddDraftAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithDraftAccount();
         var handler = new UpdatePaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock);
         var recipient = PaymentApplicationInputs.IbanRecipient() with
         {
@@ -213,8 +206,7 @@ public sealed class PaymentAccountCommandHandlerTests
     public async Task Updating_an_account_against_a_stale_version_changes_nothing()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddDraftAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithDraftAccount();
         var handler = new UpdatePaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock);
         var input = new UpdatePaymentAccountDto { ExpectedVersion = account.Version + 1, Label = "Renamed", Recipient = PaymentApplicationInputs.IbanRecipient() };
         var command = new UpdatePaymentAccountCommand(account.Id, input, "owner", PaymentApplicationInputs.Key());
@@ -232,8 +224,7 @@ public sealed class PaymentAccountCommandHandlerTests
     public async Task A_sole_admin_verifies_their_own_account_and_it_becomes_deliverable()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddDraftAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithDraftAccount();
         var handler = new VerifyPaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock, scenario.Staffing);
         var input = new VerifyPaymentAccountDto
         {
@@ -288,8 +279,7 @@ public sealed class PaymentAccountCommandHandlerTests
     public async Task Verifying_with_an_undefined_method_is_rejected_before_staffing_is_read()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddDraftAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithDraftAccount();
         var handler = new VerifyPaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock, scenario.Staffing);
         var input = new VerifyPaymentAccountDto
         {
@@ -305,8 +295,7 @@ public sealed class PaymentAccountCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["Method"]);
+        result.ShouldBeInvalidFor("Method");
         account.Status.ShouldBe(PaymentAccountStatus.Draft);
         scenario.StaffDirectory.Members.ShouldBeEmpty();
     }
@@ -315,8 +304,7 @@ public sealed class PaymentAccountCommandHandlerTests
     public async Task Retiring_a_verified_account_makes_it_inactive_and_undeliverable()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithVerifiedAccount();
         var handler = new RetirePaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock);
         var input = new RetirePaymentAccountDto { ExpectedVersion = account.Version, Reason = PaymentAccountReasonDto.AccountReplaced, Confirmed = true };
         var command = new RetirePaymentAccountCommand(account.Id, input, "owner", PaymentApplicationInputs.Key());
@@ -327,8 +315,7 @@ public sealed class PaymentAccountCommandHandlerTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         account.Status.ShouldBe(PaymentAccountStatus.Inactive);
-        account.CanDeliver(account.Current.Id).ShouldBeFalse();
-        scenario.Accounts.Saved.ShouldHaveSingleItem().ShouldBeSameAs(account);
+        scenario.ShouldHaveSavedAsUndeliverable(account);
     }
 
     [Theory]
@@ -338,8 +325,7 @@ public sealed class PaymentAccountCommandHandlerTests
     public async Task Retiring_without_a_confirmed_retirement_reason_keeps_the_account_verified(PaymentAccountReasonDto reason, bool confirmed, string expectedField)
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithVerifiedAccount();
         var handler = new RetirePaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock);
         var input = new RetirePaymentAccountDto { ExpectedVersion = account.Version, Reason = reason, Confirmed = confirmed };
         var command = new RetirePaymentAccountCommand(account.Id, input, "owner", PaymentApplicationInputs.Key());
@@ -348,8 +334,7 @@ public sealed class PaymentAccountCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        result.ShouldBeInvalidFor(expectedField);
         account.Status.ShouldBe(PaymentAccountStatus.Verified);
         scenario.Accounts.Saved.ShouldBeEmpty();
     }
@@ -361,8 +346,7 @@ public sealed class PaymentAccountCommandHandlerTests
         PaymentAccountReviewOutcomeDto outcome, PaymentAccountReviewOutcome expected, bool requiresAttention)
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddDraftAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithDraftAccount();
         var handler = new ReviewPaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock);
         var input = new ReviewPaymentAccountDto { ExpectedVersion = account.Version, Outcome = outcome };
         var command = new ReviewPaymentAccountCommand(account.Id, input, "reviewer", PaymentApplicationInputs.Key());
@@ -387,8 +371,7 @@ public sealed class PaymentAccountCommandHandlerTests
     public async Task A_review_with_no_outcome_or_by_the_creator_is_not_recorded(PaymentAccountReviewOutcomeDto outcome, string actorId, ResultStatus expected)
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddDraftAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithDraftAccount();
         var handler = new ReviewPaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock);
         var input = new ReviewPaymentAccountDto { ExpectedVersion = account.Version, Outcome = outcome };
         var command = new ReviewPaymentAccountCommand(account.Id, input, actorId, PaymentApplicationInputs.Key());
@@ -406,8 +389,7 @@ public sealed class PaymentAccountCommandHandlerTests
     public async Task Withdrawing_verification_makes_the_account_undeliverable_until_it_is_verified_again()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithVerifiedAccount();
         var handler = new WithdrawPaymentAccountVerificationCommandHandler(scenario.AccountOperations, scenario.Clock);
         var input = new WithdrawPaymentAccountVerificationDto { ExpectedVersion = account.Version, Confirmed = true };
         var command = new WithdrawPaymentAccountVerificationCommand(account.Id, input, "owner", PaymentApplicationInputs.Key());
@@ -418,16 +400,14 @@ public sealed class PaymentAccountCommandHandlerTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         account.Status.ShouldNotBe(PaymentAccountStatus.Verified);
-        account.CanDeliver(account.Current.Id).ShouldBeFalse();
-        scenario.Accounts.Saved.ShouldHaveSingleItem().ShouldBeSameAs(account);
+        scenario.ShouldHaveSavedAsUndeliverable(account);
     }
 
     [Fact]
     public async Task An_unconfirmed_withdrawal_keeps_the_account_verified()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithVerifiedAccount();
         var handler = new WithdrawPaymentAccountVerificationCommandHandler(scenario.AccountOperations, scenario.Clock);
         var input = new WithdrawPaymentAccountVerificationDto { ExpectedVersion = account.Version, Confirmed = false };
         var command = new WithdrawPaymentAccountVerificationCommand(account.Id, input, "owner", PaymentApplicationInputs.Key());
@@ -436,8 +416,7 @@ public sealed class PaymentAccountCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["confirmation"]);
+        result.ShouldBeInvalidFor("confirmation");
         account.Status.ShouldBe(PaymentAccountStatus.Verified);
         scenario.Accounts.Saved.ShouldBeEmpty();
     }

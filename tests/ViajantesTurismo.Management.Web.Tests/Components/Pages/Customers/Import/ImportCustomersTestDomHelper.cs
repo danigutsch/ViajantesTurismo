@@ -19,6 +19,13 @@ internal static class ImportCustomersTestDomHelper
         cut.WaitForAssertion(() => FindButtonByText(cut, buttonText).HasAttribute("disabled").ShouldBeFalse());
     }
 
+    /// <summary>Finds the button with the action in the duplicate resolution row of the email.</summary>
+    internal static IElement FindResolutionButton(IRenderedComponent<ImportCustomers> cut, string email, string action)
+    {
+        return FindRowContainingText(cut, ".duplicate-resolution-table tbody tr", email)
+            .QuerySelector($"button[data-action='{action}']").ShouldNotBeNull();
+    }
+
     /// <summary>Finds the single element matching the selector whose normalized text contains the given text, ignoring case.</summary>
     internal static IElement FindRowContainingText(IRenderedComponent<ImportCustomers> cut, string selector, string text)
     {

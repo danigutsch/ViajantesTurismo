@@ -27,8 +27,7 @@ public sealed class BookingListPrerenderTests(HostedTestFixture fixture)
             .ToArray();
         var materialization = new BookingPageMaterializationProbe();
         await using var adminApi = BookingPagePostgreSqlScenario.Host(database.ConnectionString, materialization);
-        using var adminHttp = adminApi.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, BookingPagePostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = adminApi.CreateClientAs("Reader");
         var client = new BookingsApiClient(adminHttp);
         await using var management = await ManagementWebBrowserHost.StartWithClients(ct, bookings: client);
         using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(15) };
@@ -59,7 +58,7 @@ public sealed class BookingListPrerenderTests(HostedTestFixture fixture)
         var customerItems = byCustomer.Value.ShouldNotBeNull().Items;
         customerItems.Count.ShouldBe(size);
         customerItems.All(row => row.CustomerName.StartsWith("PagingCustomer15 ", StringComparison.Ordinal)).ShouldBeTrue();
-        html.ShouldContain("<!--Blazor:", StringComparison.Ordinal);
+        html.ShouldBePrerendered();
         html.ShouldContain($"Total: {total}", StringComparison.Ordinal);
         html.ShouldContain($"/bookings/{expected[0].Id}", StringComparison.Ordinal);
         html.ShouldContain($"/bookings/{expected[size - 1].Id}", StringComparison.Ordinal);

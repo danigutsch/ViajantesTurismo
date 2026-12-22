@@ -1,4 +1,3 @@
-using SharedKernel.Idempotency;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -38,7 +37,7 @@ internal static class DocumentCommandAuditOperationExamples
     {
         var context = DocumentAuditTestData.CreateContext();
         var documentId = Guid.CreateVersion7();
-        var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
+        var key = DocumentIdempotencyTestData.NewKey();
         return new TheoryData<Func<DocumentAuditOperation>, DocumentAuditOperation>
         {
             { () => new AcknowledgeDocumentChangesCommand(documentId, context).AuditOperation, DocumentAuditOperation.AcknowledgeChanges },

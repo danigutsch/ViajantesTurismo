@@ -46,22 +46,20 @@ public sealed class PaymentSubjectRequirementTests
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
         var queries = new PaymentAccountQueryProbe();
         var finances = new BookingFinancialPageQueryProbe();
-        await using var factory = AdminApiTestHost.Create(
-            services =>
+        await using var payments = PaymentsApiScenario.WithFakes(
+            new PaymentEndpointSender(),
+            queries,
+            configure: services =>
             {
-                PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), queries);
                 services.AddSingleton<SharedKernel.Mediator.ISender>(sender);
                 services.AddSingleton<Application.Payments.IPaymentFinancialQueryService>(finances);
                 SubjectClaimRewriter.Apply(services, subject: null);
-            },
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+            });
+        payments.UseOperationKey();
         using var request = PaymentRequestCase.Create(method, template, Guid.CreateVersion7());
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await payments.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);

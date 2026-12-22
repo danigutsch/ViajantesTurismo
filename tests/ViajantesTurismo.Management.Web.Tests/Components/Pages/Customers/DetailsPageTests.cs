@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Components;
 using SharedKernel.Testing;
 using System.Net;
 using SharedKernel.HttpClients;
-using ViajantesTurismo.Management.Web.Components.Pages.Customers;
 using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 using ViajantesTurismo.Resources;
 
@@ -11,17 +10,11 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Customers;
 [TestScope(TestScope.Component)]
 public sealed class DetailsPageTests : BunitContext
 {
-    private readonly FakeBookingsApiClient _fakeBookingsApi = new();
-    private readonly FakeCustomersApiClient _fakeCustomersApi = new();
-    private readonly FakeToursApiClient _fakeToursApi = new();
+    private readonly CustomerDetailsScenario _page;
 
     public DetailsPageTests()
     {
-        Services.AddSingleton(TimeProvider.System);
-        Services.AddSingleton<ICustomersApiClient>(_fakeCustomersApi);
-        Services.AddSingleton<IBookingsApiClient>(_fakeBookingsApi);
-        Services.AddSingleton<IToursApiClient>(_fakeToursApi);
-        Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new RecordingUiFailureReporter());
+        _page = new CustomerDetailsScenario(this);
     }
 
     [Fact]
@@ -37,11 +30,11 @@ public sealed class DetailsPageTests : BunitContext
         var second = BuildCustomerDetailsDto(personalInfo: secondName);
         var firstBooking = BuildBookingDto(customerId: first.Id);
         var secondBooking = BuildBookingDto(companionId: second.Id);
-        _fakeCustomersApi.AddCustomerDetails(first);
-        _fakeCustomersApi.AddCustomerDetails(second);
-        _fakeBookingsApi.AddBooking(firstBooking);
-        _fakeBookingsApi.AddBooking(secondBooking);
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, first.Id));
+        _page.Customers.AddCustomerDetails(first);
+        _page.Customers.AddCustomerDetails(second);
+        _page.Bookings.AddBooking(firstBooking);
+        _page.Bookings.AddBooking(secondBooking);
+        var cut = _page.Show(first.Id);
         cut.WaitForElement($"a[href='/bookings/{firstBooking.Id}']");
 
         // Act
@@ -60,18 +53,18 @@ public sealed class DetailsPageTests : BunitContext
     {
         // Arrange
         var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        _page.Customers.AddCustomerDetails(customer);
         foreach (var index in Enumerable.Range(0, 800))
         {
-            _fakeCustomersApi.AddCustomer(BuildCustomerDto(firstName: $"Fixture{index:D3}"));
+            _page.Customers.AddCustomer(BuildCustomerDto(firstName: $"Fixture{index:D3}"));
         }
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, customer.Id));
+        var cut = _page.Show(customer.Id);
         cut.WaitForElement("button:contains('Add Booking')");
 
         // Assert
-        _fakeToursApi.TourPageRequests.ShouldBeEmpty();
+        _page.Tours.TourPageRequests.ShouldBeEmpty();
     }
 
     [Fact]
@@ -81,10 +74,10 @@ public sealed class DetailsPageTests : BunitContext
     {
         // Arrange
         var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        _page.Customers.AddCustomerDetails(customer);
         foreach (var index in Enumerable.Range(0, 800))
         {
-            _fakeToursApi.AddTour(BuildTourDto(
+            _page.Tours.AddTour(BuildTourDto(
                 id: Guid.Parse($"10000000-0000-0000-0000-{index:D12}"),
                 identifier: $"FIXTURE-{index:D3}", name: $"Fixture Tour {index:D3}"));
         }
@@ -92,15 +85,15 @@ public sealed class DetailsPageTests : BunitContext
         var selected = BuildTourDto(
             id: Guid.Parse("00000000-0000-0000-0000-000000000001"),
             identifier: "TARGET-TOUR", name: "Selected Tour", maxCustomers: 12, currentCustomerCount: 5);
-        _fakeToursApi.AddTour(selected);
+        _page.Tours.AddTour(selected);
         var detailIds = new List<Guid>();
-        _fakeToursApi.SetGetTourByIdHandler((id, ct) =>
+        _page.Tours.SetGetTourByIdHandler((id, ct) =>
         {
             ct.ThrowIfCancellationRequested();
             detailIds.Add(id);
             return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, selected));
         });
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, customer.Id));
+        var cut = _page.Show(customer.Id);
 
         // Act
         await cut.WaitForElement("button:contains('Add Booking')").ClickAsync();
@@ -115,19 +108,18 @@ public sealed class DetailsPageTests : BunitContext
         form.WaitForAssertion(() => form.Markup.ShouldContain("7 spots available", StringComparison.Ordinal));
         form.Markup.ShouldContain("Price Breakdown", StringComparison.Ordinal);
         detailIds.ShouldBe([selected.Id]);
-        _fakeToursApi.TourPageRequests.ShouldBeEmpty();
+        _page.Tours.TourPageRequests.ShouldBeEmpty();
     }
 
     [Fact]
     public void Displays_page_title_and_header()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto());
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
         var heading = cut.Find("h1");
         heading.TextContent.ShouldContain("Customer Details", StringComparison.Ordinal);
@@ -138,12 +130,11 @@ public sealed class DetailsPageTests : BunitContext
     public void Displays_back_to_customers_button()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto());
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
         var backButton = cut.Find("a.btn-outline-secondary[href='/customers']");
         backButton.TextContent.ShouldContain("Back to Customers", StringComparison.Ordinal);
@@ -153,12 +144,11 @@ public sealed class DetailsPageTests : BunitContext
     public void Displays_edit_customer_button()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto());
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
         var editButton = cut.Find($"a.btn-primary[href='/customers/{customer.Id}/edit']");
         editButton.TextContent.ShouldContain("Edit Customer", StringComparison.Ordinal);
@@ -177,19 +167,13 @@ public sealed class DetailsPageTests : BunitContext
             Nationality = "Canada",
             Occupation = "Software Developer"
         };
-        var customer = BuildCustomerDetailsDto(personalInfo: personalInfo);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(personalInfo: personalInfo));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
-        var card = cut.Find("div.card:has(h5:contains('Personal Information'))");
-        card.TextContent.ShouldContain("Jane Smith", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("15/05/1990", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("Female", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("Canada", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("Software Developer", StringComparison.Ordinal);
+        cut.ShouldShowInCard("Personal Information", "Jane Smith", "15/05/1990", "Female", "Canada", "Software Developer");
     }
 
     [Fact]
@@ -203,18 +187,15 @@ public sealed class DetailsPageTests : BunitContext
             Instagram = null,
             Facebook = null
         };
-        var customer = BuildCustomerDetailsDto(contactInfo: contactInfo);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(contactInfo: contactInfo));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
-        // Assert
-        var emailLink = cut.Find("a[href='mailto:test@example.com']");
-        emailLink.TextContent.ShouldBe("test@example.com");
+        var cut = _page.Open(customer.Id);
 
-        var mobileLink = cut.Find("a[href='tel:+1-555-0123']");
-        mobileLink.TextContent.ShouldBe("+1-555-0123");
+        // Assert
+        cut.ShouldLinkTo("mailto:test@example.com", "test@example.com");
+
+        cut.ShouldLinkTo("tel:+1-555-0123", "+1-555-0123");
     }
 
     [Fact]
@@ -228,16 +209,13 @@ public sealed class DetailsPageTests : BunitContext
             Instagram = "johndoe",
             Facebook = null
         };
-        var customer = BuildCustomerDetailsDto(contactInfo: contactInfo);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(contactInfo: contactInfo));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
-        var instagramLink = cut.Find("a[href='https://instagram.com/johndoe']");
-        instagramLink.TextContent.ShouldBe("johndoe");
-        instagramLink.GetAttribute("target").ShouldBe("_blank");
+        cut.ShouldLinkToProfile("https://instagram.com/johndoe", "johndoe");
     }
 
     [Fact]
@@ -251,12 +229,11 @@ public sealed class DetailsPageTests : BunitContext
             Instagram = null,
             Facebook = null
         };
-        var customer = BuildCustomerDetailsDto(contactInfo: contactInfo);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(contactInfo: contactInfo));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
         var html = cut.Markup;
         html.ShouldNotContain("Instagram", StringComparison.Ordinal);
@@ -273,16 +250,13 @@ public sealed class DetailsPageTests : BunitContext
             Instagram = null,
             Facebook = "john.doe"
         };
-        var customer = BuildCustomerDetailsDto(contactInfo: contactInfo);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(contactInfo: contactInfo));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
-        var facebookLink = cut.Find("a[href='https://facebook.com/john.doe']");
-        facebookLink.TextContent.ShouldBe("john.doe");
-        facebookLink.GetAttribute("target").ShouldBe("_blank");
+        cut.ShouldLinkToProfile("https://facebook.com/john.doe", "john.doe");
     }
 
     [Fact]
@@ -294,16 +268,13 @@ public sealed class DetailsPageTests : BunitContext
             NationalId = "XYZ987654",
             IdNationality = "Brazil"
         };
-        var customer = BuildCustomerDetailsDto(identificationInfo: identificationInfo);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(identificationInfo: identificationInfo));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
-        var card = cut.Find("div.card:has(h5:contains('Identification'))");
-        card.TextContent.ShouldContain("XYZ987654", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("Brazil", StringComparison.Ordinal);
+        cut.ShouldShowInCard("Identification", "XYZ987654", "Brazil");
     }
 
     [Fact]
@@ -320,21 +291,13 @@ public sealed class DetailsPageTests : BunitContext
             State = "CA",
             Country = "US"
         };
-        var customer = BuildCustomerDetailsDto(address: address);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(address: address));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
-        var card = cut.Find("div.card:has(h5:contains('Address'))");
-        card.TextContent.ShouldContain("456 Oak Avenue", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("Apt 7B", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("Westside", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("90210", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("Los Angeles", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("CA", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("United States", StringComparison.Ordinal);
+        cut.ShouldShowInCard("Address", "456 Oak Avenue", "Apt 7B", "Westside", "90210", "Los Angeles", "CA", "United States");
     }
 
     [Fact]
@@ -351,12 +314,11 @@ public sealed class DetailsPageTests : BunitContext
             State = "NY",
             Country = "US"
         };
-        var customer = BuildCustomerDetailsDto(address: address);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(address: address));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
         var card = cut.Find("div.card:has(h5:contains('Address'))");
         var complementLabel = card.QuerySelector("dt:contains('Complement')");
@@ -373,17 +335,13 @@ public sealed class DetailsPageTests : BunitContext
             HeightCentimeters = 180,
             BikeType = BikeTypeDto.EBike
         };
-        var customer = BuildCustomerDetailsDto(physicalInfo: physicalInfo);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(physicalInfo: physicalInfo));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
-        var card = cut.Find("div.card:has(h5:contains('Physical Information'))");
-        card.TextContent.ShouldContain("82 kg", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("180 cm", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("EBike", StringComparison.Ordinal);
+        cut.ShouldShowInCard("Physical Information", "82 kg", "180 cm", "EBike");
     }
 
     [Fact]
@@ -396,16 +354,13 @@ public sealed class DetailsPageTests : BunitContext
             BedType = BedTypeDto.DoubleBed,
             CompanionId = null
         };
-        var customer = BuildCustomerDetailsDto(accommodationPreferences: accommodationPreferences);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(accommodationPreferences: accommodationPreferences));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
-        var card = cut.Find("div.card:has(h5:contains('Accommodation Preferences'))");
-        card.TextContent.ShouldContain("Single", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("Double Bed", StringComparison.Ordinal);
+        cut.ShouldShowInCard("Accommodation Preferences", "Single", "Double Bed");
     }
 
     [Fact]
@@ -419,15 +374,13 @@ public sealed class DetailsPageTests : BunitContext
             BedType = BedTypeDto.DoubleBed,
             CompanionId = companionId
         };
-        var customer = BuildCustomerDetailsDto(accommodationPreferences: accommodationPreferences);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(accommodationPreferences: accommodationPreferences));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
-        var card = cut.Find("div.card:has(h5:contains('Accommodation Preferences'))");
-        card.TextContent.ShouldContain(companionId.ToString(), StringComparison.Ordinal);
+        cut.ShouldShowInCard("Accommodation Preferences", companionId.ToString());
     }
 
     [Fact]
@@ -439,18 +392,15 @@ public sealed class DetailsPageTests : BunitContext
             Name = "Sarah Connor",
             Mobile = "+1-555-HELP"
         };
-        var customer = BuildCustomerDetailsDto(emergencyContact: emergencyContact);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(emergencyContact: emergencyContact));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
-        // Assert
-        var card = cut.Find("div.card:has(h5:contains('Emergency Contact'))");
-        card.TextContent.ShouldContain("Sarah Connor", StringComparison.Ordinal);
+        var cut = _page.Open(customer.Id);
 
-        var mobileLink = cut.Find("a[href='tel:+1-555-HELP']");
-        mobileLink.TextContent.ShouldBe("+1-555-HELP");
+        // Assert
+        cut.ShouldShowInCard("Emergency Contact", "Sarah Connor");
+
+        cut.ShouldLinkTo("tel:+1-555-HELP", "+1-555-HELP");
     }
 
     [Fact]
@@ -462,16 +412,13 @@ public sealed class DetailsPageTests : BunitContext
             Allergies = "Peanuts, Shellfish",
             AdditionalInfo = "Requires insulin"
         };
-        var customer = BuildCustomerDetailsDto(medicalInfo: medicalInfo);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(medicalInfo: medicalInfo));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
-        var card = cut.Find("div.card:has(h5:contains('Medical Information'))");
-        card.TextContent.ShouldContain("Peanuts, Shellfish", StringComparison.Ordinal);
-        card.TextContent.ShouldContain("Requires insulin", StringComparison.Ordinal);
+        cut.ShouldShowInCard("Medical Information", "Peanuts, Shellfish", "Requires insulin");
     }
 
     [Fact]
@@ -483,27 +430,24 @@ public sealed class DetailsPageTests : BunitContext
             Allergies = null,
             AdditionalInfo = null
         };
-        var customer = BuildCustomerDetailsDto(medicalInfo: medicalInfo);
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto(medicalInfo: medicalInfo));
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
-        var card = cut.Find("div.card:has(h5:contains('Medical Information'))");
-        card.TextContent.ShouldContain("No medical information provided", StringComparison.Ordinal);
+        cut.ShouldShowInCard("Medical Information", "No medical information provided");
     }
 
     [Fact]
     public void Displays_bookings_section_header()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto());
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
         var bookingsCard = cut.Find("div.card:has(h5:contains('Bookings'))");
         _ = bookingsCard.ShouldNotBeNull();
@@ -518,12 +462,8 @@ public sealed class DetailsPageTests : BunitContext
     public async Task Create_booking_validation_problem_shows_server_validation_errors()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        var tour = BuildTourDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
-        _fakeCustomersApi.AddCustomer(BuildCustomerDto(id: customer.Id));
-        _fakeToursApi.AddTour(tour);
-        _fakeBookingsApi.SetCreateBookingOutcome(new HttpOutcome
+        var (customer, tour) = _page.StoreBookableCustomer();
+        _page.Bookings.SetCreateBookingOutcome(new HttpOutcome
         {
             Kind = HttpOutcomeKind.ValidationProblem,
             StatusCode = HttpStatusCode.BadRequest,
@@ -533,24 +473,13 @@ public sealed class DetailsPageTests : BunitContext
             }
         });
 
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("button:contains('Add Booking')"));
+        var cut = await _page.OpenForBooking(customer.Id);
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("button:contains('Add Booking')").Click());
-        await cut.WaitForAssertionAsync(() => cut.FindComponent<CustomerBookingCreateForm>());
-
-        var form = cut.FindComponent<CustomerBookingCreateForm>();
-        await cut.InvokeAsync(() => form.Find("#tourId").Change(tour.Id));
-        form.Instance.Model.PrincipalBikeType = BikeTypeDto.Regular;
-        await cut.InvokeAsync(() => form.Find("form").Submit());
+        await cut.SubmitNewBooking(tour.Id);
 
         // Assert
-        await cut.WaitForAssertionAsync(() =>
-        {
-            cut.Markup.ShouldContain("Select an available tour.", StringComparison.Ordinal);
-            cut.Markup.ShouldContain("Create New Booking", StringComparison.Ordinal);
-        });
+        await cut.ShouldKeepBookingFormWithMessage("Select an available tour.");
     }
 
     [Fact]
@@ -560,12 +489,8 @@ public sealed class DetailsPageTests : BunitContext
     {
         // Arrange
         const string Hostile = "<script>alert(1)</script> at Server.Internal.Handler() in /src/Secret.cs:line 42";
-        var customer = BuildCustomerDetailsDto();
-        var tour = BuildTourDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
-        _fakeCustomersApi.AddCustomer(BuildCustomerDto(id: customer.Id));
-        _fakeToursApi.AddTour(tour);
-        _fakeBookingsApi.SetCreateBookingOutcome(new HttpOutcome
+        var (customer, tour) = _page.StoreBookableCustomer();
+        _page.Bookings.SetCreateBookingOutcome(new HttpOutcome
         {
             Kind = HttpOutcomeKind.ValidationProblem,
             StatusCode = HttpStatusCode.BadRequest,
@@ -575,13 +500,8 @@ public sealed class DetailsPageTests : BunitContext
                 [nameof(CreateBookingDto.TourId)] = [Hostile]
             }
         });
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("button:contains('Add Booking')"));
-        await cut.InvokeAsync(() => cut.Find("button:contains('Add Booking')").Click());
-        await cut.WaitForAssertionAsync(() => cut.FindComponent<CustomerBookingCreateForm>());
-        var form = cut.FindComponent<CustomerBookingCreateForm>();
-        await cut.InvokeAsync(() => form.Find("#tourId").Change(tour.Id));
-        form.Instance.Model.PrincipalBikeType = BikeTypeDto.Regular;
+        var cut = await _page.OpenForBooking(customer.Id);
+        var form = await cut.FillBookingForm(tour.Id);
 
         // Act
         await cut.InvokeAsync(() => form.Find("form").Submit());
@@ -604,32 +524,17 @@ public sealed class DetailsPageTests : BunitContext
     public async Task A_conflict_of_a_new_booking_says_whether_to_try_again_or_to_check_the_tour_and_keeps_the_form(string code, string expected)
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        var tour = BuildTourDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
-        _fakeCustomersApi.AddCustomer(BuildCustomerDto(id: customer.Id));
-        _fakeToursApi.AddTour(tour);
-        _fakeBookingsApi.SetCreateBookingOutcome(
+        var (customer, tour) = _page.StoreBookableCustomer();
+        _page.Bookings.SetCreateBookingOutcome(
             ConflictOutcomes.Create(code));
 
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("button:contains('Add Booking')"));
+        var cut = await _page.OpenForBooking(customer.Id);
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("button:contains('Add Booking')").Click());
-        await cut.WaitForAssertionAsync(() => cut.FindComponent<CustomerBookingCreateForm>());
-
-        var form = cut.FindComponent<CustomerBookingCreateForm>();
-        await cut.InvokeAsync(() => form.Find("#tourId").Change(tour.Id));
-        form.Instance.Model.PrincipalBikeType = BikeTypeDto.Regular;
-        await cut.InvokeAsync(() => form.Find("form").Submit());
+        await cut.SubmitNewBooking(tour.Id);
 
         // Assert
-        await cut.WaitForAssertionAsync(() =>
-        {
-            cut.Markup.ShouldContain(expected, StringComparison.Ordinal);
-            cut.Markup.ShouldContain("Create New Booking", StringComparison.Ordinal);
-        });
+        await cut.ShouldKeepBookingFormWithMessage(expected);
     }
 
     [Fact]
@@ -639,23 +544,12 @@ public sealed class DetailsPageTests : BunitContext
     {
         // Arrange
         JSInterop.Mode = JSRuntimeMode.Loose;
-        var customer = BuildCustomerDetailsDto();
-        var tour = BuildTourDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
-        _fakeCustomersApi.AddCustomer(BuildCustomerDto(id: customer.Id));
-        _fakeToursApi.AddTour(tour);
+        var (customer, tour) = _page.StoreBookableCustomer();
 
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("button:contains('Add Booking')"));
+        var cut = await _page.OpenForBooking(customer.Id);
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("button:contains('Add Booking')").Click());
-        await cut.WaitForAssertionAsync(() => cut.FindComponent<CustomerBookingCreateForm>());
-
-        var form = cut.FindComponent<CustomerBookingCreateForm>();
-        await cut.InvokeAsync(() => form.Find("#tourId").Change(tour.Id));
-        form.Instance.Model.PrincipalBikeType = BikeTypeDto.Regular;
-        await cut.InvokeAsync(() => form.Find("form").Submit());
+        await cut.SubmitNewBooking(tour.Id);
 
         // Assert
         await cut.WaitForAssertionAsync(() =>
@@ -664,19 +558,18 @@ public sealed class DetailsPageTests : BunitContext
             cut.Markup.ShouldNotContain("Create New Booking", StringComparison.Ordinal);
             cut.Markup.ShouldNotContain("No bookings found.", StringComparison.Ordinal);
         });
-        _fakeBookingsApi.HistoryRequests.ShouldBe(Enumerable.Repeat((customer.Id, false, 1, BookingPageSort.Default, false), 2));
+        _page.Bookings.HistoryRequests.ShouldBe(Enumerable.Repeat((customer.Id, false, 1, BookingPageSort.Default, false), 2));
     }
 
     [Fact]
     public void Has_toastnotification_component()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _page.Store(BuildCustomerDetailsDto());
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, customer.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = _page.Open(customer.Id);
+
         // Assert
         var toast = cut.FindComponent<SharedKernel.Blazor.ToastNotification>();
         _ = toast.ShouldNotBeNull();
@@ -686,10 +579,10 @@ public sealed class DetailsPageTests : BunitContext
     public void Transport_failure_while_loading_shows_a_safe_error_message()
     {
         // Arrange
-        _fakeCustomersApi.SetGetCustomerByIdOutcome(FakeApiClientOutcomes.TransportFailure<CustomerDetailsDto>());
+        _page.Customers.SetGetCustomerByIdOutcome(FakeApiClientOutcomes.TransportFailure<CustomerDetailsDto>());
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, Guid.NewGuid()));
+        var cut = _page.Show(Guid.NewGuid());
 
         // Assert
         cut.WaitForAssertion(() => cut.Find("[role='alert']").TextContent.ShouldBe("The customer could not be loaded."));

@@ -1,5 +1,4 @@
 using SharedKernel.BuildingBlocks;
-using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Testing;
@@ -88,8 +87,7 @@ public sealed class PaymentInstructionStoredTermsTests
         var restored = FrozenPaymentInstruction.Restore(corrupt);
 
         // Assert
-        restored.Status.ShouldBe(ResultStatus.Invalid);
-        restored.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        restored.ShouldBeInvalidFor(expectedField);
     }
 
     [Theory]
@@ -105,8 +103,7 @@ public sealed class PaymentInstructionStoredTermsTests
     public void Stored_real_instruction_terms_must_carry_the_approved_payment_quote_that_produced_their_settlement(string corruption, string expectedField)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var quoteId = FinancialHistoryTestData.ApproveQuote(scenario, 5m, false);
         var terms = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, FinancialHistoryTestData.VerifiedPixAccount(),
             [installment.Id], quoteId, "reference", PaymentScenario.Now).Value.ExportState();
@@ -131,8 +128,7 @@ public sealed class PaymentInstructionStoredTermsTests
         var restored = FrozenPaymentInstruction.Restore(corrupt);
 
         // Assert
-        restored.Status.ShouldBe(ResultStatus.Invalid);
-        restored.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        restored.ShouldBeInvalidFor(expectedField);
         FrozenPaymentInstruction.Restore(terms).IsSuccess.ShouldBeTrue();
     }
 
@@ -140,8 +136,7 @@ public sealed class PaymentInstructionStoredTermsTests
     public void Stored_euro_terms_cannot_carry_a_quote_or_a_settlement_other_than_the_euro_amount()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var quoteId = FinancialHistoryTestData.ApproveQuote(scenario, 5m, false);
         var euro = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, FinancialHistoryTestData.VerifiedEuroAccount(),
             [installment.Id], null, "reference", PaymentScenario.Now).Value.ExportState();
@@ -161,9 +156,7 @@ public sealed class PaymentInstructionStoredTermsTests
         });
 
         // Assert
-        withQuote.Status.ShouldBe(ResultStatus.Invalid);
-        withQuote.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["storedInstruction"]);
-        otherSettlement.Status.ShouldBe(ResultStatus.Invalid);
-        otherSettlement.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["storedInstruction"]);
+        withQuote.ShouldBeInvalidFor("storedInstruction");
+        otherSettlement.ShouldBeInvalidFor("storedInstruction");
     }
 }

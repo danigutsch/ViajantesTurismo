@@ -37,12 +37,8 @@ public sealed class PaymentContractMappingTests
         Action project = () => PaymentAccountMappings.Map((PaymentAccountKind)value);
 
         // Assert
-        var parseError = parse.ShouldThrow<ArgumentOutOfRangeException>();
-        parseError.ParamName.ShouldBe("value");
-        parseError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
-        var projectError = project.ShouldThrow<ArgumentOutOfRangeException>();
-        projectError.ParamName.ShouldBe("value");
-        projectError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
+        parse.ShouldRejectUnknownLabel();
+        project.ShouldRejectUnknownLabel();
     }
 
     [Theory]
@@ -70,12 +66,8 @@ public sealed class PaymentContractMappingTests
         Action project = () => PaymentAccountMappings.Map((PaymentAccountStatus)value);
 
         // Assert
-        var parseError = parse.ShouldThrow<ArgumentOutOfRangeException>();
-        parseError.ParamName.ShouldBe("value");
-        parseError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
-        var projectError = project.ShouldThrow<ArgumentOutOfRangeException>();
-        projectError.ParamName.ShouldBe("value");
-        projectError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
+        parse.ShouldRejectUnknownLabel();
+        project.ShouldRejectUnknownLabel();
     }
 
     [Theory]
@@ -105,12 +97,8 @@ public sealed class PaymentContractMappingTests
         Action project = () => PaymentAccountMappings.Map((BrazilianAccountType)value);
 
         // Assert
-        var parseError = parse.ShouldThrow<ArgumentOutOfRangeException>();
-        parseError.ParamName.ShouldBe("value");
-        parseError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
-        var projectError = project.ShouldThrow<ArgumentOutOfRangeException>();
-        projectError.ParamName.ShouldBe("value");
-        projectError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
+        parse.ShouldRejectUnknownLabel();
+        project.ShouldRejectUnknownLabel();
     }
 
     [Theory]
@@ -138,12 +126,8 @@ public sealed class PaymentContractMappingTests
         Action project = () => PaymentAccountMappings.Map((UsAccountType)value);
 
         // Assert
-        var parseError = parse.ShouldThrow<ArgumentOutOfRangeException>();
-        parseError.ParamName.ShouldBe("value");
-        parseError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
-        var projectError = project.ShouldThrow<ArgumentOutOfRangeException>();
-        projectError.ParamName.ShouldBe("value");
-        projectError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
+        parse.ShouldRejectUnknownLabel();
+        project.ShouldRejectUnknownLabel();
     }
 
     [Theory]
@@ -172,12 +156,8 @@ public sealed class PaymentContractMappingTests
         Action project = () => PaymentAccountMappings.Map((PaymentAccountVerificationMethod)value);
 
         // Assert
-        var parseError = parse.ShouldThrow<ArgumentOutOfRangeException>();
-        parseError.ParamName.ShouldBe("value");
-        parseError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
-        var projectError = project.ShouldThrow<ArgumentOutOfRangeException>();
-        projectError.ParamName.ShouldBe("value");
-        projectError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
+        parse.ShouldRejectUnknownLabel();
+        project.ShouldRejectUnknownLabel();
     }
 
     [Theory]
@@ -205,12 +185,8 @@ public sealed class PaymentContractMappingTests
         Action project = () => PaymentAccountMappings.Map((PaymentAccountReviewOutcome)value);
 
         // Assert
-        var parseError = parse.ShouldThrow<ArgumentOutOfRangeException>();
-        parseError.ParamName.ShouldBe("value");
-        parseError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
-        var projectError = project.ShouldThrow<ArgumentOutOfRangeException>();
-        projectError.ParamName.ShouldBe("value");
-        projectError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
+        parse.ShouldRejectUnknownLabel();
+        project.ShouldRejectUnknownLabel();
     }
 
     [Theory]
@@ -245,12 +221,8 @@ public sealed class PaymentContractMappingTests
         Action project = () => PaymentAccountMappings.Map((PaymentAccountReason)value);
 
         // Assert
-        var parseError = parse.ShouldThrow<ArgumentOutOfRangeException>();
-        parseError.ParamName.ShouldBe("value");
-        parseError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
-        var projectError = project.ShouldThrow<ArgumentOutOfRangeException>();
-        projectError.ParamName.ShouldBe("value");
-        projectError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
+        parse.ShouldRejectUnknownLabel();
+        project.ShouldRejectUnknownLabel();
     }
 
     [Theory]

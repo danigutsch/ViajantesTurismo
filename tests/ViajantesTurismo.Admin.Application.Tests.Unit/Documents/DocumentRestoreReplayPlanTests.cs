@@ -44,10 +44,10 @@ public sealed class DocumentRestoreReplayPlanTests
         var local = DocumentDispositionWatermark.Advance(BackupPoint.ToOffset(TimeSpan.FromHours(-3)), null, "system:history-export", recordedAt);
 
         // Assert
-        unsettled.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["completeThrough"]);
+        unsettled.ShouldBeInvalid("completeThrough");
         regressed.Status.ShouldBe(ResultStatus.Conflict);
-        blankActor.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recordedBy"]);
-        local.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["completeThrough"]);
+        blankActor.ShouldBeInvalid("recordedBy");
+        local.ShouldBeInvalid("completeThrough");
     }
 
     [Fact]
@@ -75,8 +75,7 @@ public sealed class DocumentRestoreReplayPlanTests
         var result = DocumentRestoreReplayPlan.Create(BackupPoint, snapshot, DocumentDispositionTestData.Restored());
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(DocumentDispositionHistoryErrors.WatermarkMissing().ErrorDetails!.Detail);
+        result.ShouldBeConflict(DocumentDispositionHistoryErrors.WatermarkMissing());
     }
 
     [Fact]
@@ -89,9 +88,7 @@ public sealed class DocumentRestoreReplayPlanTests
         var result = DocumentRestoreReplayPlan.Create(BackupPoint, snapshot, DocumentDispositionTestData.Restored());
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(
-            DocumentDispositionHistoryErrors.WatermarkDoesNotCoverBackupPoint().ErrorDetails!.Detail);
+        result.ShouldBeConflict(DocumentDispositionHistoryErrors.WatermarkDoesNotCoverBackupPoint());
     }
 
     [Fact]
@@ -105,9 +102,7 @@ public sealed class DocumentRestoreReplayPlanTests
         var result = DocumentRestoreReplayPlan.Create(BackupPoint, snapshot, restored);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(
-            DocumentDispositionHistoryErrors.RestoredHistoryUnknownToAuthority().ErrorDetails!.Detail);
+        result.ShouldBeConflict(DocumentDispositionHistoryErrors.RestoredHistoryUnknownToAuthority());
     }
 
     [Fact]
@@ -120,7 +115,7 @@ public sealed class DocumentRestoreReplayPlanTests
         var result = DocumentRestoreReplayPlan.Create(BackupPoint, snapshot, DocumentDispositionTestData.Restored());
 
         // Assert
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["since"]);
+        result.ShouldBeInvalid("since");
     }
 
     [Fact]
@@ -139,7 +134,7 @@ public sealed class DocumentRestoreReplayPlanTests
         var accepted = DocumentRestoreReplayPlan.Create(BackupPoint, reaching, restored);
 
         // Assert
-        refused.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["since"]);
+        refused.ShouldBeInvalid("since");
         accepted.IsSuccess.ShouldBeTrue();
     }
 

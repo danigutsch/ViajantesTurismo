@@ -1,0 +1,15 @@
+using ViajantesTurismo.Management.Web.Components.Pages.Staff;
+
+namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Staff;
+
+/// <summary>Assertions on the staff directory page.</summary>
+internal static class StaffDirectoryShouldExtensions
+{
+    /// <summary>Waits until the alert shows exactly this message.</summary>
+    public static void ShouldEventuallyAlert(this IRenderedComponent<StaffDirectory> page, string message) =>
+        page.WaitForAssertion(() => page.Find("[role=alert]").TextContent.ShouldBe(message));
+
+    /// <summary>Waits until the directory counts this number of active Admins, as written on the page.</summary>
+    public static void ShouldEventuallyCount(this IRenderedComponent<StaffDirectory> page, string activeAdmins) =>
+        page.WaitForAssertion(() => page.Find("[data-active-count]").TextContent.ShouldContain(activeAdmins, StringComparison.Ordinal));
+}

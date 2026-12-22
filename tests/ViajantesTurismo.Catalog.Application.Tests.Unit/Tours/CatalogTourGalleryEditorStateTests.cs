@@ -36,8 +36,7 @@ public sealed class CatalogTourGalleryEditorStateTests
         var result = await scenario.Service.GetGalleryEditorState(Guid.CreateVersion7(), null, canPublish: true, ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.NotFound);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The Catalog tour was not found.");
+        result.ShouldBeTourNotFound();
     }
 
     [Fact]
@@ -78,8 +77,7 @@ public sealed class CatalogTourGalleryEditorStateTests
         var result = await scenario.Service.GetGalleryEditorState(tour.CatalogTourId, 2, canPublish: true, ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.NotFound);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The Catalog placement was not found.");
+        result.ShouldFailWith(ResultStatus.NotFound, "The Catalog placement was not found.");
     }
 
     [Fact]

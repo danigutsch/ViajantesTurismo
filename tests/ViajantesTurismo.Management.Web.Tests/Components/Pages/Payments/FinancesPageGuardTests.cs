@@ -17,16 +17,9 @@ public sealed class FinancesPageGuardTests : BunitContext
     public FinancesPageGuardTests()
     {
         _gatedBookings = new GatedBookingsApiClient(_bookings);
-        Services.AddSingleton<PaymentPageHttpScenario>();
-        Services.AddSingleton(provider => new PaymentProjectionResponseGate(provider.GetRequiredService<PaymentPageHttpScenario>().Transport));
-        Services.AddSingleton(provider => new HttpClient(provider.GetRequiredService<PaymentProjectionResponseGate>(), disposeHandler: false) { BaseAddress = new Uri("https://payments.example.test") });
+        this.AddGatedPaymentPageClients();
         Services.AddSingleton<IBookingsApiClient>(_gatedBookings);
-        Services.AddSingleton<IBookingPaymentsApiClient>(provider => new BookingPaymentsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IStaffDirectoryApiClient>(provider => new StaffDirectoryApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton(TimeProvider.System);
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("owner");
-        authorization.SetRoles("Admin");
+        this.SignInAsPaymentAdmin();
     }
 
     private PaymentPageHttpScenario Handler => Services.GetRequiredService<PaymentPageHttpScenario>();
@@ -37,8 +30,7 @@ public sealed class FinancesPageGuardTests : BunitContext
     {
         // Arrange
         var ct = Xunit.TestContext.Current.CancellationToken;
-        var booking = BuildBookingDto(currency: "EUR");
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
         page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve terms").ShouldNotBeEmpty());
@@ -124,11 +116,9 @@ public sealed class FinancesPageGuardTests : BunitContext
     public void Sensitive_evidence_is_not_requested_while_the_booking_has_no_financial_history()
     {
         // Arrange
-        var booking = BuildBookingDto(currency: "EUR");
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.ReadStatus = System.Net.HttpStatusCode.NotFound;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#schedule-obligation"));
+        var page = this.OpenFinances(booking.Id, "#schedule-obligation");
         var readsBefore = Handler.Transport.Requests.Count;
 
         // Act
@@ -144,11 +134,9 @@ public sealed class FinancesPageGuardTests : BunitContext
     public void A_receipt_with_a_bank_settlement_instant_sends_it_as_UTC()
     {
         // Arrange
-        var booking = BuildBookingDto(currency: "EUR");
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#receipt-gross"));
+        var page = this.OpenFinances(booking.Id, "#receipt-gross");
         page.Find("#receipt-gross").Change("100");
         page.Find("#receipt-date").Change("2030-01-05");
         page.Find("#receipt-time").Change("2030-01-05T12:30:00");
@@ -166,11 +154,9 @@ public sealed class FinancesPageGuardTests : BunitContext
     public void A_refund_whose_attestation_was_withdrawn_is_not_saved()
     {
         // Arrange
-        var booking = BuildBookingDto(currency: "EUR");
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#refund-actual"));
+        var page = this.OpenFinances(booking.Id, "#refund-actual");
         var attestation = page.FindAll("label").ShouldHaveSingleItem(item => item.TextContent.Contains("I checked evidence", StringComparison.Ordinal)).QuerySelector("input").ShouldNotBeNull();
         attestation.Change(true);
         var save = PaymentPageAuthentication.ReviewButtons(page, "Save unapproved refund record").ShouldHaveSingleItem();
@@ -188,8 +174,7 @@ public sealed class FinancesPageGuardTests : BunitContext
     public void A_confirmation_that_was_unticked_before_the_click_arrives_submits_nothing()
     {
         // Arrange
-        var booking = BuildBookingDto(currency: "EUR");
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
         page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve terms").ShouldNotBeEmpty());
@@ -210,12 +195,10 @@ public sealed class FinancesPageGuardTests : BunitContext
     public void A_second_save_while_the_first_outcome_is_unknown_sends_nothing_more()
     {
         // Arrange
-        var booking = BuildBookingDto(currency: "EUR");
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
         Handler.FailNextSubmission = true;
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#receipt-gross"));
+        var page = this.OpenFinances(booking.Id, "#receipt-gross");
         var record = PaymentPageAuthentication.ReviewButtons(page, "Record pending receipt").ShouldHaveSingleItem();
         record.Click();
         page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Retry same submission").Count.ShouldBe(1));
@@ -233,8 +216,7 @@ public sealed class FinancesPageGuardTests : BunitContext
     {
         // Arrange
         var ct = Xunit.TestContext.Current.CancellationToken;
-        var booking = BuildBookingDto(currency: "EUR");
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
         page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve terms").ShouldNotBeEmpty());
@@ -260,8 +242,7 @@ public sealed class FinancesPageGuardTests : BunitContext
     {
         // Arrange
         var ct = Xunit.TestContext.Current.CancellationToken;
-        var booking = BuildBookingDto(currency: "EUR");
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
         page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve terms").ShouldNotBeEmpty());
@@ -288,8 +269,7 @@ public sealed class FinancesPageGuardTests : BunitContext
     public void Closed_records_offer_no_further_action_and_show_each_requested_change()
     {
         // Arrange
-        var booking = BuildBookingDto(currency: "EUR");
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = FinancesHistoryTestData.Closed();
 
         // Act

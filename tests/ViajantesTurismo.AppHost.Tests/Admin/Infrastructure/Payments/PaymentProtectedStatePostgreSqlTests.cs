@@ -65,8 +65,7 @@ public sealed class PaymentProtectedStatePostgreSqlTests(AppHostPostgreSqlFixtur
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         var unknown = Guid.CreateVersion7();
 
         // Act
@@ -114,11 +113,9 @@ public sealed class PaymentProtectedStatePostgreSqlTests(AppHostPostgreSqlFixtur
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban(
-            "Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", scenario.Clock.GetUtcNow()).Value;
-        await using (var writer = scenario.Open())
+        var account = scenario.EurIbanAccount();
+        await using (var writer = await scenario.OpenMigrated(ct))
         {
-            await writer.Migrate(ct);
             await writer.SeedAccount(account, ct);
             var intact = await writer.Accounts.GetById(account.Id, ct);
             intact.ShouldNotBeNull().Id.ShouldBe(account.Id);
@@ -175,9 +172,8 @@ public sealed class PaymentProtectedStatePostgreSqlTests(AppHostPostgreSqlFixtur
         var account = PaymentAccount.Create(
             Guid.CreateVersion7(),
             "Pix recipient", PaymentRecipientDetails.CreatePix("Recipient", keyType, key).Value, "owner", scenario.Clock.GetUtcNow()).Value;
-        await using (var writer = scenario.Open())
+        await using (var writer = await scenario.OpenMigrated(ct))
         {
-            await writer.Migrate(ct);
             await writer.SeedAccount(account, ct);
         }
 
@@ -206,9 +202,8 @@ public sealed class PaymentProtectedStatePostgreSqlTests(AppHostPostgreSqlFixtur
             new PaymentAddressState("Rua Augusta 100", "Lisboa", null, "1100-053", "PT"));
         var account = PaymentAccount.Create(
             Guid.CreateVersion7(), "Dollar account", PaymentRecipientDetails.CreateUsBank("Recipient", usBank).Value, "owner", scenario.Clock.GetUtcNow()).Value;
-        await using (var writer = scenario.Open())
+        await using (var writer = await scenario.OpenMigrated(ct))
         {
-            await writer.Migrate(ct);
             await writer.SeedAccount(account, ct);
         }
 
@@ -242,8 +237,7 @@ public sealed class PaymentProtectedStatePostgreSqlTests(AppHostPostgreSqlFixtur
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         var unknown = Guid.CreateVersion7();
 
         // Act

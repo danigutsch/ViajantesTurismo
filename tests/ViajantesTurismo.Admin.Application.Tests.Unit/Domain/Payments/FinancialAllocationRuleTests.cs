@@ -54,8 +54,7 @@ public sealed class FinancialAllocationRuleTests
         var result = scenario.Tour.AllocateBookingPayment(scenario.Booking.Id, version, receipt, selections, FinancialHistoryTestData.Approval(reason));
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["allocations"]);
+        result.ShouldBeInvalidFor("allocations");
         scenario.History.GetInstallmentAllocatedCredit(open.Id).ShouldBe(0m);
         scenario.History.GetReceiptUnallocatedCredit(reconciled).ShouldBe(20m);
         scenario.History.Version.ShouldBe(version);
@@ -96,9 +95,7 @@ public sealed class FinancialAllocationRuleTests
     public void Only_existing_allocations_can_be_released_and_never_beyond_what_remains_of_them(string invalid)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         FinancialHistoryTestData.Reconcile(scenario, receipt, 100m, null, FinancialHistoryTestData.Select(installment.Id, 60m));
         var allocation = scenario.History.ExportState().Allocations.ShouldHaveSingleItem().Id;
         IReadOnlyList<InstallmentAllocation> releases = invalid switch
@@ -116,8 +113,7 @@ public sealed class FinancialAllocationRuleTests
         var result = scenario.Tour.ReleaseBookingPaymentAllocations(scenario.Booking.Id, version, releases, FinancialHistoryTestData.Approval(reason));
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["releasedAllocations"]);
+        result.ShouldBeInvalidFor("releasedAllocations");
         scenario.History.GetAllocationActiveCredit(allocation).ShouldBe(60m);
         scenario.History.ExportState().Releases.ShouldBeEmpty();
         scenario.History.Version.ShouldBe(version);
@@ -127,9 +123,7 @@ public sealed class FinancialAllocationRuleTests
     public void Releasing_part_of_an_allocation_returns_that_credit_to_the_receipt_and_caps_later_releases()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         FinancialHistoryTestData.Reconcile(scenario, receipt, 100m, null, FinancialHistoryTestData.Select(installment.Id, 60m));
         var allocation = scenario.History.ExportState().Allocations.ShouldHaveSingleItem().Id;
         scenario.History.ClearDomainEvents();

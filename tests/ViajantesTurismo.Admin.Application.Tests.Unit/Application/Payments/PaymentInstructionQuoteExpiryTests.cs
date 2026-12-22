@@ -94,8 +94,7 @@ public sealed class PaymentInstructionQuoteExpiryTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        scenario.DispositionHistory.Entries.ShouldBeEmpty();
+        scenario.ShouldHaveNoDisposition(documentId, DocumentLifecycleStatus.Approved);
     }
 
     [Fact]

@@ -21,64 +21,20 @@ internal static class BookingStepDataFactory
         return result.Value;
     }
 
-    /// <summary>Creates a booking whose notes are <paramref name="notesLength"/> characters long, to exercise the notes length rule.</summary>
-    public static Result<Booking> CreateBookingWithNotes(int notesLength)
-    {
-        var principal = CreatePrincipalCustomer();
-        var notes = new string('x', notesLength);
-
-        return Booking.Create(
-            new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc)),
-            1000m,
-            new BookingRoom(RoomType.SingleOccupancy, 0m),
-            principal,
-            null,
+    /// <summary>Creates an undiscounted booking from the parts a case is about.</summary>
+    public static Result<Booking> Create(
+        decimal basePrice = 1000m,
+        RoomType room = RoomType.SingleOccupancy,
+        decimal roomCost = 0m,
+        BookingCustomer? principal = null,
+        BookingCustomer? companion = null,
+        string? notes = null) =>
+        Booking.Create(
+            new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), TourContext.BookedAt),
+            basePrice,
+            new BookingRoom(room, roomCost),
+            principal ?? CreatePrincipalCustomer(),
+            companion,
             Discount.Create(DiscountType.None, 0m, null).Value,
             notes);
-    }
-
-    /// <summary>Creates a single-occupancy booking with the given base price, to exercise base price validation.</summary>
-    public static Result<Booking> CreateBookingWithBasePrice(decimal basePrice)
-    {
-        var principal = CreatePrincipalCustomer();
-
-        return Booking.Create(
-            new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc)),
-            basePrice,
-            new BookingRoom(RoomType.SingleOccupancy, 0m),
-            principal,
-            null,
-            Discount.Create(DiscountType.None, 0m, null).Value,
-            null);
-    }
-
-    /// <summary>Creates a double-occupancy booking with the given base price and room cost, to exercise room cost validation.</summary>
-    public static Result<Booking> CreateBookingWithRoomCost(decimal basePrice, decimal roomCost)
-    {
-        var principal = CreatePrincipalCustomer();
-
-        return Booking.Create(
-            new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc)),
-            basePrice,
-            new BookingRoom(RoomType.DoubleOccupancy, roomCost),
-            principal,
-            null,
-            Discount.Create(DiscountType.None, 0m, null).Value,
-            null);
-    }
-
-    /// <summary>Creates a booking whose room type is the raw <paramref name="invalidRoomType"/> value, to exercise room type validation.</summary>
-    public static Result<Booking> CreateBookingWithInvalidRoomType(int invalidRoomType)
-    {
-        var principal = CreatePrincipalCustomer();
-
-        return Booking.Create(
-            new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc)),
-            2000m,
-            new BookingRoom((RoomType)invalidRoomType, 0m),
-            principal,
-            null,
-            Discount.Create(DiscountType.None, 0m, null).Value,
-            null);
-    }
 }

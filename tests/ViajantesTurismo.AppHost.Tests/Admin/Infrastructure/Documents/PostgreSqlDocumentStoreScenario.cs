@@ -203,6 +203,20 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             .ToArrayAsync(ct);
     }
 
+    /// <summary>Stores an approved document that was finalized one minute after <paramref name="approvedAt" />, with no pending audit entries.</summary>
+    /// <param name="approvedAt">The approval instant.</param>
+    /// <param name="artifact">The sealed artifact bytes.</param>
+    /// <returns>The finalized revision.</returns>
+    public async ValueTask<Guid> SeedFinalizedDocument(DateTimeOffset approvedAt, byte[] artifact)
+    {
+        var document = DocumentInfrastructureTestData.CreateApprovedDocument(approvedAt);
+        var documentId = document.Latest().Id;
+        document.Finalize(documentId, artifact, approvedAt.AddMinutes(1)).IsSuccess.ShouldBeTrue();
+        document.Lineage.ClearPendingAuditEntries();
+        await Seed(document);
+        return documentId;
+    }
+
     /// <summary>Migrates the database, seeds confirmed bookings and stores the documents, whatever point of their lifecycle they reached.</summary>
     public async ValueTask Seed(params TravelDocument[] documents)
     {
@@ -299,6 +313,14 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
                 new VoidDocumentCommand(documentId, voidReason, auditContext), null, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
+
+    /// <summary>Approves and then finalizes <paramref name="documentId" /> and returns the result of each step.</summary>
+    public async ValueTask<(Result Approved, Result Finalized)> ApproveAndFinalize(Guid documentId, DocumentAuditContext auditContext, CancellationToken ct)
+    {
+        var approved = await MutateDocument(DocumentAuditOperation.Approve, documentId, auditContext, default, ct);
+        var finalized = await MutateDocument(DocumentAuditOperation.Finalize, documentId, auditContext, default, ct);
+        return (approved, finalized);
+    }
 
     /// <summary>Runs a field update through the transaction and rejection audit.</summary>
     public async ValueTask<Result> UpdateField(UpdateDocumentFieldCommand command, CancellationToken ct) =>

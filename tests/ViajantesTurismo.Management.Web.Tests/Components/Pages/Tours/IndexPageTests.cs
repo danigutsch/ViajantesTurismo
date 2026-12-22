@@ -52,10 +52,7 @@ public class IndexPageTests : BunitContext
         cut.WaitForState(() => cut.Markup.Contains("R$", StringComparison.Ordinal));
 
         // Assert
-        cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "BRL"), StringComparison.Ordinal);
-        cut.Markup.ShouldContain(MoneyText.Of(300.00m, "BRL"), StringComparison.Ordinal);
-        cut.Markup.ShouldContain(MoneyText.Of(100.00m, "BRL"), StringComparison.Ordinal);
-        cut.Markup.ShouldContain(MoneyText.Of(250.00m, "BRL"), StringComparison.Ordinal);
+        cut.ShouldShowPrices("BRL", 1500.00m, 300.00m, 100.00m, 250.00m);
     }
 
     [Fact]
@@ -70,7 +67,7 @@ public class IndexPageTests : BunitContext
         cut.WaitForState(() => cut.Markup.Contains('€', StringComparison.Ordinal));
 
         // Assert
-        cut.Markup.ShouldContain(MoneyText.Of(1200.00m, "EUR"), StringComparison.Ordinal);
+        cut.ShouldShowPrices("EUR", 1200.00m);
     }
 
     [Fact]
@@ -85,7 +82,7 @@ public class IndexPageTests : BunitContext
         cut.WaitForState(() => cut.Markup.Contains(MoneyText.Of(1800.00m, "USD"), StringComparison.Ordinal));
 
         // Assert
-        cut.Markup.ShouldContain(MoneyText.Of(1800.00m, "USD"), StringComparison.Ordinal);
+        cut.ShouldShowPrices("USD", 1800.00m);
     }
 
     [Fact]
@@ -105,8 +102,7 @@ public class IndexPageTests : BunitContext
         cut.WaitForState(() => cut.FindAll("span.badge.bg-success").Count > 0);
 
         // Assert
-        var badge = cut.Find("span.badge.bg-success");
-        badge.TextContent.ShouldContain("15 spots", StringComparison.Ordinal);
+        cut.ShouldShowBadge("bg-success", "15 spots");
         cut.Markup.ShouldContain("15 / 30", StringComparison.Ordinal);
     }
 
@@ -126,8 +122,7 @@ public class IndexPageTests : BunitContext
         cut.WaitForState(() => cut.FindAll("span.badge.bg-danger").Count > 0);
 
         // Assert
-        var badge = cut.Find("span.badge.bg-danger");
-        badge.TextContent.ShouldContain("Full", StringComparison.Ordinal);
+        cut.ShouldShowBadge("bg-danger", "Full");
         cut.Markup.ShouldContain("30 / 30", StringComparison.Ordinal);
     }
 
@@ -148,8 +143,7 @@ public class IndexPageTests : BunitContext
         cut.WaitForState(() => cut.FindAll("span.badge.bg-warning").Count > 0);
 
         // Assert
-        var badge = cut.Find("span.badge.bg-warning");
-        badge.TextContent.ShouldContain("Below Min", StringComparison.Ordinal);
+        cut.ShouldShowBadge("bg-warning", "Below Min");
         cut.Markup.ShouldContain("5 / 30", StringComparison.Ordinal);
     }
 
@@ -229,8 +223,7 @@ public class IndexPageTests : BunitContext
         cut.WaitForState(() => cut.FindAll("span.badge.bg-warning").Count > 0);
 
         // Assert
-        var badge = cut.Find("span.badge.bg-warning");
-        badge.TextContent.ShouldContain("Below Min", StringComparison.Ordinal);
+        cut.ShouldShowBadge("bg-warning", "Below Min");
     }
 
     [Fact]

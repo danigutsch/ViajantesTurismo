@@ -30,7 +30,7 @@ public sealed class StaffDirectoryTests : BunitContext
         var component = Render<StaffDirectory>();
 
         // Assert
-        component.WaitForAssertion(() => component.Find("[data-active-count]").TextContent.ShouldContain("1 active Admin", StringComparison.Ordinal));
+        component.ShouldEventuallyCount("1 active Admin");
         component.Find("[data-active-count]").TextContent.ShouldContain("completed by the sole Admin", StringComparison.Ordinal);
         component.FindAll("button").Select(button => button.TextContent).ShouldNotContain("Deactivate");
         scenario.Requests.ShouldBe(["POST /api/v1/staff/initial-member", "GET /api/v1/staff"]);
@@ -78,7 +78,7 @@ public sealed class StaffDirectoryTests : BunitContext
         var component = Render<StaffDirectory>();
 
         // Assert
-        component.WaitForAssertion(() => component.Find("[data-active-count]").TextContent.ShouldContain("1 active Admin", StringComparison.Ordinal));
+        component.ShouldEventuallyCount("1 active Admin");
         component.Find("[data-active-count]").TextContent.ShouldContain("completed by the sole Admin", StringComparison.Ordinal);
         component.FindAll("[data-member-role]").Select(cell => cell.TextContent).ShouldBe(["Admin", "Operator", "Reader"]);
         component.FindAll("button").Select(button => button.GetAttribute("aria-label")).Where(label => label is not null)
@@ -90,8 +90,7 @@ public sealed class StaffDirectoryTests : BunitContext
     {
         // Arrange
         using var scenario = new StaffDirectoryScenario(this);
-        var component = Render<StaffDirectory>();
-        component.WaitForAssertion(() => component.Find("#staff-role"));
+        var component = scenario.OpenForm();
         component.Find("#staff-subject").Change("staff-0002");
         component.Find("#staff-name").Change("Bruno");
         component.Find("#staff-role").Change("Admin");
@@ -101,7 +100,7 @@ public sealed class StaffDirectoryTests : BunitContext
         component.Find("form").Submit();
 
         // Assert
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff member was added."));
+        component.ShouldEventuallyAlert("The staff member was added.");
         scenario.RegisteredRoles.ShouldBe([StaffRoleDto.Admin]);
         scenario.RegisteredConfirmations.ShouldBe([true]);
     }
@@ -111,8 +110,7 @@ public sealed class StaffDirectoryTests : BunitContext
     {
         // Arrange
         using var scenario = new StaffDirectoryScenario(this);
-        var component = Render<StaffDirectory>();
-        component.WaitForAssertion(() => component.Find("#staff-role"));
+        var component = scenario.OpenForm();
         component.Find("#staff-subject").Change("staff-0002");
         component.Find("#staff-name").Change("Bruno");
         component.Find("#staff-role").Change("Admin");
@@ -132,8 +130,7 @@ public sealed class StaffDirectoryTests : BunitContext
     {
         // Arrange
         using var scenario = new StaffDirectoryScenario(this);
-        var component = Render<StaffDirectory>();
-        component.WaitForAssertion(() => component.Find("#staff-role"));
+        var component = scenario.OpenForm();
 
         // Act
         component.Find("#staff-role").Change(role);
@@ -147,9 +144,7 @@ public sealed class StaffDirectoryTests : BunitContext
     {
         // Arrange
         using var scenario = new StaffDirectoryScenario(this) { Directory = StaffDirectoryScenario.AdminWithOperatorAndReader };
-        var component = Render<StaffDirectory>();
-        component.WaitForElement("button[aria-label='Change the role of Bruno']").Click();
-        component.Find("#change-role").Change("Admin");
+        var component = scenario.OpenChangingRoleOfBruno("Admin");
         component.Find("#change-role-confirmed").Change(true);
 
         // Act
@@ -157,7 +152,7 @@ public sealed class StaffDirectoryTests : BunitContext
 
         // Assert
         component.WaitForAssertion(() => scenario.Requests.ShouldContain("POST /api/v1/staff/01938a6e-0000-7000-8000-000000000002/role"));
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The role was changed."));
+        component.ShouldEventuallyAlert("The role was changed.");
         var change = scenario.RoleChanges.ShouldHaveSingleItem();
         change.Role.ShouldBe(StaffRoleDto.Admin);
         change.RoleConfirmed.ShouldBeTrue();
@@ -168,9 +163,7 @@ public sealed class StaffDirectoryTests : BunitContext
     {
         // Arrange
         using var scenario = new StaffDirectoryScenario(this) { Directory = StaffDirectoryScenario.AdminWithOperatorAndReader };
-        var component = Render<StaffDirectory>();
-        component.WaitForElement("button[aria-label='Change the role of Bruno']").Click();
-        component.Find("#change-role").Change("Admin");
+        var component = scenario.OpenChangingRoleOfBruno("Admin");
 
         // Act
         component.Find("form[data-role-change]").Submit();
@@ -185,15 +178,13 @@ public sealed class StaffDirectoryTests : BunitContext
     {
         // Arrange
         using var scenario = new StaffDirectoryScenario(this) { Directory = StaffDirectoryScenario.TwoMembers };
-        var component = Render<StaffDirectory>();
-        component.WaitForElement("button[aria-label='Change the role of Bruno']").Click();
-        component.Find("#change-role").Change("Reader");
+        var component = scenario.OpenChangingRoleOfBruno("Reader");
 
         // Act
         component.Find("form[data-role-change]").Submit();
 
         // Assert
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The role was changed."));
+        component.ShouldEventuallyAlert("The role was changed.");
         scenario.RoleChanges.ShouldHaveSingleItem().Role.ShouldBe(StaffRoleDto.Reader);
     }
 
@@ -217,7 +208,7 @@ public sealed class StaffDirectoryTests : BunitContext
         // Arrange
         using var scenario = new StaffDirectoryScenario(this) { Directory = StaffDirectoryScenario.TwoMembers };
         var component = Render<StaffDirectory>();
-        component.WaitForAssertion(() => component.Find("[data-active-count]").TextContent.ShouldContain("2 active Admins", StringComparison.Ordinal));
+        component.ShouldEventuallyCount("2 active Admins");
 
         // Act
         component.Find("button[aria-label='Deactivate Bruno']").Click();
@@ -226,7 +217,7 @@ public sealed class StaffDirectoryTests : BunitContext
 
         // Assert
         component.WaitForAssertion(() => scenario.Requests.ShouldContain("POST /api/v1/staff/01938a6e-0000-7000-8000-000000000002/deactivate"));
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff member was deactivated."));
+        component.ShouldEventuallyAlert("The staff member was deactivated.");
     }
 
     [Fact]
@@ -235,14 +226,14 @@ public sealed class StaffDirectoryTests : BunitContext
         // Arrange
         using var scenario = new StaffDirectoryScenario(this) { Directory = StaffDirectoryScenario.TwoMembers };
         var component = Render<StaffDirectory>();
-        component.WaitForAssertion(() => component.Find("[data-active-count]").TextContent.ShouldContain("2 active Admins", StringComparison.Ordinal));
+        component.ShouldEventuallyCount("2 active Admins");
         component.Find("button[aria-label='Deactivate Bruno']").Click();
 
         // Act
         component.Find("form[data-deactivation]").Submit();
 
         // Assert
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("Choose why the staff member is deactivated."));
+        component.ShouldEventuallyAlert("Choose why the staff member is deactivated.");
         scenario.Requests.ShouldNotContain(request => request.EndsWith("/deactivate", StringComparison.Ordinal));
     }
 
@@ -251,16 +242,13 @@ public sealed class StaffDirectoryTests : BunitContext
     {
         // Arrange
         using var scenario = new StaffDirectoryScenario(this);
-        var component = Render<StaffDirectory>();
-        component.WaitForAssertion(() => component.Find("#staff-subject"));
-        component.Find("#staff-subject").Change("staff-0002");
-        component.Find("#staff-name").Change("Bruno");
+        var component = scenario.OpenRegistering("staff-0002", "Bruno");
 
         // Act
         component.Find("form").Submit();
 
         // Assert
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff member was added."));
+        component.ShouldEventuallyAlert("The staff member was added.");
         scenario.Requests.ShouldContain("POST /api/v1/staff");
         scenario.RegisteredRoles.ShouldBe([StaffRoleDto.Operator]);
     }

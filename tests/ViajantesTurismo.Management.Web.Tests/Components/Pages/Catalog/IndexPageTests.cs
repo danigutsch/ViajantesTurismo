@@ -1,5 +1,4 @@
 using SharedKernel.Testing;
-using Index = ViajantesTurismo.Management.Web.Components.Pages.Catalog.Index;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Catalog;
 
@@ -25,13 +24,12 @@ public sealed class IndexPageTests : BunitContext
         // Arrange
         catalogApi.Tours =
         [
-            IndexPageTestsHelpers.CreateTour("TOUR-1", "First Public Tour", "first-public-tour", isPublished: true),
+            IndexPageTestsHelpers.FirstPublicTour(),
             IndexPageTestsHelpers.CreateTour("TOUR-2", "Second Draft Tour", "second-draft-tour", isPublished: false)
         ];
 
         // Act
-        var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("First Public Tour", StringComparison.Ordinal));
+        var cut = this.RenderCatalogIndex("First Public Tour");
 
         // Assert
         cut.Markup.ShouldContain("Catalog Tours", StringComparison.Ordinal);
@@ -50,8 +48,7 @@ public sealed class IndexPageTests : BunitContext
         catalogApi.Tours = [];
 
         // Act
-        var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("No Catalog tours", StringComparison.Ordinal));
+        var cut = this.RenderCatalogIndex("No Catalog tours");
 
         // Assert
         cut.Markup.ShouldContain("No Catalog tours are available yet", StringComparison.Ordinal);
@@ -64,8 +61,7 @@ public sealed class IndexPageTests : BunitContext
         catalogApi.ThrowOnGetTours = true;
 
         // Act
-        var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("could not be loaded", StringComparison.Ordinal));
+        var cut = this.RenderCatalogIndex("could not be loaded");
 
         // Assert
         var alert = cut.Find(".alert-danger");
@@ -79,8 +75,7 @@ public sealed class IndexPageTests : BunitContext
         catalogApi.Tours = [.. Enumerable.Range(1, 800).Select(index => IndexPageTestsHelpers.CreateTour($"TOUR-{index:000}", $"Tour {index:000}", $"tour-{index:000}", isPublished: index % 2 == 0))];
 
         // Act
-        var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("TOUR-010", StringComparison.Ordinal));
+        var cut = this.RenderCatalogIndex("TOUR-010");
 
         // Assert
         cut.Markup.ShouldContain("pagination", StringComparison.OrdinalIgnoreCase);
@@ -92,16 +87,11 @@ public sealed class IndexPageTests : BunitContext
     public void Requests_only_the_page_and_sort_from_a_saved_catalog_URL()
     {
         // Arrange
-        catalogApi.Tours =
-        [
-            .. Enumerable.Range(1, 20).Select(index => IndexPageTestsHelpers.CreateTour(
-                $"TOUR-{index:000}", $"Tour {index:000}", $"tour-{index:000}", isPublished: true))
-        ];
+        catalogApi.Tours = IndexPageTestsHelpers.CreateNumberedTours(20);
         this.GetNavigationManager().NavigateTo("/catalog/tours?page=2&sort=Identifier&direction=desc");
 
         // Act
-        var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("TOUR-011", StringComparison.Ordinal));
+        var cut = this.RenderCatalogIndex("TOUR-011");
 
         // Assert
         catalogApi.TourPageRequests.ShouldHaveSingleItem().ShouldBe((2, CatalogTourListSort.Identifier, true));
@@ -118,23 +108,20 @@ public sealed class IndexPageTests : BunitContext
         this.GetNavigationManager().NavigateTo($"/catalog/tours?page={page}");
 
         // Act
-        var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("TOUR-001", StringComparison.Ordinal));
+        var cut = this.RenderCatalogIndex("TOUR-001");
 
         // Assert
         catalogApi.TourPageRequests.ShouldHaveSingleItem().ShouldBe((1, CatalogTourListSort.Title, false));
     }
 
-
     [Fact]
     public void An_admin_sees_the_photo_credits_link_of_each_tour()
     {
         // Arrange
-        catalogApi.Tours = [IndexPageTestsHelpers.CreateTour("TOUR-1", "First Public Tour", "first-public-tour", isPublished: true)];
+        catalogApi.Tours = [IndexPageTestsHelpers.FirstPublicTour()];
 
         // Act
-        var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("First Public Tour", StringComparison.Ordinal));
+        var cut = this.RenderCatalogIndex("First Public Tour");
 
         // Assert
         cut.Markup.ShouldContain("/photo-credits\"", StringComparison.Ordinal);
@@ -146,11 +133,10 @@ public sealed class IndexPageTests : BunitContext
         // Arrange
         authorization.SetAuthorized("operator");
         authorization.SetRoles("Operator");
-        catalogApi.Tours = [IndexPageTestsHelpers.CreateTour("TOUR-1", "First Public Tour", "first-public-tour", isPublished: true)];
+        catalogApi.Tours = [IndexPageTestsHelpers.FirstPublicTour()];
 
         // Act
-        var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("First Public Tour", StringComparison.Ordinal));
+        var cut = this.RenderCatalogIndex("First Public Tour");
 
         // Assert
         cut.Markup.ShouldNotContain("photo-credits", StringComparison.Ordinal);

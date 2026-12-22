@@ -10,7 +10,7 @@ public sealed class CatalogTourGalleryTests
     public void Saving_the_empty_gallery_of_a_new_tour_records_no_change()
     {
         // Arrange
-        var created = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var created = CatalogTourStates.NewDraft();
         var tour = CatalogTour.Rehydrate(created.GetUncommittedEvents());
 
         // Act
@@ -20,14 +20,14 @@ public sealed class CatalogTourGalleryTests
         changed.IsSuccess.ShouldBeTrue();
         tour.GalleryPhotoIds.ShouldBeEmpty();
         tour.GalleryCoverId.ShouldBeNull();
-        tour.GetUncommittedEvents().ShouldBeEmpty();
+        tour.ShouldHaveRecordedNothing();
     }
 
     [Fact]
     public void Reordering_a_tour_gallery_snapshots_photo_IDs_and_preserves_the_chosen_cover()
     {
         // Arrange
-        var created = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var created = CatalogTourStates.NewDraft();
         var tour = CatalogTour.Rehydrate(created.GetUncommittedEvents());
         var first = Guid.CreateVersion7();
         var cover = Guid.CreateVersion7();
@@ -61,12 +61,10 @@ public sealed class CatalogTourGalleryTests
     public void Invalid_album_placement_leaves_the_authored_state_and_events_untouched(string error, string field)
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         var first = Guid.CreateVersion7();
         var absent = Guid.CreateVersion7();
         var inventory = new TestGalleryPhotoInventory([first]);
-        tour.ChangeGallery([first], first, inventory).IsSuccess.ShouldBeTrue();
-        tour.ClearUncommittedEvents();
+        var tour = CatalogTourStates.DraftWithGallery([first], first, inventory);
         IReadOnlyList<Guid> invalidIds = error switch
         {
             "duplicate" => [first, first],
@@ -83,16 +81,14 @@ public sealed class CatalogTourGalleryTests
         invalid.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ShouldContain(entry => entry.Key == field);
         tour.GalleryPhotoIds.ShouldNotBeNull().ShouldBe([first]);
         tour.GalleryCoverId.ShouldBe(first);
-        tour.GetUncommittedEvents().ShouldBeEmpty();
+        tour.ShouldHaveRecordedNothing();
     }
 
     [Fact]
     public void Retirement_prevents_gallery_authoring()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
-        tour.Retire(tour.AdminTourId, Guid.CreateVersion7());
-        tour.ClearUncommittedEvents();
+        var tour = CatalogTourStates.Retired();
 
         // Act
         var changed = tour.ChangeGallery([], null, new TestGalleryPhotoInventory([]));
@@ -100,17 +96,14 @@ public sealed class CatalogTourGalleryTests
         // Assert
         changed.IsFailure.ShouldBeTrue();
         tour.GalleryPhotoIds.ShouldBeEmpty();
-        tour.GetUncommittedEvents().ShouldBeEmpty();
+        tour.ShouldHaveRecordedNothing();
     }
 
     [Fact]
     public void A_published_tour_can_keep_pending_media_in_its_authored_order()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
-        tour.ChangePresentation(tour.Title, tour.Slug, "Ride the Andes.", "", "", "", "").IsSuccess.ShouldBeTrue();
-        tour.Publish().IsSuccess.ShouldBeTrue();
-        tour.ClearUncommittedEvents();
+        var tour = CatalogTourStates.Published();
         var pending = Guid.CreateVersion7();
 
         // Act

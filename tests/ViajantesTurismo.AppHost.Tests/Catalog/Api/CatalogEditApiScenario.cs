@@ -1,8 +1,10 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SharedKernel.Npgsql.Testing;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Infrastructure;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
@@ -10,21 +12,32 @@ using ViajantesTurismo.Catalog.Testing.Infrastructure;
 namespace ViajantesTurismo.AppHost.Tests.Catalog.Api;
 
 /// <summary>Runs the composed Catalog API on a migrated PostgreSQL database and sends the edits of two administrators.</summary>
-internal sealed class CatalogEditApiScenario(string connectionString, HttpClient client, IAsyncDisposable host) : IAsyncDisposable
+internal sealed class CatalogEditApiScenario(PostgreSqlTestDatabaseLease lease, HttpClient client, IAsyncDisposable host) : IAsyncDisposable
 {
+    private readonly string connectionString = lease.ConnectionString;
     private static readonly Uri Content = new("/api/v1/catalog/public-content/home.hero", UriKind.Relative);
 
-    /// <summary>Migrates the database and starts the API with an administrator client.</summary>
-    /// <param name="connectionString">The disposable database.</param>
+    /// <summary>Starts from a new, migrated database with the API running and an administrator client.</summary>
+    /// <param name="shared">Issues the database that the scenario owns.</param>
     /// <param name="ct">Cancels the start.</param>
-    public static async Task<CatalogEditApiScenario> Start(string connectionString, CancellationToken ct)
+    public static async Task<CatalogEditApiScenario> Start(HostedTestFixture shared, CancellationToken ct)
     {
-        await using var database = Open(connectionString);
-        await database.Database.MigrateAsync(ct);
-        var (client, host) = CatalogApiTestHost.CreateProductionClient(
-            builder => builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Scoped(_ => Open(connectionString)))),
-            "Admin");
-        return new CatalogEditApiScenario(connectionString, client, host);
+        var lease = await shared.Databases.Create(ct);
+        try
+        {
+            var connectionString = lease.ConnectionString;
+            await using var database = Open(connectionString);
+            await database.Database.MigrateAsync(ct);
+            var (client, host) = CatalogApiTestHost.CreateProductionClient(
+                builder => builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Scoped(_ => Open(connectionString)))),
+                "Admin");
+            return new CatalogEditApiScenario(lease, client, host);
+        }
+        catch
+        {
+            await lease.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>Creates the values of one content entry.</summary>
@@ -99,11 +112,31 @@ internal sealed class CatalogEditApiScenario(string connectionString, HttpClient
         return (review.ShouldNotBeNull(), response.Headers.ETag?.ToString());
     }
 
+    /// <summary>Holds inserts into the tables until both edits wait for them, then lets the two proceed.</summary>
+    /// <param name="tables">The tables that each edit writes.</param>
+    /// <param name="first">Sends the first edit.</param>
+    /// <param name="second">Sends the second edit.</param>
+    /// <param name="ct">Cancels the wait.</param>
+    public async Task<CompetingEdits> EditAtOnce(
+        string[] tables, Func<Task<HttpResponseMessage>> first, Func<Task<HttpResponseMessage>> second, CancellationToken ct)
+    {
+        await using var writes = await TableInsertLock.Take(lease.DataSource, tables, ct);
+        var firstEdit = first();
+        var secondEdit = second();
+        await writes.WaitForWaiters(2, ct);
+        await writes.Commit(ct);
+        var (firstResponse, secondResponse) = (await firstEdit, await secondEdit);
+        var firstWon = firstResponse.IsSuccessStatusCode;
+        var (won, lost) = firstWon ? (firstResponse, secondResponse) : (secondResponse, firstResponse);
+        return new CompetingEdits(won, lost, firstWon, await lost.Content.ReadFromJsonAsync<JsonElement>(ct));
+    }
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
         client.Dispose();
         await host.DisposeAsync();
+        await lease.DisposeAsync();
     }
 
     private static Uri CreditOf(Guid imageId, string step = "") => new($"/api/v1/catalog/media/images/{imageId}/credit{step}", UriKind.Relative);

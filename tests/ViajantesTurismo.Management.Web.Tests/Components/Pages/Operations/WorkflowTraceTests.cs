@@ -39,8 +39,7 @@ public sealed class WorkflowTraceTests : BunitContext
         var page = Render<WorkflowTrace>();
 
         // Act
-        await page.Find("#workflow-trace-id").ChangeAsync(new ChangeEventArgs { Value = $" {WorkflowTraceScenario.Workflow} " });
-        await page.Find("form").SubmitAsync();
+        await page.Trace($" {WorkflowTraceScenario.Workflow} ");
 
         // Assert
         var saga = page.Find("section[aria-labelledby='workflow-saga-heading']").TextContent;
@@ -51,9 +50,9 @@ public sealed class WorkflowTraceTests : BunitContext
         saga.ShouldContain("2026-11-28 10:10:00Z", StringComparison.Ordinal);
         var download = page.Find("a[download]").GetAttribute("href");
         download.ShouldBe($"/operations/gallery/{WorkflowTraceScenario.Tour}/placements/2/diagnostics");
-        var candidates = page.FindAll("section[aria-labelledby='workflow-candidates-heading'] li").Select(item => item.TextContent).ToArray();
+        var candidates = page.Candidates();
         candidates.ShouldBe(["Repeated Gallery wake retry is due.", "A Catalog delivery for this workflow reached terminal failure."]);
-        var timeline = page.FindAll("tbody tr").Select(row => row.TextContent).ToArray();
+        var timeline = page.TimelineRows();
         timeline.ShouldHaveCount(5);
         timeline[0].ShouldContain("Delivery received", StringComparison.Ordinal);
         timeline[^1].ShouldContain("Wake publication failed", StringComparison.Ordinal);
@@ -69,7 +68,7 @@ public sealed class WorkflowTraceTests : BunitContext
         {
             Placement = null,
             Wakes = "[]",
-            Deliveries = """{"rows":[],"nextRecordedAt":null,"nextStorageId":null}""",
+            Deliveries = WorkflowTraceScenario.NoRows,
             OutboxStatus = HttpStatusCode.Forbidden,
         };
         var navigation = this.GetNavigationManager();
@@ -98,8 +97,7 @@ public sealed class WorkflowTraceTests : BunitContext
         var page = Render<WorkflowTrace>();
 
         // Act
-        await page.Find("#workflow-trace-id").ChangeAsync(new ChangeEventArgs { Value = workflow });
-        await page.Find("form").SubmitAsync();
+        await page.Trace(workflow);
 
         // Assert
         page.Find("[role='alert']").TextContent.ShouldContain("workflow ID", StringComparison.Ordinal);

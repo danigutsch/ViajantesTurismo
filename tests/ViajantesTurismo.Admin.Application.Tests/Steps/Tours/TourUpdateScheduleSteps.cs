@@ -12,6 +12,7 @@ public sealed class TourUpdateScheduleSteps(TourContext tourContext)
     }
 
     [When(@"I try to update the tour schedule to start ""(.*)"" and end ""(.*)""")]
+    [When(@"I update the tour schedule to start ""(.*)"" and end ""(.*)""")]
     public void WhenITryToUpdateTheTourScheduleToStartAndEnd(string startDateString, string endDateString)
     {
         var startDate = DateTime.Parse(startDateString, CultureInfo.InvariantCulture).ToUniversalTime();
@@ -19,25 +20,11 @@ public sealed class TourUpdateScheduleSteps(TourContext tourContext)
         tourContext.UpdateResult = tourContext.Tour.UpdateSchedule(DateOnly.FromDateTime(startDate), DateOnly.FromDateTime(endDate));
     }
 
-    [When(@"I update the tour schedule to start ""(.*)"" and end ""(.*)""")]
-    public void WhenIUpdateTheTourScheduleToStartAndEnd(string startDateString, string endDateString)
-    {
-        WhenITryToUpdateTheTourScheduleToStartAndEnd(startDateString, endDateString);
-    }
-
     [Then("the tour schedule update should succeed")]
-    public void ThenTheTourScheduleUpdateShouldSucceed()
-    {
-        tourContext.UpdateResult.ShouldNotBeNull();
-        tourContext.UpdateResult.Value.IsSuccess.ShouldBeTrue($"Expected success but got error: {tourContext.UpdateResult.Value.ErrorDetails?.Detail}");
-    }
+    public void ThenTheTourScheduleUpdateShouldSucceed() => tourContext.UpdateResult.ShouldNotBeNull().ShouldBeSuccess();
 
     [Then("the tour schedule update should fail")]
-    public void ThenTheTourScheduleUpdateShouldFail()
-    {
-        tourContext.UpdateResult.ShouldNotBeNull();
-        tourContext.UpdateResult.Value.IsSuccess.ShouldBeFalse();
-    }
+    public void ThenTheTourScheduleUpdateShouldFail() => tourContext.UpdateResult.ShouldHaveFailed();
 
     [Then(@"the tour start date should be ""(.*)""")]
     public void ThenTheTourStartDateShouldBe(string expectedDateString)

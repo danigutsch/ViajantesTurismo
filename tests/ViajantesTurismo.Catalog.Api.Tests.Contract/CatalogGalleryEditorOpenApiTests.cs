@@ -15,19 +15,18 @@ public sealed class CatalogGalleryEditorOpenApiTests
         const string optionsPath = path + "/options";
         var snapshots = CatalogOpenApiSnapshots.CreateSnapshotSet();
         var management = snapshots.GetCanonicalSnapshot("catalog");
-        var managementPaths = management["paths"].ShouldNotBeNull().AsObject();
-        var publicPaths = snapshots.GetCanonicalSnapshot("public-catalog")["paths"].ShouldNotBeNull().AsObject();
+        var managementPaths = management.ShouldHaveObject("paths");
+        var publicPaths = snapshots.GetCanonicalSnapshot("public-catalog").ShouldHaveObject("paths");
 
         // Act
-        var operations = managementPaths[path].ShouldNotBeNull().AsObject();
-        var readResponses = operations["get"].ShouldNotBeNull()["responses"].ShouldNotBeNull().AsObject();
-        var writeResponses = operations["put"].ShouldNotBeNull()["responses"].ShouldNotBeNull().AsObject();
-        var acceptedHeaders = writeResponses["202"].ShouldNotBeNull()["headers"].ShouldNotBeNull().AsObject();
-        var schemas = management["components"].ShouldNotBeNull()["schemas"].ShouldNotBeNull().AsObject();
-        var optionsResponses = managementPaths[optionsPath].ShouldNotBeNull()["post"].ShouldNotBeNull()["responses"].ShouldNotBeNull().AsObject();
-        var editorFields = schemas["CatalogGalleryEditorStateDto"].ShouldNotBeNull()["properties"].ShouldNotBeNull().AsObject();
-        var required = schemas["QueueCatalogGalleryPlacementRequest"].ShouldNotBeNull()["required"].ShouldNotBeNull().AsArray()
-            .Select(property => property.ShouldNotBeNull().GetValue<string>());
+        var operations = managementPaths.ShouldHaveObject(path);
+        var readResponses = operations.ShouldHaveObject("get").ShouldHaveObject("responses");
+        var writeResponses = operations.ShouldHaveObject("put").ShouldHaveObject("responses");
+        var acceptedHeaders = writeResponses.ShouldHaveObject("202").ShouldHaveObject("headers");
+        var schemas = management.ShouldHaveObject("components").ShouldHaveObject("schemas");
+        var optionsResponses = managementPaths.ShouldHaveObject(optionsPath).ShouldHaveObject("post").ShouldHaveObject("responses");
+        var editorFields = schemas.ShouldHaveObject("CatalogGalleryEditorStateDto").ShouldHaveObject("properties");
+        var required = schemas.ShouldHaveObject("QueueCatalogGalleryPlacementRequest").ShouldHaveStrings("required");
 
         // Assert
         operations.Select(operation => operation.Key).Order(StringComparer.Ordinal).ToArray().ShouldBe(["get", "put"]);

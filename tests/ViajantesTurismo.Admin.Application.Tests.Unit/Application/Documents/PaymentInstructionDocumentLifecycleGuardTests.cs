@@ -1,5 +1,4 @@
 using SharedKernel.DocumentWorkflow;
-using SharedKernel.Idempotency;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Payments;
@@ -146,7 +145,7 @@ public sealed class PaymentInstructionDocumentLifecycleGuardTests
             scenario.Revision(documentId).Origin.TemplateId,
             scenario.Revision(documentId).Origin.TemplateVersion,
             DocumentAuditTestData.CreateContext(),
-            IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+            DocumentIdempotencyTestData.NewKey());
 
         // Act
         var result = await handler.Handle(command, ct);

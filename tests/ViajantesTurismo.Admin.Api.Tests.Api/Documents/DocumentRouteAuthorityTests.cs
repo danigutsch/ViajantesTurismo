@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using SharedKernel.Testing;
@@ -33,40 +32,20 @@ public sealed class DocumentRouteAuthorityTests
         var auditStore = new CapturingDocumentAuditStore();
         var unitOfWork = new FakeUnitOfWork();
         using var loggerProvider = new RecordingLoggerProvider();
-        await using var factory = AdminApiTestHost.Create(services =>
+        await using var api = DocumentApiScenario.Create(services =>
         {
             services.RemoveAll<IDocumentAuditStore>();
             services.AddSingleton<IDocumentAuditStore>(auditStore);
             services.RemoveAll<IUnitOfWork>();
             services.AddSingleton<IUnitOfWork>(unitOfWork);
             services.AddLogging(logging => logging.AddProvider(loggerProvider));
-        });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        var outcomes = new List<(string Method, string Pattern, HttpStatusCode StatusCode)>();
+        }, role);
 
         // Act
-        foreach (var (Method, Pattern, RequestPath) in DocumentEndpointRouteCase.All)
-        {
-            using var request = new HttpRequestMessage(new HttpMethod(Method), new Uri(RequestPath, UriKind.Relative));
-            request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
-            if (!string.Equals(Method, HttpMethod.Get.Method, StringComparison.Ordinal))
-            {
-                request.Content = new StringContent($$"""{"value":"{{RequestMarker}}"}""", Encoding.UTF8, "application/json");
-            }
-
-            using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-            var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-            body.ShouldNotContain(RequestMarker, StringComparison.Ordinal);
-            DocumentNoStoreHeaders.ArePresent(response).ShouldBeTrue();
-            outcomes.Add((Method, Pattern, response.StatusCode));
-        }
+        var outcomes = await DocumentRouteSweep.Send(api.Client, DocumentRouteSweep.WithOperationKeyAndMarkedBody(RequestMarker), TestContext.Current.CancellationToken);
 
         // Assert
-        outcomes.Count.ShouldBe(DocumentEndpointRouteCase.All.Count);
-        outcomes.Where(outcome => outcome.StatusCode != HttpStatusCode.Forbidden)
-            .Select(outcome => $"{outcome.Method} {outcome.Pattern}: {outcome.StatusCode}")
-            .ShouldBeEmpty();
+        outcomes.ShouldAllBeRefusedWithoutDisclosure(HttpStatusCode.Forbidden, RequestMarker);
         auditStore.Records.ShouldBeEmpty();
         unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
         DocumentPrivacyLogText.From(loggerProvider).ShouldNotContain(RequestMarker, StringComparison.Ordinal);
@@ -77,7 +56,7 @@ public sealed class DocumentRouteAuthorityTests
     {
         // Arrange
         var missingDocuments = new MissingDocumentServices();
-        await using var factory = AdminApiTestHost.Create(services =>
+        await using var api = DocumentApiScenario.Create(services =>
         {
             services.RemoveAll<IDocumentStore>();
             services.AddSingleton<IDocumentStore>(missingDocuments);
@@ -90,23 +69,13 @@ public sealed class DocumentRouteAuthorityTests
             services.RemoveAll<IDocumentHoldQuery>();
             services.AddSingleton<IDocumentHoldQuery>(new FakeDocumentHoldQuery(new InMemoryDispositionHoldStore()));
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        var denied = new List<string>();
 
         // Act
-        foreach (var (Method, Pattern, RequestPath) in DocumentEndpointRouteCase.All)
-        {
-            using var request = new HttpRequestMessage(new HttpMethod(Method), new Uri(RequestPath, UriKind.Relative));
-            request.Headers.TryAddWithoutValidation("Idempotency-Key", "invalid key");
-            using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-            if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
-            {
-                denied.Add($"{Method} {Pattern}: {response.StatusCode}");
-            }
-        }
+        var outcomes = await DocumentRouteSweep.Send(api.Client, DocumentRouteSweep.WithInvalidOperationKey(), TestContext.Current.CancellationToken);
 
         // Assert
-        denied.ShouldBeEmpty();
+        outcomes.Where(outcome => outcome.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
+            .Select(outcome => $"{outcome.Method} {outcome.Pattern}: {outcome.StatusCode}")
+            .ShouldBeEmpty();
     }
 }

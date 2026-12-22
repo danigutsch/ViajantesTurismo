@@ -1,5 +1,4 @@
 using SharedKernel.DocumentWorkflow;
-using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Api;
@@ -35,10 +34,11 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
 
         // Act
         var generated = await generate.Handle(
-            new GeneratePartnerBriefingCommand(booking.Id, soleAdmin, IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))), ct);
-        var artifact = await AudienceDocumentWorkflow.ReviewApproveAndFinalize(store, sources, generated.Value, soleAdmin, ct);
+            new GeneratePartnerBriefingCommand(booking.Id, soleAdmin, DocumentIdempotencyTestData.NewKey()), ct);
+        var workflow = await AudienceDocumentWorkflow.ReviewApproveAndFinalize(store, sources, generated.Value, soleAdmin, ct);
 
         // Assert
+        var artifact = workflow.ShouldHaveFinalized();
         AdminAuthorization.PermissionsByRole["Admin"].ShouldContain(AdminAuthorization.DocumentManage);
         var document = store.AddedDocuments.ShouldHaveSingleItem();
         document.Type.ShouldBe(DocumentType.PartnerBriefing);
@@ -68,10 +68,11 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
 
         // Act
         var generated = await generate.Handle(
-            new GenerateTourPresentationCommand(tour.Id, soleAdmin, IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))), ct);
-        var artifact = await AudienceDocumentWorkflow.ReviewApproveAndFinalize(store, sources, generated.Value, soleAdmin, ct);
+            new GenerateTourPresentationCommand(tour.Id, soleAdmin, DocumentIdempotencyTestData.NewKey()), ct);
+        var workflow = await AudienceDocumentWorkflow.ReviewApproveAndFinalize(store, sources, generated.Value, soleAdmin, ct);
 
         // Assert
+        var artifact = workflow.ShouldHaveFinalized();
         var document = store.AddedDocuments.ShouldHaveSingleItem();
         document.Type.ShouldBe(DocumentType.TourPresentation);
         document.Audience.ShouldBe(DocumentAudience.Prospect);
@@ -94,7 +95,7 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
             DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
             DocumentIdempotencyTestData.Create());
-        var command = new GenerateTourPresentationCommand(tourId, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var command = new GenerateTourPresentationCommand(tourId, DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
@@ -123,7 +124,7 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
             DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
             DocumentIdempotencyTestData.Create());
-        var command = new GenerateTourPresentationCommand(tour.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")))
+        var command = new GenerateTourPresentationCommand(tour.Id, DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey())
         {
             Locale = locale,
         };
@@ -154,7 +155,7 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
             DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
             DocumentIdempotencyTestData.Create());
-        var command = new GeneratePartnerBriefingCommand(booking.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var command = new GeneratePartnerBriefingCommand(booking.Id, DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);

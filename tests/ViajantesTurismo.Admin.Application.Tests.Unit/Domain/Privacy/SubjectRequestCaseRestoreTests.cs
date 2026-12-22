@@ -80,8 +80,7 @@ public sealed class SubjectRequestCaseRestoreTests
         (subjectCase.OpenedBy, subjectCase.OpenedAt, subjectCase.ReceivedAt).ShouldBe((AdminId, Now, Now));
         subjectCase.CaseReference.ShouldBe($"restored:{opening.CaseId:N}");
         SubjectRequestCase.IsOpaqueCode(subjectCase.CaseReference).ShouldBeTrue();
-        subjectCase.GetDomainEvents().ShouldBeEmpty();
-        subjectCase.TakeUnrecordedChanges().ShouldBeEmpty();
+        subjectCase.ShouldHaveRecordedNothing();
     }
 
     [Fact]
@@ -138,8 +137,7 @@ public sealed class SubjectRequestCaseRestoreTests
         (subjectCase.ClosedBy, subjectCase.ClosedAt, subjectCase.RefusalReason).ShouldBe((SecondId, Now.AddMinutes(3), null));
         subjectCase.ErasedDraftRevisionCount.ShouldBeNull();
         subjectCase.CustomerAnonymized.ShouldBeNull();
-        subjectCase.GetDomainEvents().ShouldBeEmpty();
-        subjectCase.TakeUnrecordedChanges().ShouldBeEmpty();
+        subjectCase.ShouldHaveRecordedNothing();
     }
 
     [Fact]

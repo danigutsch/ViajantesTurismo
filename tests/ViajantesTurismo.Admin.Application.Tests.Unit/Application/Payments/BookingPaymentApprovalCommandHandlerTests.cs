@@ -70,8 +70,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["reason"]);
+        result.ShouldBeInvalidFor("reason");
         scenario.Payments.History.ApprovedSchedule.ShouldBeNull();
         scenario.Clock.ReadCount.ShouldBe(0);
     }
@@ -90,8 +89,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["approval"]);
+        result.ShouldBeInvalidFor("approval");
         scenario.Payments.History.ApprovedSchedule.ShouldBeNull();
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }
@@ -152,8 +150,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        result.ShouldBeInvalidFor(expectedField);
         scenario.Payments.History.ApprovedQuote(quote).ShouldBeNull();
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }
@@ -162,8 +159,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
     public async Task A_sole_admin_approves_a_drafted_refund_and_the_returned_cash_is_no_longer_refundable()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var receipt = scenario.Payments.RecordReceipt(100m, 0m, scenario.Payments.ApproveSchedule());
+        var (scenario, receipt) = PaymentApplicationScenario.WithReceipt(100m, 0m);
         var refund = BookingPaymentTestData.DraftRefund(scenario, receipt);
         var handler = new ApproveBookingPaymentRefundCommandHandler(scenario.BookingOperations, scenario.Clock, scenario.Staffing);
         var input = PaymentApplicationInputs.Approval(scenario.HistoryVersion, FinancialReasonDto.RefundPerformed);
@@ -184,8 +180,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
     public async Task A_refund_approval_without_a_defined_confirmed_reason_keeps_the_cash_refundable(FinancialReasonDto reason, bool confirmed, string expectedField)
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var receipt = scenario.Payments.RecordReceipt(100m, 0m, scenario.Payments.ApproveSchedule());
+        var (scenario, receipt) = PaymentApplicationScenario.WithReceipt(100m, 0m);
         var refund = BookingPaymentTestData.DraftRefund(scenario, receipt);
         var handler = new ApproveBookingPaymentRefundCommandHandler(scenario.BookingOperations, scenario.Clock, scenario.Staffing);
         var input = PaymentApplicationInputs.Approval(scenario.HistoryVersion, reason, confirmed);
@@ -195,8 +190,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        result.ShouldBeInvalidFor(expectedField);
         scenario.Payments.History.GetReceiptRefundableCash(receipt).ShouldBe(100m);
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }

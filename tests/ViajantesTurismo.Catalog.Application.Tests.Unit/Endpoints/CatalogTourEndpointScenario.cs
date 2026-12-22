@@ -51,6 +51,12 @@ internal sealed class CatalogTourEndpointScenario : IAsyncDisposable
     /// <summary>Gets the editable public content served by this host.</summary>
     public TestPublicContentStore PublicContent { get; } = new();
 
+    /// <summary>Creates a scenario whose only tour is an unpublished draft named Andes.</summary>
+    public static async Task<CatalogTourEndpointScenario> Draft(CancellationToken ct) => await Create(published: false, ct);
+
+    /// <summary>Creates a scenario whose only tour is a published tour named Andes.</summary>
+    public static async Task<CatalogTourEndpointScenario> Published(CancellationToken ct) => await Create(published: true, ct);
+
     /// <summary>Creates a scenario with a draft or published tour named Andes.</summary>
     public static async Task<CatalogTourEndpointScenario> Create(bool published, CancellationToken ct)
     {

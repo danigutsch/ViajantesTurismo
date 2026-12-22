@@ -51,16 +51,10 @@ public sealed class CatalogApiCachingTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            CatalogApiCachingTestData.CreatePublishedTour(Guid.CreateVersion7(), "Camino Norte", "camino-norte"),
-            cancellationToken);
-        var contentStore = new TestPublicContentStore();
-        await contentStore.AddContent(CatalogApiCachingTestData.CreatePublishedContent("Welcome"), cancellationToken);
-
-        await using var factory = CatalogApiTestHost.Create(tourStore, contentStore);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = null;
+        await using var scenario = PublicCatalogScenario.Empty();
+        await scenario.PublishTour("Camino Norte", "camino-norte");
+        await scenario.PublishContent("Welcome");
+        using var client = scenario.CreateAnonymousClient();
 
         // Act
         using var response = await client.GetAsync(new Uri(path, UriKind.Relative), cancellationToken);
@@ -99,13 +93,7 @@ public sealed class CatalogApiCachingTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidCaching();
     }
 
     [Theory]
@@ -130,13 +118,7 @@ public sealed class CatalogApiCachingTests
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatusCode);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidCaching();
     }
 
     [Fact]
@@ -144,19 +126,15 @@ public sealed class CatalogApiCachingTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tourId = Guid.CreateVersion7();
-        var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            CatalogApiCachingTestData.CreatePublishedTour(tourId, "Original tour", "camino-norte"),
-            cancellationToken);
-        await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore());
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = null;
+        await using var scenario = PublicCatalogScenario.Empty();
+        var tour = await scenario.PublishTour("Original tour", "camino-norte");
+        var tourId = tour.CatalogTourId;
+        using var client = scenario.CreateAnonymousClient();
 
         // Act
         using var firstResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/tours/camino-norte", UriKind.Relative), cancellationToken);
         var firstTour = await firstResponse.Content.ReadFromJsonAsync<PublishedTourDetailsPageDto>(cancellationToken);
-        _ = await tourStore.UpdatePresentation(
+        _ = await scenario.Tours.UpdatePresentation(
             tourId,
             CatalogApiCachingTestData.CreatePresentationUpdate("Fresh store-only change", "camino-norte"),
             streamVersion: 4,
@@ -167,18 +145,18 @@ public sealed class CatalogApiCachingTests
         var freshTour = await freshResponse.Content.ReadFromJsonAsync<PublishedTourDetailsPageDto>(cancellationToken);
         CatalogApiTestHost.ConfigureAuthenticatedClient(client);
         using var unpublishResponse = await client.PostAsJsonAsync(
-            new Uri($"/api/v1/catalog/tours/{tourId}/unpublish", UriKind.Relative),
+            CatalogTourRoutes.Unpublish(tourId),
             new CatalogTourPublicationRequest { ExpectedVersion = 3 },
             cancellationToken);
         using var updateResponse = await client.PutAsJsonAsync(
-            new Uri($"/api/v1/catalog/tours/{tourId}/presentation", UriKind.Relative),
+            CatalogTourRoutes.Presentation(tourId),
             CatalogApiCachingTestData.CreatePresentationRequest("Invalidated tour", "camino-norte") with
             {
                 ExpectedVersion = 4
             },
             cancellationToken);
         using var publishResponse = await client.PostAsJsonAsync(
-            new Uri($"/api/v1/catalog/tours/{tourId}/publish", UriKind.Relative),
+            CatalogTourRoutes.Publish(tourId),
             new CatalogTourPublicationRequest { ExpectedVersion = 5 },
             cancellationToken);
         using var refreshedResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/tours/camino-norte", UriKind.Relative), cancellationToken);
@@ -215,7 +193,7 @@ public sealed class CatalogApiCachingTests
 
         // Act
         using var response = await client.PostAsJsonAsync(
-            new Uri($"/api/v1/catalog/tours/{tourId}/unpublish", UriKind.Relative),
+            CatalogTourRoutes.Unpublish(tourId),
             new CatalogTourPublicationRequest { ExpectedVersion = 3 },
             TestContext.Current.CancellationToken);
         var persisted = await eventStore.Load(
@@ -271,17 +249,14 @@ public sealed class CatalogApiCachingTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var contentStore = new TestPublicContentStore();
-        var original = CatalogApiCachingTestData.CreatePublishedContent("Original content");
-        await contentStore.AddContent(original, cancellationToken);
-        await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), contentStore);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = null;
+        await using var scenario = PublicCatalogScenario.Empty();
+        var original = await scenario.PublishContent("Original content");
+        using var client = scenario.CreateAnonymousClient();
 
         // Act
         using var firstResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=en-US", UriKind.Relative), cancellationToken);
         var firstContent = await firstResponse.Content.ReadFromJsonAsync<PublicContentVariantDto>(cancellationToken);
-        await contentStore.UpdateContent(CatalogApiCachingTestData.CreatePublishedContent("Store-only content", original.Id), cancellationToken);
+        await scenario.Content.UpdateContent(CatalogApiCachingTestData.CreatePublishedContent("Store-only content", original.Id), cancellationToken);
         using var cachedResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=en-US", UriKind.Relative), cancellationToken);
         var cachedContent = await cachedResponse.Content.ReadFromJsonAsync<PublicContentVariantDto>(cancellationToken);
         CatalogApiTestHost.ConfigureAuthenticatedClient(client);
@@ -311,17 +286,14 @@ public sealed class CatalogApiCachingTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var contentStore = new TestPublicContentStore();
-        var original = CatalogApiCachingTestData.CreatePublishedContent("Original content");
-        await contentStore.AddContent(original, cancellationToken);
-        await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), contentStore);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = null;
+        await using var scenario = PublicCatalogScenario.Empty();
+        var original = await scenario.PublishContent("Original content");
+        using var client = scenario.CreateAnonymousClient();
 
         // Act
         using var firstResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=EN", UriKind.Relative), cancellationToken);
         var firstContent = await firstResponse.Content.ReadFromJsonAsync<PublicContentVariantDto>(cancellationToken);
-        await contentStore.UpdateContent(CatalogApiCachingTestData.CreatePublishedContent("Store-only content", original.Id), cancellationToken);
+        await scenario.Content.UpdateContent(CatalogApiCachingTestData.CreatePublishedContent("Store-only content", original.Id), cancellationToken);
         using var cachedResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=en-US", UriKind.Relative), cancellationToken);
         var cachedContent = await cachedResponse.Content.ReadFromJsonAsync<PublicContentVariantDto>(cancellationToken);
 
@@ -339,25 +311,16 @@ public sealed class CatalogApiCachingTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var contentStore = new TestPublicContentStore();
-        var original = CatalogApiCachingTestData.CreatePublishedContent("Original content");
-        await contentStore.AddContent(original, cancellationToken);
-        await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), contentStore);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = null;
+        await using var scenario = PublicCatalogScenario.Empty();
+        var original = await scenario.PublishContent("Original content");
+        using var client = scenario.CreateAnonymousClient();
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=ZZ", UriKind.Relative), cancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidCaching();
     }
 
     [Fact]
@@ -365,11 +328,9 @@ public sealed class CatalogApiCachingTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var contentStore = new TestPublicContentStore();
-        await contentStore.AddContent(CatalogApiCachingTestData.CreatePublishedContent("Default content"), cancellationToken);
-        await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), contentStore);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = null;
+        await using var scenario = PublicCatalogScenario.Empty();
+        await scenario.PublishContent("Default content");
+        using var client = scenario.CreateAnonymousClient();
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=", UriKind.Relative), cancellationToken);
@@ -394,13 +355,7 @@ public sealed class CatalogApiCachingTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidCaching();
     }
 
     [Theory]
@@ -410,23 +365,15 @@ public sealed class CatalogApiCachingTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var contentStore = new TestPublicContentStore();
-        await contentStore.AddContent(CatalogApiCachingTestData.CreatePublishedContent("Published content"), cancellationToken);
-        await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), contentStore);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = null;
+        await using var scenario = PublicCatalogScenario.Empty();
+        await scenario.PublishContent("Published content");
+        using var client = scenario.CreateAnonymousClient();
 
         // Act
         using var response = await client.GetAsync(new Uri(path, UriKind.Relative), cancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidCaching();
     }
 }

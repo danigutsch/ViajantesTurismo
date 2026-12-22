@@ -162,6 +162,21 @@ public sealed class BrandingPostgreSqlMigrationScenario(HostedTestFixture shared
         await command.ExecuteNonQueryAsync(ct);
     }
 
+    /// <summary>Starts over: resets the schemas and applies the migrations.</summary>
+    public async Task ResetToMigrated(CancellationToken ct)
+    {
+        await ResetSchemas(ct);
+        await ApplyMigrations(ct);
+    }
+
+    /// <summary>Starts over: resets the schemas, applies the migrations and bootstraps the first revision.</summary>
+    public async Task ResetToBootstrapped(CancellationToken ct)
+    {
+        await ResetToMigrated(ct);
+        await using var store = CreateStore();
+        await store.Bootstrap(ct);
+    }
+
     public async Task ApplyMigrations(CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();

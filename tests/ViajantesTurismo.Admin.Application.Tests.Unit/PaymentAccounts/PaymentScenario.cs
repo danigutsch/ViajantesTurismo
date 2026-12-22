@@ -40,6 +40,21 @@ internal sealed class PaymentScenario
             Pricing: new TourPricingOptions(BasePrice: 99m, RegularBikePrice: 1m, Currency: currency)));
         Booking = Tour.AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), Now.UtcDateTime).Value;
     }
+
+    /// <summary>A EUR booking with an approved one-installment schedule.</summary>
+    public static (PaymentScenario Scenario, PaymentInstallment Installment) WithApprovedSchedule(decimal amount = 100m)
+    {
+        var scenario = new PaymentScenario();
+        return (scenario, scenario.ApproveSchedule(amount));
+    }
+
+    /// <summary>A EUR booking with an approved 100 EUR schedule and one receipt recorded against it.</summary>
+    public static (PaymentScenario Scenario, PaymentInstallment Installment, Guid ReceiptId) WithReceipt(decimal gross, decimal fees)
+    {
+        var (scenario, installment) = WithApprovedSchedule();
+        return (scenario, installment, scenario.RecordReceipt(gross, fees, installment));
+    }
+
     /// <summary>Drafts and approves a one-installment payment schedule and returns that installment.</summary>
     public PaymentInstallment ApproveSchedule(decimal amount = 100m)
     {

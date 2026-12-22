@@ -16,7 +16,7 @@ public sealed class SubjectAccessExportTests : BunitContext
     public async Task The_export_shows_every_value_of_the_customer_profile()
     {
         // Arrange
-        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Access", "Verified")) { ExportPayload = SubjectRequestsTestData.CompleteExport };
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.VerifiedAccess) { ExportPayload = SubjectRequestsTestData.CompleteExport };
         var page = Render<SubjectRequests>();
         var profile = JsonNode.Parse(SubjectRequestsTestData.CompleteExport).ShouldNotBeNull()["customer"].ShouldNotBeNull().AsObject();
         string[] values = [.. profile.Where(field => field.Value?.GetValueKind() is JsonValueKind.String or JsonValueKind.Number).Select(field => $"{field.Value}")];
@@ -34,7 +34,7 @@ public sealed class SubjectAccessExportTests : BunitContext
     public async Task The_export_can_be_saved_as_a_file_with_the_same_data()
     {
         // Arrange
-        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Access", "Verified")) { ExportPayload = SubjectRequestsTestData.CompleteExport };
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.VerifiedAccess) { ExportPayload = SubjectRequestsTestData.CompleteExport };
         var page = Render<SubjectRequests>();
 
         // Act

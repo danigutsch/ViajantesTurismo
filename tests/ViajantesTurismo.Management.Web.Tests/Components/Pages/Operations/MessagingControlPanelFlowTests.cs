@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.AspNetCore.Components;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Operations;
 
@@ -20,13 +19,11 @@ public sealed class MessagingControlPanelFlowTests : BunitContext
     {
         // Arrange
         using var scenario = new MessagingControlScenario(this) { BodyContentType = "null" };
-        var panel = Render<MessagingControlPanel>(parameters => parameters
-            .Add(item => item.EventId, MessagingControlScenario.EventId)
-            .Add(item => item.Kind, MessagingControlKind.CatalogDeliveryBody));
+        var panel = scenario.OpenPanel(MessagingControlKind.CatalogDeliveryBody);
 
         // Act
-        await panel.Find("#messaging-control-reason").InputAsync(new ChangeEventArgs { Value = Reason });
-        await MessagingControlScenario.FindButton(panel, "Confirm").ClickAsync();
+        await panel.EnterControlReason(Reason);
+        await panel.ConfirmMessagingControl();
         panel.Render(parameters => parameters
             .Add(item => item.EventId, MessagingControlScenario.EventId)
             .Add(item => item.Kind, MessagingControlKind.CatalogDeliveryBody));
@@ -45,13 +42,11 @@ public sealed class MessagingControlPanelFlowTests : BunitContext
     {
         // Arrange
         using var scenario = new MessagingControlScenario(this) { Status = HttpStatusCode.NotFound };
-        var panel = Render<MessagingControlPanel>(parameters => parameters
-            .Add(item => item.EventId, MessagingControlScenario.EventId)
-            .Add(item => item.Kind, kind));
+        var panel = scenario.OpenPanel(kind);
 
         // Act
-        await panel.Find("#messaging-control-reason").InputAsync(new ChangeEventArgs { Value = Reason });
-        await MessagingControlScenario.FindButton(panel, "Confirm").ClickAsync();
+        await panel.EnterControlReason(Reason);
+        await panel.ConfirmMessagingControl();
 
         // Assert
         panel.FindAll("pre").ShouldBeEmpty();

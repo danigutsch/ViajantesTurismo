@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Testing;
-using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.Http;
 using ViajantesTurismo.Admin.Domain.Customers;
@@ -22,8 +21,7 @@ public sealed class ErasedCustomerListTests(HostedTestFixture fixture)
         var erasedId = customers[0];
         await CustomerOptionPostgreSqlScenario.Erase(database.ConnectionString, erasedId, ct);
         await using var adminApi = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, new CustomerOptionQueryProbe());
-        using var adminHttp = adminApi.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, CustomerOptionPostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = adminApi.CreateClientAs("Reader");
         var client = new CustomersApiClient(adminHttp, NullLogger<CustomersApiClient>.Instance);
 
         // Act

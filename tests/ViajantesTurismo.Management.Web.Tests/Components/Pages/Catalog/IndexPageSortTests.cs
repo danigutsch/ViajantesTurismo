@@ -32,9 +32,9 @@ public sealed class IndexPageSortTests : BunitContext
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("TOUR-001", StringComparison.Ordinal));
 
         // Act
-        this.GetNavigationManager().NavigateTo(cut.FindAll("a.col-title").ShouldHaveSingleItem(link => link.TextContent.Trim() == heading).GetAttribute("href").ShouldNotBeNull());
+        this.GetNavigationManager().NavigateTo(cut.SortAddress(heading));
         cut.WaitForAssertion(() => catalogApi.TourPageRequests.Count.ShouldBe(2));
-        this.GetNavigationManager().NavigateTo(cut.FindAll("a.col-title").ShouldHaveSingleItem(link => link.TextContent.Trim() == heading).GetAttribute("href").ShouldNotBeNull());
+        this.GetNavigationManager().NavigateTo(cut.SortAddress(heading));
 
         // Assert
         cut.WaitForAssertion(() => catalogApi.TourPageRequests.Count.ShouldBe(3));

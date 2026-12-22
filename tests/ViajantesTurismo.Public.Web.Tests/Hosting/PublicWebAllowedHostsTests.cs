@@ -15,13 +15,10 @@ public sealed class PublicWebAllowedHostsTests
     {
         // Arrange
         var configuration = new Dictionary<string, string?> { ["AllowedHosts"] = allowedHosts };
-        await using var factory = PublicWebTestHost.CreateFactory(
-            environment: "Production",
-            canonicalOrigin: "https://public.example.test",
-            configuration: configuration);
+        await using var site = PublicSite.InProduction(configuration);
 
         // Act
-        var failure = factory.StartupFailure();
+        var failure = site.Factory.StartupFailure();
 
         // Assert
         _ = failure.ShouldBeOfType<OptionsValidationException>();
@@ -35,16 +32,10 @@ public sealed class PublicWebAllowedHostsTests
     {
         // Arrange
         var configuration = new Dictionary<string, string?> { ["AllowedHosts"] = "public.example.test" };
-        await using var factory = PublicWebTestHost.CreateFactory(
-            environment: "Production",
-            canonicalOrigin: "https://public.example.test",
-            configuration: configuration);
-        using var client = factory.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/alive", UriKind.Relative));
-        request.Headers.Host = requestHost;
+        await using var site = PublicSite.InProduction(configuration);
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await site.GetAsHost("/alive", requestHost);
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatus);
@@ -59,16 +50,10 @@ public sealed class PublicWebAllowedHostsTests
             ["AllowedHosts"] = "*",
             ["Security:HostFiltering:AllowAnyHost"] = bool.TrueString
         };
-        await using var factory = PublicWebTestHost.CreateFactory(
-            environment: "Production",
-            canonicalOrigin: "https://public.example.test",
-            configuration: configuration);
-        using var client = factory.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/alive", UriKind.Relative));
-        request.Headers.Host = "unlisted.example.test";
+        await using var site = PublicSite.InProduction(configuration);
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await site.GetAsHost("/alive", "unlisted.example.test");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);

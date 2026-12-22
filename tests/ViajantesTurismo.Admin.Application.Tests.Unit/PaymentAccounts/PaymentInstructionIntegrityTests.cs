@@ -40,8 +40,7 @@ public sealed class PaymentInstructionIntegrityTests
     public void Clock_before_verification_cannot_generate_or_deliver_an_instruction()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
@@ -66,8 +65,7 @@ public sealed class PaymentInstructionIntegrityTests
     public void Exact_receipt_requires_frozen_amount_fees_reference_and_evidenced_instant(decimal gross, decimal fees, string reference, bool evidence, bool expected)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();

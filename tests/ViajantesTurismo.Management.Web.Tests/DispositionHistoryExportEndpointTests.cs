@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
-using Microsoft.AspNetCore.TestHost;
 using SharedKernel.AspNetCore.Authentication.Bff;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Http;
@@ -33,20 +32,16 @@ public sealed class DispositionHistoryExportEndpointTests
             };
             return response;
         });
-        using var admin = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct, dispositionHistoryApi: new DispositionHistoryApiClient(admin));
-        using var browser = host.GetTestClient();
-        using var request = await ManagementWebEndpointTestHost.CreateAntiforgeryPost(browser, ExportPath, ct);
-        request.Content = new FormUrlEncodedContent([new KeyValuePair<string, string>("since", since)]);
+        using var site = await DispositionExportSite.Over(transport, ct);
+        using var request = await site.CreateExportPost(ExportPath, since, ct);
 
         // Act
-        using var response = await browser.SendAsync(request, ct);
+        using var response = await site.Browser.SendAsync(request, ct);
         var content = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         response.Headers.GetValues("X-Content-Type-Options").ShouldContain("nosniff");
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/json");
         var attachment = response.Content.Headers.ContentDisposition.ShouldNotBeNull();
@@ -68,18 +63,15 @@ public sealed class DispositionHistoryExportEndpointTests
         // Arrange
         var ct = Xunit.TestContext.Current.CancellationToken;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(Export, HttpStatusCode.OK));
-        using var admin = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct, dispositionHistoryApi: new DispositionHistoryApiClient(admin));
-        using var browser = host.GetTestClient();
+        using var site = await DispositionExportSite.Over(transport, ct);
         using var request = withToken
-            ? await ManagementWebEndpointTestHost.CreateAntiforgeryPost(browser, ExportPath, ct)
+            ? await ManagementWebEndpointTestHost.CreateAntiforgeryPost(site.Browser, ExportPath, ct)
             : new HttpRequestMessage(HttpMethod.Post, ExportPath);
         request.Headers.Add("X-Test-Role", role);
         request.Content = new FormUrlEncodedContent([new KeyValuePair<string, string>("since", string.Empty)]);
 
         // Act
-        using var response = await browser.SendAsync(request, ct);
+        using var response = await site.Browser.SendAsync(request, ct);
 
         // Assert
         response.StatusCode.ShouldBe(expected);
@@ -103,21 +95,16 @@ public sealed class DispositionHistoryExportEndpointTests
                 ? $$$"""{"title":"One or more validation errors occurred.","status":400,"errors":{"since":["{{{PrivateDetail}}}"]}}"""
                 : $$"""{"detail":"{{PrivateDetail}}"}""",
             status));
-        using var admin = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct, dispositionHistoryApi: new DispositionHistoryApiClient(admin));
-        using var browser = host.GetTestClient();
-        using var request = await ManagementWebEndpointTestHost.CreateAntiforgeryPost(browser, ExportPath, ct);
-        request.Content = new FormUrlEncodedContent([new KeyValuePair<string, string>("since", string.Empty)]);
+        using var site = await DispositionExportSite.Over(transport, ct);
+        using var request = await site.CreateExportPost(ExportPath, string.Empty, ct);
 
         // Act
-        using var response = await browser.SendAsync(request, ct);
+        using var response = await site.Browser.SendAsync(request, ct);
         var content = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
-        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe($"/operations/disposition-history?export={code}");
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldReturnToTheHistoryPage(code);
+        response.ShouldNotBeStored();
         content.ShouldNotContain(PrivateDetail, StringComparison.Ordinal);
         response.Content.Headers.ContentDisposition.ShouldBeNull();
     }
@@ -131,19 +118,14 @@ public sealed class DispositionHistoryExportEndpointTests
         // Arrange
         var ct = Xunit.TestContext.Current.CancellationToken;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(Export, HttpStatusCode.OK));
-        using var admin = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct, dispositionHistoryApi: new DispositionHistoryApiClient(admin));
-        using var browser = host.GetTestClient();
-        using var request = await ManagementWebEndpointTestHost.CreateAntiforgeryPost(browser, ExportPath, ct);
-        request.Content = new FormUrlEncodedContent([new KeyValuePair<string, string>("since", since)]);
+        using var site = await DispositionExportSite.Over(transport, ct);
+        using var request = await site.CreateExportPost(ExportPath, since, ct);
 
         // Act
-        using var response = await browser.SendAsync(request, ct);
+        using var response = await site.Browser.SendAsync(request, ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
-        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe("/operations/disposition-history?export=invalid-since");
+        response.ShouldReturnToTheHistoryPage("invalid-since");
         transport.Requests.ShouldBeEmpty();
     }
 
@@ -153,18 +135,13 @@ public sealed class DispositionHistoryExportEndpointTests
         // Arrange
         var ct = Xunit.TestContext.Current.CancellationToken;
         using var transport = new RecordingHttpMessageHandler(_ => throw new UserTokenUnavailableException());
-        using var admin = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct, dispositionHistoryApi: new DispositionHistoryApiClient(admin));
-        using var browser = host.GetTestClient();
-        using var request = await ManagementWebEndpointTestHost.CreateAntiforgeryPost(browser, ExportPath, ct);
-        request.Content = new FormUrlEncodedContent([new KeyValuePair<string, string>("since", string.Empty)]);
+        using var site = await DispositionExportSite.Over(transport, ct);
+        using var request = await site.CreateExportPost(ExportPath, string.Empty, ct);
 
         // Act
-        using var response = await browser.SendAsync(request, ct);
+        using var response = await site.Browser.SendAsync(request, ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
-        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe("/operations/disposition-history?export=denied");
+        response.ShouldReturnToTheHistoryPage("denied");
     }
 }

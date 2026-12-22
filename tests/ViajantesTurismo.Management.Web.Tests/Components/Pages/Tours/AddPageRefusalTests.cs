@@ -28,15 +28,7 @@ public sealed class AddPageRefusalTests : BunitContext
         // Arrange
         toursApi.SetCreateTourOutcome(new HttpOutcome { Kind = kind, StatusCode = status });
         var cut = Render<Add>();
-        await cut.Find("input#identifier").ChangeAsync("CUBA2024");
-        await cut.Find("input#name").ChangeAsync("Cuba Adventure");
-        await cut.Find("input#price").ChangeAsync("1500");
-        await cut.Find("input#singleRoom").ChangeAsync("200");
-        await cut.Find("input#regularBike").ChangeAsync("50");
-        await cut.Find("input#eBike").ChangeAsync("100");
-        await cut.Find("textarea#services").ChangeAsync("Hotel");
-        await cut.Find("input#minCustomers").ChangeAsync("5");
-        await cut.Find("input#maxCustomers").ChangeAsync("15");
+        await cut.FillForm();
 
         // Act
         await cut.Find("form").SubmitAsync();

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -12,14 +11,6 @@ internal sealed class BookingFinancialPageQueryProbe : IPaymentFinancialQuerySer
     {
         get; private set;
     }
-
-    /// <summary>Creates an endpoint test host with the requested workflow feature flag.</summary>
-    public WebApplicationFactory<ApiMarker> CreateHost(bool enabled) =>
-        AdminApiTestHost.Create(services =>
-        {
-            services.RemoveAll<IPaymentFinancialQueryService>();
-            services.AddSingleton<IPaymentFinancialQueryService>(this);
-        }, configureConfiguration: configuration => configuration["Payments:Enabled"] = enabled.ToString());
 
     /// <inheritdoc />
     public Task<GetBookingFinancialHistoryDto?> GetByBookingId(Guid bookingId, CancellationToken ct) =>

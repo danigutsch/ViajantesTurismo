@@ -15,15 +15,8 @@ public sealed class AccountsPageGuardTests : BunitContext
 
     public AccountsPageGuardTests()
     {
-        Services.AddSingleton<PaymentPageHttpScenario>();
-        Services.AddSingleton(provider => new PaymentProjectionResponseGate(provider.GetRequiredService<PaymentPageHttpScenario>().Transport));
-        Services.AddSingleton(provider => new HttpClient(provider.GetRequiredService<PaymentProjectionResponseGate>(), disposeHandler: false) { BaseAddress = new Uri("https://payments.example.test") });
-        Services.AddSingleton<IPaymentAccountsApiClient>(provider => new PaymentAccountsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IStaffDirectoryApiClient>(provider => new StaffDirectoryApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton(TimeProvider.System);
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("owner");
-        authorization.SetRoles("Admin");
+        this.AddGatedPaymentPageClients();
+        this.SignInAsPaymentAdmin();
     }
 
     private PaymentPageHttpScenario Handler => Services.GetRequiredService<PaymentPageHttpScenario>();

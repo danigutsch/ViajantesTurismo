@@ -13,29 +13,26 @@ public sealed class PerformanceTestingResourceTests
     public void Admin_smoke_stays_out_of_the_model_unless_enabled()
     {
         // Arrange
-        var builder = DistributedApplication.CreateBuilder([]);
-        var (api, identity) = AddDependencies(builder);
+        var model = PerformanceModelScenario.WithDependencies();
 
         // Act
-        builder.AddAdminPerformanceSmoke(api, identity, static _ => null);
+        model.AddSmoke(static _ => null);
 
         // Assert
-        builder.Resources.OfType<K6Resource>().ShouldBeEmpty();
+        model.Builder.Resources.OfType<K6Resource>().ShouldBeEmpty();
     }
 
     [Fact]
     public void Admin_smoke_is_an_explicit_start_k6_container_pinned_by_digest()
     {
         // Arrange
-        var builder = DistributedApplication.CreateBuilder([]);
-        var (api, identity) = AddDependencies(builder);
-        _ = builder.AddGeneratedSecret(ResourceNames.IdentityProviderK6ClientSecret);
+        var model = PerformanceModelScenario.WithClientSecret();
 
         // Act
-        builder.AddAdminPerformanceSmoke(api, identity, Enabled);
+        model.AddSmoke(Enabled);
 
         // Assert
-        var k6 = builder.Resources.OfType<K6Resource>().ShouldHaveSingleItem();
+        var k6 = model.Builder.Resources.OfType<K6Resource>().ShouldHaveSingleItem();
         k6.Name.ShouldBe(ResourceNames.AdminPerformanceSmoke);
         k6.Annotations.OfType<ContainerImageAnnotation>().ShouldHaveSingleItem().SHA256.ShouldBe(PinnedDigest);
         k6.Annotations.OfType<ExplicitStartupAnnotation>().Count().ShouldBe(1);
@@ -47,9 +44,7 @@ public sealed class PerformanceTestingResourceTests
     public async Task Admin_smoke_authenticates_with_the_k6_client_and_forwards_the_profile()
     {
         // Arrange
-        var builder = DistributedApplication.CreateBuilder([]);
-        var (api, identity) = AddDependencies(builder);
-        _ = builder.AddGeneratedSecret(ResourceNames.IdentityProviderK6ClientSecret);
+        var model = PerformanceModelScenario.WithClientSecret();
         Dictionary<string, string?> environment = new(StringComparer.Ordinal)
         {
             ["VT_ASPIRE_ENABLE_PERFORMANCE_TESTS"] = "1",
@@ -58,10 +53,10 @@ public sealed class PerformanceTestingResourceTests
         };
 
         // Act
-        builder.AddAdminPerformanceSmoke(api, identity, name => environment.GetValueOrDefault(name));
+        model.AddSmoke(name => environment.GetValueOrDefault(name));
 
         // Assert
-        var k6 = builder.Resources.OfType<K6Resource>().ShouldHaveSingleItem();
+        var k6 = model.Builder.Resources.OfType<K6Resource>().ShouldHaveSingleItem();
         var variables = new Dictionary<string, object>(StringComparer.Ordinal);
         var context = new EnvironmentCallbackContext(new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), k6, variables);
         foreach (var annotation in k6.Annotations.OfType<EnvironmentCallbackAnnotation>())

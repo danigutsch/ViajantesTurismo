@@ -13,8 +13,7 @@ public sealed class MessagingControlFilterPostgreSqlTests(AppHostPostgreSqlFixtu
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingControlPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingControlPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var workflow = Guid.CreateVersion7();
         var eventId = await scenario.EnqueueOutbox("Filtered tour", workflow, ct);
         var exact = new OutboxDeliveryRequest(eventId, null, null, null, null, 10);
@@ -53,8 +52,7 @@ public sealed class MessagingControlFilterPostgreSqlTests(AppHostPostgreSqlFixtu
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingControlPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingControlPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var eventId = await scenario.EnqueueOutbox("Unsupported control", Guid.CreateVersion7(), ct);
 
         // Act

@@ -21,16 +21,14 @@ public sealed class CustomerImportConflictEndpointTests
         var customers = new FakeCustomerStore();
         var existing = EntityBuilders.BuildCustomer(new CustomerOptions(Email: "existing@example.test"));
         customers.Add(existing);
-        await using var host = AdminApiTestHost.Create(services => services.AddScoped<ICustomerStore>(_ => customers));
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        await using var api = AdminApiScenario.Create(services => services.AddScoped<ICustomerStore>(_ => customers), "Reader");
         string[] keys = ["file-only@example.test", " EXISTING@EXAMPLE.TEST "];
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.PostAsJsonAsync(Route, keys, ct);
+        using var response = await api.Client.PostAsJsonAsync(Route, keys, ct);
         var matches = await response.Content.ReadFromJsonAsync<Guid?[]>(ct);
-        var endpoint = AdminApiTestHost.ReadRoutes(host)
+        var endpoint = AdminApiTestHost.ReadRoutes(api.Factory)
             .Where(endpoint => string.Equals(endpoint.RoutePattern.RawText?.TrimStart('/'), Route.OriginalString.TrimStart('/'), StringComparison.Ordinal))
             .ShouldHaveSingleItem();
         var policies = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(metadata => metadata.Policy);
@@ -48,18 +46,12 @@ public sealed class CustomerImportConflictEndpointTests
     public async Task Lookup_requires_customer_read_permissions(string? role, HttpStatusCode expectedStatus)
     {
         // Arrange
-        await using var host = AdminApiTestHost.Create();
-        using var client = host.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
-
+        await using var api = AdminApiScenario.Create(role: role);
         string[] keys = ["existing@example.test"];
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.PostAsJsonAsync(Route, keys, ct);
+        using var response = await api.Client.PostAsJsonAsync(Route, keys, ct);
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatus);
@@ -72,14 +64,12 @@ public sealed class CustomerImportConflictEndpointTests
     {
         // Arrange
         const string email = "sensitive@example.test";
-        await using var host = AdminApiTestHost.Create();
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        await using var api = AdminApiScenario.Create(role: "Reader");
         var keys = Enumerable.Repeat(email, count).ToArray();
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.PostAsJsonAsync(Route, keys, ct);
+        using var response = await api.Client.PostAsJsonAsync(Route, keys, ct);
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 

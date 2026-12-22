@@ -37,11 +37,8 @@ public sealed class PaymentAccountCommandEndpointTests
         // Arrange
         var queries = new PaymentAccountQueryProbe();
         var sender = new PaymentEndpointSender { ResultId = queries.Account.Id, Status = status };
-        await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, sender, queries),
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        await using var payments = PaymentsApiScenario.WithFakes(sender, queries);
+        payments.UseOperationKey();
         var path = "/api/v1/payment-accounts/" + (operation == "create" ? "" : queries.Account.Id + (operation == "update" ? "" : "/" + operation));
         using var request = new HttpRequestMessage(operation == "update" ? HttpMethod.Put : HttpMethod.Post, new Uri(path, UriKind.Relative))
         {
@@ -49,7 +46,7 @@ public sealed class PaymentAccountCommandEndpointTests
         };
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await payments.Client.SendAsync(request, TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert
@@ -75,15 +72,12 @@ public sealed class PaymentAccountCommandEndpointTests
         // Arrange
         var queries = new PaymentAccountQueryProbe();
         var sender = new PaymentEndpointSender();
-        await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, sender, queries),
-            configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var payments = PaymentsApiScenario.WithFakes(sender, queries);
         var id = exists ? queries.Account.Id : Guid.CreateVersion7();
 
         // Act
-        using var response = await client.GetAsync(new Uri("/api/v1/payment-accounts/" + id, UriKind.Relative), TestContext.Current.CancellationToken);
-        using var sensitive = await client.GetAsync(new Uri("/api/v1/payment-accounts/" + id + "/recipient", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await payments.Client.GetAsync(new Uri("/api/v1/payment-accounts/" + id, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var sensitive = await payments.Client.GetAsync(new Uri("/api/v1/payment-accounts/" + id + "/recipient", UriKind.Relative), TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(exists ? HttpStatusCode.OK : HttpStatusCode.NotFound);

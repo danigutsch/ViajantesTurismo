@@ -32,14 +32,12 @@ public sealed class AdminOperationOutcomeTests
     {
         // Arrange
         var sender = new FixedOutcomeSender(outcome);
-        await using var factory = OutcomeTestHost.Create(sender);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = OutcomeApiScenario.Dispatching(sender);
         using var request = ActorRequestCase.Create(method, template, Guid.CreateVersion7());
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.SendAsync(request, ct);
+        using var response = await api.Client.SendAsync(request, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
@@ -56,13 +54,11 @@ public sealed class AdminOperationOutcomeTests
     {
         // Arrange
         var sender = new ScriptedSender(_ => Result.Ok(MessagingControlResult.Completed));
-        await using var factory = OutcomeTestHost.Create(sender);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = OutcomeApiScenario.Dispatching(sender);
         using var request = ActorRequestCase.Create("POST", template, Guid.CreateVersion7());
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);

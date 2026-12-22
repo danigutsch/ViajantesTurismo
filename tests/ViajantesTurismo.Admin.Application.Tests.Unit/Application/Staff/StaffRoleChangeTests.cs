@@ -10,11 +10,8 @@ public sealed class StaffRoleChangeTests
     public async Task Promoting_an_operator_with_the_provider_confirmation_adds_an_approver_and_audits_the_new_count()
     {
         // Arrange
-        var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
-        var memberId = (await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, false, StaffDirectoryHarness.AdminId), ct)).Value;
+        var (harness, memberId) = await StaffDirectoryHarness.WithOperator(ct);
 
         // Act
         var result = await harness.ChangeRole.Handle(new ChangeStaffMemberRoleCommand(memberId, StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct);
@@ -34,11 +31,8 @@ public sealed class StaffRoleChangeTests
     public async Task Promoting_to_admin_without_the_provider_confirmation_is_invalid_and_changes_nothing()
     {
         // Arrange
-        var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
-        var memberId = (await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, false, StaffDirectoryHarness.AdminId), ct)).Value;
+        var (harness, memberId) = await StaffDirectoryHarness.WithOperator(ct);
         var savesBefore = harness.UnitOfWork.SaveEntitiesCallCount;
 
         // Act
@@ -54,9 +48,8 @@ public sealed class StaffRoleChangeTests
     public async Task Registering_an_admin_without_the_provider_confirmation_is_invalid_and_adds_no_member()
     {
         // Arrange
-        var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
+        var harness = await StaffDirectoryHarness.WithInitialAdmin(ct);
 
         // Act
         var result = await harness.Register.Handle(
@@ -71,9 +64,8 @@ public sealed class StaffRoleChangeTests
     public async Task Demoting_the_last_active_admin_is_refused_while_an_operator_is_listed()
     {
         // Arrange
-        var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
+        var harness = await StaffDirectoryHarness.WithInitialAdmin(ct);
         var adminId = harness.Store.Members.ShouldHaveSingleItem().Id;
         _ = await harness.Register.Handle(
             new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, false, StaffDirectoryHarness.AdminId), ct);
@@ -90,9 +82,8 @@ public sealed class StaffRoleChangeTests
     public async Task Demoting_one_of_two_admins_leaves_the_other_to_decide_alone()
     {
         // Arrange
-        var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
+        var harness = await StaffDirectoryHarness.WithInitialAdmin(ct);
         var secondId = (await harness.Register.Handle(
             new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Admin, true, StaffDirectoryHarness.AdminId), ct)).Value;
 
@@ -111,11 +102,8 @@ public sealed class StaffRoleChangeTests
     public async Task Changing_to_the_role_the_member_already_holds_is_a_conflict()
     {
         // Arrange
-        var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
-        var memberId = (await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, false, StaffDirectoryHarness.AdminId), ct)).Value;
+        var (harness, memberId) = await StaffDirectoryHarness.WithOperator(ct);
 
         // Act
         var result = await harness.ChangeRole.Handle(new ChangeStaffMemberRoleCommand(memberId, StaffRole.Operator, false, StaffDirectoryHarness.AdminId), ct);
@@ -128,11 +116,8 @@ public sealed class StaffRoleChangeTests
     public async Task An_inactive_member_cannot_change_role()
     {
         // Arrange
-        var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
-        var memberId = (await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, false, StaffDirectoryHarness.AdminId), ct)).Value;
+        var (harness, memberId) = await StaffDirectoryHarness.WithOperator(ct);
         _ = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(memberId, StaffDirectoryHarness.AdminId, StaffDeactivationReason.Other), ct);
 
         // Act
@@ -146,9 +131,8 @@ public sealed class StaffRoleChangeTests
     public async Task An_unknown_member_is_not_found()
     {
         // Arrange
-        var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
+        var harness = await StaffDirectoryHarness.WithInitialAdmin(ct);
 
         // Act
         var result = await harness.ChangeRole.Handle(new ChangeStaffMemberRoleCommand(Guid.CreateVersion7(), StaffRole.Reader, false, StaffDirectoryHarness.AdminId), ct);
@@ -163,11 +147,8 @@ public sealed class StaffRoleChangeTests
     public async Task A_role_that_a_member_cannot_hold_is_invalid(StaffRole role)
     {
         // Arrange
-        var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
-        var memberId = (await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, false, StaffDirectoryHarness.AdminId), ct)).Value;
+        var (harness, memberId) = await StaffDirectoryHarness.WithOperator(ct);
 
         // Act
         var result = await harness.ChangeRole.Handle(new ChangeStaffMemberRoleCommand(memberId, role, false, StaffDirectoryHarness.AdminId), ct);
@@ -180,11 +161,8 @@ public sealed class StaffRoleChangeTests
     public async Task A_change_with_a_blank_actor_is_invalid()
     {
         // Arrange
-        var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
-        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
-        var memberId = (await harness.Register.Handle(
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffRole.Operator, false, StaffDirectoryHarness.AdminId), ct)).Value;
+        var (harness, memberId) = await StaffDirectoryHarness.WithOperator(ct);
         var member = harness.Store.Members.Where(candidate => candidate.Id == memberId).ShouldHaveSingleItem();
 
         // Act

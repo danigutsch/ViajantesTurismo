@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SharedKernel.Testing.Logging;
 
 namespace ViajantesTurismo.Public.Web.Tests.Components.Pages;
@@ -24,17 +23,14 @@ public sealed class PublicPageCatalogFailureLoggingTests
         };
         catalog.AddTour(PublicTourTestData.CreateDetails("coastal-ride", "Coastal Ride"));
         using var logs = new RecordingLoggerProvider();
-        await using var factory = PublicWebTestHost.CreateFactory(catalog, loggerProvider: logs);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalog, logs: logs);
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        var entry = logs.Records.Where(record => record.EventId.Name == "CatalogRequestFailed").ShouldHaveSingleItem();
-        entry.Level.ShouldBe(LogLevel.Warning);
-        entry.Message.ShouldBe($"Public Catalog request {operation} failed with HttpRequestException (request error Unknown).");
+        logs.ShouldHaveOneWarning("CatalogRequestFailed", $"Public Catalog request {operation} failed with HttpRequestException (request error Unknown).");
     }
 
     [Fact]
@@ -43,17 +39,14 @@ public sealed class PublicPageCatalogFailureLoggingTests
         // Arrange
         var catalog = new FakePublicCatalogApiClient { ThrowHttpRequestExceptionOnContentRequests = true };
         using var logs = new RecordingLoggerProvider();
-        await using var factory = PublicWebTestHost.CreateFactory(catalog, loggerProvider: logs);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalog, logs: logs);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/en", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/en");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var entry = logs.Records.Where(record => record.EventId.Name == "CatalogRequestFailed").ShouldHaveSingleItem();
-        entry.Level.ShouldBe(LogLevel.Warning);
-        entry.Message.ShouldBe("Public Catalog request GetPublicContent failed with HttpRequestException (request error Unknown).");
+        logs.ShouldHaveOneWarning("CatalogRequestFailed", "Public Catalog request GetPublicContent failed with HttpRequestException (request error Unknown).");
     }
 
     [Theory]
@@ -72,16 +65,13 @@ public sealed class PublicPageCatalogFailureLoggingTests
         };
         catalog.AddTour(PublicTourTestData.CreateDetails("coastal-ride", "Coastal Ride"));
         using var logs = new RecordingLoggerProvider();
-        await using var factory = PublicWebTestHost.CreateFactory(catalog, loggerProvider: logs);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalog, logs: logs);
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        var entry = logs.Records.Where(record => record.EventId.Name == "CatalogRequestCanceled").ShouldHaveSingleItem();
-        entry.Level.ShouldBe(LogLevel.Warning);
-        entry.Message.ShouldBe($"Public Catalog request {operation} was canceled before the public site request ended (OperationCanceledException).");
+        logs.ShouldHaveOneWarning("CatalogRequestCanceled", $"Public Catalog request {operation} was canceled before the public site request ended (OperationCanceledException).");
     }
 }

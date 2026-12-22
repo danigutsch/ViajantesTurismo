@@ -39,14 +39,14 @@ public sealed class PublicAuthoredGalleryEndpointTests
         var scenario = await PublicGalleryPlacementScenario.Create(secondIncludesShared, ct);
         await using var host = scenario.CreateHost();
         using var client = host.CreateClient();
-        var uri = new Uri($"/api/v1/public/catalog/media/{scenario.OmittedId}/640/jpg", UriKind.Relative);
+        var uri = CatalogMediaRoutes.PublicRendition(scenario.OmittedId);
 
         // Act
         using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct);
 
         // Assert
         response.StatusCode.ShouldBe(status);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
     }
 
     [Fact]

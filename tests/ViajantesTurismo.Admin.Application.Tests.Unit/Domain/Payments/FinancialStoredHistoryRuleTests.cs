@@ -154,8 +154,7 @@ public sealed class FinancialStoredHistoryRuleTests
         var restored = BookingFinancialHistory.Restore(corrupt);
 
         // Assert
-        restored.Status.ShouldBe(ResultStatus.Invalid);
-        restored.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["storedFinancialHistory"]);
+        restored.ShouldBeInvalidFor("storedFinancialHistory");
     }
 
     [Fact]
@@ -173,16 +172,14 @@ public sealed class FinancialStoredHistoryRuleTests
         var restored = BookingFinancialHistory.Restore(corrupt);
 
         // Assert
-        restored.Status.ShouldBe(ResultStatus.Invalid);
-        restored.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["storedFinancialTotals"]);
+        restored.ShouldBeInvalidFor("storedFinancialTotals");
     }
 
     [Fact]
     public void Stored_reviews_of_terms_quotes_and_reconciliations_and_a_withdrawal_of_terms_restore_with_the_same_standing()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var terms = scenario.History.ExportState().Schedules[0].Id;
         var quote = FinancialHistoryTestData.ApproveQuote(scenario, 5m, false);
         var receipt = scenario.RecordReceipt(100m, 0m, installment);
@@ -210,8 +207,7 @@ public sealed class FinancialStoredHistoryRuleTests
     public void A_stored_real_refund_restores_only_with_its_own_refund_quote_and_the_cash_that_quote_settles()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var paymentQuote = FinancialHistoryTestData.ApproveQuote(scenario, 5m, false);
         var refundQuote = FinancialHistoryTestData.ApproveQuote(scenario, 6m, true);

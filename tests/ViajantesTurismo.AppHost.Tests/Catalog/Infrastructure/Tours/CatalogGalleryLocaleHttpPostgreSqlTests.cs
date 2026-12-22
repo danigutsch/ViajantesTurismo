@@ -24,8 +24,7 @@ public sealed class CatalogGalleryLocaleHttpPostgreSqlTests(HostedTestFixture sh
         const string reviewedAlt = "Ciclistas ao lado do rio";
         const string reviewedCaption = "A travessia do rio";
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "locale.jpg", objectKey, "sha256:locale", englishAlt);
         var english = PublicContentCultures.EnglishUnitedStates;
@@ -42,7 +41,7 @@ public sealed class CatalogGalleryLocaleHttpPostgreSqlTests(HostedTestFixture sh
         await using var host = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), new TestPublicMediaImageStore(), objects);
         // WORKAROUND: a derived factory ignores the port of UseKestrel, so the address is set here; otherwise
         // ASPNETCORE_HTTP_PORTS of a container image binds the unspecified address, which a client cannot target.
-        await using var connected = CatalogPublicTourBrowsingTestHost.Connect(host, database.ConnectionString)
+        await using var connected = CatalogPublicTourBrowsingTestHost.Connect(host, scenario.ConnectionString)
             .WithWebHostBuilder(static builder => builder.UseSetting("urls", "http://127.0.0.1:0"));
         connected.UseKestrel(0);
         using var http = connected.CreateClient();

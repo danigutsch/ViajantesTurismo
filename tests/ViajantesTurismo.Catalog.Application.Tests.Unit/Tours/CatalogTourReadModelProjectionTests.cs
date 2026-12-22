@@ -1,5 +1,4 @@
 using ViajantesTurismo.Catalog.Infrastructure.Tours;
-using SharedKernel.EventSourcing;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.Tours;
 
@@ -48,14 +47,7 @@ public sealed class CatalogTourReadModelProjectionTests
             "Day one: depart by bicycle.",
             "Camino Norte cycling tour",
             "Cycle the Camino Norte with Viajantes Turismo.");
-        var envelope = new EventEnvelope(
-            CatalogTourStreamIds.FromAdminTourId(Guid.CreateVersion7()),
-            42,
-            StreamRevision.From(3),
-            Guid.CreateVersion7(),
-            nameof(CatalogTourPresentationChanged),
-            presentationChanged,
-            recordedAt);
+        var envelope = CatalogTourEnvelopes.Of(presentationChanged, nameof(CatalogTourPresentationChanged), 42, 3, recordedAt);
 
         // Act
         await projection.Apply(envelope, TestContext.Current.CancellationToken);
@@ -88,14 +80,7 @@ public sealed class CatalogTourReadModelProjectionTests
         var catalogTourId = Guid.CreateVersion7();
         var recordedAt = TimeProvider.System.GetUtcNow();
         object domainEvent = published ? new CatalogTourPublished(catalogTourId) : new CatalogTourUnpublished(catalogTourId);
-        var envelope = new EventEnvelope(
-            CatalogTourStreamIds.FromAdminTourId(Guid.CreateVersion7()),
-            7,
-            StreamRevision.From(5),
-            Guid.CreateVersion7(),
-            domainEvent.GetType().Name,
-            domainEvent,
-            recordedAt);
+        var envelope = CatalogTourEnvelopes.Of(domainEvent, domainEvent.GetType().Name, 7, 5, recordedAt);
 
         // Act
         await projection.Apply(envelope, TestContext.Current.CancellationToken);
@@ -125,8 +110,7 @@ public sealed class CatalogTourReadModelProjectionTests
         var photo = Guid.CreateVersion7();
         var changed = new CatalogTourGalleryChanged(tour.Id, [photo], photo);
         var recordedAt = start.UpdatedAt.AddMinutes(1);
-        var update = new EventEnvelope(CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId), 7, StreamRevision.From(2),
-            Guid.CreateVersion7(), "catalog.tours.gallery-changed.v1", changed, recordedAt);
+        var update = CatalogTourEnvelopes.Of(CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId), changed, "catalog.tours.gallery-changed.v1", 7, 2, recordedAt);
 
         // Act
         await projection.Apply(update, ct);
@@ -156,10 +140,8 @@ public sealed class CatalogTourReadModelProjectionTests
         var publishedAt = start.UpdatedAt.AddMinutes(3);
         await store.SetPublicationStatus(tour.Id, true, 5, 20, publishedAt, ct);
         var oldPhoto = Guid.CreateVersion7();
-        var old = new EventEnvelope(stream, 7, StreamRevision.From(2), Guid.CreateVersion7(), "catalog.tours.gallery-changed.v1",
-            new CatalogTourGalleryChanged(tour.Id, [oldPhoto], oldPhoto), start.UpdatedAt.AddMinutes(1));
-        var empty = new EventEnvelope(stream, 12, StreamRevision.From(3), Guid.CreateVersion7(), "catalog.tours.gallery-changed.v1",
-            new CatalogTourGalleryChanged(tour.Id, [], null), start.UpdatedAt.AddMinutes(2));
+        var old = CatalogTourEnvelopes.Of(stream, new CatalogTourGalleryChanged(tour.Id, [oldPhoto], oldPhoto), "catalog.tours.gallery-changed.v1", 7, 2, start.UpdatedAt.AddMinutes(1));
+        var empty = CatalogTourEnvelopes.Of(stream, new CatalogTourGalleryChanged(tour.Id, [], null), "catalog.tours.gallery-changed.v1", 12, 3, start.UpdatedAt.AddMinutes(2));
 
         // Act
         await projection.Apply(empty, ct);

@@ -6,7 +6,6 @@ using SharedKernel.EventSourcing;
 using SharedKernel.Idempotency;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Testing;
-using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
@@ -26,15 +25,11 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
-        await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
-        var accepted = await scenario.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 1, 0, canPublish: false, ct);
-        var intent = await scenario.Intents.GetIntent(tour.Id, accepted.Value, ct);
-        var wake = await scenario.GetWake(intent.ShouldNotBeNull().Id, ct);
+        var (accepted, wake) = await scenario.QueuePlacement(tour.Id, photo, ct);
         var operation = new IdempotencyOperation(
             IdempotencyScope.From($"catalog.integration-event.{CatalogGalleryPlacementQueuedIntegrationEvent.EventType}.v{CatalogGalleryPlacementQueuedIntegrationEvent.EventVersion}"),
             IdempotencyKey.From(wake.EventId.ToString("N")));
@@ -77,7 +72,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
         var duplicatesAfterCompletion = await scenario.ReadInboxDuplicates(wake.EventId, ct);
         var committed = await scenario.Events.Load(stream, afterRevision: StreamRevision.From(1), ct);
 
-        await using var redelivery = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var redelivery = await scenario.OpenPeer(ct);
         var observedAt = redelivery.AdvanceToNextDelivery();
         await redelivery.Handler.Handle(wake, ct);
         var afterDuplicate = await redelivery.GetInboxRowVersion(operation, ct);
@@ -106,17 +101,13 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         // WHY: without its table, recording the duplicate fails after the completed delivery is found.
         _ = await scenario.Database.Database.ExecuteSqlRawAsync("DROP TABLE messaging.integration_event_inbox_duplicates;", ct);
         var tour = await scenario.SeedDraft(ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
-        await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
-        var accepted = await scenario.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 1, 0, canPublish: false, ct);
-        var intent = await scenario.Intents.GetIntent(tour.Id, accepted.Value, ct);
-        var wake = await scenario.GetWake(intent.ShouldNotBeNull().Id, ct);
+        var (accepted, wake) = await scenario.QueuePlacement(tour.Id, photo, ct);
         var operation = new IdempotencyOperation(
             IdempotencyScope.From($"catalog.integration-event.{CatalogGalleryPlacementQueuedIntegrationEvent.EventType}.v{CatalogGalleryPlacementQueuedIntegrationEvent.EventVersion}"),
             IdempotencyKey.From(wake.EventId.ToString("N")));

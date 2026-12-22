@@ -11,16 +11,14 @@ public sealed class CustomerImportConflictResolutionTests
     public async Task Commit_overwrites_an_existing_customer_when_the_resolution_asks_for_it(string resolution)
     {
         // Arrange
-        var scenario = new CustomerImportWorkflowScenario();
-        await scenario.Service.Import(CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Ana", "Silva", Email)), TestContext.Current.CancellationToken);
-        var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Beatriz", "Silva", Email));
+        var scenario = await CustomerImportWorkflowScenario.WithImported("Ana", "Silva", Email);
+        var csv = CustomerImportWorkflowScenario.CsvFor("Beatriz", "Silva", Email);
 
         // Act
         var result = await scenario.Service.Commit(csv, new Dictionary<string, string> { [Email.ToUpperInvariant()] = resolution }, TestContext.Current.CancellationToken);
 
         // Assert
-        result.SuccessCount.ShouldBe(1);
-        result.ErrorCount.ShouldBe(0);
+        result.ShouldHaveCounts(1, 0);
         var row = result.SuccessRows.ShouldNotBeNull().ShouldHaveSingleItem();
         row.Email.ShouldBe(Email);
         row.Outcome.ShouldBe("updated");
@@ -33,16 +31,14 @@ public sealed class CustomerImportConflictResolutionTests
     public async Task Commit_leaves_an_existing_customer_untouched_when_the_resolution_keeps_it()
     {
         // Arrange
-        var scenario = new CustomerImportWorkflowScenario();
-        await scenario.Service.Import(CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Ana", "Silva", Email)), TestContext.Current.CancellationToken);
-        var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Beatriz", "Silva", Email));
+        var scenario = await CustomerImportWorkflowScenario.WithImported("Ana", "Silva", Email);
+        var csv = CustomerImportWorkflowScenario.CsvFor("Beatriz", "Silva", Email);
 
         // Act
         var result = await scenario.Service.Commit(csv, new Dictionary<string, string> { [Email] = "keep" }, TestContext.Current.CancellationToken);
 
         // Assert
-        result.SuccessCount.ShouldBe(0);
-        result.ErrorCount.ShouldBe(0);
+        result.ShouldHaveCounts(0, 0);
         result.SuccessRows.ShouldNotBeNull().ShouldBeEmpty();
         result.ErrorRows.ShouldNotBeNull().ShouldBeEmpty();
         scenario.Store.AllCustomers.ShouldHaveSingleItem().PersonalInfo.FirstName.ShouldBe("Ana");
@@ -54,9 +50,8 @@ public sealed class CustomerImportConflictResolutionTests
     public async Task Commit_reports_a_row_error_for_an_existing_email_without_a_usable_resolution(string? key)
     {
         // Arrange
-        var scenario = new CustomerImportWorkflowScenario();
-        await scenario.Service.Import(CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Ana", "Silva", Email)), TestContext.Current.CancellationToken);
-        var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Beatriz", "Silva", Email));
+        var scenario = await CustomerImportWorkflowScenario.WithImported("Ana", "Silva", Email);
+        var csv = CustomerImportWorkflowScenario.CsvFor("Beatriz", "Silva", Email);
         var resolutions = key is null
             ? new Dictionary<string, string>()
             : new Dictionary<string, string> { [key] = "overwrite" };
@@ -65,13 +60,8 @@ public sealed class CustomerImportConflictResolutionTests
         var result = await scenario.Service.Commit(csv, resolutions, TestContext.Current.CancellationToken);
 
         // Assert
-        result.SuccessCount.ShouldBe(0);
-        result.ErrorCount.ShouldBe(1);
-        var error = result.ErrorRows.ShouldNotBeNull().ShouldHaveSingleItem();
-        error.LineNumber.ShouldBe(2);
-        error.Field.ShouldBe("Email");
-        error.Message.ShouldBe("Conflict requires resolution.");
-        error.Email.ShouldBe(Email);
+        result.ShouldHaveCounts(0, 1);
+        result.ShouldReportOnly(2, "Email", "Conflict requires resolution.", Email);
         scenario.Store.AllCustomers.ShouldHaveSingleItem().PersonalInfo.FirstName.ShouldBe("Ana");
     }
 
@@ -103,13 +93,8 @@ public sealed class CustomerImportConflictResolutionTests
         var result = await scenario.Service.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
 
         // Assert
-        result.SuccessCount.ShouldBe(2);
-        result.ErrorCount.ShouldBe(1);
-        var error = result.ErrorRows.ShouldNotBeNull().ShouldHaveSingleItem();
-        error.LineNumber.ShouldBe(4);
-        error.Field.ShouldBe("Email");
-        error.Message.ShouldBe("Duplicate email found in file.");
-        error.Email.ShouldBe(Email);
+        result.ShouldHaveCounts(2, 1);
+        result.ShouldReportOnly(4, "Email", "Duplicate email found in file.", Email);
         var rows = result.SuccessRows.ShouldNotBeNull();
         rows.Select(row => row.Email).ShouldBe([Email, "other@example.com"]);
         rows.Select(row => row.Outcome).ShouldBe(["created", "created"]);
@@ -121,14 +106,13 @@ public sealed class CustomerImportConflictResolutionTests
     {
         // Arrange
         var scenario = new CustomerImportWorkflowScenario();
-        var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build(" ", "Silva", Email));
+        var csv = CustomerImportWorkflowScenario.CsvFor(" ", "Silva", Email);
 
         // Act
         var result = await scenario.Service.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
 
         // Assert
-        result.SuccessCount.ShouldBe(0);
-        result.ErrorCount.ShouldBe(1);
+        result.ShouldHaveCounts(0, 1);
         var error = result.ErrorRows.ShouldNotBeNull().ShouldHaveSingleItem();
         error.LineNumber.ShouldBe(2);
         error.Field.ShouldBe("FirstName");

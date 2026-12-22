@@ -20,9 +20,7 @@ public sealed class CountryPickerTests : BunitContext
         var value = string.Empty;
 
         // Act
-        var cut = Render<CountryPicker>(parameters => parameters
-            .Add(p => p.Value, value)
-            .Add(p => p.ValueExpression, () => value));
+        var cut = this.RenderCountryPicker(value);
 
         // Assert
         cut.Find("button.form-select").TextContent.ShouldBe("-- Select Country --");
@@ -35,9 +33,7 @@ public sealed class CountryPickerTests : BunitContext
         var value = "Portugal";
 
         // Act
-        var cut = Render<CountryPicker>(parameters => parameters
-            .Add(p => p.Value, value)
-            .Add(p => p.ValueExpression, () => value));
+        var cut = this.RenderCountryPicker(value);
 
         // Assert
         var button = cut.Find("button.form-select");
@@ -52,9 +48,7 @@ public sealed class CountryPickerTests : BunitContext
         var value = "Brazilian";
 
         // Act
-        var cut = Render<CountryPicker>(parameters => parameters
-            .Add(p => p.Value, value)
-            .Add(p => p.ValueExpression, () => value));
+        var cut = this.RenderCountryPicker(value);
 
         // Assert
         cut.Find("button.form-select").InnerHtml.ShouldContain("fi-br", StringComparison.Ordinal);
@@ -85,9 +79,7 @@ public sealed class CountryPickerTests : BunitContext
     {
         // Arrange
         // Act
-        var cut = Render<CountryPicker>(parameters => parameters
-            .Add(p => p.Value, value)
-            .Add(p => p.ValueExpression, () => value));
+        var cut = this.RenderCountryPicker(value);
 
         // Assert
         cut.Find("button.form-select").InnerHtml.ShouldContain($"fi-{code}", StringComparison.Ordinal);
@@ -97,14 +89,9 @@ public sealed class CountryPickerTests : BunitContext
     public void Choosing_a_country_raises_value_changed_with_the_english_name()
     {
         // Arrange
-        var value = string.Empty;
         string? chosen = null;
-        var cut = Render<CountryPicker>(parameters => parameters
-            .Add(p => p.Value, value)
-            .Add(p => p.ValueExpression, () => value)
-            .Add(p => p.ValueChanged, newValue => chosen = newValue));
-        cut.Find("button.form-select").Click();
-        cut.Find("input[type='text']").Input("Portug");
+        var cut = this.RenderEmptyCountryPicker(value => chosen = value);
+        cut.SearchCountries("Portug");
 
         // Act
         cut.Find("button.country-selector__item").Click();
@@ -117,15 +104,9 @@ public sealed class CountryPickerTests : BunitContext
     public void Choosing_a_country_in_code_mode_raises_the_iso_code()
     {
         // Arrange
-        var value = string.Empty;
         string? chosen = null;
-        var cut = Render<CountryPicker>(parameters => parameters
-            .Add(p => p.BindCode, true)
-            .Add(p => p.Value, value)
-            .Add(p => p.ValueExpression, () => value)
-            .Add(p => p.ValueChanged, newValue => chosen = newValue));
-        cut.Find("button.form-select").Click();
-        cut.Find("input[type='text']").Input("Portug");
+        var cut = this.RenderEmptyCountryPicker(value => chosen = value, bindCode: true);
+        cut.SearchCountries("Portug");
 
         // Act
         cut.Find("button.country-selector__item").Click();

@@ -1,6 +1,5 @@
 using System.Net;
 using Microsoft.AspNetCore.Components;
-using SharedKernel.Blazor;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Documents;
@@ -16,11 +15,7 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
     public DocumentDetailsActionNavigationTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddUiFailureReporting();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
-        Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        this.AddAdminDocumentServices(documentsApiClient);
         SetRendererInfo(new RendererInfo("Server", true));
     }
 
@@ -181,7 +176,7 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
         };
         var cut = HoldPageActions.Render(this, earlier.Id);
         await HoldPageActions.FillPlaceForm(cut);
-        await cut.Find("form[aria-labelledby='place-hold-title']").SubmitAsync();
+        await HoldPageActions.SubmitPlaceForm(cut);
 
         // Act
         var pending = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Contains("Confirm placement", StringComparison.Ordinal)).ClickAsync();
@@ -222,11 +217,11 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
             return response.Task;
         };
         var cut = HoldPageActions.Render(this, earlier.Id);
-        await cut.Find($"button[aria-label='Release hold {hold.Id}']").ClickAsync();
+        await HoldPageActions.OpenRelease(cut, hold.Id);
         await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
 
         // Act
-        var pending = cut.Find("[role='dialog'] form").SubmitAsync();
+        var pending = HoldPageActions.SubmitRelease(cut);
         var showsDialogAfterNavigation = false;
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {

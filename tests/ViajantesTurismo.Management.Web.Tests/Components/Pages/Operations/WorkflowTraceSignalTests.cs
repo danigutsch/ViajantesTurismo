@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using SharedKernel.AspNetCore.Authentication.Bff;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -30,7 +29,7 @@ public sealed class WorkflowTraceSignalTests : BunitContext
                                  "lastAttemptAt":null,"nextAttemptAt":null}}
                 """,
             Wakes = "[]",
-            Deliveries = """{"rows":[],"nextRecordedAt":null,"nextStorageId":null}""",
+            Deliveries = WorkflowTraceScenario.NoRows,
             Outbox = $$"""
                 {"rows":[{"storageId":"33333333-3333-3333-3333-333333333333","eventId":"admin-event","eventType":"Tours.Changed+V1",
                   "workflowCorrelationId":"{{WorkflowTraceScenario.Workflow}}","recordedAt":"2026-11-28T09:59:00Z","attempts":1,
@@ -40,17 +39,16 @@ public sealed class WorkflowTraceSignalTests : BunitContext
         var page = Render<WorkflowTrace>();
 
         // Act
-        await page.Find("#workflow-trace-id").ChangeAsync(new ChangeEventArgs { Value = WorkflowTraceScenario.Workflow });
-        await page.Find("form").SubmitAsync();
+        await page.Trace(WorkflowTraceScenario.Workflow);
 
         // Assert
         var saga = page.Find("section[aria-labelledby='workflow-saga-heading']").TextContent;
         saga.ShouldContain("Applied", StringComparison.Ordinal);
         saga.ShouldContain(Terminal, StringComparison.Ordinal);
         saga.ShouldContain("None", StringComparison.Ordinal);
-        var candidates = page.FindAll("section[aria-labelledby='workflow-candidates-heading'] li").Select(item => item.TextContent).ToArray();
+        var candidates = page.Candidates();
         candidates.ShouldBe(["An Admin outbox publication for this workflow is retrying."]);
-        var timeline = page.FindAll("tbody tr").Select(row => row.TextContent).ToArray();
+        var timeline = page.TimelineRows();
         timeline.ShouldContain(row => row.Contains("Placement outcome: Applied", StringComparison.Ordinal));
         timeline.ShouldContain(row => row.Contains("Publication failed", StringComparison.Ordinal));
     }
@@ -68,16 +66,15 @@ public sealed class WorkflowTraceSignalTests : BunitContext
                                  "lastAttemptAt":null,"nextAttemptAt":null}}
                 """,
             Wakes = "[]",
-            Deliveries = """{"rows":[],"nextRecordedAt":null,"nextStorageId":null}""",
+            Deliveries = WorkflowTraceScenario.NoRows,
         };
         var page = Render<WorkflowTrace>();
 
         // Act
-        await page.Find("#workflow-trace-id").ChangeAsync(new ChangeEventArgs { Value = WorkflowTraceScenario.Workflow });
-        await page.Find("form").SubmitAsync();
+        await page.Trace(WorkflowTraceScenario.Workflow);
 
         // Assert
-        var candidates = page.FindAll("section[aria-labelledby='workflow-candidates-heading'] li").Select(item => item.TextContent).ToArray();
+        var candidates = page.Candidates();
         candidates.ShouldBe(["The placement is pending, but no Gallery wake remains queued."]);
     }
 
@@ -89,8 +86,7 @@ public sealed class WorkflowTraceSignalTests : BunitContext
         var page = Render<WorkflowTrace>();
 
         // Act
-        await page.Find("#workflow-trace-id").ChangeAsync(new ChangeEventArgs { Value = WorkflowTraceScenario.Workflow });
-        await page.Find("form").SubmitAsync();
+        await page.Trace(WorkflowTraceScenario.Workflow);
 
         // Assert
         page.Find("section[aria-labelledby='workflow-saga-heading'] [role='status']").TextContent
@@ -117,8 +113,7 @@ public sealed class WorkflowTraceSignalTests : BunitContext
         var page = Render<WorkflowTrace>();
 
         // Act
-        await page.Find("#workflow-trace-id").ChangeAsync(new ChangeEventArgs { Value = WorkflowTraceScenario.Workflow });
-        await page.Find("form").SubmitAsync();
+        await page.Trace(WorkflowTraceScenario.Workflow);
 
         // Assert
         page.Find("section[aria-labelledby='workflow-saga-heading']").TextContent.ShouldContain(label, StringComparison.Ordinal);

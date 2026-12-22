@@ -8,6 +8,9 @@ internal static class DocumentIdempotencyTestData
 {
     private static readonly DateTimeOffset StartedAt = new(2026, 7, 22, 12, 0, 0, TimeSpan.Zero);
 
+    /// <summary>Creates a fresh idempotency key.</summary>
+    internal static IdempotencyKey NewKey() => IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
+
     /// <summary>Creates idempotency over a store that starts new operations.</summary>
     internal static DocumentCommandIdempotency Create() => Over(new CapturingNewIdempotencyStore());
 

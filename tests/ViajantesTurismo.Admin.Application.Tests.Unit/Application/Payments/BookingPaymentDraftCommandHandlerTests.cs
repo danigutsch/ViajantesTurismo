@@ -1,4 +1,3 @@
-using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -58,8 +57,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["installment"]);
+        result.ShouldBeInvalidFor("installment");
         scenario.Payments.Booking.FinancialHistory.ShouldBeNull();
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }
@@ -120,8 +118,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["quote"]);
+        result.ShouldBeInvalidFor("quote");
         scenario.Payments.History.ExportState().Quotes.ShouldBeEmpty();
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }
@@ -193,8 +190,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        result.ShouldBeInvalidFor(expectedField);
         scenario.Payments.History.ExportState().Receipts.ShouldBeEmpty();
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }
@@ -249,8 +245,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["allocation"]);
+        result.ShouldBeInvalidFor("allocation");
         scenario.Payments.History.ExportState().Reconciliations.ShouldBeEmpty();
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }
@@ -259,8 +254,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
     public async Task A_drafted_refund_is_stored_for_approval_and_the_cash_stays_refundable()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var receipt = scenario.Payments.RecordReceipt(100m, 0m, scenario.Payments.ApproveSchedule());
+        var (scenario, receipt) = PaymentApplicationScenario.WithReceipt(100m, 0m);
         var handler = new DraftBookingPaymentRefundCommandHandler(scenario.BookingOperations, scenario.Clock);
         var input = new CreatePaymentRefundDto
         {
@@ -324,8 +318,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
     public async Task A_refund_reversing_an_invalid_allocation_is_rejected_and_nothing_is_drafted()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var receipt = scenario.Payments.RecordReceipt(100m, 0m, scenario.Payments.ApproveSchedule());
+        var (scenario, receipt) = PaymentApplicationScenario.WithReceipt(100m, 0m);
         var handler = new DraftBookingPaymentRefundCommandHandler(scenario.BookingOperations, scenario.Clock);
         var input = new CreatePaymentRefundDto
         {
@@ -344,8 +337,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["allocation"]);
+        result.ShouldBeInvalidFor("allocation");
         scenario.Payments.History.ExportState().Refunds.ShouldBeEmpty();
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }

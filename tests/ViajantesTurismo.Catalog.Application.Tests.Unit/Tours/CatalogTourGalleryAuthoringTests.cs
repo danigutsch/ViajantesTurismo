@@ -49,8 +49,7 @@ public sealed class CatalogTourGalleryAuthoringTests
 
         // Assert
         committed.InnerException.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Simulated gallery projection failure.");
-        next.Status.ShouldBe(ResultStatus.Conflict);
-        next.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("Accepted gallery placement is still pending.");
+        next.ShouldFailWith(ResultStatus.Conflict, "Accepted gallery placement is still pending.");
         stream.Count.ShouldBe(2);
         projected.ShouldNotBeNull().GalleryPhotoIds.ShouldBeEmpty();
     }
@@ -86,8 +85,7 @@ public sealed class CatalogTourGalleryAuthoringTests
         var accepted = await scenario.Intents.GetHighWatermark(unknown, ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.NotFound);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The Catalog tour was not found.");
+        result.ShouldBeTourNotFound();
         accepted.ShouldBe(0);
     }
 
@@ -130,8 +128,7 @@ public sealed class CatalogTourGalleryAuthoringTests
         var accepted = await scenario.Intents.GetHighWatermark(tour.CatalogTourId, ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Forbidden);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The current tour does not permit gallery changes by this caller.");
+        result.ShouldFailWith(ResultStatus.Forbidden, "The current tour does not permit gallery changes by this caller.");
         accepted.ShouldBe(0);
     }
 
@@ -153,8 +150,7 @@ public sealed class CatalogTourGalleryAuthoringTests
 
         // Assert
         earlier.Status.ShouldBe(ResultStatus.Ok);
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(detail);
+        result.ShouldFailWith(ResultStatus.Conflict, detail);
         accepted.ShouldBe(1);
     }
 

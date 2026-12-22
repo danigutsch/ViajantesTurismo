@@ -38,7 +38,7 @@ public sealed class TravelDocumentManualReviewTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        document.GetFacts(result.Value.Id).ShouldNotBeNull().RequiresManualReview.ShouldBeFalse();
+        document.ShouldNotRequireManualReview(result.Value.Id);
         document.GetFacts(result.Value.Id).ShouldNotBeNull().ManualReviewReasons.ShouldBe(DocumentManualReviewReasons.None);
     }
 
@@ -64,8 +64,7 @@ public sealed class TravelDocumentManualReviewTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        document.GetFacts(result.Value.Id).ShouldNotBeNull().RequiresManualReview.ShouldBeTrue();
-        document.GetFacts(result.Value.Id).ShouldNotBeNull().ManualReviewReasons.ShouldBe(expected);
+        document.ShouldRequireManualReview(result.Value.Id, expected);
     }
 
     [Fact]
@@ -83,8 +82,7 @@ public sealed class TravelDocumentManualReviewTests
             second.Id, TravelDocumentBuilder.Draft(document.Lineage.SourceId, "1", "SOURCE-VERSION-NEW"), Now, context).Value;
 
         // Assert
-        document.GetFacts(third.Id).ShouldNotBeNull().RequiresManualReview.ShouldBeTrue();
-        document.GetFacts(third.Id).ShouldNotBeNull().ManualReviewReasons.ShouldBe(DocumentManualReviewReasons.SourceChanged);
+        document.ShouldRequireManualReview(third.Id, DocumentManualReviewReasons.SourceChanged);
     }
 
     [Fact]
@@ -104,7 +102,7 @@ public sealed class TravelDocumentManualReviewTests
             second.Id, TravelDocumentBuilder.Draft(document.Lineage.SourceId, "1", "SOURCE-VERSION-NEW"), Now, context).Value;
 
         // Assert
-        document.GetFacts(third.Id).ShouldNotBeNull().RequiresManualReview.ShouldBeFalse();
+        document.ShouldNotRequireManualReview(third.Id);
     }
 
     [Fact]
@@ -113,21 +111,14 @@ public sealed class TravelDocumentManualReviewTests
         // Arrange
         var document = TravelDocumentBuilder.Create(createdAt: Now);
         var context = DocumentAuditTestData.CreateContext();
-        var revision = document.Regenerate(
-            document.Lineage.Revisions.ShouldHaveSingleItem().Id,
-            TravelDocumentBuilder.Draft(document.Lineage.SourceId, "2", "source-version-2"),
-            Now,
-            context).Value;
-        document.BeginReview(revision.Id, Now).IsSuccess.ShouldBeTrue();
-        document.Lineage.ClearPendingAuditEntries();
+        var revision = RegeneratedRevisionTestData.UnderReviewWithChanges(document, context, Now);
 
         // Act
         var result = document.Approve(revision.Id, Now);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(DocumentErrors.ManualReviewRequired().ErrorDetails.ShouldNotBeNull().Detail);
+        result.ShouldBeConflict(DocumentErrors.ManualReviewRequired());
         revision.Status.ShouldBe(DocumentLifecycleStatus.InReview);
         document.Lineage.PendingAuditEntries.ShouldBeEmpty();
     }
@@ -138,13 +129,7 @@ public sealed class TravelDocumentManualReviewTests
         // Arrange
         var document = TravelDocumentBuilder.Create(createdAt: Now);
         var context = DocumentAuditTestData.CreateContext();
-        var revision = document.Regenerate(
-            document.Lineage.Revisions.ShouldHaveSingleItem().Id,
-            TravelDocumentBuilder.Draft(document.Lineage.SourceId, "2", "source-version-2"),
-            Now,
-            context).Value;
-        document.BeginReview(revision.Id, Now).IsSuccess.ShouldBeTrue();
-        document.Lineage.ClearPendingAuditEntries();
+        var revision = RegeneratedRevisionTestData.UnderReviewWithChanges(document, context, Now);
 
         // Act
         var acknowledge = document.AcknowledgeChanges(revision.Id, context);
@@ -153,7 +138,7 @@ public sealed class TravelDocumentManualReviewTests
         // Assert
         acknowledge.IsSuccess.ShouldBeTrue();
         approve.IsSuccess.ShouldBeTrue();
-        document.GetFacts(revision.Id).ShouldNotBeNull().RequiresManualReview.ShouldBeFalse();
+        document.ShouldNotRequireManualReview(revision.Id);
         document.GetFacts(revision.Id).ShouldNotBeNull().ManualReviewReasons.ShouldBe(
             DocumentManualReviewReasons.SourceChanged | DocumentManualReviewReasons.TemplateChanged);
         var acknowledged = document.GetDomainEvents().ShouldHaveSingleItem().ShouldBeOfType<DocumentChangesAcknowledgedDomainEvent>();
@@ -181,7 +166,7 @@ public sealed class TravelDocumentManualReviewTests
         // Assert
         result.IsFailure.ShouldBeTrue();
         result.Status.ShouldBe(ResultStatus.Conflict);
-        document.GetFacts(revision.Id).ShouldNotBeNull().RequiresManualReview.ShouldBeTrue();
+        document.ShouldRequireManualReview(revision.Id);
         document.Lineage.PendingAuditEntries.ShouldBeEmpty();
     }
 
@@ -200,8 +185,7 @@ public sealed class TravelDocumentManualReviewTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(DocumentErrors.NoManualReviewPending().ErrorDetails.ShouldNotBeNull().Detail);
+        result.ShouldBeConflict(DocumentErrors.NoManualReviewPending());
         document.Lineage.PendingAuditEntries.ShouldBeEmpty();
     }
 

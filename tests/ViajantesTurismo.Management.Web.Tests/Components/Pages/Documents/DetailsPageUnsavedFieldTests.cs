@@ -1,4 +1,3 @@
-using SharedKernel.Blazor;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Documents;
 
@@ -20,11 +19,7 @@ public sealed class DetailsPageUnsavedFieldTests : BunitContext
 
     public DetailsPageUnsavedFieldTests()
     {
-        Services.AddUiFailureReporting();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
-        Services.AddSingleton<IDocumentsApiClient>(_documents);
+        this.AddAdminDocumentServices(_documents);
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 

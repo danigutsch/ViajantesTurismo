@@ -1,5 +1,4 @@
 using SharedKernel.DocumentWorkflow;
-using SharedKernel.Branding;
 using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using SharedKernel.Testing;
@@ -11,7 +10,6 @@ using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
-using ViajantesTurismo.Admin.Application.Tests.Unit.Api;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 using ViajantesTurismo.Admin.Testing;
@@ -25,42 +23,29 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
     public async Task Handle_rejects_an_uninitialized_idempotency_key_before_any_work()
     {
         // Arrange
-        var store = new FakeDocumentStore();
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store, new FakeQueryService(null), new FakeTourStore(),
-            DocumentBrandingTestData.From(new BrandingSettingsDto()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Over(new UnusedIdempotencyStore()), templates: DocumentTemplateTestData.BumpedRegistry);
-
+        var scenario = DocumentSourceScenario.Empty();
+        scenario.Idempotency = DocumentIdempotencyTestData.Over(new UnusedIdempotencyStore());
         var auditCommand = new RegenerateDocumentDraftCommand(Guid.CreateVersion7(), string.Empty, string.Empty, DocumentAuditTestData.CreateContext(), default);
 
         // Act
-        var result = await handler.Handle(auditCommand, CancellationToken.None);
+        var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("Idempotency-Key is required.");
         auditCommand.TakeRejectionAudit().ShouldBeNull();
-        store.AddedDocuments.ShouldBeEmpty();
-        store.SaveCount.ShouldBe(0);
+        scenario.Store.ShouldHaveSavedNothing();
     }
 
     [Fact]
     public async Task Handle_returns_conflict_for_an_active_regeneration_key_before_mutable_document_validation()
     {
         // Arrange
+        var scenario = DocumentSourceScenario.Empty();
         var sourceDocumentId = Guid.CreateVersion7();
-        var idempotencyKey = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
+        var idempotencyKey = DocumentIdempotencyTestData.NewKey();
         var idempotencyScope = IdempotencyScope.From($"admin.documents.regenerate-draft:{sourceDocumentId:N}");
-        var store = new FakeDocumentStore();
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new FakeQueryService(null),
-            new FakeTourStore(),
-            DocumentBrandingTestData.From(new BrandingSettingsDto()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.CreateStarted(idempotencyScope, DocumentCommandIdempotency.DigestKey(idempotencyKey)), templates: DocumentTemplateTestData.BumpedRegistry);
-
+        scenario.Idempotency = DocumentIdempotencyTestData.CreateStarted(idempotencyScope, DocumentCommandIdempotency.DigestKey(idempotencyKey));
         var auditCommand = new RegenerateDocumentDraftCommand(
             sourceDocumentId,
             DocumentTemplates.TourServiceContractId,
@@ -69,42 +54,34 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             idempotencyKey);
 
         // Act
-        var result = await handler.Handle(auditCommand, CancellationToken.None);
+        var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(
             "Another request with this idempotency key is still in progress; retry later.");
-        store.AddedDocuments.ShouldBeEmpty();
+        scenario.Store.ShouldHaveSavedNothing();
         var audit = auditCommand.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
         audit.DocumentId.ShouldBe(sourceDocumentId);
         audit.BookingId.ShouldBeNull();
         audit.DocumentRevision.ShouldBeNull();
-        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Handle_replays_completed_regeneration_before_mutable_document_validation()
     {
         // Arrange
+        var scenario = DocumentSourceScenario.Empty();
         var sourceDocumentId = Guid.CreateVersion7();
         var replacementDocumentId = Guid.CreateVersion7();
-        var idempotencyKey = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
+        var idempotencyKey = DocumentIdempotencyTestData.NewKey();
         var idempotencyScope = IdempotencyScope.From($"admin.documents.regenerate-draft:{sourceDocumentId:N}");
-        var store = new FakeDocumentStore();
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new FakeQueryService(null),
-            new FakeTourStore(),
-            DocumentBrandingTestData.From(new BrandingSettingsDto()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.CreateCompleted(
+        scenario.Idempotency = DocumentIdempotencyTestData.CreateCompleted(
                 idempotencyScope,
                 DocumentCommandIdempotency.DigestKey(idempotencyKey),
                 replacementDocumentId,
-                DocumentCommandIdempotency.CreateRequestFingerprint(DocumentTemplates.TourServiceContractId, "2")), templates: DocumentTemplateTestData.BumpedRegistry);
-
+                DocumentCommandIdempotency.CreateRequestFingerprint(DocumentTemplates.TourServiceContractId, "2"));
         var auditCommand = new RegenerateDocumentDraftCommand(
             sourceDocumentId,
             DocumentTemplates.TourServiceContractId,
@@ -113,86 +90,67 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             idempotencyKey);
 
         // Act
-        var result = await handler.Handle(auditCommand, CancellationToken.None);
+        var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldBe(replacementDocumentId);
-        store.AddedDocuments.ShouldBeEmpty();
+        scenario.Store.ShouldHaveSavedNothing();
         auditCommand.TakeRejectionAudit().ShouldBeNull();
-        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Handle_replays_matching_input_and_rejects_conflicting_input_for_a_completed_key()
     {
         // Arrange
-        var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
-        var document = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow(), bookingId: tourData.BookingId);
+        var scenario = DocumentSourceScenario.WithBooking();
+        var document = scenario.AddDraftDocument();
         var revision = document.Latest();
-        var tourId = tourData.TourId;
-        var booking = DtoBuilders.BuildBookingDto(
+        var idempotencyStore = new CapturingNewIdempotencyStore();
+        var key = DocumentIdempotencyTestData.NewKey();
+        var auditContext = DocumentAuditTestData.CreateContext();
+        scenario.Booking = DtoBuilders.BuildBookingDto(
             id: document.BookingId,
-            tourId: tourId,
+            tourId: scenario.TourId,
             customerName: "Synthetic Traveler",
             status: BookingStatusDto.Confirmed);
-        var tour = DtoBuilders.BuildTourDto(
-            id: tourId,
+        scenario.Tour = DtoBuilders.BuildTourDto(
+            id: scenario.TourId,
             identifier: "synthetic-regeneration-input",
             name: "Synthetic regeneration input");
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var idempotencyStore = new CapturingNewIdempotencyStore();
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new FakeQueryService(booking, tour),
-            tourData.TourStore,
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Over(idempotencyStore), templates: DocumentTemplateTestData.BumpedRegistry);
-        var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
-        var auditContext = DocumentAuditTestData.CreateContext();
+        scenario.Idempotency = DocumentIdempotencyTestData.Over(idempotencyStore);
 
         var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "3", auditContext, key);
 
         // Act
-        var first = await handler.Handle(
+        var first = await scenario.RegenerateHandler.Handle(
             new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", auditContext, key),
             CancellationToken.None);
-        var replay = await handler.Handle(
+        var replay = await scenario.RegenerateHandler.Handle(
             new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", auditContext, key),
             CancellationToken.None);
-        var conflicting = await handler.Handle(auditCommand, CancellationToken.None);
+        var conflicting = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
 
         // Assert
         first.IsSuccess.ShouldBeTrue();
         replay.IsSuccess.ShouldBeTrue();
         replay.Value.ShouldBe(first.Value);
         conflicting.Status.ShouldBe(ResultStatus.Conflict);
-        store.LastLoadedDocument.ShouldNotBeNull().Revisions.Count.ShouldBe(2);
-        var audit = auditCommand.TakeRejectionAudit().ShouldNotBeNull();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(revision.Id);
-        audit.BookingId.ShouldBe(document.BookingId);
-        audit.DocumentRevision.ShouldBe(revision.Number);
-        idempotencyStore.StartedRetentionOwner.ShouldBe(store.LastLoadedDocument.ShouldNotBeNull().Id.ToString("N"));
+        scenario.Store.LastLoadedDocument.ShouldNotBeNull().Revisions.Count.ShouldBe(2);
+        auditCommand.TakeRejectionAudit().ShouldRecordForRevision(DocumentAuditReasonCode.StateConflict, document, revision);
+        idempotencyStore.StartedRetentionOwner.ShouldBe(scenario.Store.LastLoadedDocument.ShouldNotBeNull().Id.ToString("N"));
         idempotencyStore.CompletionCount.ShouldBe(1);
-        store.SaveCount.ShouldBe(1);
+        scenario.Store.SaveCount.ShouldBe(1);
     }
 
     [Fact]
     public async Task Handle_defers_one_conflict_audit_when_regeneration_idempotency_ownership_is_lost()
     {
         // Arrange
-        var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
-        var document = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow(), bookingId: tourData.BookingId);
+        var scenario = DocumentSourceScenario.WithBooking();
+        var document = scenario.AddDraftDocument();
         var revision = document.Latest();
-        var tourId = tourData.TourId;
-        var booking = DtoBuilders.BuildBookingDto(
-            id: document.BookingId,
-            tourId: tourId,
-            status: BookingStatusDto.Confirmed);
-        var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
+        var key = DocumentIdempotencyTestData.NewKey();
         var scope = IdempotencyScope.From($"admin.documents.regenerate-draft:{revision.Id:N}");
         var operation = new IdempotencyOperation(scope, DocumentCommandIdempotency.DigestKey(key));
         var competingEntry = new IdempotencyEntry(
@@ -201,17 +159,8 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero),
             null,
             null);
-        var documentStore = new FakeDocumentStore();
-        documentStore.Add(document);
         var idempotencyStore = new CapturingNewIdempotencyStore(competingEntry);
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            documentStore,
-            new FakeQueryService(booking, DtoBuilders.BuildTourDto(id: tourId)),
-            tourData.TourStore,
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Over(idempotencyStore), templates: DocumentTemplateTestData.BumpedRegistry);
-
+        scenario.Idempotency = DocumentIdempotencyTestData.Over(idempotencyStore);
         var auditCommand = new RegenerateDocumentDraftCommand(
             revision.Id,
             DocumentTemplates.TourServiceContractId,
@@ -220,83 +169,49 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             key);
 
         // Act
-        var result = await handler.Handle(auditCommand, CancellationToken.None);
+        var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        documentStore.LastLoadedDocument.ShouldNotBeNull().Revisions.ShouldHaveSingleItem();
-        var audit = auditCommand.TakeRejectionAudit().ShouldNotBeNull();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(revision.Id);
-        audit.BookingId.ShouldBe(document.BookingId);
-        audit.DocumentRevision.ShouldBe(revision.Number);
+        scenario.Store.LastLoadedDocument.ShouldNotBeNull().Revisions.ShouldHaveSingleItem();
+        auditCommand.TakeRejectionAudit().ShouldRecordForRevision(DocumentAuditReasonCode.StateConflict, document, revision);
         idempotencyStore.TryStartCallCount.ShouldBe(1);
-        documentStore.SaveCount.ShouldBe(0);
+        scenario.Store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Handle_rejects_missing_audit_context_before_adding_a_revision()
     {
         // Arrange
-        var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
-        var document = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow(), bookingId: tourData.BookingId);
+        var scenario = DocumentSourceScenario.WithBooking();
+        var document = scenario.AddDraftDocument();
         var revision = document.Latest();
-        var tourId = tourData.TourId;
-        var booking = DtoBuilders.BuildBookingDto(
-            id: document.BookingId,
-            tourId: tourId,
-            status: BookingStatusDto.Confirmed);
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new FakeQueryService(booking, DtoBuilders.BuildTourDto(id: tourId)),
-            tourData.TourStore,
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create(), templates: DocumentTemplateTestData.BumpedRegistry);
-
-        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", null!, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", null!, DocumentIdempotencyTestData.NewKey());
 
         // Act
-        var result = await handler.Handle(auditCommand, CancellationToken.None);
+        var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        store.AddedDocuments.ShouldBeEmpty();
+        scenario.Store.ShouldHaveSavedNothing();
         auditCommand.TakeRejectionAudit().ShouldBeNull();
-        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Handle_does_not_save_when_current_document_is_missing()
     {
         // Arrange
+        var scenario = DocumentSourceScenario.Empty();
         var documentId = Guid.CreateVersion7();
-        var auditContext = DocumentAuditTestData.CreateContext();
-        var store = new FakeDocumentStore();
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new FakeQueryService(null),
-            new FakeTourStore(),
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create(), templates: DocumentTemplateTestData.BumpedRegistry);
-
-        var auditCommand = new RegenerateDocumentDraftCommand(documentId, DocumentTemplates.TourServiceContractId, "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var auditCommand = new RegenerateDocumentDraftCommand(documentId, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act
-        var result = await handler.Handle(auditCommand, CancellationToken.None);
-        var audit = auditCommand.TakeRejectionAudit().ShouldNotBeNull();
+        var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        store.AddedDocuments.ShouldBeEmpty();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.DocumentNotFound);
-        audit.DocumentId.ShouldBeNull();
-        audit.BookingId.ShouldBeNull();
-        audit.DocumentRevision.ShouldBeNull();
-        store.SaveCount.ShouldBe(0);
+        scenario.Store.ShouldHaveSavedNothing();
+        auditCommand.TakeRejectionAudit().ShouldBeRedactedNotFound();
     }
 
     [Theory]
@@ -307,26 +222,14 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
         BookingStatusDto bookingStatus)
     {
         // Arrange
-        var tourData = DocumentTourTestData.WithBooking(aggregateStatus);
-        var document = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow(), bookingId: tourData.BookingId);
+        var scenario = DocumentSourceScenario.WithBooking(aggregateStatus);
+        var document = scenario.AddDraftDocument();
         var revision = document.Latest();
-        var tourId = tourData.TourId;
-        var booking = DtoBuilders.BuildBookingDto(id: document.BookingId, tourId: tourId, status: bookingStatus);
-        var tour = DtoBuilders.BuildTourDto(id: tourId);
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var auditContext = DocumentAuditTestData.CreateContext();
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new FakeQueryService(booking, tour),
-            tourData.TourStore,
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create(), templates: DocumentTemplateTestData.BumpedRegistry);
+        scenario.Booking = DtoBuilders.BuildBookingDto(id: scenario.BookingId, tourId: scenario.TourId, status: bookingStatus);
 
         // Act
-        var result = await handler.Handle(
-            new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))),
+        var result = await scenario.RegenerateHandler.Handle(
+            new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey()),
             CancellationToken.None);
 
         // Assert
@@ -336,46 +239,31 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
         var facts = document.GetFacts(replacement.Id).ShouldNotBeNull();
         facts.RequiresManualReview.ShouldBeTrue();
         facts.ManualReviewReasons.HasFlag(DocumentManualReviewReasons.TemplateChanged).ShouldBeTrue();
-        var auditEvent = store.AuditEntries.ShouldHaveSingleItem();
-        auditEvent.Operation.ShouldBe(DocumentLifecycleOperation.Regenerate);
-        store.SaveCount.ShouldBe(1);
+        scenario.Store.ShouldHaveSavedOnce(DocumentLifecycleOperation.Regenerate);
     }
 
     [Fact]
     public async Task Handle_leaves_the_finalized_source_artifact_and_status_untouched_when_regenerating()
     {
         // Arrange
-        var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now, bookingId: tourData.BookingId);
+        var scenario = DocumentSourceScenario.WithBooking();
+        var document = scenario.AddDraftDocument();
         var revision = document.Latest();
+        var now = TimeProvider.System.GetUtcNow();
         document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
         document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
         document.Finalize(revision.Id, "finalized-artifact"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
         var artifactBefore = document.GetFacts(revision.Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull().ToArray();
         var finalizedAtBefore = revision.FinalizedAt;
-        var booking = DtoBuilders.BuildBookingDto(
-            id: document.BookingId,
-            tourId: tourData.TourId,
-            status: BookingStatusDto.Confirmed);
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new FakeQueryService(booking, DtoBuilders.BuildTourDto(id: tourData.TourId)),
-            tourData.TourStore,
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create(), templates: DocumentTemplateTestData.BumpedRegistry);
 
         // Act
-        var result = await handler.Handle(
+        var result = await scenario.RegenerateHandler.Handle(
             new RegenerateDocumentDraftCommand(
                 revision.Id,
                 DocumentTemplates.TourServiceContractId,
                 "2",
                 DocumentAuditTestData.CreateContext(),
-                IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))),
+                DocumentIdempotencyTestData.NewKey()),
             CancellationToken.None);
 
         // Assert
@@ -395,37 +283,18 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
     public async Task Handle_does_not_persist_when_the_tour_aggregate_booking_is_not_accepted(BookingStatus aggregateStatus)
     {
         // Arrange
-        var tourData = DocumentTourTestData.WithBooking(aggregateStatus);
-        var document = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow(), bookingId: tourData.BookingId);
+        var scenario = DocumentSourceScenario.WithBooking(aggregateStatus);
+        var document = scenario.AddDraftDocument();
         var revision = document.Latest();
-        var tourId = tourData.TourId;
-        var booking = DtoBuilders.BuildBookingDto(id: document.BookingId, tourId: tourId, status: BookingStatusDto.Confirmed);
-        var tour = DtoBuilders.BuildTourDto(id: tourId);
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var auditContext = DocumentAuditTestData.CreateContext();
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new FakeQueryService(booking, tour),
-            tourData.TourStore,
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create(), templates: DocumentTemplateTestData.BumpedRegistry);
-
-        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act
-        var result = await handler.Handle(auditCommand, CancellationToken.None);
-        var audit = auditCommand.TakeRejectionAudit().ShouldNotBeNull();
+        var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        store.AddedDocuments.ShouldBeEmpty();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(revision.Id);
-        audit.BookingId.ShouldBe(document.BookingId);
-        audit.DocumentRevision.ShouldBe(revision.Number);
-        store.SaveCount.ShouldBe(0);
+        scenario.Store.ShouldHaveSavedNothing();
+        auditCommand.TakeRejectionAudit().ShouldRecordForRevision(DocumentAuditReasonCode.StateConflict, document, revision);
     }
 
     [Fact]
@@ -453,7 +322,7 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             TimeProvider.System,
             DocumentIdempotencyTestData.Over(idempotencyStore), templates: DocumentTemplateTestData.BumpedRegistry);
         var command = new RegenerateDocumentDraftCommand(
-            revision.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+            revision.Id, DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act
         var result = await handler.Handle(command, ct);
@@ -465,112 +334,64 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
         documentStore.LastLoadedDocument.ShouldNotBeNull().Revisions.ShouldHaveSingleItem().Id.ShouldBe(revision.Id);
         idempotencyStore.CompletionCount.ShouldBe(0);
         documentStore.SaveCount.ShouldBe(0);
-        var audit = command.TakeRejectionAudit().ShouldNotBeNull();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(revision.Id);
-        audit.BookingId.ShouldBe(document.BookingId);
-        audit.DocumentRevision.ShouldBe(revision.Number);
+        command.TakeRejectionAudit().ShouldRecordForRevision(DocumentAuditReasonCode.StateConflict, document, revision);
     }
 
     [Fact]
     public async Task Handle_does_not_save_when_source_booking_is_missing()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow());
+        var scenario = DocumentSourceScenario.Empty();
+        var document = scenario.AddDraftDocument();
         var revision = document.Latest();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var auditContext = DocumentAuditTestData.CreateContext();
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new FakeQueryService(null),
-            new FakeTourStore(),
-            DocumentBrandingTestData.From(new BrandingSettingsDto()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create(), templates: DocumentTemplateTestData.BumpedRegistry);
-
-        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act
-        var result = await handler.Handle(auditCommand, CancellationToken.None);
-        var audit = auditCommand.TakeRejectionAudit().ShouldNotBeNull();
+        var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        store.AddedDocuments.ShouldBeEmpty();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.BookingNotFound);
-        audit.DocumentId.ShouldBe(revision.Id);
-        audit.BookingId.ShouldBe(document.BookingId);
-        audit.DocumentRevision.ShouldBe(revision.Number);
-        store.SaveCount.ShouldBe(0);
+        scenario.Store.ShouldHaveSavedNothing();
+        auditCommand.TakeRejectionAudit().ShouldRecordForRevision(DocumentAuditReasonCode.BookingNotFound, document, revision);
     }
 
     [Fact]
     public async Task Handle_does_not_save_when_no_tour_aggregate_owns_the_source_booking()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow());
+        var scenario = DocumentSourceScenario.Empty();
+        var document = scenario.AddDraftDocument();
         var revision = document.Latest();
-        var tourId = Guid.CreateVersion7();
-        var booking = DtoBuilders.BuildBookingDto(id: document.BookingId, tourId: tourId, status: BookingStatusDto.Confirmed);
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new FakeQueryService(booking, DtoBuilders.BuildTourDto(id: tourId)),
-            new FakeTourStore(),
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create(), templates: DocumentTemplateTestData.BumpedRegistry);
-
-        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        scenario.Booking = DtoBuilders.BuildBookingDto(id: scenario.BookingId, tourId: scenario.TourId, status: BookingStatusDto.Confirmed);
+        scenario.Tour = DtoBuilders.BuildTourDto(id: scenario.TourId);
+        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act
-        var result = await handler.Handle(auditCommand, CancellationToken.None);
+        var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
-        store.AddedDocuments.ShouldBeEmpty();
-        var audit = auditCommand.TakeRejectionAudit().ShouldNotBeNull();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.BookingNotFound);
-        audit.DocumentId.ShouldBe(revision.Id);
-        audit.BookingId.ShouldBe(document.BookingId);
-        audit.DocumentRevision.ShouldBe(revision.Number);
-        store.SaveCount.ShouldBe(0);
+        scenario.Store.ShouldHaveSavedNothing();
+        auditCommand.TakeRejectionAudit().ShouldRecordForRevision(DocumentAuditReasonCode.BookingNotFound, document, revision);
     }
 
     [Fact]
     public async Task Handle_does_not_save_when_source_tour_is_missing()
     {
         // Arrange
-        var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
-        var document = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow(), bookingId: tourData.BookingId);
+        var scenario = DocumentSourceScenario.WithBooking();
+        var document = scenario.AddDraftDocument();
         var revision = document.Latest();
-        var booking = DtoBuilders.BuildBookingDto(id: document.BookingId, status: BookingStatusDto.Confirmed);
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var auditContext = DocumentAuditTestData.CreateContext();
-        var handler = new RegenerateDocumentDraftCommandHandler(
-            store,
-            new FakeQueryService(booking),
-            tourData.TourStore,
-            DocumentBrandingTestData.From(new BrandingSettingsDto()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create(), templates: DocumentTemplateTestData.BumpedRegistry);
-
-        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        scenario.Booking = DtoBuilders.BuildBookingDto(id: document.BookingId, status: BookingStatusDto.Confirmed);
+        scenario.Tour = null;
+        var auditCommand = new RegenerateDocumentDraftCommand(revision.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act
-        var result = await handler.Handle(auditCommand, CancellationToken.None);
-        var audit = auditCommand.TakeRejectionAudit().ShouldNotBeNull();
+        var result = await scenario.RegenerateHandler.Handle(auditCommand, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        store.AddedDocuments.ShouldBeEmpty();
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.TourNotFound);
-        audit.DocumentId.ShouldBe(revision.Id);
-        audit.BookingId.ShouldBe(document.BookingId);
-        audit.DocumentRevision.ShouldBe(revision.Number);
-        store.SaveCount.ShouldBe(0);
+        scenario.Store.ShouldHaveSavedNothing();
+        auditCommand.TakeRejectionAudit().ShouldRecordForRevision(DocumentAuditReasonCode.TourNotFound, document, revision);
     }
 }

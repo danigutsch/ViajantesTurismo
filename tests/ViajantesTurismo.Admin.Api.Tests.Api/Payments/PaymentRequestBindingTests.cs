@@ -14,17 +14,12 @@ public sealed class PaymentRequestBindingTests
         // Arrange
         ArgumentException.ThrowIfNullOrWhiteSpace(environment);
         var sender = new PaymentEndpointSender { ResultId = Guid.CreateVersion7() };
-        await using var factory = AdminApiTestHost.Create(services =>
-        {
-            PaymentEndpointServices.Configure(services, sender, new PaymentAccountQueryProbe());
-        }, environment: environment, configureConfiguration: configuration => configuration["Payments:Enabled"] = "true");
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        client.DefaultRequestHeaders.Add(SharedKernel.Idempotency.AspNetCore.IdempotencyKeyHeader.Name, Guid.CreateVersion7().ToString("N"));
+        await using var payments = PaymentsApiScenario.WithFakes(sender, new PaymentAccountQueryProbe(), environment: environment);
+        payments.UseOperationKey();
         using var input = new StringContent("{", Encoding.UTF8, "application/json");
 
         // Act
-        using var response = await client.PostAsync(new Uri($"/api/v1/bookings/{Guid.CreateVersion7()}/finances/receipts", UriKind.Relative),
+        using var response = await payments.Client.PostAsync(new Uri($"/api/v1/bookings/{Guid.CreateVersion7()}/finances/receipts", UriKind.Relative),
             input, TestContext.Current.CancellationToken);
 
         // Assert

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Endpoints;
@@ -14,7 +13,7 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -31,7 +30,7 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -47,7 +46,7 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -67,17 +66,17 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.PostAsJsonAsync(
             scenario.TourPath(action), new CatalogTourPublicationRequest { ExpectedVersion = 0 }, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").GetProperty("ExpectedVersion")[0].GetString().ShouldBe("ExpectedVersion must be at least 1.");
+        problem.ShouldHaveFieldError("ExpectedVersion", "ExpectedVersion must be at least 1.");
     }
 
     [Fact]
@@ -85,7 +84,7 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -93,11 +92,11 @@ public sealed class CatalogTourManagementEndpointTests
             scenario.TourPath("/presentation"),
             new UpsertCatalogTourPresentationRequest { Title = "Andes", Slug = "andes", ExpectedVersion = 0 },
             ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").GetProperty("ExpectedVersion")[0].GetString().ShouldBe("ExpectedVersion must be at least 1.");
+        problem.ShouldHaveFieldError("ExpectedVersion", "ExpectedVersion must be at least 1.");
     }
 
     [Theory]
@@ -107,7 +106,7 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
         var unknown = new Uri($"/api/v1/catalog/tours/{Guid.CreateVersion7()}{action}", UriKind.Relative);
 
@@ -123,7 +122,7 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
         var unknown = new Uri($"/api/v1/catalog/tours/{Guid.CreateVersion7()}/presentation", UriKind.Relative);
 
@@ -142,18 +141,18 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.PostAsJsonAsync(
             scenario.TourPath(action), new CatalogTourPublicationRequest { ExpectedVersion = scenario.Version + 4 }, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("detail").GetString().ShouldBe(expectedDetail);
-        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
+        problem.ShouldHaveDetail(expectedDetail);
+        problem.ShouldHaveCode("concurrency_conflict");
     }
 
     [Fact]
@@ -161,18 +160,17 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.PostAsJsonAsync(
             scenario.TourPath("/publish"), new CatalogTourPublicationRequest { ExpectedVersion = scenario.Version }, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").GetProperty("Summary")[0].GetString()
-            .ShouldBe("Catalog tours require a title, summary, and slug before publication.");
+        problem.ShouldHaveFieldError("Summary", "Catalog tours require a title, summary, and slug before publication.");
     }
 
     [Fact]
@@ -180,18 +178,18 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var retiredVersion = await scenario.Retire(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.PostAsJsonAsync(
             scenario.TourPath("/publish"), new CatalogTourPublicationRequest { ExpectedVersion = retiredVersion }, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("detail").GetString().ShouldBe("Retired tours cannot be edited or published.");
+        problem.ShouldHaveDetail("Retired tours cannot be edited or published.");
     }
 
     [Fact]
@@ -199,7 +197,7 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Published(ct);
         scenario.FailNextPublicationProjection();
         using var client = scenario.CreateClient();
 
@@ -208,8 +206,7 @@ public sealed class CatalogTourManagementEndpointTests
             scenario.TourPath("/unpublish"), new CatalogTourPublicationRequest { ExpectedVersion = scenario.Version }, ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
-        response.Headers.Location.ShouldBe(scenario.TourPath());
+        response.ShouldBeAcceptedAt(scenario.TourPath());
     }
 
     [Fact]
@@ -217,7 +214,7 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Published(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -225,11 +222,11 @@ public sealed class CatalogTourManagementEndpointTests
             scenario.TourPath("/presentation"),
             new UpsertCatalogTourPresentationRequest { Title = "Andes by bike", Slug = scenario.Slug, ExpectedVersion = scenario.Version },
             ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("detail").GetString().ShouldBe("Published tours must be unpublished before their presentation can change.");
+        problem.ShouldHaveDetail("Published tours must be unpublished before their presentation can change.");
     }
 
     [Fact]
@@ -237,7 +234,7 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         scenario.FailPresentationProjections();
         using var client = scenario.CreateClient();
 
@@ -248,8 +245,7 @@ public sealed class CatalogTourManagementEndpointTests
             ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
-        response.Headers.Location.ShouldBe(scenario.TourPath());
+        response.ShouldBeAcceptedAt(scenario.TourPath());
     }
 
     [Fact]
@@ -257,7 +253,7 @@ public sealed class CatalogTourManagementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
         using var presented = await client.PutAsJsonAsync(
             scenario.TourPath("/presentation"),
@@ -277,7 +273,6 @@ public sealed class CatalogTourManagementEndpointTests
 
         // Assert
         presented.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
-        response.Headers.Location.ShouldBe(scenario.TourPath());
+        response.ShouldBeAcceptedAt(scenario.TourPath());
     }
 }

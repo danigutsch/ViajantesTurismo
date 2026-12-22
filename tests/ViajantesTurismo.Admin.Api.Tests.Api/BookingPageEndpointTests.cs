@@ -11,10 +11,9 @@ public sealed class BookingPageEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var factory = testHost;
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(
@@ -39,11 +38,7 @@ public sealed class BookingPageEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/bookings/page", UriKind.Relative), ct);
@@ -58,8 +53,7 @@ public sealed class BookingPageEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        using var client = factory.CreateClientAs("Reader");
 
         // Act
         using var response = await client.GetAsync(new Uri("/api/v1/bookings/page?sort=invalid", UriKind.Relative), ct);

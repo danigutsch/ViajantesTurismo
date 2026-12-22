@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.AspNetCore.Routing;
 using SharedKernel.HttpClients;
-using ReviewImageAccessibility = ViajantesTurismo.Management.Web.Components.Pages.Catalog.ReviewImageAccessibility;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Catalog;
 
@@ -40,7 +39,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         catalogApi.Images = [image];
         var pendingDraft = new TaskCompletionSource<HttpOutcome<CatalogMediaImageDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
         catalogApi.AccessibilityDraftTask = pendingDraft.Task;
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
 
         // Act
         var generate = cut.Find("button.btn-outline-primary").ClickAsync(new MouseEventArgs());
@@ -72,7 +71,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         }];
 
         // Act
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
         cut.Find("#altText").Change("Ciclistas na montanha.");
         cut.Find("#caption").Change("Passeio de bicicleta");
         cut.Find("button.btn-primary").Click();
@@ -93,13 +92,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
             Id = Guid.CreateVersion7(),
             ResponsiveVariants =
             [
-                new CatalogMediaImageVariantDto
-                {
-                    Width = 640,
-                    Height = 427,
-                    ContentType = "image/jpeg",
-                    FileSizeBytes = 640
-                }
+                PendingReviewImages.JpegRendition()
             ],
             AltText = string.Empty,
             IsDecorative = true,
@@ -115,7 +108,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         };
 
         // Act
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
         cut.WaitForState(() => cut.Markup.Contains("Editor-provided", StringComparison.Ordinal));
         var previewPath = cut.Find("img").GetAttribute("src");
         cut.Find("button.btn-outline-primary").Click();
@@ -134,22 +127,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
     public void Keeps_success_confirmation_visible_after_approving_the_last_image()
     {
         // Arrange
-        var image = new CatalogMediaImageDto
-        {
-            Id = Guid.CreateVersion7(),
-            AltText = "Cyclists crossing a mountain pass.",
-            RequiresHumanReview = true,
-            ResponsiveVariants =
-            [
-                new CatalogMediaImageVariantDto
-                {
-                    Width = 640,
-                    Height = 427,
-                    ContentType = "image/jpeg",
-                    FileSizeBytes = 640
-                }
-            ]
-        };
+        var image = PendingReviewImages.DescribedWithRendition();
         catalogApi.Images = [image];
         catalogApi.AccessibilityReviewResult = image with
         {
@@ -157,8 +135,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         };
 
         // Act
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1);
+        var cut = this.OpenReviewOfPendingPhoto();
         cut.Find("button.btn-primary").Click();
         cut.WaitForState(
             () => cut.Markup.Contains("Accessibility text approved for publication.", StringComparison.Ordinal));
@@ -182,19 +159,13 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
                 RequiresHumanReview = false,
                 ResponsiveVariants =
                 [
-                    new CatalogMediaImageVariantDto
-                    {
-                        Width = 640,
-                        Height = 427,
-                        ContentType = "image/jpeg",
-                        FileSizeBytes = 640
-                    }
+                    PendingReviewImages.JpegRendition()
                 ]
             }
         ];
 
         // Act
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
         cut.WaitForState(
             () => cut.Markup.Contains("No images require accessibility review.", StringComparison.Ordinal));
 
@@ -215,20 +186,13 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
             RequiresHumanReview = true,
             ResponsiveVariants =
             [
-                new CatalogMediaImageVariantDto
-                {
-                    Width = 640,
-                    Height = 427,
-                    ContentType = "image/jpeg",
-                    FileSizeBytes = 640
-                }
+                PendingReviewImages.JpegRendition()
             ]
         };
         catalogApi.Images = [image];
 
         // Act
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1);
+        var cut = this.OpenReviewOfPendingPhoto();
         cut.Find("button.btn-primary").Click();
         cut.WaitForState(() => catalogApi.LastAccessibilityReviewRequest is not null);
 
@@ -242,28 +206,12 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
     public void Shows_an_error_when_loading_the_next_image_fails_after_approval()
     {
         // Arrange
-        var image = new CatalogMediaImageDto
-        {
-            Id = Guid.CreateVersion7(),
-            AltText = "Cyclists crossing a mountain pass.",
-            RequiresHumanReview = true,
-            ResponsiveVariants =
-            [
-                new CatalogMediaImageVariantDto
-                {
-                    Width = 640,
-                    Height = 427,
-                    ContentType = "image/jpeg",
-                    FileSizeBytes = 640
-                }
-            ]
-        };
+        var image = PendingReviewImages.DescribedWithRendition();
         catalogApi.Images = [image];
         catalogApi.ThrowOnSubsequentGetNextPendingReview = true;
 
         // Act
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1);
+        var cut = this.OpenReviewOfPendingPhoto();
         cut.Find("button.btn-primary").Click();
         cut.WaitForState(
             () => cut.Markup.Contains("The next image could not be loaded.", StringComparison.Ordinal));
@@ -281,7 +229,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         catalogApi.ThrowOnGetNextPendingReview = true;
 
         // Act
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
         cut.WaitForState(
             () => cut.Markup.Contains("Images could not be loaded.", StringComparison.Ordinal));
 
@@ -300,7 +248,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
             "The catalog image response body was invalid.");
 
         // Act
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
         cut.WaitForState(
             () => cut.Markup.Contains("Images could not be loaded.", StringComparison.Ordinal));
 
@@ -314,21 +262,11 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
     public void Shows_not_found_when_the_selected_image_disappears_during_approval()
     {
         // Arrange
-        catalogApi.Images =
-        [
-            new CatalogMediaImageDto
-            {
-                Id = Guid.CreateVersion7(),
-                AltText = "Cyclists crossing a mountain pass.",
-                ResponsiveVariants = [],
-                RequiresHumanReview = true
-            }
-        ];
+        catalogApi.Images = [PendingReviewImages.Described()];
         catalogApi.ReturnNullOnAccessibilityReview = true;
 
         // Act
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1);
+        var cut = this.OpenReviewOfPendingPhoto();
         cut.Find("button.btn-primary").Click();
         cut.WaitForState(() => cut.Markup.Contains("Image was not found.", StringComparison.Ordinal));
 
@@ -340,17 +278,8 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
     public void Shows_fixed_copy_instead_of_server_validation_text_when_approval_is_rejected()
     {
         // Arrange
-        catalogApi.Images =
-        [
-            new CatalogMediaImageDto
-            {
-                Id = Guid.CreateVersion7(),
-                AltText = "Cyclists crossing a mountain pass.",
-                ResponsiveVariants = [],
-                RequiresHumanReview = true
-            }
-        ];
-        var hostile = "<script>alert(1)</script> at Server.Internal.Handler() in /src/Secret.cs:line 42 " + new string('x', 5000);
+        catalogApi.Images = [PendingReviewImages.Described()];
+        var hostile = HostileServerText.Create();
         catalogApi.ValidationException = new ContractValidationException(
             "Validation failed.",
             new Dictionary<string, string[]>
@@ -359,15 +288,13 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
             });
 
         // Act
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1);
+        var cut = this.OpenReviewOfPendingPhoto();
         cut.Find("button.btn-primary").Click();
         cut.WaitForState(() => cut.FindAll("[role='alert']").Count == 1);
 
         // Assert
         cut.Find("[role='alert']").TextContent.ShouldBe("Accessibility text could not be saved. Try again later.");
-        cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
+        cut.ShouldNotShowHostileServerText();
     }
 
     [Theory]
@@ -376,19 +303,9 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
     public void Keeps_the_typed_text_when_the_tour_of_the_image_changed_at_the_same_time(string button, string message)
     {
         // Arrange
-        catalogApi.Images =
-        [
-            new CatalogMediaImageDto
-            {
-                Id = Guid.CreateVersion7(),
-                AltText = "Cyclists crossing a mountain pass.",
-                ResponsiveVariants = [],
-                RequiresHumanReview = true
-            }
-        ];
+        catalogApi.Images = [PendingReviewImages.Described()];
         catalogApi.ImageChangedMeanwhile = true;
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1);
+        var cut = this.OpenReviewOfPendingPhoto();
         cut.Find("#altText").Change("Cyclists at sunrise.");
 
         // Act
@@ -404,18 +321,9 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
     public void Shows_not_found_copy_and_keeps_the_current_text_when_the_draft_cannot_be_generated()
     {
         // Arrange
-        catalogApi.Images =
-        [
-            new CatalogMediaImageDto
-            {
-                Id = Guid.CreateVersion7(),
-                AltText = "Cyclists crossing a mountain pass.",
-                ResponsiveVariants = [],
-                RequiresHumanReview = true
-            }
-        ];
+        catalogApi.Images = [PendingReviewImages.Described()];
         catalogApi.Draft = null;
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
         cut.WaitForState(() => cut.FindAll("button.btn-outline-primary").Count == 1);
 
         // Act
@@ -445,7 +353,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         catalogApi.Images = [image];
 
         // Act
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
 
         // Assert
         cut.WaitForState(() => cut.FindAll("img").Count == 1);
@@ -468,7 +376,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         ];
 
         // Act
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
 
         // Assert
         cut.WaitForState(() => cut.FindAll("#altText").Count == 1);

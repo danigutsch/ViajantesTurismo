@@ -39,8 +39,7 @@ public sealed class PublicMediaImageProcessingTransitionTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors.ContainsKey(nameof(PublicMediaImage.ResponsiveVariants)).ShouldBeTrue();
+        result.ErrorDetails.ShouldHaveValidationErrorFor(nameof(PublicMediaImage.ResponsiveVariants));
     }
 
     [Fact]
@@ -72,8 +71,7 @@ public sealed class PublicMediaImageProcessingTransitionTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors.ContainsKey(nameof(PublicMediaImage.ProcessingStatus)).ShouldBeTrue();
+        result.ErrorDetails.ShouldHaveValidationErrorFor(nameof(PublicMediaImage.ProcessingStatus));
     }
 
     [Theory]

@@ -22,14 +22,12 @@ public sealed class DocumentDownloadOutcomeTests
         var store = LifecycleDocumentStore.Finalized(artifact);
         var revision = store.Revision;
         var auditStore = new CapturingDocumentAuditStore();
-        await using var factory = DocumentOutcomeTestData.CreateHost(
-            DocumentOutcomeTestData.Document(revision.Id, revision.Number), new FixedOutcomeSender(ResultStatus.Ok), auditStore, store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = DocumentApiScenario.Reading(
+            DocumentOutcomeTestData.Document(revision.Id, revision.Number), auditStore, new FixedOutcomeSender(ResultStatus.Ok), store);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/api/v1/documents/{revision.Id}/download", UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri($"/api/v1/documents/{revision.Id}/download", UriKind.Relative), ct);
         var content = await response.Content.ReadAsByteArrayAsync(ct);
 
         // Assert
@@ -55,12 +53,10 @@ public sealed class DocumentDownloadOutcomeTests
         var store = LifecycleDocumentStore.Draft();
         var readModel = DocumentOutcomeTestData.Document(store.Revision.Id, revision: 4);
         var auditStore = new CapturingDocumentAuditStore();
-        await using var factory = DocumentOutcomeTestData.CreateHost(readModel, new FixedOutcomeSender(ResultStatus.Ok), auditStore, store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = DocumentApiScenario.Reading(readModel, auditStore, new FixedOutcomeSender(ResultStatus.Ok), store);
 
         // Act
-        using var response = await client.GetAsync(
+        using var response = await api.Client.GetAsync(
             new Uri($"/api/v1/documents/{readModel.Id}/download", UriKind.Relative), TestContext.Current.CancellationToken);
 
         // Assert
@@ -81,13 +77,11 @@ public sealed class DocumentDownloadOutcomeTests
         var store = LifecycleDocumentStore.Draft();
         var readModel = DocumentOutcomeTestData.Document(store.Revision.Id, revision: 0);
         var auditStore = new CapturingDocumentAuditStore();
-        await using var factory = DocumentOutcomeTestData.CreateHost(readModel, new FixedOutcomeSender(ResultStatus.Ok), auditStore, store);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = DocumentApiScenario.Reading(readModel, auditStore, new FixedOutcomeSender(ResultStatus.Ok), store);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/api/v1/documents/{readModel.Id}/download", UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri($"/api/v1/documents/{readModel.Id}/download", UriKind.Relative), ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert

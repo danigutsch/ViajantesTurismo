@@ -61,8 +61,7 @@ internal static class CatalogReproductionScenario
         await using var baseFactory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore());
         await using var factory = attempt.Observe(baseFactory);
         using var admin = factory.CreateClient();
-        using var guest = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(guest, "Guest");
+        using var guest = factory.CreateClientAs("Guest");
         attempt.PropagateTrace(admin);
         attempt.PropagateTrace(guest);
         using var forbidden = await guest.PutAsJsonAsync(presentationUri, staleEdit, ct);

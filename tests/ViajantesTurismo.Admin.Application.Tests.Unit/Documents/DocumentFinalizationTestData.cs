@@ -1,5 +1,6 @@
 using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
@@ -24,4 +25,15 @@ internal static class DocumentFinalizationTestData
     /// <summary>Adds the next draft revision to the document, replacing <paramref name="replacesRevisionId" />, and returns it.</summary>
     public static DocumentRevision AddRevision(TravelDocument document, Guid replacesRevisionId) =>
         document.Regenerated(replacesRevisionId, FinalizedAt.AddDays(-1));
+
+    /// <summary>Replays a finalization of <paramref name="revisionId" /> that the restored content cannot reproduce.</summary>
+    public static void LoseFinalization(TravelDocument document, Guid revisionId)
+    {
+        var outcome = document.RestoreFinalization(
+            Recorded(document, revisionId, Artifact), new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version));
+        if (outcome != DocumentReplayOutcome.RegenerationRequired)
+        {
+            throw new InvalidOperationException($"The finalization was not lost: {outcome}.");
+        }
+    }
 }

@@ -32,8 +32,7 @@ public sealed class CustomerImportCommandHandlerTests
 
         // Assert
         var result = response.ShouldBeSuccess();
-        result.SuccessCount.ShouldBe(0);
-        result.ErrorCount.ShouldBe(1);
+        result.ShouldHaveCounts(0, 1);
         _fakeCustomerStore.AllCustomers.ShouldBeEmpty();
         _uow.SaveEntitiesCallCount.ShouldBe(0);
     }
@@ -49,8 +48,7 @@ public sealed class CustomerImportCommandHandlerTests
 
         // Assert
         var result = response.ShouldBeSuccess();
-        result.SuccessCount.ShouldBe(1);
-        result.ErrorCount.ShouldBe(0);
+        result.ShouldHaveCounts(1, 0);
         _uow.SaveEntitiesCallCount.ShouldBe(0);
     }
 
@@ -65,8 +63,7 @@ public sealed class CustomerImportCommandHandlerTests
 
         // Assert
         var result = response.ShouldBeSuccess();
-        result.SuccessCount.ShouldBe(1);
-        result.ErrorCount.ShouldBe(0);
+        result.ShouldHaveCounts(1, 0);
         _uow.SaveEntitiesCallCount.ShouldBe(1);
         var actualValue = await _fakeCustomerStore.EmailExists("imported@example.com", CancellationToken.None);
         actualValue.ShouldBeTrue();
@@ -89,8 +86,7 @@ public sealed class CustomerImportCommandHandlerTests
 
         // Assert
         var result = response.ShouldBeSuccess();
-        result.SuccessCount.ShouldBe(1);
-        result.ErrorCount.ShouldBe(1);
+        result.ShouldHaveCounts(1, 1);
     }
 
     [Fact]
@@ -108,8 +104,7 @@ public sealed class CustomerImportCommandHandlerTests
 
         // Assert
         var result = response.ShouldBeSuccess();
-        result.SuccessCount.ShouldBe(0);
-        result.ErrorCount.ShouldBe(1);
+        result.ShouldHaveCounts(0, 1);
         _uow.SaveEntitiesCallCount.ShouldBe(0);
     }
 

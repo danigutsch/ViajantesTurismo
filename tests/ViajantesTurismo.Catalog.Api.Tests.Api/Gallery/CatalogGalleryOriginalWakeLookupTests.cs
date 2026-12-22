@@ -1,6 +1,4 @@
-using Microsoft.AspNetCore.TestHost;
 using SharedKernel.Testing;
-using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Gallery;
@@ -27,23 +25,16 @@ public sealed class CatalogGalleryOriginalWakeLookupTests
             ? new GetCatalogGalleryPlacementStatusDto(tourId, 7, wakeId, CatalogGalleryPlacementStatusDto.Pending, null, DateTimeOffset.UnixEpoch, null)
             : null;
         var query = new StubCatalogGalleryOperationsQuery(placement);
-        await using var baseline = CatalogApiTestHost.CreateAnonymous();
-        await using var factory = baseline.WithWebHostBuilder(builder => builder.ConfigureTestServices(
-            services => services.AddSingleton<ICatalogGalleryOperationsQuery>(query)));
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        await using var host = GalleryOperationsHost.SignedInAs(query, role);
 
         var route = new Uri($"/api/v1/catalog/operations/gallery/original-wakes/{wakeId:D}/placement", UriKind.Relative);
 
         // Act
-        using var response = await client.GetAsync(route, ct);
+        using var response = await host.Client.GetAsync(route, ct);
 
         // Assert
         response.StatusCode.ShouldBe(expected);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.OriginalWakeRequest.ShouldBe(expected is HttpStatusCode.OK or HttpStatusCode.NotFound ? wakeId : null);
         query.Request.ShouldBeNull();
         if (expected == HttpStatusCode.OK)

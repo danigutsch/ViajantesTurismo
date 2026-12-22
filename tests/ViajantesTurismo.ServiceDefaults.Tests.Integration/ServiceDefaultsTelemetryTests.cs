@@ -54,45 +54,31 @@ public sealed class ServiceDefaultsTelemetryTests
     public void Host_defaults_export_registered_meters(string meterName, string instrumentName)
     {
         // Arrange
-        var exportedMetricNames = new ConcurrentQueue<string>();
         using var meter = new Meter(meterName);
         var counter = meter.CreateCounter<long>(instrumentName);
-        var builder = Host.CreateApplicationBuilder();
-        builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] = string.Empty;
-        HostDefaults.Add(builder);
-        builder.Services.AddOpenTelemetry().WithMetrics(metrics =>
-            metrics.AddReader(new PeriodicExportingMetricReader(new CollectingMetricExporter(exportedMetricNames))));
-        using var host = HostDefaults.Build(builder);
-        var meterProvider = host.MeterProvider;
+        using var host = new MeterExportHost();
 
         // Act
         counter.Add(1);
-        meterProvider.ForceFlush();
+        host.Flush();
 
         // Assert
-        exportedMetricNames.ShouldContain(instrumentName, StringComparer.Ordinal);
+        host.ExportedMetricNames.ShouldContain(instrumentName, StringComparer.Ordinal);
     }
 
     [Fact]
     public void Host_defaults_do_not_export_unrelated_meters()
     {
         // Arrange
-        var exportedMetricNames = new ConcurrentQueue<string>();
         using var meter = new Meter("Unrelated.Library");
         var counter = meter.CreateCounter<long>("unrelated.count");
-        var builder = Host.CreateApplicationBuilder();
-        builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] = string.Empty;
-        HostDefaults.Add(builder);
-        builder.Services.AddOpenTelemetry().WithMetrics(metrics =>
-            metrics.AddReader(new PeriodicExportingMetricReader(new CollectingMetricExporter(exportedMetricNames))));
-        using var host = HostDefaults.Build(builder);
-        var meterProvider = host.MeterProvider;
+        using var host = new MeterExportHost();
 
         // Act
         counter.Add(1);
-        meterProvider.ForceFlush();
+        host.Flush();
 
         // Assert
-        exportedMetricNames.ShouldNotContain("unrelated.count", StringComparer.Ordinal);
+        host.ExportedMetricNames.ShouldNotContain("unrelated.count", StringComparer.Ordinal);
     }
 }

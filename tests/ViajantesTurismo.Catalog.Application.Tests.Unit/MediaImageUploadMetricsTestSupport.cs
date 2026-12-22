@@ -51,8 +51,8 @@ internal sealed class MediaImageUploadMetricsTestSupport : IDisposable
         "Synthetic private description",
         [new MediaImageTourLink(Guid.CreateVersion7())]);
 
-    /// <summary>Verifies the whole bounded attribute set, stage order, and measurement units.</summary>
-    public void AssertMeasurements(string expectedOutcome, string[] expectedStages)
+    /// <summary>Requires the whole bounded attribute set, stage order, and measurement units for the outcome and the stages that ran.</summary>
+    public void ShouldHaveRecorded(string expectedOutcome, string[] expectedStages)
     {
         var (_, countUnit, count, countTags) = measurements.Where(measurement => measurement.Name == Attempts).ShouldHaveSingleItem();
         countUnit.ShouldBe("{attempt}");

@@ -24,8 +24,7 @@ public sealed class CatalogTourPresentationServiceTests
         var result = await scenario.Service.UpdatePresentation(Guid.CreateVersion7(), Presentation, 1, ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.NotFound);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The Catalog tour was not found.");
+        result.ShouldBeTourNotFound();
     }
 
     [Fact]
@@ -137,9 +136,7 @@ public sealed class CatalogTourPresentationServiceTests
         var stream = await scenario.Stream(tour, ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull().Detail
-            .ShouldBe("Published tours must be unpublished before their presentation can change.");
+        result.ShouldFailWith(ResultStatus.Conflict, "Published tours must be unpublished before their presentation can change.");
         stream.Count.ShouldBe(3);
     }
 
@@ -191,8 +188,7 @@ public sealed class CatalogTourPresentationServiceTests
         var result = await scenario.Service.Publish(Guid.CreateVersion7(), 1, ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.NotFound);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The Catalog tour was not found.");
+        result.ShouldBeTourNotFound();
     }
 
     [Fact]
@@ -273,8 +269,7 @@ public sealed class CatalogTourPresentationServiceTests
         var result = await scenario.Service.Unpublish(Guid.CreateVersion7(), 1, ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.NotFound);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The Catalog tour was not found.");
+        result.ShouldBeTourNotFound();
     }
 
     [Fact]

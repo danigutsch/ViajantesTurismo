@@ -1,5 +1,3 @@
-using ViajantesTurismo.Admin.Application.Customers.Import;
-
 namespace ViajantesTurismo.Admin.Application.Tests.Steps.Customers;
 
 [Binding]
@@ -7,25 +5,13 @@ public sealed class CustomerImportSteps(ImportContext context)
 {
     [Given("I have a valid canonical CSV with {int} customer row")]
     [Given("I have a valid canonical CSV with {int} customer rows")]
-    public void GivenIHaveAValidCanonicalCsvWithCustomerRows(int rowCount)
-    {
-        context.CsvContent = ImportContext.BuildValidCsv(rowCount);
-        context.DryRun = false;
-    }
+    public void GivenIHaveAValidCanonicalCsvWithCustomerRows(int rowCount) => context.HaveCsv(ImportContext.BuildValidCsv(rowCount));
 
     [Given("I have a canonical CSV without the Email column header")]
-    public void GivenIHaveACsvWithoutEmailColumn()
-    {
-        context.CsvContent = ImportContext.BuildCsvWithoutEmailColumn();
-        context.DryRun = false;
-    }
+    public void GivenIHaveACsvWithoutEmailColumn() => context.HaveCsv(ImportContext.BuildCsvWithoutEmailColumn());
 
     [Given("I have a canonical CSV with a blank Email value")]
-    public void GivenIHaveACsvWithBlankEmailValue()
-    {
-        context.CsvContent = ImportContext.BuildCsvWithBlankEmail();
-        context.DryRun = false;
-    }
+    public void GivenIHaveACsvWithBlankEmailValue() => context.HaveCsv(ImportContext.BuildCsvWithBlankEmail());
 
     [Given("an existing customer with email {string}")]
     public void GivenAnExistingCustomerWithEmail(string email)
@@ -40,43 +26,23 @@ public sealed class CustomerImportSteps(ImportContext context)
     }
 
     [Given("I have a canonical CSV with duplicate email {string}")]
-    public void GivenIHaveACanonicalCsvWithDuplicateEmail(string email)
-    {
-        context.CsvContent = ImportContext.BuildCsvWithEmail(email);
-        context.DryRun = false;
-    }
+    public void GivenIHaveACanonicalCsvWithDuplicateEmail(string email) => context.HaveCsv(ImportContext.BuildCsvWithEmail(email));
 
     [Given("I have a canonical CSV with the following customer rows")]
     public void GivenIHaveACanonicalCsvWithTheFollowingCustomerRows(Table table)
     {
         ArgumentNullException.ThrowIfNull(table);
-        var rows = table.Rows
-            .Select(r => (FirstName: r["FirstName"], Email: r["Email"]))
-            .ToList();
-
-        context.CsvContent = ImportContext.BuildCsvWithCustomerRows(rows);
-        context.DryRun = false;
+        context.HaveCsv(ImportContext.BuildCsvWithCustomerRows([.. table.Rows.Select(r => (FirstName: r["FirstName"], Email: r["Email"]))]));
     }
 
     [When("I run the import")]
-    public async Task WhenIRunTheImport()
-    {
-        var handler = context.CreateHandler();
-        var result = await handler.Handle(
-            new CustomerImportCommand(context.CsvContent, context.DryRun),
-            CancellationToken.None);
-        context.Result = result.ShouldBeSuccess();
-    }
+    public async Task WhenIRunTheImport() => context.Result = (await context.Import()).ShouldBeSuccess();
 
     [When("I run the import in dry-run mode")]
     public async Task WhenIRunTheImportInDryRunMode()
     {
         context.DryRun = true;
-        var handler = context.CreateHandler();
-        var result = await handler.Handle(
-            new CustomerImportCommand(context.CsvContent, DryRun: true),
-            CancellationToken.None);
-        context.Result = result.ShouldBeSuccess();
+        context.Result = (await context.Import()).ShouldBeSuccess();
     }
 
     [When("I run the import workflow pre-check")]
@@ -105,11 +71,7 @@ public sealed class CustomerImportSteps(ImportContext context)
     public async Task WhenIReplaceBlankEmailsWithGeneratedValidEmailsAndRerunTheImport()
     {
         context.ReplaceBlankEmailsWithGeneratedValidEmails();
-        var handler = context.CreateHandler();
-        var result = await handler.Handle(
-            new CustomerImportCommand(context.CsvContent, context.DryRun),
-            CancellationToken.None);
-        context.Result = result.ShouldBeSuccess();
+        context.Result = (await context.Import()).ShouldBeSuccess();
     }
 
     [Then("{int} customer should be imported successfully")]
@@ -178,25 +140,11 @@ public sealed class CustomerImportSteps(ImportContext context)
     }
 
     [Then("customer with email {string} should have first name {string}")]
-    public void ThenCustomerWithEmailShouldHaveFirstName(string email, string expectedFirstName)
-    {
-        var customer = context.GetCustomerByEmail(email);
-        customer.ShouldNotBeNull();
-        customer.PersonalInfo.FirstName.ShouldBe(expectedFirstName);
-    }
+    public void ThenCustomerWithEmailShouldHaveFirstName(string email, string expectedFirstName) => context.GetCustomerByEmail(email).ShouldNotBeNull().PersonalInfo.FirstName.ShouldBe(expectedFirstName);
 
     [Then("customer with email {string} should exist in the store")]
-    public void ThenCustomerWithEmailShouldExistInTheStore(string email)
-    {
-        var customer = context.GetCustomerByEmail(email);
-        customer.ShouldNotBeNull();
-    }
+    public void ThenCustomerWithEmailShouldExistInTheStore(string email) => context.GetCustomerByEmail(email).ShouldNotBeNull();
 
     [Then("imported customer with email {string} should have a stable identifier")]
-    public void ThenImportedCustomerWithEmailShouldHaveAStableIdentifier(string email)
-    {
-        var customer = context.GetCustomerByEmail(email);
-        customer.ShouldNotBeNull();
-        customer.Id.ShouldNotBe(Guid.Empty);
-    }
+    public void ThenImportedCustomerWithEmailShouldHaveAStableIdentifier(string email) => context.GetCustomerByEmail(email).ShouldNotBeNull().Id.ShouldNotBe(Guid.Empty);
 }

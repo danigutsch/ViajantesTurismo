@@ -14,14 +14,10 @@ public sealed class PublicWebStartupTests
         var canonicalOrigin = string.Empty;
 
         // Act
-        var (ExitCode, Output) = await PublicWebTestHost.RunProductionStartup(canonicalOrigin, TestContext.Current.CancellationToken);
+        var run = await PublicWebTestHost.RunProductionStartup(canonicalOrigin, TestContext.Current.CancellationToken);
 
         // Assert
-        ExitCode.ShouldNotBe(0);
-        Output.ShouldContain("OptionsValidationException", StringComparison.Ordinal);
-        Output.ShouldContain(
-            "Set PublicWeb:Sitemap:CanonicalOrigin to the site's absolute http or https origin without a path",
-            StringComparison.Ordinal);
+        run.ShouldRefuseTheCanonicalOrigin();
     }
 
     [Fact]
@@ -31,14 +27,10 @@ public sealed class PublicWebStartupTests
         var canonicalOrigin = "https://public.example.test/sitemap.xml";
 
         // Act
-        var (ExitCode, Output) = await PublicWebTestHost.RunProductionStartup(
+        var run = await PublicWebTestHost.RunProductionStartup(
             canonicalOrigin, TestContext.Current.CancellationToken);
 
         // Assert
-        ExitCode.ShouldNotBe(0);
-        Output.ShouldContain("OptionsValidationException", StringComparison.Ordinal);
-        Output.ShouldContain(
-            "Set PublicWeb:Sitemap:CanonicalOrigin to the site's absolute http or https origin without a path",
-            StringComparison.Ordinal);
+        run.ShouldRefuseTheCanonicalOrigin();
     }
 }

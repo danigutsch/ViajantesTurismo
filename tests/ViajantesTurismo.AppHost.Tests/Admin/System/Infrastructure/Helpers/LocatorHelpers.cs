@@ -47,6 +47,19 @@ internal static class LocatorHelpers
     }
 
     /// <summary>
+    /// Opens the country selector behind <paramref name="selector"/>, searches for <paramref name="country"/> and picks its first match.
+    /// </summary>
+    /// <param name="page">The IPage instance to extend.</param>
+    /// <param name="selector">The selector of the country selector field.</param>
+    /// <param name="country">The country name to search for and pick.</param>
+    public static async Task SelectCountry(this IPage page, string selector, string country)
+    {
+        await page.Locator(selector).ClickAsync();
+        await page.Locator(".country-selector__menu input").FillAsync(country);
+        await page.Locator(".country-selector__item", new PageLocatorOptions { HasText = country }).First.ClickAsync();
+    }
+
+    /// <summary>
     /// Cancels the timed redirect affordance when it is present on the page.
     /// </summary>
     /// <param name="page">The IPage instance to extend.</param>

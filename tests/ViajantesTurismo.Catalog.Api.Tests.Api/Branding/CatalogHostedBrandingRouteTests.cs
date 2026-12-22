@@ -35,8 +35,7 @@ public sealed class CatalogHostedBrandingRouteTests
         // Arrange
         await using var baseFactory = CatalogApiTestHost.CreateAnonymous();
         await using var factory = BrandingApiTestHost.WithBranding(baseFactory, TestBrandingSettingsStore.Seeded());
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(new Uri(ManagementBrandingPath, UriKind.Relative), TestContext.Current.CancellationToken);

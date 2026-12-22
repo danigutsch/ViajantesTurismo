@@ -5,6 +5,15 @@ namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
 /// <summary>Builds mutation requests for catalog endpoints.</summary>
 internal static class CatalogApiMutationRequestFactory
 {
+    /// <summary>Creates a request whose body is an empty JSON object, whatever the path.</summary>
+    public static HttpRequestMessage EmptyJson(string method, string path) =>
+        new(new HttpMethod(method), new Uri(path, UriKind.Relative))
+        {
+            Content = JsonContent.Create(new
+            {
+            })
+        };
+
     /// <summary>Creates a request with a multipart image body for image paths, otherwise an empty JSON body.</summary>
     public static HttpRequestMessage Create(string method, string path)
     {

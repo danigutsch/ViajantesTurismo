@@ -34,26 +34,21 @@ public sealed class DocumentsApiClientTests
     public async Task Acknowledging_changes_posts_to_the_changes_acknowledged_route_and_reads_the_review_requirement()
     {
         // Arrange
-        HttpRequestMessage? captured = null;
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            captured = request;
-            return ContractHttpClientTestHelper.JsonResponse(DocumentJson, HttpStatusCode.OK);
-        });
-        var sut = new DocumentsApiClient(httpClient);
+        using var api = RecordedApi.Replying(DocumentJson);
+        var sut = new DocumentsApiClient(api.Client);
         var id = Guid.CreateVersion7();
 
         // Act
         var outcome = await sut.AcknowledgeChanges(id, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().RequiresManualReview.ShouldBeTrue();
-        outcome.Value.ManualReviewReasons.ShouldBe(
+        var result = outcome.ShouldSucceed();
+        result.RequiresManualReview.ShouldBeTrue();
+        result.ManualReviewReasons.ShouldBe(
             DocumentManualReviewReasonsDto.SourceChanged | DocumentManualReviewReasonsDto.TemplateChanged);
-        var request = captured.ShouldNotBeNull();
-        request.Method.ShouldBe(HttpMethod.Post);
-        request.RequestUri.ShouldNotBeNull().ToString().ShouldEndWith($"/{id}/changes-acknowledged", StringComparison.Ordinal);
+        var request = api.Requests.ShouldHaveSingleItem();
+        request.Method.ShouldBe("POST");
+        request.PathAndQuery.ShouldEndWith($"/{id}/changes-acknowledged", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -62,15 +57,8 @@ public sealed class DocumentsApiClientTests
     public async Task Separate_document_operations_send_their_distinct_caller_owned_keys(bool regenerate)
     {
         // Arrange
-        List<string> keys = [];
-        var requestsHaveNoBody = true;
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            keys.Add(request.Headers.TryGetValues("Idempotency-Key", out var values) ? values.ShouldHaveSingleItem() : string.Empty);
-            requestsHaveNoBody &= request.Content is null;
-            return ContractHttpClientTestHelper.JsonResponse(DocumentJson, regenerate ? HttpStatusCode.OK : HttpStatusCode.Created);
-        });
-        var sut = new DocumentsApiClient(httpClient);
+        using var api = RecordedApi.Replying(DocumentJson, regenerate ? HttpStatusCode.OK : HttpStatusCode.Created);
+        var sut = new DocumentsApiClient(api.Client);
         var id = Guid.CreateVersion7();
         var firstKey = Guid.CreateVersion7().ToString("N");
         var secondKey = Guid.CreateVersion7().ToString("N");
@@ -86,10 +74,8 @@ public sealed class DocumentsApiClientTests
         // Assert
         first.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
         second.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        keys.Count.ShouldBe(2);
-        keys[0].ShouldBe(firstKey);
-        keys[1].ShouldBe(secondKey);
-        requestsHaveNoBody.ShouldBeTrue();
+        api.Requests.Select(request => request.HeaderValues("Idempotency-Key").ShouldHaveSingleItem()).ShouldBe([firstKey, secondKey]);
+        api.Requests.ShouldAllSatisfy(request => request.Body.ShouldBeNull());
     }
 
     [Theory]
@@ -99,15 +85,8 @@ public sealed class DocumentsApiClientTests
     {
         // Arrange
         const string key = "stable-document-command-key";
-        List<string> keys = [];
-        var requestsHaveNoBody = true;
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            keys.Add(request.Headers.TryGetValues("Idempotency-Key", out var values) ? values.ShouldHaveSingleItem() : string.Empty);
-            requestsHaveNoBody &= request.Content is null;
-            return ContractHttpClientTestHelper.JsonResponse(DocumentJson, regenerate ? HttpStatusCode.OK : HttpStatusCode.Created);
-        });
-        var sut = new DocumentsApiClient(httpClient);
+        using var api = RecordedApi.Replying(DocumentJson, regenerate ? HttpStatusCode.OK : HttpStatusCode.Created);
+        var sut = new DocumentsApiClient(api.Client);
         var id = Guid.CreateVersion7();
 
         // Act
@@ -121,8 +100,8 @@ public sealed class DocumentsApiClientTests
         // Assert
         first.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
         second.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        keys.ShouldBeEquivalentTo(key, key);
-        requestsHaveNoBody.ShouldBeTrue();
+        api.Requests.Select(request => request.HeaderValues("Idempotency-Key").ShouldHaveSingleItem()).ShouldBe([key, key]);
+        api.Requests.ShouldAllSatisfy(request => request.Body.ShouldBeNull());
     }
 
     [Theory]
@@ -164,28 +143,22 @@ public sealed class DocumentsApiClientTests
         var outcome = await sut.GetDocumentById(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().RequiresRegeneration.ShouldBe(expected);
+        outcome.ShouldSucceed().RequiresRegeneration.ShouldBe(expected);
     }
 
     [Fact]
     public async Task Non_creation_document_commands_do_not_send_an_idempotency_key()
     {
         // Arrange
-        var hasIdempotencyKey = false;
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            hasIdempotencyKey = request.Headers.Contains("Idempotency-Key");
-            return ContractHttpClientTestHelper.JsonResponse(DocumentJson);
-        });
-        var sut = new DocumentsApiClient(httpClient);
+        using var api = RecordedApi.Replying(DocumentJson);
+        var sut = new DocumentsApiClient(api.Client);
 
         // Act
         var outcome = await sut.BeginReview(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        hasIdempotencyKey.ShouldBeFalse();
+        api.HeaderValues("Idempotency-Key").ShouldBeEmpty();
     }
 
     [Fact]
@@ -199,29 +172,23 @@ public sealed class DocumentsApiClientTests
         var outcome = await sut.GetDocumentById(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Fact]
     public async Task GetDocumentById_requests_the_document_endpoint_and_returns_the_document()
     {
         // Arrange
-        var requestPath = string.Empty;
         var documentId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return ContractHttpClientTestHelper.JsonResponse(DocumentJson);
-        });
-        var sut = new DocumentsApiClient(httpClient);
+        using var api = RecordedApi.Replying(DocumentJson);
+        var sut = new DocumentsApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetDocumentById(documentId, TestContext.Current.CancellationToken);
 
         // Assert
         var documentDto = outcome.Value.ShouldNotBeNull();
-        requestPath.ShouldBe("/api/v1/documents/11111111-1111-1111-1111-111111111111");
+        api.Path.ShouldBe("/api/v1/documents/11111111-1111-1111-1111-111111111111");
         documentDto.TemplateId.ShouldBe("tour-service-contract");
     }
 
@@ -229,26 +196,17 @@ public sealed class DocumentsApiClientTests
     public async Task DownloadFinalizedArtifact_returns_HTML_bytes_without_a_storage_URL()
     {
         // Arrange
-        var requestPath = string.Empty;
         var documentId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            var content = new StringContent("<html><body>contract</body></html>", Encoding.UTF8, "text/html");
-            content.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment")
-            {
-                FileNameStar = "11111111-1111-1111-1111-111111111111.html"
-            };
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
-        });
-        var sut = new DocumentsApiClient(httpClient);
+        var disposition = new ContentDispositionHeaderValue("attachment") { FileNameStar = "11111111-1111-1111-1111-111111111111.html" };
+        using var api = RecordedApi.ReplyingWith(() => DocumentArtifactResponses.Html("<html><body>contract</body></html>", disposition));
+        var sut = new DocumentsApiClient(api.Client);
 
         // Act
         var artifact = await sut.DownloadFinalizedArtifact(documentId, TestContext.Current.CancellationToken);
 
         // Assert
         var downloadedArtifact = artifact.ShouldNotBeNull();
-        requestPath.ShouldBe("/api/v1/documents/11111111-1111-1111-1111-111111111111/download");
+        api.Path.ShouldBe("/api/v1/documents/11111111-1111-1111-1111-111111111111/download");
         downloadedArtifact.FileName.ShouldBe("11111111-1111-1111-1111-111111111111.html");
         Encoding.UTF8.GetString(downloadedArtifact.Content.Span).ShouldBe("<html><body>contract</body></html>");
     }
@@ -294,14 +252,7 @@ public sealed class DocumentsApiClientTests
         // Arrange
         var documentId = Guid.CreateVersion7();
         using var responseBody = new BlockingReadStream();
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(_ =>
-            new HttpResponseMessage(HttpStatusCode.BadRequest)
-            {
-                Content = new StreamContent(responseBody)
-                {
-                    Headers = { ContentType = new MediaTypeHeaderValue("application/problem+json") }
-                }
-            });
+        using var httpClient = ContractHttpClientTestHelper.CreateClient(_ => DocumentArtifactResponses.StalledProblem(responseBody));
         httpClient.Timeout = TimeSpan.FromMilliseconds(100);
         var sut = new DocumentsApiClient(httpClient);
         Func<Task> download = async () => await sut.DownloadFinalizedArtifact(documentId, TestContext.Current.CancellationToken);
@@ -321,14 +272,7 @@ public sealed class DocumentsApiClientTests
         var documentId = Guid.CreateVersion7();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         using var responseBody = new BlockingReadStream(cts.Cancel);
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(_ =>
-            new HttpResponseMessage(HttpStatusCode.BadRequest)
-            {
-                Content = new StreamContent(responseBody)
-                {
-                    Headers = { ContentType = new MediaTypeHeaderValue("application/problem+json") }
-                }
-            });
+        using var httpClient = ContractHttpClientTestHelper.CreateClient(_ => DocumentArtifactResponses.StalledProblem(responseBody));
         httpClient.Timeout = TimeSpan.FromMinutes(1);
         var sut = new DocumentsApiClient(httpClient);
         Func<Task> download = async () => await sut.DownloadFinalizedArtifact(documentId, cts.Token);
@@ -350,16 +294,9 @@ public sealed class DocumentsApiClientTests
     public async Task Each_review_command_posts_without_a_body_to_its_route_and_reads_the_document(string command, string expectedRoute)
     {
         // Arrange
-        var request = string.Empty;
-        var hasBody = true;
         var documentId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            hasBody = message.Content is not null;
-            return ContractHttpClientTestHelper.JsonResponse(DocumentJson);
-        });
-        var sut = new DocumentsApiClient(httpClient);
+        using var api = RecordedApi.Replying(DocumentJson);
+        var sut = new DocumentsApiClient(api.Client);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -372,54 +309,42 @@ public sealed class DocumentsApiClientTests
         };
 
         // Assert
-        request.ShouldBe($"POST /api/v1/documents/{documentId}/{expectedRoute}");
-        hasBody.ShouldBeFalse();
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().Id.ShouldBe(documentId);
+        api.Request.ShouldBe($"POST /api/v1/documents/{documentId}/{expectedRoute}");
+        api.Body.ShouldBeNull();
+        outcome.ShouldSucceed().Id.ShouldBe(documentId);
     }
 
     [Fact]
     public async Task Updating_a_field_patches_the_escaped_field_route_with_the_new_value()
     {
         // Arrange
-        var request = string.Empty;
-        string? body = null;
         var documentId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(async (message, ct) =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            body = message.Content is null ? null : await message.Content.ReadAsStringAsync(ct);
-            return ContractHttpClientTestHelper.JsonResponse(DocumentJson);
-        });
-        var sut = new DocumentsApiClient(httpClient);
+        using var api = RecordedApi.Replying(DocumentJson);
+        var sut = new DocumentsApiClient(api.Client);
 
         // Act
         var outcome = await sut.UpdateField(
             documentId, "greeting/line 1", new UpdateDocumentFieldDto { Value = "Dear Ada" }, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"PATCH /api/v1/documents/{documentId}/fields/greeting%2Fline%201");
-        body.ShouldBe("""{"value":"Dear Ada"}""");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().Fields.ShouldHaveSingleItem().FieldId.ShouldBe("greeting");
+        api.Request.ShouldBe($"PATCH /api/v1/documents/{documentId}/fields/greeting%2Fline%201");
+        api.Body.ShouldBe("""{"value":"Dear Ada"}""");
+        outcome.ShouldSucceed().Fields.ShouldHaveSingleItem().FieldId.ShouldBe("greeting");
     }
 
     [Fact]
     public async Task Updating_a_field_names_the_refused_value_of_a_validation_problem()
     {
         // Arrange
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(
-            """{"errors":{"Value":["The value is too long."]}}""",
-            HttpStatusCode.BadRequest));
-        var sut = new DocumentsApiClient(httpClient);
+        using var api = RecordedApi.Replying("""{"errors":{"Value":["The value is too long."]}}""", HttpStatusCode.BadRequest);
+        var sut = new DocumentsApiClient(api.Client);
 
         // Act
         var outcome = await sut.UpdateField(
             Guid.CreateVersion7(), "greeting", new UpdateDocumentFieldDto { Value = "Dear Ada" }, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.ValidationProblem);
-        outcome.ValidationErrors.ShouldNotBeNull()["Value"].ShouldHaveSingleItem().ShouldBe("The value is too long.");
+        outcome.ShouldBeValidationProblem("Value", "The value is too long.");
     }
 
     [Theory]
@@ -429,13 +354,8 @@ public sealed class DocumentsApiClientTests
     public async Task Updating_a_field_requires_a_field_ID(string? fieldId)
     {
         // Arrange
-        var requestCount = 0;
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(_ =>
-        {
-            requestCount++;
-            return ContractHttpClientTestHelper.JsonResponse(DocumentJson);
-        });
-        var sut = new DocumentsApiClient(httpClient);
+        using var api = RecordedApi.Replying(DocumentJson);
+        var sut = new DocumentsApiClient(api.Client);
         Func<Task> update = async () => await sut.UpdateField(
             Guid.CreateVersion7(), fieldId!, new UpdateDocumentFieldDto { Value = "Dear Ada" }, TestContext.Current.CancellationToken);
 
@@ -443,7 +363,7 @@ public sealed class DocumentsApiClientTests
         _ = await update.ShouldThrowAssignableTo<ArgumentException>();
 
         // Assert
-        requestCount.ShouldBe(0);
+        api.Requests.ShouldBeEmpty();
     }
 
     [Theory]
@@ -455,16 +375,8 @@ public sealed class DocumentsApiClientTests
     {
         // Arrange
         var documentId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(_ =>
-        {
-            var content = new StringContent("<html></html>", Encoding.UTF8, "text/html");
-            if (hasDisposition)
-            {
-                content.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment") { FileName = upstreamName };
-            }
-
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
-        });
+        var disposition = hasDisposition ? new ContentDispositionHeaderValue("attachment") { FileName = upstreamName } : null;
+        using var httpClient = ContractHttpClientTestHelper.CreateClient(_ => DocumentArtifactResponses.Html("<html></html>", disposition));
         httpClient.Timeout = Timeout.InfiniteTimeSpan;
         var sut = new DocumentsApiClient(httpClient);
 
@@ -497,20 +409,15 @@ public sealed class DocumentsApiClientTests
     public async Task ListForBooking_requests_the_documents_of_the_booking_and_returns_their_summaries()
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return ContractHttpClientTestHelper.JsonResponse(
+        using var api = RecordedApi.Replying(
                 """[{"id":"22222222-2222-2222-2222-222222222222","type":2,"revision":3,"status":4,"updatedAt":"2026-07-11T00:00:00Z"}]""");
-        });
-        var sut = new DocumentsApiClient(httpClient);
+        var sut = new DocumentsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ListForBooking(Guid.Parse("11111111-1111-1111-1111-111111111111"), TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/documents/bookings/11111111-1111-1111-1111-111111111111");
+        api.Path.ShouldBe("/api/v1/documents/bookings/11111111-1111-1111-1111-111111111111");
         var summary = outcome.Value.ShouldNotBeNull().ShouldHaveSingleItem();
         summary.Id.ShouldBe(Guid.Parse("22222222-2222-2222-2222-222222222222"));
         summary.Type.ShouldBe(DocumentTypeDto.PartnerBriefing);

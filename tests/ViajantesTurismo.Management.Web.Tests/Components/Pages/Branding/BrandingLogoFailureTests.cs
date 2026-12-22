@@ -28,7 +28,7 @@ public sealed class BrandingLogoFailureTests : BunitContext
         cut.WaitForState(() => cut.Markup.Contains("couldn't load branding", StringComparison.Ordinal));
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "logo.png", contentType: "image/png"));
+        cut.UploadLogo([1, 2, 3]);
 
         // Assert
         cut.WaitForAssertion(() => cut.Find(".alert-danger").TextContent.ShouldBe(UserFacingErrorMessage.ForOperation("upload the logo")));
@@ -40,12 +40,11 @@ public sealed class BrandingLogoFailureTests : BunitContext
     public void A_logo_over_the_size_limit_is_refused_before_it_is_sent()
     {
         // Arrange
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
         var oversized = new byte[(1024 * 1024) + 1];
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary(oversized, "logo.png", contentType: "image/png"));
+        cut.UploadLogo(oversized);
 
         // Assert
         cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
@@ -60,11 +59,10 @@ public sealed class BrandingLogoFailureTests : BunitContext
     {
         // Arrange
         brandingApi.UploadFailureStatus = status;
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "logo.png", contentType: "image/png"));
+        cut.UploadLogo([1, 2, 3]);
 
         // Assert
         cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
@@ -76,12 +74,11 @@ public sealed class BrandingLogoFailureTests : BunitContext
     public void A_logo_that_cannot_be_confirmed_after_upload_is_not_reported_as_uploaded()
     {
         // Arrange
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
         brandingApi.ReturnEmptyGetResponse = true;
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "logo.png", contentType: "image/png"));
+        cut.UploadLogo([1, 2, 3]);
 
         // Assert
         cut.WaitForAssertion(() => cut.Find(".alert-danger").TextContent.ShouldBe(UserFacingErrorMessage.ForOperation("update the logo")));

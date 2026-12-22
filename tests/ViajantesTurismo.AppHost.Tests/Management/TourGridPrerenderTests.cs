@@ -25,8 +25,7 @@ public sealed class TourGridPrerenderTests(HostedTestFixture fixture)
         var oldest = active.MinBy(tour => tour.Id).ShouldNotBeNull();
         var probe = new TourGridQueryProbe();
         await using var api = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, probe);
-        using var adminHttp = api.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, CustomerOptionPostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = api.CreateClientAs("Reader");
         await using var management = await ManagementWebBrowserHost.StartWithClients(ct, tours: new ToursApiClient(adminHttp));
         using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(15) };
 
@@ -55,8 +54,7 @@ public sealed class TourGridPrerenderTests(HostedTestFixture fixture)
         await using var database = await fixture.Databases.Create(ct);
         var (active, _, _) = await TourOptionPostgreSqlScenario.Seed(database.ConnectionString, 23, ct);
         await using var api = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, new TourGridQueryProbe());
-        using var adminHttp = api.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, CustomerOptionPostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = api.CreateClientAs("Reader");
 
         // Act
         using var response = await adminHttp.GetAsync(new Uri("/api/v1/tours/page?page=2", UriKind.Relative), ct);
@@ -79,8 +77,7 @@ public sealed class TourGridPrerenderTests(HostedTestFixture fixture)
         var (tours, full) = await TourGridSortPostgreSqlScenario.Seed(database.ConnectionString, ct);
         var probe = new TourGridQueryProbe();
         await using var api = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, probe);
-        using var http = api.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(http, CustomerOptionPostgreSqlScenario.Audience, "Operator");
+        using var http = api.CreateClientAs("Operator");
         var client = new ToursApiClient(http);
         (TourPageSort Sort, bool Descending, IOrderedEnumerable<Tour> Order)[] sorts =
         [

@@ -26,7 +26,7 @@ public sealed class TravelDocumentApproveAcknowledgingChangesTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        document.GetFacts(revision.Id).ShouldNotBeNull().RequiresManualReview.ShouldBeFalse();
+        document.ShouldNotRequireManualReview(revision.Id);
         document.GetDomainEvents().ShouldHaveSingleItem().ShouldBe(new DocumentChangesAcknowledgedDomainEvent(
             context.ActorId, context.CorrelationId, revision.Id, document.BookingId, document.TourId, revision.Number));
     }
@@ -63,7 +63,7 @@ public sealed class TravelDocumentApproveAcknowledgingChangesTests
         // Assert
         result.IsFailure.ShouldBeTrue();
         revision.Status.ShouldBe(DocumentLifecycleStatus.InReview);
-        document.GetFacts(revision.Id).ShouldNotBeNull().RequiresManualReview.ShouldBeTrue();
+        document.ShouldRequireManualReview(revision.Id);
         document.GetDomainEvents().ShouldBeEmpty();
     }
 
@@ -80,7 +80,7 @@ public sealed class TravelDocumentApproveAcknowledgingChangesTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        document.GetFacts(revision.Id).ShouldNotBeNull().RequiresManualReview.ShouldBeTrue();
+        document.ShouldRequireManualReview(revision.Id);
         document.GetDomainEvents().ShouldBeEmpty();
     }
 
@@ -100,7 +100,7 @@ public sealed class TravelDocumentApproveAcknowledgingChangesTests
         // Assert
         document.GetFacts(second.Id).ShouldNotBeNull().ManualReviewReasons.ShouldBe(DocumentManualReviewReasons.SourceChanged | DocumentManualReviewReasons.TemplateChanged);
         result.IsSuccess.ShouldBeTrue();
-        document.GetFacts(second.Id).ShouldNotBeNull().RequiresManualReview.ShouldBeFalse();
+        document.ShouldNotRequireManualReview(second.Id);
         document.GetDomainEvents().ShouldHaveSingleItem();
     }
 

@@ -27,24 +27,16 @@ public sealed class DispositionHistoryApiClientTests
     public async Task Recording_a_watermark_posts_the_UTC_point_and_reads_the_recorded_watermark()
     {
         // Arrange
-        string? request = null;
-        string? body = null;
-        using var http = ContractHttpClientTestHelper.CreateClient(async (message, ct) =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            body = message.Content is null ? null : await message.Content.ReadAsStringAsync(ct);
-            return ContractHttpClientTestHelper.JsonResponse(Watermark, HttpStatusCode.OK);
-        });
-        var client = new DispositionHistoryApiClient(http);
+        using var api = RecordedApi.Replying(Watermark);
+        var client = new DispositionHistoryApiClient(api.Client);
 
         // Act
         var outcome = await client.RecordWatermark(Point.ToOffset(TimeSpan.FromHours(-3)), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().CompleteThrough.ShouldBe(Point);
-        request.ShouldBe("POST /api/v1/operations/disposition-history/watermarks");
-        body.ShouldBe("""{"completeThrough":"2026-11-30T09:00:00+00:00"}""");
+        outcome.ShouldSucceed().CompleteThrough.ShouldBe(Point);
+        api.Request.ShouldBe("POST /api/v1/operations/disposition-history/watermarks");
+        api.Body.ShouldBe("""{"completeThrough":"2026-11-30T09:00:00+00:00"}""");
     }
 
     [Theory]
@@ -68,9 +60,7 @@ public sealed class DispositionHistoryApiClientTests
         // Assert
         watermark.Kind.ShouldBe(expected);
         watermark.StatusCode.ShouldBe(status);
-        export.Kind.ShouldBe(expected);
-        export.StatusCode.ShouldBe(status);
-        export.Value.ShouldBeNull();
+        export.ShouldFail(expected, status);
         replay.Kind.ShouldBe(expected);
         replay.StatusCode.ShouldBe(status);
     }
@@ -100,18 +90,9 @@ public sealed class DispositionHistoryApiClientTests
     {
         // Arrange
         const string export = """{"format":"viajantes-turismo.document-disposition-history","formatVersion":2}""";
-        string? request = null;
-        using var http = ContractHttpClientTestHelper.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(export, Encoding.UTF8, "application/json") };
-            response.Content.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment")
-            {
-                FileName = "document-disposition-history-20261130T090000Z.json",
-            };
-            return response;
-        });
-        var client = new DispositionHistoryApiClient(http);
+        var disposition = new ContentDispositionHeaderValue("attachment") { FileName = "document-disposition-history-20261130T090000Z.json" };
+        using var api = RecordedApi.ReplyingWith(() => DispositionHistoryResponses.Export(export, disposition));
+        var client = new DispositionHistoryApiClient(api.Client);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -122,7 +103,7 @@ public sealed class DispositionHistoryApiClientTests
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        request.ShouldBe($"POST {expectedPath}");
+        api.Request.ShouldBe($"POST {expectedPath}");
         file.FileName.ShouldBe("document-disposition-history-20261130T090000Z.json");
         content.ShouldBe(export);
     }
@@ -134,16 +115,8 @@ public sealed class DispositionHistoryApiClientTests
     public async Task Export_replaces_a_missing_or_unexpected_attachment_name(string? upstreamName)
     {
         // Arrange
-        using var http = ContractHttpClientTestHelper.CreateClient(_ =>
-        {
-            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
-            if (upstreamName is not null)
-            {
-                response.Content.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment") { FileName = $"\"{upstreamName}\"" };
-            }
-
-            return response;
-        });
+        var disposition = upstreamName is null ? null : new ContentDispositionHeaderValue("attachment") { FileName = $"\"{upstreamName}\"" };
+        using var http = ContractHttpClientTestHelper.CreateClient(_ => DispositionHistoryResponses.Export("{}", disposition));
         var client = new DispositionHistoryApiClient(http);
 
         // Act
@@ -166,8 +139,7 @@ public sealed class DispositionHistoryApiClientTests
         var outcome = await client.Export(null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.UnsupportedContentType);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.UnsupportedContentType);
     }
 
     [Fact]
@@ -198,8 +170,7 @@ public sealed class DispositionHistoryApiClientTests
         Func<Task> cancelledExport = () => client.Export(null, cancelled.Token);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.TimedOut);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.TimedOut);
         await cancelledExport.ShouldThrow<OperationCanceledException>();
     }
 
@@ -208,18 +179,8 @@ public sealed class DispositionHistoryApiClientTests
     {
         // Arrange
         const string export = """{"format":"viajantes-turismo.document-disposition-history","entries":[]}""";
-        string? request = null;
-        string? mediaType = null;
-        string? body = null;
-        using var http = ContractHttpClientTestHelper.CreateClient(async (message, ct) =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            var content = message.Content.ShouldNotBeNull();
-            mediaType = content.Headers.ContentType?.ToString();
-            body = await content.ReadAsStringAsync(ct);
-            return ContractHttpClientTestHelper.JsonResponse(Summary, HttpStatusCode.OK);
-        });
-        var client = new DispositionHistoryApiClient(http);
+        using var api = RecordedApi.Replying(Summary);
+        var client = new DispositionHistoryApiClient(api.Client);
         using var file = new MemoryStream(Encoding.UTF8.GetBytes(export));
 
         // Act
@@ -227,9 +188,9 @@ public sealed class DispositionHistoryApiClientTests
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        request.ShouldBe("POST /api/v1/operations/disposition-history/replay?backupPoint=2026-11-30T09%3A00%3A00.0000000%2B00%3A00");
-        mediaType.ShouldBe("application/json");
-        body.ShouldBe(export);
+        api.Request.ShouldBe("POST /api/v1/operations/disposition-history/replay?backupPoint=2026-11-30T09%3A00%3A00.0000000%2B00%3A00");
+        api.Requests.ShouldHaveSingleItem().ContentType.ShouldBe("application/json");
+        api.Body.ShouldBe(export);
         var summary = outcome.Value.ShouldNotBeNull();
         summary.Applied.ShouldBe(2);
         summary.Kinds.ShouldHaveSingleItem().Kind.ShouldBe("Finalized");
@@ -251,8 +212,7 @@ public sealed class DispositionHistoryApiClientTests
         var outcome = await client.Replay(Point, file, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Theory]
@@ -269,9 +229,7 @@ public sealed class DispositionHistoryApiClientTests
         var outcome = await client.Export(null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(expected);
-        outcome.StatusCode.ShouldBe(status);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(expected, status);
     }
 
     [Fact]
@@ -286,23 +244,15 @@ public sealed class DispositionHistoryApiClientTests
         var outcome = await client.Export(null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.UnsupportedContentType);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.UnsupportedContentType);
     }
 
     [Fact]
     public async Task Export_takes_the_extended_attachment_name_when_the_server_sends_one()
     {
         // Arrange
-        using var http = ContractHttpClientTestHelper.CreateClient(_ =>
-        {
-            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
-            response.Content.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment")
-            {
-                FileNameStar = "document-disposition-history-20261130T090000Z.json",
-            };
-            return response;
-        });
+        var disposition = new ContentDispositionHeaderValue("attachment") { FileNameStar = "document-disposition-history-20261130T090000Z.json" };
+        using var http = ContractHttpClientTestHelper.CreateClient(_ => DispositionHistoryResponses.Export("{}", disposition));
         var client = new DispositionHistoryApiClient(http);
 
         // Act

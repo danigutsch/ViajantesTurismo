@@ -20,7 +20,7 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
     public void ConfirmImport_withconflicts_advancestoduplicateresolutionstep()
     {
         _fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(0, 0, [new ImportConflictDto("existing@example.com")]));
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
+        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.CanonicalCsv);
 
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
 
@@ -33,9 +33,7 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
     {
         _fakeCustomersApi.SetImportCustomersResult(
             new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com"), new ImportConflictDto("b@example.com")]));
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.CanonicalCsv);
 
         var keepButtons = cut.FindAll("button[data-action='keep']");
         var overwriteButtons = cut.FindAll("button[data-action='overwrite']");
@@ -49,18 +47,14 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
     {
         _fakeCustomersApi.SetImportCustomersResult(
             new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com"), new ImportConflictDto("b@example.com")]));
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.CanonicalCsv);
 
         cut.Find("button[data-action='confirm-import']").HasAttribute("disabled").ShouldBeTrue();
 
-        ImportCustomersTestDomHelper.FindRowContainingText(cut, ".duplicate-resolution-table tbody tr", "a@example.com")
-            .QuerySelector("button[data-action='keep']")!.Click();
+        ImportCustomersTestDomHelper.FindResolutionButton(cut, "a@example.com", "keep").Click();
         cut.Find("button[data-action='confirm-import']").HasAttribute("disabled").ShouldBeTrue();
 
-        ImportCustomersTestDomHelper.FindRowContainingText(cut, ".duplicate-resolution-table tbody tr", "b@example.com")
-            .QuerySelector("button[data-action='keep']")!.Click();
+        ImportCustomersTestDomHelper.FindResolutionButton(cut, "b@example.com", "keep").Click();
         cut.Find("button[data-action='confirm-import']").HasAttribute("disabled").ShouldBeFalse();
     }
 
@@ -70,9 +64,7 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
         _fakeCustomersApi.SetImportCustomersResult(
             new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
         _fakeCustomersApi.SetCommitImportResult(new ImportResultDto(1, 0));
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.CanonicalCsv);
 
         cut.Find("button[data-action='keep']").Click();
         cut.Find("button[data-action='confirm-import']").Click();
@@ -89,11 +81,7 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
             new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
         _fakeCustomersApi.SetCommitImportResult(
             new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(
-            this,
-            CustomerImportCsvTestData.BuildCsvWithEmail("a@example.com"));
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithEmail("a@example.com"));
         cut.Find("button[data-action='keep']").Click();
 
         // Act
@@ -113,11 +101,7 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
             new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
         _fakeCustomersApi.SetCommitImportResult(
             new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(
-            this,
-            CustomerImportCsvTestData.BuildCsvWithEmail("a@example.com"));
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithEmail("a@example.com"));
         cut.Find("button[data-action='keep']").Click();
 
         // Act
@@ -135,79 +119,9 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
     {
         _fakeCustomersApi.SetImportCustomersResult(
             new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
-        var customerId = Guid.NewGuid();
-        _fakeCustomersApi.AddCustomer(new GetCustomerDto
-        {
-            Id = customerId,
-            FirstName = "Existing",
-            LastName = "Customer",
-            Email = "a@example.com",
-            Mobile = "+551111111111",
-            Nationality = "Brazilian",
-            BikeType = BikeTypeDto.Regular
-        });
+        ImportCustomersDuplicateResolutionTestHelper.SeedExistingCustomer(_fakeCustomersApi, "a@example.com", "Existing", "Customer");
 
-        _fakeCustomersApi.AddCustomerDetails(new CustomerDetailsDto
-        {
-            Id = customerId,
-            PersonalInfo = new PersonalInfoDto
-            {
-                FirstName = "Existing",
-                LastName = "Customer",
-                Gender = "Female",
-                BirthDate = DateOnly.FromDateTime(new DateTime(1990, 1, 1, 0, 0, 0, DateTimeKind.Unspecified)),
-                Nationality = "Brazilian",
-                Occupation = "Engineer"
-            },
-            IdentificationInfo = new IdentificationInfoDto
-            {
-                NationalId = "A123",
-                IdNationality = "Brazilian"
-            },
-            ContactInfo = new ContactInfoDto
-            {
-                Email = "a@example.com",
-                Mobile = "+551111111111",
-                Instagram = null,
-                Facebook = null
-            },
-            Address = new AddressDto
-            {
-                Street = "Rua A",
-                Complement = null,
-                Neighborhood = "Centro",
-                PostalCode = "01000-000",
-                City = "São Paulo",
-                State = "SP",
-                Country = "BR"
-            },
-            PhysicalInfo = new PhysicalInfoDto
-            {
-                WeightKg = 70,
-                HeightCentimeters = 170,
-                BikeType = BikeTypeDto.Regular
-            },
-            AccommodationPreferences = new AccommodationPreferencesDto
-            {
-                RoomType = RoomTypeDto.DoubleOccupancy,
-                BedType = BedTypeDto.SingleBed,
-                CompanionId = null
-            },
-            EmergencyContact = new EmergencyContactDto
-            {
-                Name = "Emergency Contact",
-                Mobile = "+55222222222"
-            },
-            MedicalInfo = new MedicalInfoDto
-            {
-                Allergies = null,
-                AdditionalInfo = null
-            }
-        });
-
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.BuildCsvWithEmail("a@example.com"));
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithEmail("a@example.com"));
 
         cut.Find("button[data-action='mixed']").Click();
 
@@ -222,9 +136,7 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
             new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
         _fakeCustomersApi.SetCommitImportResult(new ImportResultDto(1, 0));
 
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.BuildCsvWithEmail("a@example.com"));
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithEmail("a@example.com"));
 
         cut.Find("button[data-action='mixed']").Click();
         cut.Find("button[data-action='confirm-import']").Click();
@@ -245,15 +157,12 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
         _fakeCustomersApi.SetCommitImportResult(new ImportResultDto(1, 0));
         ImportCustomersDuplicateResolutionTestHelper.SeedExistingCustomer(_fakeCustomersApi, "a@example.com", "ExistingFirst", "ExistingLast");
 
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.BuildCsvWithOverrides(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithOverrides(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["FirstName"] = "IncomingFirst",
             ["LastName"] = "IncomingLast",
             ["Email"] = "a@example.com",
         }));
-
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
 
         // Act
         cut.Find("button[data-action='mixed']").Click();
@@ -401,16 +310,12 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
             "a@example.com",
             "ExistingFirst",
             "ExistingLast");
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(
-            this,
-            CustomerImportCsvTestData.BuildCsvWithOverrides(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["FirstName"] = "IncomingFirst",
-                ["LastName"] = "IncomingLast",
-                ["Email"] = "a@example.com",
-            }));
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithOverrides(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["FirstName"] = "IncomingFirst",
+            ["LastName"] = "IncomingLast",
+            ["Email"] = "a@example.com",
+        }));
         cut.Find("button[data-action='mixed']").Click();
         var firstNameRow = ImportCustomersTestDomHelper.FindRowContainingText(
             cut,

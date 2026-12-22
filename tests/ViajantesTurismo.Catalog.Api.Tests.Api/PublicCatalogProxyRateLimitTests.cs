@@ -25,19 +25,14 @@ public sealed class PublicCatalogProxyRateLimitTests
         using var freshAttackerReplica = proxy.CreateVisitor(otherRepresentation, frontendReplica: 2);
         using var visitor = proxy.CreateVisitor(IPAddress.Parse("203.0.113.20"));
         using var initialResponse = await visitor.GetAsync(
-            new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative), TestContext.Current.CancellationToken);
+            PublicCatalogProxyTestScope.UnknownMediaRoute(), TestContext.Current.CancellationToken);
         initialResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         // Act
-        for (var requestNumber = 0; requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit; requestNumber++)
-        {
-            var frontend = requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit / 2 ? attacker : attackerReplica;
-            using var response = await frontend.GetAsync(
-                new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative), TestContext.Current.CancellationToken);
-        }
+        await PublicCatalogProxyTestScope.SpendMediaAllowance(attacker, attackerReplica, TestContext.Current.CancellationToken);
 
         using var extraRequest = new HttpRequestMessage(HttpMethod.Get,
-            new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative));
+            PublicCatalogProxyTestScope.UnknownMediaRoute());
         if (forgedForwardedFor is not null)
         {
             extraRequest.Headers.Add("X-Forwarded-For", forgedForwardedFor);
@@ -45,7 +40,7 @@ public sealed class PublicCatalogProxyRateLimitTests
 
         using var limitedResponse = await freshAttackerReplica.SendAsync(extraRequest, TestContext.Current.CancellationToken);
         using var unaffectedResponse = await visitor.GetAsync(
-            new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative), TestContext.Current.CancellationToken);
+            PublicCatalogProxyTestScope.UnknownMediaRoute(), TestContext.Current.CancellationToken);
 
         // Assert
         limitedResponse.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
@@ -60,12 +55,7 @@ public sealed class PublicCatalogProxyRateLimitTests
         var attackerAddress = IPAddress.Parse("203.0.113.10");
         using var attacker = proxy.CreateVisitor(attackerAddress);
         using var attackerReplica = proxy.CreateVisitor(attackerAddress, frontendReplica: 1);
-        for (var requestNumber = 0; requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit; requestNumber++)
-        {
-            var frontend = requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit / 2 ? attacker : attackerReplica;
-            using var response = await frontend.GetAsync(
-                new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative), TestContext.Current.CancellationToken);
-        }
+        await PublicCatalogProxyTestScope.SpendMediaAllowance(attacker, attackerReplica, TestContext.Current.CancellationToken);
 
         using var freshAttacker = proxy.CreateVisitor(attackerAddress, frontendReplica: 2);
         using var visitor = proxy.CreateVisitor(IPAddress.Parse("203.0.113.20"), frontendReplica: 2);
@@ -75,13 +65,13 @@ public sealed class PublicCatalogProxyRateLimitTests
         for (var requestNumber = 0; requestNumber < 3; requestNumber++)
         {
             using var response = await freshAttacker.GetAsync(
-                new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative), TestContext.Current.CancellationToken);
+                PublicCatalogProxyTestScope.UnknownMediaRoute(), TestContext.Current.CancellationToken);
             response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
         }
         var requestsAfterRejections = proxy.CatalogRequestCount;
         var backendAttempts = requestsAfterRejections - beforeRequests;
         using var unaffectedResponse = await visitor.GetAsync(
-            new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative), TestContext.Current.CancellationToken);
+            PublicCatalogProxyTestScope.UnknownMediaRoute(), TestContext.Current.CancellationToken);
 
         // Assert
         backendAttempts.ShouldBe(3);
@@ -97,12 +87,7 @@ public sealed class PublicCatalogProxyRateLimitTests
         using var attacker = proxy.CreateVisitor(IPAddress.Parse("203.0.113.10"));
         using var attackerReplica = proxy.CreateVisitor(IPAddress.Parse("203.0.113.10"), frontendReplica: 1);
         using var visitor = proxy.CreateVisitor(IPAddress.Parse("203.0.113.20"));
-        for (var requestNumber = 0; requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit; requestNumber++)
-        {
-            var frontend = requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit / 2 ? attacker : attackerReplica;
-            using var response = await frontend.GetAsync(
-                new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative), TestContext.Current.CancellationToken);
-        }
+        await PublicCatalogProxyTestScope.SpendMediaAllowance(attacker, attackerReplica, TestContext.Current.CancellationToken);
 
         // Act
         foreach (var path in new[] { "/en/", "/en/group-bike-tours", "/pt/group-bike-tours/quota-gallery", "/pt/gallery", "/pt/gallery/quota-gallery", "/sitemap.xml", "/theme.css" })
@@ -202,20 +187,17 @@ public sealed class PublicCatalogProxyRateLimitTests
         for (var requestNumber = 0; requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit / 2; requestNumber++)
         {
             using var response = await visitor.GetAsync(
-                new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative), TestContext.Current.CancellationToken);
+                PublicCatalogProxyTestScope.UnknownMediaRoute(), TestContext.Current.CancellationToken);
         }
 
         // Act
         using var limitedResponse = await visitor.GetAsync(
-            new Uri($"/catalog/media/{Guid.NewGuid()}/320/webp", UriKind.Relative), TestContext.Current.CancellationToken);
+            PublicCatalogProxyTestScope.UnknownMediaRoute(), TestContext.Current.CancellationToken);
         using var healthResponse = await visitor.GetAsync(new Uri("/alive", UriKind.Relative), TestContext.Current.CancellationToken);
         using var robotsResponse = await visitor.GetAsync(new Uri("/robots.txt", UriKind.Relative), TestContext.Current.CancellationToken);
 
         // Assert
-        limitedResponse.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
-        limitedResponse.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        var retryDelay = limitedResponse.Headers.RetryAfter.ShouldNotBeNull().Delta.ShouldNotBeNull();
-        retryDelay.ShouldBeGreaterThan(TimeSpan.Zero);
+        limitedResponse.ShouldBeRefusedWithRetryDelay();
         healthResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         robotsResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
     }

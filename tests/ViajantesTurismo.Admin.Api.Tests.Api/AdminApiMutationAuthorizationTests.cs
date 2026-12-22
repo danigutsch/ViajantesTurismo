@@ -44,8 +44,7 @@ public sealed class AdminApiMutationAuthorizationTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Guest");
+        using var client = factory.CreateClientAs("Guest");
         (string Method, string Path)[] mutationRequests =
         [
             ("POST", "/api/v1/tours/"),

@@ -13,6 +13,7 @@ using SharedKernel.Npgsql.Testing;
 using SharedKernel.Results;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Api;
+using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -41,6 +42,22 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
     /// <summary>Opens a payment test session against the scenario database.</summary>
     public PaymentTestSession Open(params IInterceptor[] interceptors) =>
         PaymentTestSession.Create(_database.ConnectionString, _protection, Clock, interceptors);
+
+    /// <summary>Opens a session after bringing the scenario database to the current schema.</summary>
+    public async Task<PaymentTestSession> OpenMigrated(CancellationToken ct)
+    {
+        var session = Open();
+        try
+        {
+            await session.Migrate(ct);
+            return session;
+        }
+        catch
+        {
+            await session.DisposeAsync();
+            throw;
+        }
+    }
 
     /// <summary>
     /// Runs <paramref name="first"/> while <paramref name="overtaken"/>, which relies on an unchanged booking, has read its sources and is about
@@ -110,6 +127,10 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
         return (long)(await command.ExecuteScalarAsync(ct) ?? 0L);
     }
 
+    /// <summary>Builds an unverified euro account for the IBAN recipient used across payment tests, created at the scenario clock's current time.</summary>
+    public PaymentAccount EurIbanAccount(string createdBy = "owner") =>
+        PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, createdBy, Clock.GetUtcNow()).Value;
+
     /// <summary>Seeds a tour with an approved schedule and a 120 euro receipt against a 100 euro installment, leaving 20 euro of customer credit, and returns the booking, receipt and installment ids.</summary>
     public async Task<(Guid BookingId, Guid ReceiptId, Guid InstallmentId)> SeedCustomerCredit(CancellationToken ct)
     {
@@ -127,8 +148,7 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
         var reconciliation = tour.DraftBookingReceiptReconciliation(booking.Id, booking.FinancialHistory?.Version ?? 0, receipt, 120m, null, [], "owner", now).Value;
         tour.ApproveBookingReceiptReconciliation(booking.Id, booking.FinancialHistory?.Version ?? 0, reconciliation,
             ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.ExcessReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
-        await using var session = Open();
-        await session.Migrate(ct);
+        await using var session = await OpenMigrated(ct);
         await session.Seed(tour, ct);
         return (booking.Id, receipt, installment.Id);
     }
@@ -170,8 +190,7 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
             ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.LateReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         history.ReverseReceipt(history.Version, erroneous,
             ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.ReceiptError, true).Value).IsSuccess.ShouldBeTrue();
-        await using var session = Open();
-        await session.Migrate(ct);
+        await using var session = await OpenMigrated(ct);
         await session.Seed(tour, ct);
         return booking.Id;
     }

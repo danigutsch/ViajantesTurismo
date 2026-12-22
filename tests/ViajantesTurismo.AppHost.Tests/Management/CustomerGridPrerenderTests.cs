@@ -24,8 +24,7 @@ public sealed class CustomerGridPrerenderTests(HostedTestFixture fixture)
         _ = await CustomerOptionPostgreSqlScenario.Seed(database.ConnectionString, customerCount, 40, ct);
         var query = new CustomerOptionQueryProbe();
         await using var adminApi = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, query);
-        using var adminHttp = adminApi.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, CustomerOptionPostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = adminApi.CreateClientAs("Reader");
         var client = new CustomersApiClient(adminHttp, NullLogger<CustomersApiClient>.Instance);
         await using var management = await ManagementWebBrowserHost.StartWithClients(ct, customers: client);
         using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(15) };
@@ -36,7 +35,7 @@ public sealed class CustomerGridPrerenderTests(HostedTestFixture fixture)
 
         // Assert
         customerTotal.ShouldBe("800");
-        html.ShouldContain("<!--Blazor:", StringComparison.Ordinal);
+        html.ShouldBePrerendered();
         html.ShouldContain("choice-000@example.test", StringComparison.Ordinal);
         html.ShouldContain("choice-009@example.test", StringComparison.Ordinal);
         html.ShouldNotContain("choice-010@example.test", StringComparison.Ordinal);
@@ -55,8 +54,7 @@ public sealed class CustomerGridPrerenderTests(HostedTestFixture fixture)
         _ = await CustomerOptionPostgreSqlScenario.Seed(database.ConnectionString, customerCount, 5, ct);
         var query = new CustomerOptionQueryProbe();
         await using var adminApi = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, query);
-        using var adminHttp = adminApi.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, CustomerOptionPostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = adminApi.CreateClientAs("Reader");
 
         // Act
         using var response = await adminHttp.GetAsync(new Uri("/api/v1/customers/page?page=11&sort=Name", UriKind.Relative), ct);
@@ -79,8 +77,7 @@ public sealed class CustomerGridPrerenderTests(HostedTestFixture fixture)
         var customers = await CustomerGridPostgreSqlScenario.Seed(database.ConnectionString, ct);
         var query = new CustomerGridQueryProbe();
         await using var adminApi = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, query);
-        using var adminHttp = adminApi.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, CustomerOptionPostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = adminApi.CreateClientAs("Reader");
         var client = new CustomersApiClient(adminHttp, NullLogger<CustomersApiClient>.Instance);
         var size = ContractConstants.CustomerListPageSize;
         var nameOrder = customers.OrderBy(customer => customer.PersonalInfo.FirstName, StringComparer.Ordinal)

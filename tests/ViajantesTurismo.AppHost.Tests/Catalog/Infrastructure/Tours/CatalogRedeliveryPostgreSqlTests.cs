@@ -63,9 +63,8 @@ public sealed class CatalogRedeliveryPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var first = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var second = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var first = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
+        await using var second = await first.OpenPeer(ct);
         var tour = await first.SeedDraft(ct);
         var retirement = new AdminTourRetiredIntegrationEvent(
             Guid.CreateVersion7(), TimeProvider.System.GetUtcNow(), tour.AdminTourId, Guid.CreateVersion7());
@@ -73,7 +72,7 @@ public sealed class CatalogRedeliveryPostgreSqlTests(HostedTestFixture shared)
         {
             EventId = Guid.CreateVersion7()
         };
-        await using var gate = await TableInsertLock.Take(database.DataSource, [table], ct);
+        await using var gate = await TableInsertLock.Take(first.DataSource, [table], ct);
 
         // Act
         var firstDelivery = Record.ExceptionAsync(async () => await first.Deliver(retirement, ct)).AsTask();
@@ -82,7 +81,7 @@ public sealed class CatalogRedeliveryPostgreSqlTests(HostedTestFixture shared)
         await gate.WaitForWaiters(2, ct);
         await gate.Commit(ct);
         var outcomes = await Task.WhenAll(firstDelivery, secondDelivery);
-        await using var redelivery = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var redelivery = await first.OpenPeer(ct);
         redelivery.AdvanceToNextDelivery();
         await redelivery.Deliver(outcomes[0] is null ? repeated : retirement, ct);
 
@@ -101,16 +100,15 @@ public sealed class CatalogRedeliveryPostgreSqlTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var inbox = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var projector = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var inbox = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
+        await using var projector = await inbox.OpenPeer(ct);
         var tour = await inbox.SeedDraft(ct);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");
         await inbox.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var queued = await inbox.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 1, 0, canPublish: false, ct);
         var intent = await inbox.Intents.GetIntent(tour.Id, queued.Value, ct);
         var wake = await inbox.GetWake(intent.ShouldNotBeNull().Id, ct);
-        await using var gate = await TableInsertLock.Take(database.DataSource, ["CatalogTourReadModels"], ct);
+        await using var gate = await TableInsertLock.Take(inbox.DataSource, ["CatalogTourReadModels"], ct);
 
         // Act
         var delivery = Record.ExceptionAsync(async () => await inbox.Handler.Handle(wake, ct)).AsTask();
@@ -119,7 +117,7 @@ public sealed class CatalogRedeliveryPostgreSqlTests(HostedTestFixture shared)
         await gate.WaitForWaiters(2, ct);
         await gate.Commit(ct);
         var outcomes = await Task.WhenAll(delivery, projection);
-        await using var next = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var next = await inbox.OpenPeer(ct);
         next.AdvanceToNextDelivery();
         await next.Handler.Handle(wake, ct);
         _ = await next.Runner.Project(ct);

@@ -23,8 +23,7 @@ public sealed class AdminApiErrorTelemetryTests
             services.Replace(ServiceDescriptor.Scoped<ICustomerStore>(_ => new FakeCustomerStore()));
             services.Replace(ServiceDescriptor.Scoped<IUnitOfWork>(_ => new ThrowingUnitOfWork(new InvalidOperationException(secret))));
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var recorder = AdminApiTestHost.RecordMetrics(factory);
 
         // Act

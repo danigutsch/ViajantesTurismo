@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SharedKernel.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Architecture.Conventions;
@@ -10,8 +9,8 @@ public sealed class SharedKernelConsumerWorkflowTests
     public void Lint_stages_the_pinned_candidate_and_restores_tools_before_running_checks()
     {
         // Arrange
-        var path = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), ".github", "workflows", "ci.yml");
-        var workflow = File.ReadAllText(path);
+        var file = RepositoryFile.Workflow("ci.yml");
+        var workflow = file.Read();
 
         // Act
         var lintJob = workflow.Split("  lint:", StringSplitOptions.None)[1];
@@ -32,8 +31,8 @@ public sealed class SharedKernelConsumerWorkflowTests
     public void Lint_verifies_action_pins_against_the_shared_manifest_before_staging_the_candidate()
     {
         // Arrange
-        var path = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), ".github", "workflows", "ci.yml");
-        var workflow = File.ReadAllText(path);
+        var file = RepositoryFile.Workflow("ci.yml");
+        var workflow = file.Read();
 
         // Act
         var lintJob = workflow.Split("  lint:", StringSplitOptions.None)[1];
@@ -54,10 +53,10 @@ public sealed class SharedKernelConsumerWorkflowTests
     public void Application_ci_does_not_repeat_library_source_API_validation()
     {
         // Arrange
-        var path = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), ".github", "workflows", "ci.yml");
+        var file = RepositoryFile.Workflow("ci.yml");
 
         // Act
-        var workflow = File.ReadAllText(path);
+        var workflow = file.Read();
 
         // Assert
         workflow.ShouldNotContain("check-public-api-baselines", StringComparison.Ordinal);
@@ -69,8 +68,7 @@ public sealed class SharedKernelConsumerWorkflowTests
     {
         // Arrange
         var root = RepositoryRoot.Locate("ViajantesTurismo.slnx");
-        using var pin = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, ".config", "sharedkernel-candidate.json")));
-        var revision = pin.RootElement.GetProperty("libraryRevision").GetString();
+        var revision = SharedKernelCandidate.Revision();
 
         // Act
         var references = SharedKernelWorkflowReferences.SharedKernelReferences(root)

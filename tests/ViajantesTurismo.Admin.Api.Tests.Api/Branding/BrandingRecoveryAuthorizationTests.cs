@@ -30,8 +30,7 @@ public sealed class BrandingRecoveryAuthorizationTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         using var request = AdminApiMutationRequestFactory.Create(method, $"{RecoveryRoute}{segment}");
 
         // Act
@@ -75,8 +74,7 @@ public sealed class BrandingRecoveryAuthorizationTests
                     identity.AddClaim(new Claim(ApiAuthenticationDefaults.PermissionClaimType, "operations.branding.recovery"));
                 };
             }));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        using var client = factory.CreateClientAs("Reader");
         using var request = AdminApiMutationRequestFactory.Create("POST", RecoveryRoute + Begin);
 
         // Act
@@ -93,8 +91,7 @@ public sealed class BrandingRecoveryAuthorizationTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         using var request = AdminApiMutationRequestFactory.Create("POST", $"{RecoveryRoute}{segment}");
 
         // Act

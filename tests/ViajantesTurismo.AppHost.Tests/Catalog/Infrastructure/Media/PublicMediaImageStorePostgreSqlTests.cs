@@ -17,8 +17,7 @@ public sealed class PublicMediaImageStorePostgreSqlTests(HostedTestFixture share
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tourId = Guid.CreateVersion7();
         var firstDraftAt = new DateTimeOffset(2026, 10, 21, 10, 0, 0, TimeSpan.Zero);
         var regeneratedAt = firstDraftAt.AddHours(1);
@@ -63,9 +62,8 @@ public sealed class PublicMediaImageStorePostgreSqlTests(HostedTestFixture share
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var first = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var second = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var first = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
+        await using var second = await first.OpenPeer(ct);
         var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "One");
         await first.Images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         var stale = await first.ReadImage(image.Id, ct);
@@ -89,8 +87,7 @@ public sealed class PublicMediaImageStorePostgreSqlTests(HostedTestFixture share
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "One");
         await scenario.Images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         var read = await scenario.ReadImage(image.Id, ct);
@@ -111,8 +108,7 @@ public sealed class PublicMediaImageStorePostgreSqlTests(HostedTestFixture share
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
         var photos = Enumerable.Range(0, 4).Select(index => PublicMediaImageTestFactory.CreateReadyImage(
             tour.Id, $"source-{index}.jpg", $"variant-{index}.jpg", $"sha256:{index}", $"Photo {index}"))
@@ -142,8 +138,7 @@ public sealed class PublicMediaImageStorePostgreSqlTests(HostedTestFixture share
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tourId = Guid.CreateVersion7();
         var first = PublicMediaImageTestFactory.CreateReadyImage(tourId, "shared.jpg", "first-640.jpg", "sha256:one", "One");
         var second = PublicMediaImageTestFactory.CreateReadyImage(tourId, "shared.jpg", "second-640.jpg", "sha256:one", "Two");

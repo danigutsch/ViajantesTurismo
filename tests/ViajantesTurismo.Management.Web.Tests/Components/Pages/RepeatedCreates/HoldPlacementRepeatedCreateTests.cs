@@ -1,3 +1,4 @@
+using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 using System.Net;
 using Microsoft.AspNetCore.Components;
 using SharedKernel.HttpClients;
@@ -18,11 +19,9 @@ public sealed class HoldPlacementRepeatedCreateTests : BunitContext
     public HoldPlacementRepeatedCreateTests()
     {
         documents.AddDocument(document);
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        this.SignInAsAdmin();
         Services.AddSingleton(TimeProvider.System);
-        Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new Infrastructure.RecordingUiFailureReporter());
+        Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new RecordingUiFailureReporter());
         Services.AddSingleton<IDocumentsApiClient>(documents);
         JSInterop.Mode = JSRuntimeMode.Loose;
         SetRendererInfo(new RendererInfo("Server", true));
@@ -65,8 +64,7 @@ public sealed class HoldPlacementRepeatedCreateTests : BunitContext
         var holdId = documents.PlacedHolds[0].Dto.Id;
         documents.PlacedHolds.Select(placed => placed.Dto.Id).ShouldBe([holdId, holdId]);
         var notice = cut.Find(".alert-danger[role='alert']");
-        notice.TextContent.ShouldContain("An earlier version of this hold was saved. Your latest changes are not saved.", StringComparison.Ordinal);
-        notice.QuerySelector("a").ShouldNotBeNull().GetAttribute("href").ShouldBe($"/documents/{document.Id}#document-holds-title");
+        notice.ShouldLinkToTheSavedVersion("An earlier version of this hold was saved. Your latest changes are not saved.", $"/documents/{document.Id}#document-holds-title");
         cut.Find($"[data-hold-id='{holdId}']").TextContent.ShouldContain("PURPOSE-9", StringComparison.Ordinal);
         cut.Find("section[aria-labelledby='place-hold-confirm-title']").TextContent.ShouldContain("PURPOSE-10", StringComparison.Ordinal);
         cut.FindAll(".alert-success").ShouldBeEmpty();

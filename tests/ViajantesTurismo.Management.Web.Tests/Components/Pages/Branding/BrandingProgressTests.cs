@@ -42,12 +42,11 @@ public sealed class BrandingProgressTests : BunitContext
     {
         // Arrange
         var ct = Xunit.TestContext.Current.CancellationToken;
-        var cut = Render<BrandingPage>();
-        cut.WaitForAssertion(() => cut.Find("#branding-primary-color").GetAttribute("value").ShouldBe("#0F766E"));
+        var cut = this.OpenBranding();
         brandingApi.LogoGate = gate.Task;
 
         // Act
-        var uploading = Task.Run(() => cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "logo.png", contentType: "image/png")), ct);
+        var uploading = Task.Run(() => cut.UploadLogo([1, 2, 3]), ct);
         cut.WaitForAssertion(() => cut.Find("#branding-logo-status").TextContent.ShouldBe("Uploading logo..."));
         var inputDisabled = cut.Find("#branding-logo-file").HasAttribute("disabled");
         gate.SetResult();
@@ -65,10 +64,9 @@ public sealed class BrandingProgressTests : BunitContext
     {
         // Arrange
         var ct = Xunit.TestContext.Current.CancellationToken;
-        var cut = Render<BrandingPage>();
-        cut.WaitForAssertion(() => cut.Find("#branding-primary-color").GetAttribute("value").ShouldBe("#0F766E"));
+        var cut = this.OpenBranding();
         brandingApi.LogoGate = gate.Task;
-        var uploading = Task.Run(() => cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "logo.png", contentType: "image/png")), ct);
+        var uploading = Task.Run(() => cut.UploadLogo([1, 2, 3]), ct);
         cut.WaitForAssertion(() => brandingApi.UploadedEntityTag.ShouldNotBeNull());
         var readsBefore = brandingApi.GetCount;
 
@@ -111,8 +109,7 @@ public sealed class BrandingProgressTests : BunitContext
     public void The_save_button_is_unavailable_while_a_save_is_in_flight()
     {
         // Arrange
-        var cut = Render<BrandingPage>();
-        cut.WaitForAssertion(() => cut.Find("#branding-primary-color").GetAttribute("value").ShouldBe("#0F766E"));
+        var cut = this.OpenBranding();
         brandingApi.SaveGate = gate.Task;
 
         // Act

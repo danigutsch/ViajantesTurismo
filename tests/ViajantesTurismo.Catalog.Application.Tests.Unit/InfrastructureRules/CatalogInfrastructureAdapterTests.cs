@@ -1,4 +1,3 @@
-using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Infrastructure.Media;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.InfrastructureRules;
@@ -10,15 +9,10 @@ public sealed class CatalogInfrastructureAdapterTests
     public void Local_media_public_address_joins_the_configured_base_and_the_object_key()
     {
         // Arrange
-        using var directory = new TemporaryDirectory();
-        var store = LocalMediaObjectStorage.CreateStore(new LocalMediaObjectStorageOptions
-        {
-            RootPath = directory.Path,
-            PublicBaseUri = new Uri("https://cdn.example/media")
-        });
+        using var scenario = LocalMediaStorageScenario.PublishedAt(new Uri("https://cdn.example/media"));
 
         // Act
-        var address = store.GetPublicUri("images/tour photo.jpg");
+        var address = scenario.Store.GetPublicUri("images/tour photo.jpg");
 
         // Assert
         address.AbsoluteUri.ShouldBe("https://cdn.example/media/images/tour%20photo.jpg");
@@ -31,11 +25,10 @@ public sealed class CatalogInfrastructureAdapterTests
     public async Task Local_media_listing_refuses_a_prefix_that_leaves_the_media_root(string prefix)
     {
         // Arrange
-        using var directory = new TemporaryDirectory();
-        var store = LocalMediaObjectStorage.CreateStore(new LocalMediaObjectStorageOptions { RootPath = directory.Path });
+        using var scenario = LocalMediaStorageScenario.Empty();
 
         // Act
-        Func<Task> list = async () => _ = await store.ListKeys(prefix, TestContext.Current.CancellationToken);
+        Func<Task> list = async () => _ = await scenario.Store.ListKeys(prefix, TestContext.Current.CancellationToken);
 
         // Assert
         _ = await list.ShouldThrow<ArgumentException>();
@@ -52,12 +45,10 @@ public sealed class CatalogInfrastructureAdapterTests
     public async Task Local_media_content_type_follows_the_object_extension(string fileName, string expectedContentType)
     {
         // Arrange
-        using var directory = new TemporaryDirectory();
-        await File.WriteAllBytesAsync(Path.Combine(directory.Path, fileName), [1, 2], TestContext.Current.CancellationToken);
-        var store = LocalMediaObjectStorage.CreateStore(new LocalMediaObjectStorageOptions { RootPath = directory.Path });
+        using var scenario = await LocalMediaStorageScenario.WithObject(fileName, TestContext.Current.CancellationToken);
 
         // Act
-        using var result = await store.OpenRead(fileName, TestContext.Current.CancellationToken);
+        using var result = await scenario.Store.OpenRead(fileName, TestContext.Current.CancellationToken);
 
         // Assert
         result.ContentType.ShouldBe(expectedContentType);

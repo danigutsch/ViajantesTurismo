@@ -20,14 +20,30 @@ internal static class CatalogInfrastructureTestServices
         {
             EnvironmentName = Environments.Production
         });
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = "Host=localhost;Database=viajantes;Username=test;Password=test",
-            [ClamAvMalwareScannerConfigurationKeys.HostConfigurationKey] = "clamav",
-            [ClamAvMalwareScannerConfigurationKeys.PortConfigurationKey] = "3310"
-        });
+        builder.Configuration.AddInMemoryCollection(ConfigurationWithClamAv());
 
         builder.AddCatalogInfrastructure();
+    }
+
+    private static Dictionary<string, string?> ConfigurationWithClamAv() => new()
+    {
+        [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = "Host=localhost;Database=viajantes;Username=test;Password=test",
+        [ClamAvMalwareScannerConfigurationKeys.HostConfigurationKey] = "clamav",
+        [ClamAvMalwareScannerConfigurationKeys.PortConfigurationKey] = "3310"
+    };
+
+    private static Dictionary<string, string?> ConfigurationWithScanningDisabled() => new()
+    {
+        [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = "Host=localhost;Database=viajantes;Username=test;Password=test",
+        [ClamAvMalwareScannerConfigurationKeys.DisabledConfigurationKey] = bool.TrueString
+    };
+
+    private static void AddSeaweedFsStorage(Dictionary<string, string?> configuration)
+    {
+        configuration[$"{MediaObjectStorageConfiguration.SectionName}:Endpoint"] = "https://seaweedfs.example";
+        configuration[$"{MediaObjectStorageConfiguration.SectionName}:Bucket"] = "media";
+        configuration[$"{MediaObjectStorageConfiguration.SectionName}:AccessKey"] = "access";
+        configuration[$"{MediaObjectStorageConfiguration.SectionName}:SecretKey"] = "secret";
     }
 
     /// <summary>Creates a Development scenario with ClamAV configured.</summary>
@@ -37,12 +53,7 @@ internal static class CatalogInfrastructureTestServices
         {
             EnvironmentName = Environments.Development
         });
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = "Host=localhost;Database=viajantes;Username=test;Password=test",
-            [ClamAvMalwareScannerConfigurationKeys.HostConfigurationKey] = "clamav",
-            [ClamAvMalwareScannerConfigurationKeys.PortConfigurationKey] = "3310"
-        });
+        builder.Configuration.AddInMemoryCollection(ConfigurationWithClamAv());
         builder.Services.AddOpenTelemetry().WithTracing(static _ => { });
 
         configureOverrides?.Invoke(builder.Services);
@@ -58,11 +69,7 @@ internal static class CatalogInfrastructureTestServices
         {
             EnvironmentName = Environments.Development,
         });
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = "Host=localhost;Database=viajantes;Username=test;Password=test",
-            [ClamAvMalwareScannerConfigurationKeys.DisabledConfigurationKey] = bool.TrueString
-        });
+        builder.Configuration.AddInMemoryCollection(ConfigurationWithScanningDisabled());
 
         builder.AddCatalogInfrastructure();
 
@@ -76,12 +83,7 @@ internal static class CatalogInfrastructureTestServices
         {
             EnvironmentName = Environments.Development
         });
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = "Host=localhost;Database=viajantes;Username=test;Password=test",
-            [ClamAvMalwareScannerConfigurationKeys.HostConfigurationKey] = "clamav",
-            [ClamAvMalwareScannerConfigurationKeys.PortConfigurationKey] = "3310"
-        });
+        builder.Configuration.AddInMemoryCollection(ConfigurationWithClamAv());
 
         builder.AddCatalogInfrastructure(addOutboxRelay: false);
 
@@ -95,12 +97,7 @@ internal static class CatalogInfrastructureTestServices
         {
             EnvironmentName = Environments.Development,
         });
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = "Host=localhost;Database=viajantes;Username=test;Password=test",
-            [ClamAvMalwareScannerConfigurationKeys.HostConfigurationKey] = "clamav",
-            [ClamAvMalwareScannerConfigurationKeys.PortConfigurationKey] = "3310"
-        });
+        builder.Configuration.AddInMemoryCollection(ConfigurationWithClamAv());
 
         builder.AddCatalogInfrastructure();
 
@@ -111,16 +108,9 @@ internal static class CatalogInfrastructureTestServices
     public static CatalogInfrastructureScenario CreateSeaweedFsScenario()
     {
         var builder = Host.CreateApplicationBuilder();
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = "Host=localhost;Database=viajantes;Username=test;Password=test",
-            [ClamAvMalwareScannerConfigurationKeys.HostConfigurationKey] = "clamav",
-            [ClamAvMalwareScannerConfigurationKeys.PortConfigurationKey] = "3310",
-            [$"{MediaObjectStorageConfiguration.SectionName}:Endpoint"] = "https://seaweedfs.example",
-            [$"{MediaObjectStorageConfiguration.SectionName}:Bucket"] = "media",
-            [$"{MediaObjectStorageConfiguration.SectionName}:AccessKey"] = "access",
-            [$"{MediaObjectStorageConfiguration.SectionName}:SecretKey"] = "secret"
-        });
+        var configuration = ConfigurationWithClamAv();
+        AddSeaweedFsStorage(configuration);
+        builder.Configuration.AddInMemoryCollection(configuration);
         builder.Services.AddOpenTelemetry().WithTracing(static tracing => tracing.AddInstrumentation());
 
         builder.AddCatalogInfrastructure();
@@ -167,10 +157,7 @@ internal static class CatalogInfrastructureTestServices
         };
         if (!builder.Environment.IsDevelopment())
         {
-            configuration[$"{MediaObjectStorageConfiguration.SectionName}:Endpoint"] = "https://seaweedfs.example";
-            configuration[$"{MediaObjectStorageConfiguration.SectionName}:Bucket"] = "media";
-            configuration[$"{MediaObjectStorageConfiguration.SectionName}:AccessKey"] = "access";
-            configuration[$"{MediaObjectStorageConfiguration.SectionName}:SecretKey"] = "secret";
+            AddSeaweedFsStorage(configuration);
         }
         builder.Configuration.AddInMemoryCollection(configuration);
 
@@ -200,11 +187,7 @@ internal static class CatalogInfrastructureTestServices
         {
             EnvironmentName = Environments.Development
         });
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = "Host=localhost;Database=viajantes;Username=test;Password=test",
-            [ClamAvMalwareScannerConfigurationKeys.DisabledConfigurationKey] = bool.TrueString
-        });
+        builder.Configuration.AddInMemoryCollection(ConfigurationWithScanningDisabled());
 
         // WHY: Branding registers first on purpose: the co-hosted composition must not depend on order.
         builder.AddBrandingInfrastructure();

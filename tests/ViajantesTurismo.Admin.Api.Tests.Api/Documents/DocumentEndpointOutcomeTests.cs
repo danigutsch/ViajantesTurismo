@@ -32,15 +32,13 @@ public sealed class DocumentEndpointOutcomeTests
         ArgumentNullException.ThrowIfNull(template);
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 2);
         var sender = new FixedOutcomeSender(ResultStatus.Ok) { ResultId = readable ? document.Id : Guid.CreateVersion7() };
-        await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, new CapturingDocumentAuditStore());
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        await using var api = DocumentApiScenario.Reading(document, new CapturingDocumentAuditStore(), sender);
+        api.UseOperationKey();
         var path = template.Replace("{id}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.PostAsync(new Uri(path, UriKind.Relative), null, ct);
+        using var response = await api.Client.PostAsync(new Uri(path, UriKind.Relative), null, ct);
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatus);
@@ -72,9 +70,7 @@ public sealed class DocumentEndpointOutcomeTests
         // Arrange
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 2);
         var sender = new FixedOutcomeSender(ResultStatus.Ok);
-        await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, new CapturingDocumentAuditStore());
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = DocumentApiScenario.Reading(document, new CapturingDocumentAuditStore(), sender);
         var targetId = readable ? document.Id : Guid.CreateVersion7();
         using var request = new HttpRequestMessage(new HttpMethod(method), new Uri($"/api/v1/documents/{targetId}{suffix}", UriKind.Relative));
         if (request.Method == HttpMethod.Patch)
@@ -85,7 +81,7 @@ public sealed class DocumentEndpointOutcomeTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.SendAsync(request, ct);
+        using var response = await api.Client.SendAsync(request, ct);
 
         // Assert
         response.StatusCode.ShouldBe(readable ? HttpStatusCode.OK : HttpStatusCode.NotFound);
@@ -112,15 +108,13 @@ public sealed class DocumentEndpointOutcomeTests
         ArgumentNullException.ThrowIfNull(template);
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 2);
         var sender = new FixedOutcomeSender(outcome);
-        await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, new CapturingDocumentAuditStore());
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        await using var api = DocumentApiScenario.Reading(document, new CapturingDocumentAuditStore(), sender);
+        api.UseOperationKey();
         var path = template.Replace("{id}", document.Id.ToString(), StringComparison.Ordinal);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.PostAsync(new Uri(path, UriKind.Relative), null, ct);
+        using var response = await api.Client.PostAsync(new Uri(path, UriKind.Relative), null, ct);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
 
         // Assert
@@ -135,13 +129,11 @@ public sealed class DocumentEndpointOutcomeTests
         // Arrange
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 0);
         var auditStore = new CapturingDocumentAuditStore();
-        await using var factory = DocumentOutcomeTestData.CreateHost(document, new FixedOutcomeSender(ResultStatus.Ok), auditStore);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = DocumentApiScenario.Reading(document, auditStore, new FixedOutcomeSender(ResultStatus.Ok));
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/api/v1/documents/{document.Id}", UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri($"/api/v1/documents/{document.Id}", UriKind.Relative), ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
@@ -166,13 +158,11 @@ public sealed class DocumentEndpointOutcomeTests
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 3);
         var auditStore = new CapturingDocumentAuditStore();
         var sender = new ScriptedSender(request => DocumentLostRaces.Answer(request, lostRace));
-        await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, auditStore);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        await using var api = DocumentApiScenario.Reading(document, auditStore, sender);
+        api.UseOperationKey();
 
         // Act
-        using var response = await client.PostAsync(
+        using var response = await api.Client.PostAsync(
             new Uri($"/api/v1/documents/{document.Id}{suffix}", UriKind.Relative), null, TestContext.Current.CancellationToken);
 
         // Assert
@@ -199,14 +189,12 @@ public sealed class DocumentEndpointOutcomeTests
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 0);
         var auditStore = new CapturingDocumentAuditStore();
         var sender = new ScriptedSender(request => DocumentLostRaces.Answer(request, lostRace));
-        await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, auditStore);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        await using var api = DocumentApiScenario.Reading(document, auditStore, sender);
+        api.UseOperationKey();
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.PostAsync(new Uri($"/api/v1/documents/{document.Id}{suffix}", UriKind.Relative), null, ct);
+        using var response = await api.Client.PostAsync(new Uri($"/api/v1/documents/{document.Id}{suffix}", UriKind.Relative), null, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert

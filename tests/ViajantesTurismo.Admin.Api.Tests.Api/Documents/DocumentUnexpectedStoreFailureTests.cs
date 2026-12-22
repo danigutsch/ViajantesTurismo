@@ -1,10 +1,5 @@
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using SharedKernel.Idempotency;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Documents;
-using ViajantesTurismo.Admin.Application;
-using ViajantesTurismo.Admin.Application.Documents;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Documents;
@@ -22,26 +17,13 @@ public sealed class DocumentUnexpectedStoreFailureTests
         // Arrange
         var documentId = Guid.CreateVersion7();
         var auditStore = new CapturingDocumentAuditStore();
-        await using var factory = AdminApiTestHost.Create(services =>
-        {
-            services.RemoveAll<IIdempotencyStore>();
-            services.AddSingleton<IIdempotencyStore, UncompletedDocumentIdempotencyStore>();
-            services.RemoveAll<IDocumentStore>();
-            services.AddSingleton<IDocumentStore>(new ThrowingDocumentStore(new InvalidOperationException("Synthetic store failure.")));
-            services.RemoveAll<IDocumentQueryService>();
-            services.AddSingleton<IDocumentQueryService>(new MissingDocumentServices());
-            services.RemoveAll<IDocumentAuditStore>();
-            services.AddSingleton<IDocumentAuditStore>(auditStore);
-            services.RemoveAll<IUnitOfWork>();
-            services.AddSingleton<IUnitOfWork>(new FakeUnitOfWork());
-        });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = DocumentApiScenario.WithCommandDoubles(
+            new ThrowingDocumentStore(new InvalidOperationException("Synthetic store failure.")), new MissingDocumentServices(), auditStore, new FakeUnitOfWork());
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"/api/v1/documents/{documentId}{suffix}", UriKind.Relative));
         request.Headers.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert

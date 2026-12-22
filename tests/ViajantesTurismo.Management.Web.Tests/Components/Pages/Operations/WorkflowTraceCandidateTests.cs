@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Management.Web.Components.Pages.Operations;
@@ -10,8 +9,6 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Operations;
 [TestScope(TestScope.Component)]
 public sealed class WorkflowTraceCandidateTests : BunitContext
 {
-    private const string EmptyRows = """{"rows":[],"nextRecordedAt":null,"nextStorageId":null}""";
-
     private const string PendingWithoutOwnRetry = $$$"""
         {"catalogTourId":"{{{WorkflowTraceScenario.Tour}}}","sequence":2,"intentId":"{{{WorkflowTraceScenario.Workflow}}}","status":0,
          "revision":null,"acceptedAt":"2026-11-28T10:00:00Z","terminalAt":null,
@@ -36,19 +33,18 @@ public sealed class WorkflowTraceCandidateTests : BunitContext
         {
             Placement = PendingWithoutOwnRetry,
             Wakes = $$"""[{"eventId":"{{WorkflowTraceScenario.Workflow}}","recordedAt":"2026-11-28T10:00:00Z","failedAttempts":{{failedAttempts}},"lastAttemptAt":"2026-11-28T10:05:00Z","nextAttemptAt":"{{nextAttemptAt}}"}]""",
-            Deliveries = EmptyRows,
+            Deliveries = WorkflowTraceScenario.NoRows,
         };
         var page = Render<WorkflowTrace>();
 
         // Act
-        await page.Find("#workflow-trace-id").ChangeAsync(new ChangeEventArgs { Value = WorkflowTraceScenario.Workflow });
-        await page.Find("form").SubmitAsync();
+        await page.Trace(WorkflowTraceScenario.Workflow);
 
         // Assert
-        var candidates = page.FindAll("section[aria-labelledby='workflow-candidates-heading'] li").Select(item => item.TextContent).ToArray();
+        var candidates = page.Candidates();
         candidates.Contains("Repeated Gallery wake retry is due.").ShouldBe(candidate);
         candidates.ShouldNotContain("The placement is pending, but no Gallery wake remains queued.");
-        page.FindAll("tbody tr").Select(row => row.TextContent).ShouldContain(row => row.Contains("Wake publication failed", StringComparison.Ordinal));
+        page.TimelineRows().ShouldContain(row => row.Contains("Wake publication failed", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -69,14 +65,13 @@ public sealed class WorkflowTraceCandidateTests : BunitContext
         var page = Render<WorkflowTrace>();
 
         // Act
-        await page.Find("#workflow-trace-id").ChangeAsync(new ChangeEventArgs { Value = WorkflowTraceScenario.Workflow });
-        await page.Find("form").SubmitAsync();
+        await page.Trace(WorkflowTraceScenario.Workflow);
 
         // Assert
-        var timeline = page.FindAll("tbody tr").Select(row => row.TextContent).ToArray();
+        var timeline = page.TimelineRows();
         timeline.ShouldContain(row => row.Contains("Consumption failed", StringComparison.Ordinal));
         timeline.Count(row => row.Contains("Terminal consumption failure", StringComparison.Ordinal)).ShouldBe(0);
-        var candidates = page.FindAll("section[aria-labelledby='workflow-candidates-heading'] li").Select(item => item.TextContent).ToArray();
+        var candidates = page.Candidates();
         candidates.ShouldNotContain("A Catalog delivery for this workflow reached terminal failure.");
     }
 }

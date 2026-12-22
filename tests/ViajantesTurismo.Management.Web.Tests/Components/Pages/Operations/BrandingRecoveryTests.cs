@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Operations;
 using ContractConstants = ViajantesTurismo.Admin.Contracts.Application.ContractConstants;
@@ -38,8 +37,8 @@ public sealed class BrandingRecoveryTests : BunitContext
         // Act
         var status = page.Find("section[aria-label='Projection status']").TextContent;
         var offersReseed = page.FindAll("section[aria-label='Authorize reseed']").Count;
-        await page.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "  Projection lost after restore  " });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm begin recovery").ClickAsync();
+        await page.EnterBeginReason("  Projection lost after restore  ");
+        await page.ConfirmBegin();
 
         // Assert
         status.ShouldContain("Ready", StringComparison.Ordinal);
@@ -67,12 +66,8 @@ public sealed class BrandingRecoveryTests : BunitContext
 
         // Act
         var offersBegin = page.FindAll("section[aria-label='Begin recovery']").Count;
-        await page.Find("#branding-reseed-event").InputAsync(new ChangeEventArgs { Value = ReseedEvent });
-        await page.Find("#branding-reseed-epoch").InputAsync(new ChangeEventArgs { Value = ReseedEpoch });
-        await page.Find("#branding-reseed-revision").InputAsync(new ChangeEventArgs { Value = "1" });
-        await page.Find("#branding-reseed-incident").InputAsync(new ChangeEventArgs { Value = "INC-42" });
-        await page.Find("#branding-reseed-reason").InputAsync(new ChangeEventArgs { Value = "Republish the restored settings" });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm reseed authorization").ClickAsync();
+        await page.FillReseed(ReseedEvent, ReseedEpoch, "1", "INC-42", "Republish the restored settings");
+        await page.ConfirmReseed();
 
         // Assert
         offersBegin.ShouldBe(0);
@@ -101,12 +96,8 @@ public sealed class BrandingRecoveryTests : BunitContext
         var page = Render<BrandingRecovery>();
 
         // Act
-        await page.Find("#branding-reseed-event").InputAsync(new ChangeEventArgs { Value = eventId });
-        await page.Find("#branding-reseed-epoch").InputAsync(new ChangeEventArgs { Value = epoch });
-        await page.Find("#branding-reseed-revision").InputAsync(new ChangeEventArgs { Value = revision });
-        await page.Find("#branding-reseed-incident").InputAsync(new ChangeEventArgs { Value = "INC-42" });
-        await page.Find("#branding-reseed-reason").InputAsync(new ChangeEventArgs { Value = "Republish" });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm reseed authorization").ClickAsync();
+        await page.FillReseed(eventId, epoch, revision, "INC-42", "Republish");
+        await page.ConfirmReseed();
 
         // Assert
         page.Find("[role='alert']").TextContent.ShouldBe("Enter the reseed event ID, source epoch and a positive source revision.");
@@ -122,10 +113,10 @@ public sealed class BrandingRecoveryTests : BunitContext
 
         // Act
         var limit = page.Find(ReasonSelector).GetAttribute("maxlength");
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm begin recovery").ClickAsync();
+        await page.ConfirmBegin();
         var blank = page.Find("[role='alert']").TextContent;
-        await page.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = new string('x', ContractConstants.MaxBrandingRecoveryTextLength + 1) });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm begin recovery").ClickAsync();
+        await page.EnterBeginReason(new string('x', ContractConstants.MaxBrandingRecoveryTextLength + 1));
+        await page.ConfirmBegin();
         var oversized = page.Find("[role='alert']").TextContent;
 
         // Assert
@@ -146,11 +137,11 @@ public sealed class BrandingRecoveryTests : BunitContext
         var page = Render<BrandingRecovery>();
 
         // Act
-        await page.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Projection lost" });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm begin recovery").ClickAsync();
+        await page.EnterBeginReason("Projection lost");
+        await page.ConfirmBegin();
         var unknown = page.Find("[role='alert']").TextContent;
         var unknownMarkup = page.Markup;
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Resend same request").ClickAsync();
+        await page.Click("Resend same request");
 
         // Assert
         unknown.ShouldBe("The request outcome is unknown. You can resend the same confirmed request.");
@@ -169,8 +160,8 @@ public sealed class BrandingRecoveryTests : BunitContext
         var page = Render<BrandingRecovery>();
 
         // Act
-        await page.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Projection lost" });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm begin recovery").ClickAsync();
+        await page.EnterBeginReason("Projection lost");
+        await page.ConfirmBegin();
 
         // Assert
         page.Find("[role='alert']").TextContent.ShouldBe("The recovery changed, or the projection could not accept this action. Review the current status, then confirm again if the action still applies.");
@@ -191,12 +182,8 @@ public sealed class BrandingRecoveryTests : BunitContext
         var page = Render<BrandingRecovery>();
 
         // Act
-        await page.Find("#branding-reseed-event").InputAsync(new ChangeEventArgs { Value = eventId });
-        await page.Find("#branding-reseed-epoch").InputAsync(new ChangeEventArgs { Value = epoch });
-        await page.Find("#branding-reseed-revision").InputAsync(new ChangeEventArgs { Value = "7" });
-        await page.Find("#branding-reseed-incident").InputAsync(new ChangeEventArgs { Value = "INC-42" });
-        await page.Find("#branding-reseed-reason").InputAsync(new ChangeEventArgs { Value = "Republish" });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm reseed authorization").ClickAsync();
+        await page.FillReseed(eventId, epoch, "7", "INC-42", "Republish");
+        await page.ConfirmReseed();
 
         // Assert
         page.Find("[role='alert']").TextContent.ShouldContain("The recovery changed", StringComparison.Ordinal);
@@ -215,8 +202,8 @@ public sealed class BrandingRecoveryTests : BunitContext
         var page = Render<BrandingRecovery>();
 
         // Act
-        await page.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Projection lost" });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm begin recovery").ClickAsync();
+        await page.EnterBeginReason("Projection lost");
+        await page.ConfirmBegin();
 
         // Assert
         var reason = page.Find("#branding-reseed-reason").GetAttribute("value") ?? string.Empty;
@@ -233,12 +220,11 @@ public sealed class BrandingRecoveryTests : BunitContext
         var page = Render<BrandingRecovery>();
 
         // Act
-        await page.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Projection lost" });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm begin recovery").ClickAsync();
+        await page.EnterBeginReason("Projection lost");
+        await page.ConfirmBegin();
 
         // Assert
-        page.Find("[role='alert']").TextContent.ShouldBe("Branding recovery is unavailable for this session.");
-        page.FindAll("section[aria-label='Begin recovery']").ShouldBeEmpty();
+        page.ShouldBeDeniedRecovery();
         page.FindAll("section[aria-label='Authorize reseed']").ShouldBeEmpty();
         scenario.Actions.ShouldHaveSingleItem();
     }

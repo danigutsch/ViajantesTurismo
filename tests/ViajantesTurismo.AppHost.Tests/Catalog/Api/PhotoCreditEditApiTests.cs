@@ -1,6 +1,4 @@
 using System.Net;
-using System.Text.Json;
-using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
@@ -17,8 +15,7 @@ public sealed class PhotoCreditEditApiTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogEditApiScenario.Start(database.ConnectionString, ct);
+        await using var scenario = await CatalogEditApiScenario.Start(shared, ct);
         var imageId = await scenario.SeedPendingImage(ct);
         using var recorded = await scenario.RecordCredit(imageId, "Ana Silva", ifMatch: null, ct);
         var (_, loaded) = await scenario.ReadCredit(imageId, ct);
@@ -48,29 +45,22 @@ public sealed class PhotoCreditEditApiTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogEditApiScenario.Start(database.ConnectionString, ct);
+        await using var scenario = await CatalogEditApiScenario.Start(shared, ct);
         var imageId = await scenario.SeedPendingImage(ct);
         using var recorded = await scenario.RecordCredit(imageId, "Ana Silva", ifMatch: null, ct);
         var (_, loaded) = await scenario.ReadCredit(imageId, ct);
-        await using var writes = await TableInsertLock.Take(database.DataSource, ["PhotoCredits", "PhotoCreditAuditRecords"], ct);
 
         // Act
-        var firstSave = scenario.RecordCredit(imageId, "Bruno Costa", loaded, ct);
-        var secondSave = scenario.RecordCredit(imageId, "Carla Dias", loaded, ct);
-        await writes.WaitForWaiters(2, ct);
-        await writes.Commit(ct);
-        using var first = await firstSave;
-        using var second = await secondSave;
-        var (won, lost) = first.IsSuccessStatusCode ? (first, second) : (second, first);
-        var problem = await lost.Content.ReadFromJsonAsync<JsonElement>(ct);
+        using var edits = await scenario.EditAtOnce(
+            ["PhotoCredits", "PhotoCreditAuditRecords"],
+            () => scenario.RecordCredit(imageId, "Bruno Costa", loaded, ct),
+            () => scenario.RecordCredit(imageId, "Carla Dias", loaded, ct),
+            ct);
         var (stored, _) = await scenario.ReadCredit(imageId, ct);
 
         // Assert
-        won.StatusCode.ShouldBe(HttpStatusCode.OK);
-        lost.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
-        problem.GetProperty("code").GetString().ShouldBe("precondition_failed");
-        stored.Credit.CreatorName.ShouldBe(first.IsSuccessStatusCode ? "Bruno Costa" : "Carla Dias");
+        edits.ShouldHaveOneWinner(HttpStatusCode.PreconditionFailed, "precondition_failed");
+        stored.Credit.CreatorName.ShouldBe(edits.FirstWon ? "Bruno Costa" : "Carla Dias");
         stored.Audit.Count.ShouldBe(2);
     }
 
@@ -79,27 +69,20 @@ public sealed class PhotoCreditEditApiTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogEditApiScenario.Start(database.ConnectionString, ct);
+        await using var scenario = await CatalogEditApiScenario.Start(shared, ct);
         var imageId = await scenario.SeedPendingImage(ct);
-        await using var writes = await TableInsertLock.Take(database.DataSource, ["PhotoCredits", "PhotoCreditAuditRecords"], ct);
 
         // Act
-        var firstSave = scenario.RecordCredit(imageId, "Ana Silva", ifMatch: null, ct);
-        var secondSave = scenario.RecordCredit(imageId, "Bruno Costa", ifMatch: null, ct);
-        await writes.WaitForWaiters(2, ct);
-        await writes.Commit(ct);
-        using var first = await firstSave;
-        using var second = await secondSave;
-        var (won, lost) = first.IsSuccessStatusCode ? (first, second) : (second, first);
-        var problem = await lost.Content.ReadFromJsonAsync<JsonElement>(ct);
+        using var edits = await scenario.EditAtOnce(
+            ["PhotoCredits", "PhotoCreditAuditRecords"],
+            () => scenario.RecordCredit(imageId, "Ana Silva", ifMatch: null, ct),
+            () => scenario.RecordCredit(imageId, "Bruno Costa", ifMatch: null, ct),
+            ct);
         var (stored, _) = await scenario.ReadCredit(imageId, ct);
 
         // Assert
-        won.StatusCode.ShouldBe(HttpStatusCode.OK);
-        lost.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
-        stored.Credit.CreatorName.ShouldBe(first.IsSuccessStatusCode ? "Ana Silva" : "Bruno Costa");
+        edits.ShouldHaveOneWinner(HttpStatusCode.Conflict, "concurrency_conflict");
+        stored.Credit.CreatorName.ShouldBe(edits.FirstWon ? "Ana Silva" : "Bruno Costa");
         stored.Audit.ShouldHaveSingleItem();
     }
 }

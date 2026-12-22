@@ -13,15 +13,9 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel();
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model);
 
         // Assert
         var alert = cut.Find(".alert.alert-info");
@@ -39,14 +33,9 @@ public class CustomerBookingEditFormTests : BunitContext
             BuildTourDto(name: "Tour B", startDate: new DateTime(2025, 7, 1, 0, 0, 0, DateTimeKind.Unspecified))
         };
         var model = new BookingFormModel { TourId = tours[0].Id };
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model, tours);
 
         // Assert
         var tourSelect = cut.Find("select.form-select[disabled]");
@@ -68,14 +57,9 @@ public class CustomerBookingEditFormTests : BunitContext
             BuildCustomerDto(firstName: "Companion", lastName: "Person")
         };
         var model = new BookingFormModel { CompanionId = customers[1].Id };
-        GetTourDto[] tours = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, currentCustomerId));
+        var cut = this.RenderCustomerEditForm(model, customers: customers, currentCustomerId: currentCustomerId);
 
         // Assert
         var companionSelects = cut.FindAll("select.form-select[disabled]");
@@ -100,14 +84,9 @@ public class CustomerBookingEditFormTests : BunitContext
             BuildCustomerDto(firstName: "Charlie", lastName: "Jones")
         };
         var model = new BookingFormModel();
-        GetTourDto[] tours = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, currentCustomerId));
+        var cut = this.RenderCustomerEditForm(model, customers: customers, currentCustomerId: currentCustomerId);
 
         // Assert
         var companionSelects = cut.FindAll("select.form-select[disabled]");
@@ -124,20 +103,12 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel { Notes = "Special dietary requirements" };
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model);
 
         // Assert
-        var notesTextArea = cut.Find("textarea#notes");
-        notesTextArea.GetAttribute("value").ShouldBe("Special dietary requirements");
-        notesTextArea.GetAttribute("rows").ShouldBe("3");
+        cut.ShouldShowNotes("Special dietary requirements");
     }
 
     [Fact]
@@ -145,20 +116,12 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel();
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model);
 
         // Assert
-        var discountCard = cut.FindAll(".card").First(c => c.TextContent.Contains("Discount", StringComparison.Ordinal));
-        discountCard.QuerySelector(".card-title")!.TextContent.ShouldContain("Discount", StringComparison.Ordinal);
-        discountCard.InnerHtml.ShouldContain("bi-percent", StringComparison.Ordinal);
+        cut.ShouldShowDiscountCard("Discount");
     }
 
     [Fact]
@@ -166,23 +129,12 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel();
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model);
 
         // Assert
-        var discountTypeSelect = cut.Find("select#discountType");
-        var options = discountTypeSelect.QuerySelectorAll("option");
-        options.Length.ShouldBe(3);
-        options[0].TextContent.ShouldContain("No Discount", StringComparison.Ordinal);
-        options[1].TextContent.ShouldContain("Percentage (0-100%)", StringComparison.Ordinal);
-        options[2].TextContent.ShouldContain("Absolute Amount", StringComparison.Ordinal);
+        cut.ShouldOfferDiscountTypes("Absolute Amount");
     }
 
     [Fact]
@@ -190,21 +142,12 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel { DiscountType = DiscountTypeDto.None };
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model);
 
         // Assert
-        var labels = cut.FindAll("label");
-        labels.ShouldNotContain(l => l.TextContent.Contains("Discount Percentage", StringComparison.Ordinal));
-        labels.ShouldNotContain(l => l.TextContent.Contains("Discount Amount", StringComparison.Ordinal));
-        labels.ShouldNotContain(l => l.TextContent.Contains("Discount Reason", StringComparison.Ordinal));
+        cut.ShouldHaveNoDiscountFields();
     }
 
     [Fact]
@@ -217,15 +160,9 @@ public class CustomerBookingEditFormTests : BunitContext
             DiscountAmount = 15m,
             DiscountReason = "Early bird special"
         };
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model);
 
         // Assert
         var percentageLabel = cut.Find("label:contains('Discount Percentage')");
@@ -251,15 +188,9 @@ public class CustomerBookingEditFormTests : BunitContext
             DiscountAmount = 100m,
             DiscountReason = "Group discount"
         };
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model);
 
         // Assert
         var amountLabel = cut.Find("label:contains('Discount Amount')");
@@ -278,23 +209,12 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel { DiscountType = DiscountTypeDto.Percentage };
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model);
 
         // Assert
-        var reasonTextArea = cut.Find("textarea#discountReason");
-        reasonTextArea.GetAttribute("placeholder").ShouldBe("e.g., Early bird discount, Loyalty customer, Group discount");
-        reasonTextArea.GetAttribute("rows").ShouldBe("2");
-
-        var helpText = cut.Find(".form-text:contains('Required for audit purposes')");
-        helpText.TextContent.ShouldContain("10-500 characters", StringComparison.Ordinal);
+        cut.ShouldShowDiscountReasonGuidance();
     }
 
     [Fact]
@@ -302,20 +222,12 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel();
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model);
 
         // Assert
-        var updateButton = cut.Find("button[type='submit']");
-        updateButton.TextContent.ShouldContain("Update Booking", StringComparison.Ordinal);
-        updateButton.ClassName.ShouldContain("btn-primary", StringComparison.Ordinal);
+        cut.ShouldShowSubmitButton("Update Booking");
     }
 
     [Fact]
@@ -323,19 +235,12 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel();
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model);
 
         // Assert
-        var cancelButton = cut.Find("button[type='button']:contains('Cancel')");
-        cancelButton.ClassName.ShouldContain("btn-secondary", StringComparison.Ordinal);
+        cut.ShouldShowSecondaryCancelButton();
     }
 
     [Fact]
@@ -343,22 +248,13 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel();
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid())
+        var cut = this.RenderCustomerEditForm(model, also: parameters => parameters
             .Add(p => p.IsSubmitting, true));
 
         // Assert
-        var updateButton = cut.Find("button[type='submit']");
-        var spinner = updateButton.QuerySelector(".spinner-border");
-        _ = spinner.ShouldNotBeNull();
-        spinner.ClassName.ShouldContain("spinner-border-sm", StringComparison.Ordinal);
+        cut.ShouldShowSubmitSpinner();
     }
 
     [Fact]
@@ -366,22 +262,13 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel();
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid())
+        var cut = this.RenderCustomerEditForm(model, also: parameters => parameters
             .Add(p => p.IsSubmitting, true));
 
         // Assert
-        var updateButton = cut.Find("button[type='submit']");
-        var cancelButton = cut.Find("button[type='button']:contains('Cancel')");
-        updateButton.HasAttribute("disabled").ShouldBeTrue();
-        cancelButton.HasAttribute("disabled").ShouldBeTrue();
+        cut.ShouldDisableSubmitAndCancel();
     }
 
     [Fact]
@@ -389,15 +276,9 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel();
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
         var cancelCalled = false;
 
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid())
+        var cut = this.RenderCustomerEditForm(model, also: parameters => parameters
             .Add(p => p.OnCancel, EventCallback.Factory.Create(this, () => cancelCalled = true)));
 
         // Act
@@ -413,15 +294,9 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel();
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model);
 
         // Assert
         var validator = cut.FindComponent<DataAnnotationsValidator>();
@@ -447,11 +322,7 @@ public class CustomerBookingEditFormTests : BunitContext
         var customers = new List<GetCustomerDto> { companion };
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model, tours, customers: customers);
 
         // Assert
         var tourSelect = cut.Find("select.form-select[disabled]");
@@ -475,25 +346,11 @@ public class CustomerBookingEditFormTests : BunitContext
     {
         // Arrange
         var model = new BookingFormModel();
-        GetTourDto[] tours = [];
-        GetCustomerDto[] customers = [];
 
         // Act
-        var cut = Render<CustomerBookingEditForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.Tours, tours)
-            .Add(p => p.Customers, [.. customers])
-            .Add(p => p.CurrentCustomerId, Guid.NewGuid()));
+        var cut = this.RenderCustomerEditForm(model);
 
         // Assert
-        var row = cut.Find(".row");
-        var columns = row.QuerySelectorAll(".col-md-6");
-        columns.Length.ShouldBe(2);
-
-        var tourColumn = columns[0];
-        tourColumn.TextContent.ShouldContain("Tour", StringComparison.Ordinal);
-
-        var companionColumn = columns[1];
-        companionColumn.TextContent.ShouldContain("Companion", StringComparison.Ordinal);
+        cut.ShouldPutTourAndCompanionInTwoColumns();
     }
 }

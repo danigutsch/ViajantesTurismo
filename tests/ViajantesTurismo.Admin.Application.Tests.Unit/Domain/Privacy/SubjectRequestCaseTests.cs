@@ -239,8 +239,7 @@ public sealed class SubjectRequestCaseTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        subjectCase.Status.ShouldBe(SubjectRequestStatus.Refused);
-        subjectCase.RefusalReason.ShouldBe(SubjectRequestRefusalReason.DispositionHold);
+        subjectCase.ShouldBeRefusedForHold();
         subjectCase.ErasedDraftRevisionCount.ShouldBeNull();
         var change = subjectCase.GetDomainEvents().OfType<SubjectRequestChangedDomainEvent>().Last();
         change.Action.ShouldBe(SubjectRequestAction.ErasureRefused);

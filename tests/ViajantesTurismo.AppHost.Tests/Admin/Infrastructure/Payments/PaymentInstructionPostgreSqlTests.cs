@@ -48,9 +48,8 @@ public sealed class PaymentInstructionPostgreSqlTests(AppHostPostgreSqlFixture f
         var account = PaymentAccount.Create(Guid.CreateVersion7(), "Recipient", recipient, "owner", now).Value;
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         Guid documentId;
-        await using (var first = scenario.Open())
+        await using (var first = await scenario.OpenMigrated(ct))
         {
-            await first.Migrate(ct);
             await first.Seed(tour, ct);
             await first.SeedAccount(account, ct);
             var generated = await first.Send(new GeneratePaymentInstructionsCommand(booking.Id, null,
@@ -322,28 +321,11 @@ public sealed class PaymentInstructionPostgreSqlTests(AppHostPostgreSqlFixture f
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
         var now = scenario.Clock.GetUtcNow();
-        var tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
-        var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value;
-        var installment = PaymentInstallment.Create(100m, new DateOnly(2030, 1, 10)).Value;
-        var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "owner", now).Value;
-        tour.ApproveBookingPaymentSchedule(booking.Id, booking.FinancialHistory?.Version ?? 0, schedule,
-            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
-        var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "Recipient", recipient, "owner", now).Value;
-        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+        var draft = PaymentInstructionDraftScenario.Create(now, withCompanion: false);
         await using var session = scenario.Open();
-        await session.Migrate(ct);
-        await session.Seed(tour, ct);
-        await session.SeedAccount(account, ct);
+        await draft.Seed(session, ct);
         await session.SeedStaff(["owner", "reviewer"], now, ct);
-        var generated = await session.Send(new GeneratePaymentInstructionsCommand(booking.Id, null,
-            new GeneratePaymentInstructionsDto
-            {
-                ExpectedVersion = booking.FinancialHistory?.Version ?? 0,
-                AccountId = account.Id,
-                ExpectedAccountVersion = account.Version,
-                InstallmentIds = [installment.Id]
-            }, "owner", IdempotencyKey.From("two-member-generate")), ct);
+        var generated = await session.Send(draft.Generation("two-member-generate"), ct);
         generated.IsSuccess.ShouldBeTrue();
         var documentId = generated.Value;
         var generatedInstruction = await session.Instructions.GetById(documentId, ct);

@@ -5,6 +5,7 @@ using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
+using ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Payments;
 
@@ -18,9 +19,7 @@ public sealed class PaymentInstructionDownloadTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
-        await scenario.ApproveAndFinalize(documentId, ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithFinalizedInstruction(ct);
         var savesBefore = scenario.UnitOfWork.SaveEntitiesCallCount;
 
         // Act
@@ -49,16 +48,13 @@ public sealed class PaymentInstructionDownloadTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
-        await scenario.ApproveAndFinalize(documentId, ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithFinalizedInstruction(ct);
 
         // Act
         var result = await scenario.Workflow.Download(documentId, actorId, ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["actor"]);
+        result.ShouldBeInvalidFor("actor");
         scenario.Sender.Sent.OfType<DownloadPaymentInstructionsCommand>().ShouldBeEmpty();
     }
 
@@ -67,9 +63,7 @@ public sealed class PaymentInstructionDownloadTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
-        await scenario.ApproveAndFinalize(documentId, ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithFinalizedInstruction(ct);
         var command = new DownloadPaymentInstructionsCommand(await scenario.Target(documentId, ct), " ");
 
         // Act
@@ -115,9 +109,7 @@ public sealed class PaymentInstructionDownloadTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
-        await scenario.Approve(documentId, "owner", ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithApprovedInstruction(ct);
 
         // Act
         var result = await scenario.Workflow.Download(documentId, "owner", ct);
@@ -132,8 +124,7 @@ public sealed class PaymentInstructionDownloadTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithVerifiedAccount();
         var documentId = await scenario.GenerateInstruction(account, scenario.Payments.ApproveSchedule(), quoteId: null, ct);
         await scenario.ApproveAndFinalize(documentId, ct);
         PaymentApplicationScenario.Retire(account);
@@ -153,9 +144,7 @@ public sealed class PaymentInstructionDownloadTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
-        await scenario.ApproveAndFinalize(documentId, ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithFinalizedInstruction(ct);
         scenario.Instructions.ArtifactUnreadable = true;
 
         // Act

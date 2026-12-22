@@ -15,8 +15,7 @@ public sealed class CatalogGalleryEditorWriteEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = await CatalogGalleryWriteScenario.Create(published: false, ct);
         await using var host = scenario.CreateHost();
-        using var editor = host.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(editor, "Operator");
+        using var editor = host.CreateClientAs("Operator");
         Guid[] photoIds = [scenario.SecondPhotoId, scenario.FirstPhotoId];
         var request = new
         {
@@ -77,8 +76,7 @@ public sealed class CatalogGalleryEditorWriteEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = await CatalogGalleryWriteScenario.Create(published: true, ct);
         await using var host = scenario.CreateHost();
-        using var editor = host.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(editor, "Operator");
+        using var editor = host.CreateClientAs("Operator");
         using var publisher = host.CreateClient();
         using var anonymous = host.CreateClient();
         anonymous.DefaultRequestHeaders.Authorization = null;
@@ -113,8 +111,7 @@ public sealed class CatalogGalleryEditorWriteEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = await CatalogGalleryWriteScenario.Create(published: false, ct);
         await using var host = scenario.CreateHost();
-        using var editor = host.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(editor, "Operator");
+        using var editor = host.CreateClientAs("Operator");
         Guid[] photoIds = [scenario.FirstPhotoId];
         var noPlacementRevision = new
         {

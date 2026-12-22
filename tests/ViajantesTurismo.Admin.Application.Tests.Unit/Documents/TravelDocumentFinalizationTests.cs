@@ -20,9 +20,7 @@ public sealed class TravelDocumentFinalizationTests
     public void Finalizing_keeps_a_copy_of_the_artifact_with_its_provenance_and_the_captured_branding()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Latest();
-        document.Approved(revision.Id, Now);
+        var (document, revision) = TravelDocumentBuilder.CreateApproved(Now);
         var artifact = "<html>Viajantes Turismo</html>"u8.ToArray();
         var digest = DocumentArtifactDigest.ComputeSha256(artifact);
 
@@ -44,9 +42,7 @@ public sealed class TravelDocumentFinalizationTests
     public void A_finalized_artifact_is_pending_with_independent_bytes_until_persistence_stores_it()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Latest();
-        document.Approved(revision.Id, Now);
+        var (document, revision) = TravelDocumentBuilder.CreateApproved(Now);
         document.Finalize(revision.Id, "<html>sealed</html>"u8.ToArray(), Now).IsSuccess.ShouldBeTrue();
 
         // Act
@@ -64,9 +60,7 @@ public sealed class TravelDocumentFinalizationTests
     public void Nothing_is_pending_before_finalizing_or_after_persistence_stored_the_artifact()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Latest();
-        document.Approved(revision.Id, Now);
+        var (document, revision) = TravelDocumentBuilder.CreateApproved(Now);
         var beforeFinalizing = document.PendingArtifacts();
         document.Finalize(revision.Id, "<html>sealed</html>"u8.ToArray(), Now).IsSuccess.ShouldBeTrue();
 
@@ -87,9 +81,7 @@ public sealed class TravelDocumentFinalizationTests
     public void An_artifact_holds_between_one_byte_and_one_mebibyte(int length, bool accepted)
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Latest();
-        document.Approved(revision.Id, Now);
+        var (document, revision) = TravelDocumentBuilder.CreateApproved(Now);
 
         // Act
         var result = document.Finalize(revision.Id, new byte[length], Now);

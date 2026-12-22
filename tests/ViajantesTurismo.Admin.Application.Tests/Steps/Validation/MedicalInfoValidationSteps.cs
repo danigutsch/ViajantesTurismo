@@ -28,25 +28,15 @@ public sealed class MedicalInfoValidationSteps(CustomerContext context)
         context.MedicalInfoResult = MedicalInfo.Create(null, null);
     }
 
-    [When(@"I attempt to create medical info with allergies of (\d+) characters")]
-    public void WhenIAttemptToCreateMedicalInfoWithAllergiesOfCharacters(int length)
-    {
-        context.MedicalInfoResult = MedicalInfo.Create(new string('A', length), null);
-    }
-
     [When(@"I create medical info with allergies of (\d+) characters")]
+    [When(@"I attempt to create medical info with allergies of (\d+) characters")]
     public void WhenICreateMedicalInfoWithAllergiesOfCharacters(int length)
     {
         context.MedicalInfoResult = MedicalInfo.Create(new string('A', length), null);
     }
 
-    [When(@"I attempt to create medical info with additional info of (\d+) characters")]
-    public void WhenIAttemptToCreateMedicalInfoWithAdditionalInfoOfCharacters(int length)
-    {
-        context.MedicalInfoResult = MedicalInfo.Create(null, new string('B', length));
-    }
-
     [When(@"I create medical info with additional info of (\d+) characters")]
+    [When(@"I attempt to create medical info with additional info of (\d+) characters")]
     public void WhenICreateMedicalInfoWithAdditionalInfoOfCharacters(int length)
     {
         context.MedicalInfoResult = MedicalInfo.Create(null, new string('B', length));
@@ -65,51 +55,25 @@ public sealed class MedicalInfoValidationSteps(CustomerContext context)
     }
 
     [Then("the medical info should be successfully created")]
-    public void ThenTheMedicalInfoShouldBeSuccessfullyCreated()
-    {
-        context.MedicalInfoResult.ShouldNotBeNull();
-        context.MedicalInfoResult.Value.IsSuccess.ShouldBeTrue(context.MedicalInfoResult.Value.ErrorDetails?.Detail ?? "Creation failed");
-    }
+    public void ThenTheMedicalInfoShouldBeSuccessfullyCreated() => context.MedicalInfoResult.ShouldNotBeNull().ShouldBeSuccess();
 
     [Then("the allergies should be empty")]
-    public void ThenTheAllergiesShouldBeEmpty()
-    {
-        context.MedicalInfoResult.ShouldNotBeNull();
-        context.MedicalInfoResult.Value.Value.Allergies.ShouldBeNull();
-    }
+    public void ThenTheAllergiesShouldBeEmpty() => context.MedicalInfoResult.ShouldNotBeNull().ShouldBeSuccess().Allergies.ShouldBeNull();
 
     [Then("the additional info should be empty")]
-    public void ThenTheAdditionalInfoShouldBeEmpty()
-    {
-        context.MedicalInfoResult.ShouldNotBeNull();
-        context.MedicalInfoResult.Value.Value.AdditionalInfo.ShouldBeNull();
-    }
+    public void ThenTheAdditionalInfoShouldBeEmpty() => context.MedicalInfoResult.ShouldNotBeNull().ShouldBeSuccess().AdditionalInfo.ShouldBeNull();
 
     [Then("I should be informed that allergies cannot exceed 500 characters")]
-    public void ThenIShouldBeInformedThatAllergiesCannotExceed500Characters()
-    {
-        context.MedicalInfoResult.ShouldNotBeNull();
-        context.MedicalInfoResult.Value.IsFailure.ShouldBeTrue("Expected failure but got success");
-        var errors = context.MedicalInfoResult.Value.ErrorDetails?.ValidationErrors;
-        var allErrors = errors?.Values.SelectMany(e => e).ToList() ?? new List<string>();
-        allErrors.ShouldContain("Allergies cannot exceed 500 characters.");
-    }
+    public void ThenIShouldBeInformedThatAllergiesCannotExceed500Characters() => context.MedicalInfoResult.ShouldHaveFailed().ShouldReport("Allergies cannot exceed 500 characters.");
 
     [Then("I should be informed that additional information cannot exceed 500 characters")]
-    public void ThenIShouldBeInformedThatAdditionalInformationCannotExceed500Characters()
-    {
-        context.MedicalInfoResult.ShouldNotBeNull();
-        context.MedicalInfoResult.Value.IsFailure.ShouldBeTrue("Expected failure but got success");
-        var errors = context.MedicalInfoResult.Value.ErrorDetails?.ValidationErrors;
-        var allErrors = errors?.Values.SelectMany(e => e).ToList() ?? new List<string>();
-        allErrors.ShouldContain("Additional information cannot exceed 500 characters.");
-    }
+    public void ThenIShouldBeInformedThatAdditionalInformationCannotExceed500Characters() => context.MedicalInfoResult.ShouldHaveFailed().ShouldReport("Additional information cannot exceed 500 characters.");
 
     [Then("all medical info fields should have normalized whitespace")]
     public void ThenAllMedicalInfoFieldsShouldHaveNormalizedWhitespace()
     {
-        context.MedicalInfoResult.ShouldNotBeNull();
-        context.MedicalInfoResult.Value.Value.Allergies.ShouldBe("Peanuts, Shellfish, Dairy");
-        context.MedicalInfoResult.Value.Value.AdditionalInfo.ShouldBe("Requires medication daily");
+        var medical = context.MedicalInfoResult.ShouldNotBeNull().ShouldBeSuccess();
+        medical.Allergies.ShouldBe("Peanuts, Shellfish, Dairy");
+        medical.AdditionalInfo.ShouldBe("Requires medication daily");
     }
 }

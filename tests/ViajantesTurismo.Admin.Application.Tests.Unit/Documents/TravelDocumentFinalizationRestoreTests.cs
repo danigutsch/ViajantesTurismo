@@ -15,10 +15,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void A_restored_draft_that_renders_the_recorded_content_is_sealed_with_the_recorded_time_and_supersedes_the_older_artifact()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var first = document.Lineage.Revisions.ShouldHaveSingleItem();
-        DocumentFinalizationTestData.Finalize(document, first.Id, "older artifact"u8.ToArray());
-        var second = DocumentFinalizationTestData.AddRevision(document, first.Id);
+        var (document, first, second) = ReplacedRevisionScenario.Create();
         var artifact = DocumentFinalizationTestData.Artifact;
         var recorded = DocumentFinalizationTestData.Recorded(document, second.Id, artifact);
 
@@ -107,10 +104,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void A_lost_finalization_supersedes_the_older_artifact_whether_the_restore_holds_the_lost_revision_or_not()
     {
         // Arrange
-        var held = TravelDocumentBuilder.Create();
-        var heldFirst = held.Lineage.Revisions.ShouldHaveSingleItem();
-        DocumentFinalizationTestData.Finalize(held, heldFirst.Id, "older artifact"u8.ToArray());
-        var heldSecond = DocumentFinalizationTestData.AddRevision(held, heldFirst.Id);
+        var (held, heldFirst, heldSecond) = ReplacedRevisionScenario.Create();
         var lacking = TravelDocumentBuilder.Create();
         var lackingFirst = lacking.Lineage.Revisions.ShouldHaveSingleItem();
         DocumentFinalizationTestData.Finalize(lacking, lackingFirst.Id, "older artifact"u8.ToArray());
@@ -272,12 +266,8 @@ public sealed class TravelDocumentFinalizationRestoreTests
     public void The_revision_whose_finalization_a_restore_lost_and_every_older_revision_require_regeneration()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var first = document.Lineage.Revisions.ShouldHaveSingleItem();
-        DocumentFinalizationTestData.Finalize(document, first.Id, "older artifact"u8.ToArray());
-        var second = DocumentFinalizationTestData.AddRevision(document, first.Id);
-        var recorded = DocumentFinalizationTestData.Recorded(document, second.Id, DocumentFinalizationTestData.Artifact);
-        document.RestoreFinalization(recorded, new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version)).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+        var (document, first, second) = ReplacedRevisionScenario.Create();
+        DocumentFinalizationTestData.LoseFinalization(document, second.Id);
 
         // Act
         var marked = document.Lineage.RequiresRegenerationOf(second);
@@ -294,8 +284,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
         // Arrange
         var document = TravelDocumentBuilder.Create();
         var lost = document.Lineage.Revisions.ShouldHaveSingleItem();
-        var recorded = DocumentFinalizationTestData.Recorded(document, lost.Id, DocumentFinalizationTestData.Artifact);
-        document.RestoreFinalization(recorded, new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version)).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+        DocumentFinalizationTestData.LoseFinalization(document, lost.Id);
         var regenerated = DocumentFinalizationTestData.AddRevision(document, lost.Id);
 
         // Act
@@ -366,8 +355,7 @@ public sealed class TravelDocumentFinalizationRestoreTests
         // Arrange
         var document = TravelDocumentBuilder.Create();
         var lost = document.Lineage.Revisions.ShouldHaveSingleItem();
-        var recorded = DocumentFinalizationTestData.Recorded(document, lost.Id, DocumentFinalizationTestData.Artifact);
-        document.RestoreFinalization(recorded, new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version)).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+        DocumentFinalizationTestData.LoseFinalization(document, lost.Id);
         var foreign = TravelDocumentBuilder.Create().Latest();
 
         // Act

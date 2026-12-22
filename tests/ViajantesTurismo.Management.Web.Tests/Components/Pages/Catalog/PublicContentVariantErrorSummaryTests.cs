@@ -1,6 +1,5 @@
 using SharedKernel.Testing;
 using CatalogContractConstants = ViajantesTurismo.Catalog.Contracts.Application.ContractConstants;
-using PublicContent = ViajantesTurismo.Management.Web.Components.Pages.Catalog.PublicContent;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Catalog;
 
@@ -21,13 +20,8 @@ public sealed class PublicContentVariantErrorSummaryTests : BunitContext
     public void A_language_title_over_its_length_limit_is_explained_in_the_error_summary()
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
-        cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change(new string('t', CatalogContractConstants.MaxNameLength + 1));
-        cut.Find("#en-us-body").Change("Ride with us");
-        cut.Find("#pt-br-title").Change("Bem-vindo");
-        cut.Find("#pt-br-body").Change("Pedale conosco");
+        var cut = this.RenderEmptyEditor();
+        cut.EnterCompleteEntry(new string('t', CatalogContractConstants.MaxNameLength + 1));
 
         // Act
         cut.Find("form").Submit();

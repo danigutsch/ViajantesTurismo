@@ -60,9 +60,9 @@ public sealed class DocumentHoldAuditRefusalTests
         // Arrange
         var harness = DocumentHoldHarness.Create();
         var ct = TestContext.Current.CancellationToken;
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
+        var holdId = await harness.PlaceHold(ct);
         harness.Query.LineageByDocument[Guid.Empty] = harness.LineageId;
-        var command = harness.CreateReleaseCommand(placed.Value.Id) with
+        var command = harness.CreateReleaseCommand(holdId) with
         {
             DocumentId = Guid.Empty
         };
@@ -79,12 +79,11 @@ public sealed class DocumentHoldAuditRefusalTests
     public async Task A_release_proposal_returns_the_audit_failure_when_the_proposal_evidence_cannot_be_formed()
     {
         // Arrange
-        var harness = DocumentHoldHarness.Create();
+        var harness = DocumentHoldHarness.WithTwoAdmins();
         var ct = TestContext.Current.CancellationToken;
-        harness.AddActiveStaff(DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId);
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
+        var holdId = await harness.PlaceHold(ct);
         harness.Query.LineageByDocument[Guid.Empty] = harness.LineageId;
-        var command = harness.CreateReleaseCommand(placed.Value.Id) with
+        var command = harness.CreateReleaseCommand(holdId) with
         {
             DocumentId = Guid.Empty
         };
@@ -102,14 +101,13 @@ public sealed class DocumentHoldAuditRefusalTests
     public async Task A_withdrawal_returns_the_audit_failure_when_the_withdrawal_evidence_cannot_be_formed()
     {
         // Arrange
-        var harness = DocumentHoldHarness.Create();
+        var harness = DocumentHoldHarness.WithTwoAdmins();
         var ct = TestContext.Current.CancellationToken;
-        harness.AddActiveStaff(DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId);
-        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        _ = await harness.Release.Handle(harness.CreateReleaseCommand(placed.Value.Id), ct);
+        var holdId = await harness.PlaceHold(ct);
+        await harness.RequestRelease(holdId, ct);
         var recordsBefore = harness.AuditStore.Records.Count;
         harness.Query.LineageByDocument[Guid.Empty] = harness.LineageId;
-        var command = harness.CreateWithdrawReleaseCommand(placed.Value.Id, DocumentHoldHarness.ActorId) with
+        var command = harness.CreateWithdrawReleaseCommand(holdId, DocumentHoldHarness.ActorId) with
         {
             DocumentId = Guid.Empty
         };

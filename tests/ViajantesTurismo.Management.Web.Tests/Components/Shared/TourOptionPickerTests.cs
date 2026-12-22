@@ -27,12 +27,10 @@ public sealed class TourOptionPickerTests : BunitContext
         Guid? value = null;
         var changes = 0;
         var editContext = new EditContext(new TestFormModel());
-        var cut = Render<TourOptionPicker>(parameters => parameters
+        var cut = this.RenderTourPicker(value, parameters => parameters
             .AddCascadingValue(editContext)
-            .Add(picker => picker.Value, value)
-            .Add(picker => picker.ValueChanged, EventCallback.Factory.Create<Guid?>(this, _ => changes++))
-            .Add(picker => picker.ValueExpression, () => value));
-        cut.WaitForAssertion(() => cut.Find("#tourId").HasAttribute("disabled").ShouldBeFalse());
+            .Add(picker => picker.ValueChanged, EventCallback.Factory.Create<Guid?>(this, _ => changes++)));
+        cut.WaitUntilEnabled("#tourId");
 
         // Act
         await cut.Find("#tourId").ChangeAsync(new ChangeEventArgs { Value = "not-a-tour" });
@@ -51,9 +49,7 @@ public sealed class TourOptionPickerTests : BunitContext
             HttpOutcomeMapper.Status<GetTourOptionsDto>(HttpOutcomeKind.Forbidden, HttpStatusCode.Forbidden)));
 
         // Act
-        var cut = Render<TourOptionPicker>(parameters => parameters
-            .Add(picker => picker.Value, value)
-            .Add(picker => picker.ValueExpression, () => value));
+        var cut = this.RenderTourPicker(value);
         cut.WaitForAssertion(() => cut.Find("[role='alert']"));
 
         // Assert
@@ -68,10 +64,8 @@ public sealed class TourOptionPickerTests : BunitContext
         Guid? value = Guid.NewGuid();
 
         // Act
-        var cut = Render<TourOptionPicker>(parameters => parameters
-            .Add(picker => picker.Value, value)
-            .Add(picker => picker.ValueExpression, () => value));
-        cut.WaitForAssertion(() => cut.Find("#tourId").HasAttribute("disabled").ShouldBeFalse());
+        var cut = this.RenderTourPicker(value);
+        cut.WaitUntilEnabled("#tourId");
 
         // Assert
         cut.Find($"#tourId option[value='{value}']").TextContent.ShouldBe("Selected tour");
@@ -84,9 +78,7 @@ public sealed class TourOptionPickerTests : BunitContext
         var tour = BuildTourDto(name: "Serra Waters", identifier: "SW-01", startDate: new DateTime(2027, 3, 4, 0, 0, 0, DateTimeKind.Utc));
         toursApi.AddTour(tour);
         Guid? value = null;
-        var cut = Render<TourOptionPicker>(parameters => parameters
-            .Add(picker => picker.Value, value)
-            .Add(picker => picker.ValueExpression, () => value)
+        var cut = this.RenderTourPicker(value, parameters => parameters
             .Add(picker => picker.ValueChanged, EventCallback.Factory.Create<Guid?>(this, chosen => value = chosen)));
         cut.WaitForAssertion(() => cut.FindAll("#tourId option").Count.ShouldBe(2));
         var listedLabel = cut.Find($"#tourId option[value='{tour.Id}']").TextContent;

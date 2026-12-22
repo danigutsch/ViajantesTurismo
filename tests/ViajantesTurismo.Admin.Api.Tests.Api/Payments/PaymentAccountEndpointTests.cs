@@ -16,12 +16,10 @@ public sealed class PaymentAccountEndpointTests
         // Arrange
         ArgumentNullException.ThrowIfNull(role);
         var queries = new PaymentAccountQueryProbe();
-        await using var factory = queries.CreateHost(enabled);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        await using var payments = PaymentsApiScenario.ReadingAccounts(queries, role, enabled);
 
         // Act
-        using var page = await client.GetAsync(new Uri("/api/v1/payment-accounts/page?page=2&pageSize=10&verifiedOnly=true", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var page = await payments.Client.GetAsync(new Uri("/api/v1/payment-accounts/page?page=2&pageSize=10&verifiedOnly=true", UriKind.Relative), TestContext.Current.CancellationToken);
         var pageBody = await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert
@@ -40,13 +38,11 @@ public sealed class PaymentAccountEndpointTests
     {
         // Arrange
         var queries = new PaymentAccountQueryProbe();
-        await using var factory = queries.CreateHost(enabled: true);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        await using var payments = PaymentsApiScenario.ReadingAccounts(queries, "Operator", enabled: true);
         var path = FormattableString.Invariant($"/api/v1/payment-accounts/page?pageSize={size}");
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await payments.Client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -58,12 +54,10 @@ public sealed class PaymentAccountEndpointTests
     {
         // Arrange
         var queries = new PaymentAccountQueryProbe();
-        await using var factory = queries.CreateHost(enabled: true);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        await using var payments = PaymentsApiScenario.ReadingAccounts(queries, "Operator", enabled: true);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/api/v1/payment-accounts/page", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await payments.Client.GetAsync(new Uri("/api/v1/payment-accounts/page", UriKind.Relative), TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -81,12 +75,10 @@ public sealed class PaymentAccountEndpointTests
         // Arrange
         ArgumentNullException.ThrowIfNull(role);
         var queries = new PaymentAccountQueryProbe();
-        await using var factory = queries.CreateHost(enabled: true);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        await using var payments = PaymentsApiScenario.ReadingAccounts(queries, role, enabled: true);
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/api/v1/payment-accounts/{queries.Account.Id}/recipient", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await payments.Client.GetAsync(new Uri($"/api/v1/payment-accounts/{queries.Account.Id}/recipient", UriKind.Relative), TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(expected);

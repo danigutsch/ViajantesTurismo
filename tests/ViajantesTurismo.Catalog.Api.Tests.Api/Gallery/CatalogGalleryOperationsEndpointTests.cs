@@ -29,8 +29,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
             services.AddSingleton<TimeProvider>(new FakeTimeProvider(observedAt));
             services.AddSingleton<ICatalogGalleryOperationsQuery>(query);
         }));
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var route = new Uri("/api/v1/catalog/operations/gallery/retry-health", UriKind.Relative);
 
         // Act
@@ -39,7 +38,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.RetryHealthRequest.ShouldBe(observedAt);
         var propertyNames = body.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
         propertyNames.ShouldBe(["duePlacementCount", "oldestDueAt"]);
@@ -83,15 +82,11 @@ public sealed class CatalogGalleryOperationsEndpointTests
                 : null,
         };
         var query = new StubCatalogGalleryOperationsQuery(expected);
-        await using var baseline = CatalogApiTestHost.CreateAnonymous();
-        await using var factory = baseline.WithWebHostBuilder(builder => builder.ConfigureTestServices(
-            services => services.AddSingleton<ICatalogGalleryOperationsQuery>(query)));
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var host = GalleryOperationsHost.SignedInAs(query, "Admin");
         var route = new Uri($"/api/v1/catalog/operations/gallery/{tourId:D}/placements/7", UriKind.Relative);
 
         // Act
-        using var response = await client.GetAsync(route, ct);
+        using var response = await host.Client.GetAsync(route, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
         using var json = JsonDocument.Parse(body);
         var fields = json.RootElement.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
@@ -99,7 +94,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.Request.ShouldBe((tourId, sequence));
         var placement = payload.ShouldNotBeNull();
         var placementStatus = placement with
@@ -154,19 +149,15 @@ public sealed class CatalogGalleryOperationsEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var tourId = Guid.CreateVersion7();
         var query = new StubCatalogGalleryOperationsQuery(null);
-        await using var baseline = CatalogApiTestHost.CreateAnonymous();
-        await using var factory = baseline.WithWebHostBuilder(builder => builder.ConfigureTestServices(
-            services => services.AddSingleton<ICatalogGalleryOperationsQuery>(query)));
-        using var client = factory.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var host = GalleryOperationsHost.SignedInAs(query, "Admin");
         var route = new Uri($"/api/v1/catalog/operations/gallery/{tourId:D}/placements/1", UriKind.Relative);
 
         // Act
-        using var response = await client.GetAsync(route, ct);
+        using var response = await host.Client.GetAsync(route, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         query.Request.ShouldBe((tourId, 1L));
     }
 }

@@ -23,14 +23,11 @@ public sealed class ImageReviewPreconditionEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var images = new TestPublicMediaImageStore();
-        var objects = MediaObjectStoreTestFactory.Create();
-        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "Riders");
-        await images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
-        objects.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:one");
-        await using var factory = CatalogApiTestHost.Create(images, objects, new TestImageTextGenerator(new ImageTextGenerationResult("Riders at dawn", null)));
-        using var client = factory.CreateClient();
-        var path = $"/api/v1/catalog/media/images/{image.Id}";
+        await using var scenario = await AccessibilityDraftScenario.ForReadyImage(
+            "one.jpg", "one-640.jpg", "sha256:one", "Riders", new ImageTextGenerationResult("Riders at dawn", null));
+        scenario.SeedSourceObject([1]);
+        using var client = scenario.CreateClient();
+        var path = $"/api/v1/catalog/media/images/{scenario.Image.Id}";
 
         // Act
         using var read = await client.GetAsync(new Uri(path, UriKind.Relative), ct);
@@ -68,28 +65,24 @@ public sealed class ImageReviewPreconditionEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var images = new TestPublicMediaImageStore();
-        var objects = MediaObjectStoreTestFactory.Create();
-        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "Riders");
-        await images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
-        objects.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:one");
-        var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Riders at dawn", null));
-        await using var factory = CatalogApiTestHost.Create(images, objects, generator);
-        using var client = factory.CreateClient();
-        var route = new Uri($"/api/v1/catalog/media/images/{image.Id}/{operation}", UriKind.Relative);
+        await using var scenario = await AccessibilityDraftScenario.ForReadyImage(
+            "one.jpg", "one-640.jpg", "sha256:one", "Riders", new ImageTextGenerationResult("Riders at dawn", null));
+        scenario.SeedSourceObject([1]);
+        using var client = scenario.CreateClient();
+        var route = new Uri($"/api/v1/catalog/media/images/{scenario.Image.Id}/{operation}", UriKind.Relative);
 
         // Act
         using var response = operation == Draft
             ? await client.PostIfMatch(route, new PublicMediaImageAccessibilityDraftRequest(), ifMatch, ct)
             : await client.PutIfMatch(route, new PublicMediaImageAccessibilityReviewRequest { AltText = "Riders at dawn" }, ifMatch, ct);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
-        var stored = await images.GetImage(image.Id, ct);
+        var stored = await scenario.Images.GetImage(scenario.Image.Id, ct);
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatus);
         problem.GetProperty(ApiProblemCodes.ExtensionName).GetString().ShouldBe(expectedCode);
         stored.ShouldNotBeNull().AltText.ShouldBe("Riders");
-        generator.LastRequest.ShouldBeNull();
+        scenario.Generator.LastRequest.ShouldBeNull();
     }
 
     [Fact]

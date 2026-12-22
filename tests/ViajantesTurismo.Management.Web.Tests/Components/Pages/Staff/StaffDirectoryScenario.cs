@@ -1,6 +1,8 @@
+using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 using System.Net;
 using SharedKernel.AspNetCore.Authentication.Bff;
 using SharedKernel.Testing.Http;
+using ViajantesTurismo.Management.Web.Components.Pages.Staff;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Staff;
 
@@ -28,6 +30,7 @@ internal sealed class StaffDirectoryScenario : IDisposable
           {"id":"01938a6e-0000-7000-8000-000000000002","subjectId":"staff-0002","displayName":"Bruno","role":"Admin","isActive":true,"registeredAt":"2026-11-28T09:05:00Z"}]}
         """;
 
+    private readonly BunitContext _context;
     private readonly RecordingHttpMessageHandler _transport;
     private readonly HttpClient _client;
     private readonly List<Guid> _registeredIds = [];
@@ -38,9 +41,8 @@ internal sealed class StaffDirectoryScenario : IDisposable
     /// <summary>Registers the client for an authorized Admin.</summary>
     public StaffDirectoryScenario(BunitContext context)
     {
-        var authorization = context.AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        _context = context;
+        context.SignInAsAdmin();
         _transport = new RecordingHttpMessageHandler(Respond);
         _client = new HttpClient(_transport, disposeHandler: false) { BaseAddress = new Uri("https://admin.example.test") };
         context.Services.AddSingleton<IStaffDirectoryApiClient>(new StaffDirectoryApiClient(_client));
@@ -89,6 +91,33 @@ internal sealed class StaffDirectoryScenario : IDisposable
 
     /// <summary>Gets the role changes sent, in call order.</summary>
     public IReadOnlyList<ChangeStaffMemberRoleDto> RoleChanges => _roleChanges.AsReadOnly();
+
+    /// <summary>Renders the page with a new member typed into the registration form, not yet submitted.</summary>
+    public IRenderedComponent<StaffDirectory> OpenRegistering(string subject, string name)
+    {
+        var page = _context.Render<StaffDirectory>();
+        page.WaitForAssertion(() => page.Find("#staff-subject"));
+        page.Find("#staff-subject").Change(subject);
+        page.Find("#staff-name").Change(name);
+        return page;
+    }
+
+    /// <summary>Renders the page once the registration form can be used.</summary>
+    public IRenderedComponent<StaffDirectory> OpenForm()
+    {
+        var page = _context.Render<StaffDirectory>();
+        page.WaitForAssertion(() => page.Find("#staff-role"));
+        return page;
+    }
+
+    /// <summary>Renders the page with a role chosen in the open role change form of Bruno.</summary>
+    public IRenderedComponent<StaffDirectory> OpenChangingRoleOfBruno(string role)
+    {
+        var page = _context.Render<StaffDirectory>();
+        page.WaitForElement("button[aria-label='Change the role of Bruno']").Click();
+        page.Find("#change-role").Change(role);
+        return page;
+    }
 
     /// <inheritdoc />
     public void Dispose()

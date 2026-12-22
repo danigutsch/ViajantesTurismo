@@ -60,9 +60,7 @@ public static class BookingsApiHelper
     {
         ArgumentNullException.ThrowIfNull(client);
 
-        using var response = await client.GetAsync(new Uri($"{RoutePrefix}/page", UriKind.Relative), ct);
-        response.EnsureSuccessStatusCode();
-        var page = await response.Content.ReadFromJsonAsync<GetBookingPageDto>(ct);
+        var page = await ReadPage<GetBookingPageDto>(client, "page", ct);
         return page?.Items ?? throw new InvalidOperationException("The Admin API did not return a booking page.");
     }
 
@@ -71,9 +69,7 @@ public static class BookingsApiHelper
     {
         ArgumentNullException.ThrowIfNull(client);
 
-        using var response = await client.GetAsync(new Uri($"{RoutePrefix}/tour/{tourId}/page", UriKind.Relative), ct);
-        response.EnsureSuccessStatusCode();
-        var page = await response.Content.ReadFromJsonAsync<GetBookingHistoryPageDto>(ct);
+        var page = await ReadPage<GetBookingHistoryPageDto>(client, $"tour/{tourId}/page", ct);
         return page?.Items ?? throw new InvalidOperationException("The Admin API did not return a booking page.");
     }
 
@@ -82,10 +78,15 @@ public static class BookingsApiHelper
     {
         ArgumentNullException.ThrowIfNull(client);
 
-        using var response = await client.GetAsync(new Uri($"{RoutePrefix}/customer/{customerId}/page", UriKind.Relative), ct);
-        response.EnsureSuccessStatusCode();
-        var page = await response.Content.ReadFromJsonAsync<GetBookingHistoryPageDto>(ct);
+        var page = await ReadPage<GetBookingHistoryPageDto>(client, $"customer/{customerId}/page", ct);
         return page?.Items ?? throw new InvalidOperationException("The Admin API did not return a booking page.");
+    }
+
+    private static async Task<TPage?> ReadPage<TPage>(HttpClient client, string route, CancellationToken ct)
+    {
+        using var response = await client.GetAsync(new Uri($"{RoutePrefix}/{route}", UriKind.Relative), ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<TPage>(ct);
     }
 
     public static async Task<HttpResponseMessage> ConfirmBooking(

@@ -30,7 +30,7 @@ public sealed class UploadImagePageTests : BunitContext
         var expectedLimitInMebibytes = CatalogContractConstants.MaxMediaUploadBytes / (1024 * 1024);
 
         // Act
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        using var cut = this.OpenUploadPage();
 
         // Assert
         cut.Markup.ShouldContain($"Maximum size: {expectedLimitInMebibytes} MiB.", StringComparison.Ordinal);
@@ -86,25 +86,16 @@ public sealed class UploadImagePageTests : BunitContext
     public async Task Cancel_moves_focus_to_the_status_region_that_outlives_the_cancel_button()
     {
         // Arrange
-        var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requestCompletion = new TaskCompletionSource<CatalogMediaImageDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        catalogApi.UploadTourImageHandler = (_, _, _, _) =>
-        {
-            requestStarted.TrySetResult();
-            return requestCompletion.Task;
-        };
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        var file = TestBrowserFiles.TourImage();
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
-        await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
-        var uploadTask = cut.Find("form").SubmitAsync();
-        await requestStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        var upload = HeldUpload.On(catalogApi);
+        var cut = this.OpenUploadPage();
+        await cut.SelectDescribedImage();
+        var uploadTask = await upload.Submit(cut);
 
         // Act
         var cancel = cut.Find("button[aria-label='Cancel upload of tour-image.jpg']");
         await cancel.FocusAsync();
         await cancel.ClickAsync();
-        requestCompletion.TrySetResult(null);
+        upload.Reply.TrySetResult(null);
         await uploadTask;
 
         // Assert
@@ -116,26 +107,17 @@ public sealed class UploadImagePageTests : BunitContext
     public async Task Cancel_targets_the_selected_image_and_late_completion_cannot_replace_canceled_state()
     {
         // Arrange
-        var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requestCompletion = new TaskCompletionSource<CatalogMediaImageDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        catalogApi.UploadTourImageHandler = (_, _, _, _) =>
-        {
-            requestStarted.TrySetResult();
-            return requestCompletion.Task;
-        };
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        var file = TestBrowserFiles.TourImage();
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
-        await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
+        var upload = HeldUpload.On(catalogApi);
+        var cut = this.OpenUploadPage();
+        await cut.SelectDescribedImage();
 
         // Act
-        var uploadTask = cut.Find("form").SubmitAsync();
-        await requestStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        var uploadTask = await upload.Submit(cut);
         var cancelButton = cut.Find("button[aria-label='Cancel upload of tour-image.jpg']");
         cancelButton.TagName.ShouldBe("BUTTON");
         cancelButton.GetAttribute("type").ShouldBe("button");
         await cancelButton.ClickAsync();
-        requestCompletion.TrySetResult(new CatalogMediaImageDto
+        upload.Reply.TrySetResult(new CatalogMediaImageDto
         {
             Id = Guid.CreateVersion7(),
             AltText = "Cyclists on a mountain pass.",
@@ -154,9 +136,9 @@ public sealed class UploadImagePageTests : BunitContext
     public async Task Empty_image_is_rejected_without_starting_an_upload()
     {
         // Arrange
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenUploadPage();
         var file = TestBrowserFiles.TourImage([]);
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
+        await cut.SelectFiles(file);
 
         // Act
         await cut.Find("form").SubmitAsync();
@@ -189,15 +171,13 @@ public sealed class UploadImagePageTests : BunitContext
                 ResponsiveVariants = []
             });
         };
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        var file = TestBrowserFiles.TourImage();
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
-        await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
+        var cut = this.OpenUploadPage();
+        await cut.SelectDescribedImage();
 
         // Act
         var oldUpload = cut.Find("form").SubmitAsync();
         await requestStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
-        await cut.Find("button[aria-label='Cancel upload of tour-image.jpg']").ClickAsync();
+        await cut.CancelTourImageUpload();
         await cut.Find("form").SubmitAsync();
         oldRequestCompletion.TrySetException(new HttpRequestException("Late failure."));
         await oldUpload;
@@ -221,10 +201,9 @@ public sealed class UploadImagePageTests : BunitContext
             requestStarted.TrySetResult();
             return requestCompletion.Task;
         };
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenUploadPage();
         var file = TestBrowserFiles.TourImage(new byte[100]);
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
-        await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
+        await cut.SelectDescribedImage(file);
 
         // Act
         var uploadTask = cut.Find("form").SubmitAsync();
@@ -278,10 +257,8 @@ public sealed class UploadImagePageTests : BunitContext
                 ResponsiveVariants = []
             });
         };
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        var file = TestBrowserFiles.TourImage();
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
-        await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
+        var cut = this.OpenUploadPage();
+        await cut.SelectDescribedImage();
         await cut.Find("#caption").ChangeAsync("Mountain pass");
 
         // Act
@@ -312,10 +289,9 @@ public sealed class UploadImagePageTests : BunitContext
             requestStarted.TrySetResult();
             return requestCompletion.Task;
         };
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenUploadPage();
         var file = TestBrowserFiles.TourImage(new byte[200]);
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
-        await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
+        await cut.SelectDescribedImage(file);
         var announcements = new HashSet<string>(StringComparer.Ordinal);
 
         // Act
@@ -347,10 +323,8 @@ public sealed class UploadImagePageTests : BunitContext
     {
         // Arrange
         catalogApi.ImageChangedMeanwhile = true;
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        var file = TestBrowserFiles.TourImage();
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
-        await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
+        var cut = this.OpenUploadPage();
+        await cut.SelectDescribedImage();
 
         // Act
         await cut.Find("form").SubmitAsync();
@@ -367,10 +341,8 @@ public sealed class UploadImagePageTests : BunitContext
         // Arrange
         const string Hostile = "<script>alert(1)</script> at Server.Internal.Handler() in /src/Secret.cs:line 42";
         catalogApi.UploadValidationErrors = new Dictionary<string, string[]> { ["file"] = [Hostile, "System.NullReferenceException: Object reference"] };
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        var file = TestBrowserFiles.TourImage();
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
-        await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
+        var cut = this.OpenUploadPage();
+        await cut.SelectDescribedImage();
 
         // Act
         await cut.Find("form").SubmitAsync();
@@ -378,8 +350,7 @@ public sealed class UploadImagePageTests : BunitContext
         // Assert
         cut.Find("[role='alert']").TextContent.ShouldBe("Image could not be uploaded. Check that it is a valid image at least 320 pixels wide.");
         cut.Find("[data-upload-status]").TextContent.ShouldContain("Image could not be uploaded. Check that it is a valid image at least 320 pixels wide.", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
+        cut.ShouldNotShowHostileServerText();
         cut.Markup.ShouldNotContain("NullReferenceException", StringComparison.Ordinal);
     }
 
@@ -391,28 +362,24 @@ public sealed class UploadImagePageTests : BunitContext
         catalogApi.UploadTourImageHandler = (_, _, _, _) => throw new ContractValidationException(
             "Validation failed",
             new Dictionary<string, string[]> { ["file"] = [Hostile] });
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        var file = TestBrowserFiles.TourImage();
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
-        await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
+        var cut = this.OpenUploadPage();
+        await cut.SelectDescribedImage();
 
         // Act
         await cut.Find("form").SubmitAsync();
 
         // Assert
         cut.Find("[role='alert']").TextContent.ShouldBe("Image could not be uploaded. Check that it is a valid image at least 320 pixels wide.");
-        cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
+        cut.ShouldNotShowHostileServerText();
     }
 
     [Fact]
     public async Task Unreadable_image_reports_the_read_fault_and_shows_fixed_copy_without_the_exception_text()
     {
         // Arrange
-        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var cut = this.OpenUploadPage();
         var file = TestBrowserFiles.TourImage(openFailure: new IOException("disk path /srv/private/tour-image.jpg"));
-        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
-        await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
+        await cut.SelectDescribedImage(file);
 
         // Act
         await cut.Find("form").SubmitAsync();

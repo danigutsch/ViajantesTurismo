@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using SharedKernel.Blazor;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 
@@ -17,11 +16,7 @@ public sealed class DetailsPageHoldGuardTests : BunitContext
     public DetailsPageHoldGuardTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddUiFailureReporting();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
-        Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        this.AddAdminDocumentServices(documentsApiClient);
         SetRendererInfo(new RendererInfo("Server", true));
         documentsApiClient.AddDocument(document);
     }
@@ -41,7 +36,7 @@ public sealed class DetailsPageHoldGuardTests : BunitContext
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.FillPlaceForm(cut);
         await cut.Find("#hold-expiry").ChangeAsync(new ChangeEventArgs { Value = "2031-02-03" });
-        await cut.Find("form[aria-labelledby='place-hold-title']").SubmitAsync();
+        await HoldPageActions.SubmitPlaceForm(cut);
         var confirmation = cut.Find("[aria-labelledby='place-hold-confirm-title']").TextContent;
         var confirm = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm placement");
 
@@ -78,15 +73,15 @@ public sealed class DetailsPageHoldGuardTests : BunitContext
             return response.Task;
         };
         var cut = HoldPageActions.Render(this, document.Id);
-        await cut.Find($"button[aria-label='Release hold {hold.Id}']").ClickAsync();
+        await HoldPageActions.OpenRelease(cut, hold.Id);
         await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
 
         // Act
-        var pending = cut.Find("[role='dialog'] form").SubmitAsync();
+        var pending = HoldPageActions.SubmitRelease(cut);
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {
             await started.Task.WaitAsync(ct);
-            await cut.Find("[role='dialog'] form").SubmitAsync();
+            await HoldPageActions.SubmitRelease(cut);
         }, () => response.TrySetResult(HttpOutcomeMapper.Status<GetDocumentHoldDto>(HttpOutcomeKind.Forbidden, System.Net.HttpStatusCode.Forbidden)));
         await pending;
 

@@ -1,4 +1,3 @@
-using SharedKernel.Idempotency;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Builders;
@@ -55,7 +54,7 @@ internal static class ContractLegalTextTestData
         DocumentTemplates.TourServiceContractId,
         "1",
         DocumentAuditTestData.CreateContext(),
-        IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        DocumentIdempotencyTestData.NewKey());
 
     /// <summary>Creates a generation handler that selects templates from the given registry.</summary>
     public static (GenerateContractDraftCommandHandler Handler, FakeDocumentStore Store) GenerateHandler(

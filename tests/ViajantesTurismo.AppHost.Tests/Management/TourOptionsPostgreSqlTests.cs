@@ -1,6 +1,5 @@
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
-using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.Http;
 
@@ -21,8 +20,7 @@ public sealed class TourOptionsPostgreSqlTests(HostedTestFixture fixture)
         var (active, full, retired) = await TourOptionPostgreSqlScenario.Seed(database.ConnectionString, tourCount, ct);
         var probe = new TourOptionQueryProbe();
         await using var api = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, probe);
-        using var http = api.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(http, CustomerOptionPostgreSqlScenario.Audience, "Reader");
+        using var http = api.CreateClientAs("Reader");
         var client = new ToursApiClient(http);
 
         // Act

@@ -63,6 +63,17 @@ public sealed class ImportContext
     public CustomerImportWorkflowService CreateWorkflowService() =>
         new(CustomerStore, CreateConflictDetector(), new CustomerImportTestSender(CreateHandler().Handle), TimeProvider.System);
 
+    /// <summary>Starting state: a file to import for real.</summary>
+    public void HaveCsv(string csvContent)
+    {
+        CsvContent = csvContent;
+        DryRun = false;
+    }
+
+    /// <summary>Runs the import command over the current file.</summary>
+    public async ValueTask<Result<ImportResult>> Import() =>
+        await CreateHandler().Handle(new CustomerImportCommand(CsvContent, DryRun), CancellationToken.None);
+
     public static string BuildValidCsv(int rowCount)
     {
         var rows = Enumerable.Range(1, rowCount)

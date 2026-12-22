@@ -26,15 +26,10 @@ public sealed class CatalogDeliveryAuthorizationTests
             NextRecordedAt = null,
             NextStorageId = null,
         });
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<ICatalogDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        await using var api = AdminApiScenario.Serving<ICatalogDeliveryQuery>(query, role);
 
         // Act
-        using var response = await client.GetAsync(new Uri(Route, UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri(Route, UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(expected);
@@ -56,12 +51,10 @@ public sealed class CatalogDeliveryAuthorizationTests
             NextRecordedAt = null,
             NextStorageId = null,
         });
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<ICatalogDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminApiScenario.Serving<ICatalogDeliveryQuery>(query);
 
         // Act
-        using var response = await client.GetAsync(new Uri($"{Route}?{queryString}", UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri($"{Route}?{queryString}", UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -94,12 +87,10 @@ public sealed class CatalogDeliveryAuthorizationTests
             NextRecordedAt = recordedAt,
             NextStorageId = id,
         });
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<ICatalogDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminApiScenario.Serving<ICatalogDeliveryQuery>(query);
 
         // Act
-        using var response = await client.GetAsync(new Uri($"{Route}?eventId=envelope-1&eventType=catalog.test&limit=1", UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri($"{Route}?eventId=envelope-1&eventType=catalog.test&limit=1", UriKind.Relative), ct);
         var document = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
 
         // Assert

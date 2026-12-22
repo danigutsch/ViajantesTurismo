@@ -16,10 +16,9 @@ public sealed class AdminHypermediaEndpointTests
     public async Task Item_and_list_links_follow_the_API_mount_path(string collection)
     {
         // Arrange
-        var (factory, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var id = collection switch
         {
@@ -56,10 +55,9 @@ public sealed class AdminHypermediaEndpointTests
     public async Task Filtered_booking_links_point_to_the_same_canonical_resource(string filter)
     {
         // Arrange
-        var (factory, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs("Admin");
         var filterId = filter == "tour" ? queries.Booking.TourId : queries.Booking.CustomerId;
         var collection = $"{AdminHypermediaPathBase.Prefix}/api/v1/bookings";
 
@@ -83,10 +81,8 @@ public sealed class AdminHypermediaEndpointTests
     public async Task Create_locations_and_links_include_the_API_mount_path()
     {
         // Arrange
-        var (factory, _) = AdminHypermediaPathBase.CreateHost();
-        await using var host = factory;
-        using var client = host.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminHypermediaScenario.Create();
+        using var client = api.ClientAs("Admin");
         var origin = $"{AdminHypermediaPathBase.Prefix}/api/v1";
         var ct = TestContext.Current.CancellationToken;
 

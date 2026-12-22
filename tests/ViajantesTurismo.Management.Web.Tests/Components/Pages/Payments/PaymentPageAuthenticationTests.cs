@@ -15,14 +15,8 @@ public sealed class PaymentPageAuthenticationTests : BunitContext
 
     public PaymentPageAuthenticationTests()
     {
-        Services.AddSingleton<PaymentPageHttpScenario>();
-        Services.AddSingleton(provider => new HttpClient(provider.GetRequiredService<PaymentPageHttpScenario>().Transport, disposeHandler: false) { BaseAddress = new Uri("https://payments.example.test") });
+        this.AddPaymentPageClients();
         Services.AddSingleton<IBookingsApiClient>(_bookings);
-        Services.AddSingleton<IBookingPaymentsApiClient>(provider => new BookingPaymentsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IPaymentAccountsApiClient>(provider => new PaymentAccountsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IStaffDirectoryApiClient>(provider => new StaffDirectoryApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IPaymentInstructionsApiClient>(provider => new PaymentInstructionsApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<AuthenticationStateProvider>(_authentication);
         Services.AddAuthorizationCore();
         Services.AddSingleton<IAuthorizationService, DefaultAuthorizationService>();
@@ -51,15 +45,10 @@ public sealed class PaymentPageAuthenticationTests : BunitContext
     public void Finances_follows_an_authentication_change_for_the_independent_review_check()
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         Handler.FinancialHistory = PaymentPageData.History;
         _authentication.Change(new RecordingClaimsPrincipal("other-admin"));
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Find("#schedule-obligation"));
+        var page = this.OpenFinances(booking.Id, "#schedule-obligation");
         PaymentPageAuthentication.ReviewButtons(page, "Independent review").Count.ShouldBe(0);
 
         // Act
@@ -111,11 +100,7 @@ public sealed class PaymentPageAuthenticationTests : BunitContext
     public async Task Finances_ignores_authentication_changes_after_disposal()
     {
         // Arrange
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
-        _bookings.AddBooking(booking);
+        var booking = _bookings.AddEuroBooking();
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
         page.WaitForAssertion(() => page.Find("#receipt-gross"));
 

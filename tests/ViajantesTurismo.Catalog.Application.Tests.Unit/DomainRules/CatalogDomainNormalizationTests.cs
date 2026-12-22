@@ -1,5 +1,4 @@
 using ViajantesTurismo.Catalog.Application.Gallery;
-using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Domain.Tours;
 
@@ -25,8 +24,7 @@ public sealed class CatalogDomainNormalizationTests
         // Arrange
         var adminTourId = Guid.CreateVersion7();
         var retirementId = Guid.CreateVersion7();
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), adminTourId, "andes-2026", "Andes 2026", Guid.CreateVersion7());
-        tour.Retire(adminTourId, retirementId);
+        var tour = CatalogTourTestData.CreateRetired(adminTourId, retirementId);
         var recorded = tour.GetUncommittedEvents().Count;
 
         // Act
@@ -41,22 +39,7 @@ public sealed class CatalogDomainNormalizationTests
     public void A_decorative_photo_is_mapped_for_the_gallery_with_empty_alternative_text()
     {
         // Arrange
-        var image = PublicMediaImage.Create(
-            new PublicMediaImageMetadata
-            {
-                Id = Guid.CreateVersion7(),
-                SourceObjectKey = "media/source.jpg",
-                Checksum = "sha256:abc",
-                ContentType = "image/jpeg",
-                FileSizeBytes = 2048,
-                Dimensions = new MediaImageDimensions(1200, 800),
-                ProcessingStatus = MediaImageProcessingStatus.Ready,
-                AltText = string.Empty,
-                IsDecorative = true
-            },
-            [new MediaImageResponsiveVariant("media/one-640.jpg", 640, 427, "image/jpeg", 1024)],
-            ["catalog"],
-            [new MediaImageTourLink(PublicMediaImageRuleTestData.TourId)]).Value;
+        var image = PublicMediaImageRuleTestData.CreateDecorative();
 
         // Act
         var photo = CatalogGalleryProjection.MapPhoto(image, PublicContentCultures.EnglishUnitedStates, 0, isCover: true, credit: null);

@@ -36,9 +36,7 @@ public class CustomerTests(AspireSystemTestFixture fixture) : AspireSystemTestBa
         await genderInput.SelectOptionAsync("Female");
         await Expect(genderInput).ToHaveValueAsync("Female");
 
-        await Page.Locator("#nationality").ClickAsync();
-        await Page.Locator(".country-selector__menu input").FillAsync("Brazil");
-        await Page.Locator(".country-selector__item", new PageLocatorOptions { HasText = "Brazil" }).First.ClickAsync();
+        await Page.SelectCountry("#nationality", "Brazil");
 
         await Page.Locator("#occupation").FillAndExpectValue("QA Engineer");
 
@@ -47,9 +45,7 @@ public class CustomerTests(AspireSystemTestFixture fixture) : AspireSystemTestBa
         await Page.ShouldHaveTitle("Create Customer - Identification");
         await Expect(Page.GetByText("Step 2 of 8")).ToBeVisibleAsync();
 
-        await Page.Locator("#idNationality").ClickAsync();
-        await Page.Locator(".country-selector__menu input").FillAsync("Brazil");
-        await Page.Locator(".country-selector__item", new PageLocatorOptions { HasText = "Brazil" }).First.ClickAsync();
+        await Page.SelectCountry("#idNationality", "Brazil");
 
         var nationalIdInput = Page.Locator("#nationalId");
         await nationalIdInput.FillAndExpectValue(nationalId);
@@ -84,9 +80,7 @@ public class CustomerTests(AspireSystemTestFixture fixture) : AspireSystemTestBa
         await Page.Locator("#postalCode").FillAndExpectValue("54321-000");
         await Page.Locator("#city").FillAndExpectValue("E2ECity");
         await Page.Locator("#state").FillAndExpectValue("TS");
-        await Page.Locator("#country").ClickAsync();
-        await Page.Locator(".country-selector__menu input").FillAsync("Brazil");
-        await Page.Locator(".country-selector__item", new PageLocatorOptions { HasText = "Brazil" }).First.ClickAsync();
+        await Page.SelectCountry("#country", "Brazil");
         await Expect(Page.Locator("#street")).ToHaveValueAsync(street);
         await Expect(Page.Locator("#neighborhood")).ToHaveValueAsync("TestVille");
         await Expect(Page.Locator("#postalCode")).ToHaveValueAsync("54321-000");

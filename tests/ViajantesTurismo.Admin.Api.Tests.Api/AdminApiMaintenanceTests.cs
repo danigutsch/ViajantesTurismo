@@ -33,11 +33,7 @@ public sealed class AdminApiMaintenanceTests
         // Arrange
         await using var factory = AdminApiTestHost.Create(configureConfiguration: options =>
             options[HttpMaintenanceConfiguration.EnabledKey] = "true");
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.DeleteAsync(new Uri($"/api/v1/tours/{Guid.CreateVersion7()}?retirementId={Guid.CreateVersion7()}", UriKind.Relative),

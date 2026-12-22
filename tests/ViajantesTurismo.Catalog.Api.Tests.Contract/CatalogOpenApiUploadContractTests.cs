@@ -1,4 +1,3 @@
-
 namespace ViajantesTurismo.Catalog.Api.Tests.Contract;
 
 /// <summary>
@@ -12,21 +11,19 @@ public sealed class CatalogOpenApiUploadContractTests
     public void Catalog_tour_image_upload_is_multipart_only_and_requires_file_and_alt_text()
     {
         // Arrange
-        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("catalog").AsObject();
-        var paths = document["paths"].ShouldNotBeNull().AsObject();
-        var uploadPath = paths["/api/v1/catalog/tours/{id}/images"].ShouldNotBeNull().AsObject();
-        var uploadOperation = uploadPath["post"].ShouldNotBeNull().AsObject();
-        var requestBody = uploadOperation["requestBody"].ShouldNotBeNull().AsObject();
-        var content = requestBody["content"].ShouldNotBeNull().AsObject();
-        var responses = uploadOperation["responses"].ShouldNotBeNull().AsObject();
-        var parameters = uploadOperation["parameters"].ShouldNotBeNull().AsArray()
+        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("catalog");
+        var uploadOperation = document.ShouldHaveObject("paths")
+            .ShouldHaveObject("/api/v1/catalog/tours/{id}/images")
+            .ShouldHaveObject("post");
+        var requestBody = uploadOperation.ShouldHaveObject("requestBody");
+        var content = requestBody.ShouldHaveObject("content");
+        var responses = uploadOperation.ShouldHaveObject("responses");
+        var parameters = uploadOperation.ShouldHaveNode("parameters").AsArray()
             .Select(parameter => parameter.ShouldNotBeNull().AsObject())
             .ToArray();
-        var multipartSchema = content["multipart/form-data"].ShouldNotBeNull().AsObject()["schema"].ShouldNotBeNull().AsObject();
-        var properties = multipartSchema["properties"].ShouldNotBeNull().AsObject();
-        var requiredFields = multipartSchema["required"].ShouldNotBeNull().AsArray()
-            .Select(item => item.ShouldNotBeNull().GetValue<string>())
-            .ToArray();
+        var multipartSchema = content.ShouldHaveObject("multipart/form-data").ShouldHaveObject("schema");
+        var properties = multipartSchema.ShouldHaveObject("properties");
+        var requiredFields = multipartSchema.ShouldHaveStrings("required");
 
         // Act
         var mediaTypes = content.Select(item => item.Key).ToArray();
@@ -39,11 +36,11 @@ public sealed class CatalogOpenApiUploadContractTests
         var routeParameter = pathParameters.ShouldHaveSingleItem();
 
         // Assert
-        requestBody["required"].ShouldNotBeNull().GetValue<bool>().ShouldBeTrue();
+        requestBody.ShouldHaveNode("required").GetValue<bool>().ShouldBeTrue();
         mediaTypes.ShouldHaveSingleItem().ShouldBe("multipart/form-data");
-        routeParameter["name"].ShouldNotBeNull().GetValue<string>().ShouldBe("id");
-        routeParameter["in"].ShouldNotBeNull().GetValue<string>().ShouldBe("path");
-        routeParameter["required"].ShouldNotBeNull().GetValue<bool>().ShouldBeTrue();
+        routeParameter.ShouldHaveString("name").ShouldBe("id");
+        routeParameter.ShouldHaveString("in").ShouldBe("path");
+        routeParameter.ShouldHaveNode("required").GetValue<bool>().ShouldBeTrue();
         queryParameters.ShouldBeEmpty();
         requiredFields.ShouldContain("imageId");
         requiredFields.ShouldContain("file");
@@ -61,11 +58,11 @@ public sealed class CatalogOpenApiUploadContractTests
     public void Public_content_uses_required_route_identity_and_an_optional_culture_query_parameter()
     {
         // Arrange
-        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("public-catalog").AsObject();
-        var paths = document["paths"].ShouldNotBeNull().AsObject();
-        var contentPath = paths["/api/v1/public/catalog/content/{key}"].ShouldNotBeNull().AsObject();
-        var operation = contentPath["get"].ShouldNotBeNull().AsObject();
-        var parameters = operation["parameters"].ShouldNotBeNull().AsArray()
+        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("public-catalog");
+        var operation = document.ShouldHaveObject("paths")
+            .ShouldHaveObject("/api/v1/public/catalog/content/{key}")
+            .ShouldHaveObject("get");
+        var parameters = operation.ShouldHaveNode("parameters").AsArray()
             .Select(parameter => parameter.ShouldNotBeNull().AsObject())
             .ToArray();
 
@@ -75,12 +72,12 @@ public sealed class CatalogOpenApiUploadContractTests
             .Where(parameter => parameter["in"]?.GetValue<string>() == "query")
             .ToArray();
         var localizationParameterNames = localizationParameters
-            .Select(parameter => parameter["name"].ShouldNotBeNull().GetValue<string>())
+            .Select(parameter => parameter.ShouldHaveString("name"))
             .ToArray();
 
         // Assert
-        keyParameter["in"].ShouldNotBeNull().GetValue<string>().ShouldBe("path");
-        keyParameter["required"].ShouldNotBeNull().GetValue<bool>().ShouldBeTrue();
+        keyParameter.ShouldHaveString("in").ShouldBe("path");
+        keyParameter.ShouldHaveNode("required").GetValue<bool>().ShouldBeTrue();
         localizationParameterNames.ShouldBe(["culture"]);
         foreach (var parameter in localizationParameters)
         {
@@ -95,8 +92,8 @@ public sealed class CatalogOpenApiUploadContractTests
     public void Catalog_mutations_document_validation_problem_responses()
     {
         // Arrange
-        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("catalog").AsObject();
-        var paths = document["paths"].ShouldNotBeNull().AsObject();
+        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("catalog");
+        var paths = document.ShouldHaveObject("paths");
         (string Path, string Method, string SuccessStatus, string[] ExpectedStatuses)[] mutationOperations =
         [
             ("/api/v1/catalog/tours/{id}/presentation", "put", "200", ["200", "202", "400", "401", "403", "404", "409"]),
@@ -111,9 +108,8 @@ public sealed class CatalogOpenApiUploadContractTests
         // Act
         var validationResponses = mutationOperations.Select(operation =>
         {
-            var path = paths[operation.Path].ShouldNotBeNull().AsObject();
-            var endpoint = path[operation.Method].ShouldNotBeNull().AsObject();
-            return (operation.SuccessStatus, operation.ExpectedStatuses, Responses: endpoint["responses"].ShouldNotBeNull().AsObject());
+            var endpoint = paths.ShouldHaveObject(operation.Path).ShouldHaveObject(operation.Method);
+            return (operation.SuccessStatus, operation.ExpectedStatuses, Responses: endpoint.ShouldHaveObject("responses"));
         }).ToArray();
 
         // Assert
@@ -122,13 +118,11 @@ public sealed class CatalogOpenApiUploadContractTests
             responses.ContainsKey(successStatus).ShouldBeTrue();
             var responseStatuses = responses.Select(response => response.Key).Order(StringComparer.Ordinal).ToArray();
             responseStatuses.ShouldBe(expectedStatuses);
-            var validationResponse = responses["400"].ShouldNotBeNull().AsObject();
-            validationResponse["description"].ShouldNotBeNull().GetValue<string>().ShouldBe("Bad Request");
-            var content = validationResponse["content"].ShouldNotBeNull().AsObject();
-            var problem = content["application/problem+json"].ShouldNotBeNull().AsObject();
-            var schema = problem["schema"].ShouldNotBeNull().AsObject();
+            var validationResponse = responses.ShouldHaveObject("400");
+            validationResponse.ShouldHaveString("description").ShouldBe("Bad Request");
+            var schema = validationResponse.ShouldHaveObject("content").ShouldHaveObject("application/problem+json").ShouldHaveObject("schema");
             var references = (schema["anyOf"]?.AsArray() ?? [schema.DeepClone()])
-                .Select(option => option.ShouldNotBeNull()["$ref"].ShouldNotBeNull().GetValue<string>());
+                .Select(option => option.ShouldNotBeNull().ShouldHaveString("$ref"));
             references.ShouldContain("#/components/schemas/HttpValidationProblemDetails");
         }
     }

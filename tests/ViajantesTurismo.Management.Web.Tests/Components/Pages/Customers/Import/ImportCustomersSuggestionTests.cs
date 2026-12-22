@@ -28,15 +28,15 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
             return Task.FromResult(new ImportResultDto(1, 0));
         });
         var headers = CustomerImportCsvTestData.AllCanonicalHeaders.Replace("FirstName", "Nome", StringComparison.Ordinal);
-        var file = InputFileContent.CreateFromText(headers + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
+        var csv = headers + "\n" + CustomerImportCsvTestData.AllCanonicalValues;
         var cut = Render<ImportCustomers>();
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(csv, "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.Find("#FirstName-mapping-help").TextContent.ShouldContain("Suggested column Nome", StringComparison.Ordinal));
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeTrue();
+        cut.ShouldHavePreviewDisabled();
         submittedCsv.ShouldBeNull();
 
         // Act
@@ -56,10 +56,9 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
         // Arrange
         var cut = Render<ImportCustomers>();
         var rows = ",Alice\n" + string.Join("\n", Enumerable.Repeat("example@example.test,Sam", 4)) + "\nnot-an-email,Alex";
-        var file = InputFileContent.CreateFromText("ContactRef,FirstName\n" + rows, "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText("ContactRef,FirstName\n" + rows, "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.Find("#Email-mapping-help").TextContent.ShouldContain("Suggested column ContactRef", StringComparison.Ordinal));
@@ -74,20 +73,19 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
         var cut = Render<ImportCustomers>();
         var headers = CustomerImportCsvTestData.AllCanonicalHeaders + ",E-mail";
         var values = CustomerImportCsvTestData.AllCanonicalValues + ",other@example.test";
-        var file = InputFileContent.CreateFromText(headers + "\n" + values, "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(headers + "\n" + values, "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Multiple possible columns", StringComparison.Ordinal));
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeTrue();
+        cut.ShouldHavePreviewDisabled();
 
         // Act
         cut.Find("select[data-field='Email']").Change("E-mail");
 
         // Assert
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeFalse();
+        cut.ShouldHavePreviewEnabled();
     }
 
     [Fact]
@@ -102,11 +100,11 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
         });
         var headers = CustomerImportCsvTestData.AllCanonicalHeaders + ",E-mail";
         var values = CustomerImportCsvTestData.AllCanonicalValues + ",other@example.test";
-        var file = InputFileContent.CreateFromText(headers + "\n" + values, "customers.csv");
+        var csv = headers + "\n" + values;
         var expectedHeaders = CustomerImportCsvTestData.AllCanonicalHeaders.Replace(",Email,", ",Email (unmapped),", StringComparison.Ordinal)
             + ",Email\n";
         var cut = Render<ImportCustomers>();
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(csv, "customers.csv");
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Multiple possible columns", StringComparison.Ordinal));
 
         // Act
@@ -127,21 +125,20 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
         var cut = Render<ImportCustomers>();
         var headers = CustomerImportCsvTestData.AllCanonicalHeaders + ",Bairro";
         var values = CustomerImportCsvTestData.AllCanonicalValues + ",Centro";
-        var file = InputFileContent.CreateFromText(headers + "\n" + values, "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(headers + "\n" + values, "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.Find("#Neighborhood-mapping-help").TextContent
             .ShouldContain("Multiple possible columns", StringComparison.Ordinal));
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeTrue();
+        cut.ShouldHavePreviewDisabled();
 
         // Act
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Leave unmapped").Click();
 
         // Assert
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeFalse();
+        cut.ShouldHavePreviewEnabled();
     }
 
     [Fact]
@@ -149,9 +146,7 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(
-            CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues, "customers.csv");
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(CustomerImportCsvTestData.CanonicalCsv, "customers.csv");
         ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Preview");
 
         // Act
@@ -159,7 +154,7 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
 
         // Assert
         cut.Markup.ShouldContain("Use each source column only once.", StringComparison.Ordinal);
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeTrue();
+        cut.ShouldHavePreviewDisabled();
     }
 
     [Fact]
@@ -167,15 +162,14 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText("City,FirstName\nRecife,Alice", "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText("City,FirstName\nRecife,Alice", "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.Find("[data-missing-required-field='Email']").TextContent
             .ShouldContain("No suggested source", StringComparison.Ordinal));
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").HasAttribute("disabled").ShouldBeTrue();
+        cut.ShouldHavePreviewDisabled();
     }
 
     [Theory]
@@ -188,10 +182,9 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
     {
         // Arrange
         var cut = Render<ImportCustomers>();
-        var file = InputFileContent.CreateFromText(csv, "customers.csv");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.UploadText(csv, "customers.csv");
 
         // Assert
         cut.WaitForAssertion(() => cut.Find(".alert-danger").TextContent.ShouldContain(expectedMessage, StringComparison.Ordinal));

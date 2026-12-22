@@ -14,7 +14,7 @@ public sealed class PublicGalleryEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Published(ct);
         await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
@@ -23,7 +23,7 @@ public sealed class PublicGalleryEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeCached();
     }
 
     [Theory]
@@ -34,7 +34,7 @@ public sealed class PublicGalleryEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Published(ct);
         await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
@@ -45,6 +45,6 @@ public sealed class PublicGalleryEndpointTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         body.ShouldContain("andes", StringComparison.Ordinal);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeCached();
     }
 }

@@ -16,8 +16,7 @@ public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fix
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingControlPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingControlPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var largeName = string.Concat(Enumerable.Repeat("Atlântico ", 3_500));
         var outboxEventId = await scenario.EnqueueOutbox(largeName, Guid.CreateVersion7(), ct);
         var storedOutboxPayload = await scenario.ReadStoredOutboxPayload(outboxEventId, ct);
@@ -67,8 +66,7 @@ public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fix
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingControlPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingControlPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var eventId = Guid.CreateVersion7().ToString();
         await scenario.SeedCatalogDelivery(eventId, """{"note":"requeue"}""", null, poisoned: true, processed: false, ct);
         var request = new CatalogDeliveryRequest(eventId, null, null, null, null, 10);
@@ -107,8 +105,7 @@ public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fix
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingControlPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingControlPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var eventId = Guid.CreateVersion7().ToString();
         var payload = $$"""{"note":"{{new string('x', ViajantesTurismo.Admin.Contracts.Application.ContractConstants.MaxMessagingBodyLength)}}"}""";
         await scenario.SeedCatalogDelivery(eventId, payload, null, poisoned: true, processed: false, ct);
@@ -128,8 +125,7 @@ public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fix
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingControlPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingControlPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var eventId = Guid.CreateVersion7().ToString();
         await scenario.SeedCatalogDelivery(eventId, """{"note":"retrying"}""", null, poisoned: false, processed: false, ct);
 
@@ -151,8 +147,7 @@ public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fix
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingControlPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingControlPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var eventId = Guid.CreateVersion7().ToString();
         await scenario.SeedCatalogDelivery(eventId, """{"note":"atomic"}""", null, poisoned: true, processed: false, ct);
         await scenario.RejectAuditFor(eventId, ct);
@@ -174,8 +169,7 @@ public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fix
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingControlPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingControlPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var workflow = Guid.CreateVersion7();
         const string bodyMarker = "synthetic-private-outbox-body";
         var eventId = await scenario.EnqueueOutbox(bodyMarker, workflow, ct);

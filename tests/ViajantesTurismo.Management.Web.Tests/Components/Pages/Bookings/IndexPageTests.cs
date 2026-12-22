@@ -47,9 +47,10 @@ public class IndexPageTests : BunitContext
     public void Displays_total_bookings_count()
     {
         // Arrange
-        _fakeBookingsApi.AddBooking(BuildBookingDto());
-        _fakeBookingsApi.AddBooking(BuildBookingDto());
-        _fakeBookingsApi.AddBooking(BuildBookingDto());
+        _fakeBookingsApi.AddBookingsWithStatuses(
+            BookingStatusDto.Pending,
+            BookingStatusDto.Pending,
+            BookingStatusDto.Pending);
 
         // Act
         var cut = Render<Index>();
@@ -64,9 +65,10 @@ public class IndexPageTests : BunitContext
     public void Displays_pending_bookings_count()
     {
         // Arrange
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Pending));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Pending));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Confirmed));
+        _fakeBookingsApi.AddBookingsWithStatuses(
+            BookingStatusDto.Pending,
+            BookingStatusDto.Pending,
+            BookingStatusDto.Confirmed);
 
         // Act
         var cut = Render<Index>();
@@ -81,9 +83,10 @@ public class IndexPageTests : BunitContext
     public void Displays_confirmed_bookings_count()
     {
         // Arrange
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Confirmed));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Confirmed));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Pending));
+        _fakeBookingsApi.AddBookingsWithStatuses(
+            BookingStatusDto.Confirmed,
+            BookingStatusDto.Confirmed,
+            BookingStatusDto.Pending);
 
         // Act
         var cut = Render<Index>();
@@ -113,10 +116,11 @@ public class IndexPageTests : BunitContext
     public void Counts_only_pending_status_for_pending_badge()
     {
         // Arrange
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Pending));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Confirmed));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Cancelled));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Completed));
+        _fakeBookingsApi.AddBookingsWithStatuses(
+            BookingStatusDto.Pending,
+            BookingStatusDto.Confirmed,
+            BookingStatusDto.Cancelled,
+            BookingStatusDto.Completed);
 
         // Act
         var cut = Render<Index>();
@@ -130,10 +134,11 @@ public class IndexPageTests : BunitContext
     public void Counts_only_confirmed_status_for_confirmed_badge()
     {
         // Arrange
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Pending));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Confirmed));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Cancelled));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Completed));
+        _fakeBookingsApi.AddBookingsWithStatuses(
+            BookingStatusDto.Pending,
+            BookingStatusDto.Confirmed,
+            BookingStatusDto.Cancelled,
+            BookingStatusDto.Completed);
 
         // Act
         var cut = Render<Index>();
@@ -147,13 +152,14 @@ public class IndexPageTests : BunitContext
     public void Displays_all_status_counts_correctly()
     {
         // Arrange
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Pending));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Pending));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Confirmed));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Confirmed));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Confirmed));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Cancelled));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Completed));
+        _fakeBookingsApi.AddBookingsWithStatuses(
+            BookingStatusDto.Pending,
+            BookingStatusDto.Pending,
+            BookingStatusDto.Confirmed,
+            BookingStatusDto.Confirmed,
+            BookingStatusDto.Confirmed,
+            BookingStatusDto.Cancelled,
+            BookingStatusDto.Completed);
 
         // Act
         var cut = Render<Index>();
@@ -169,9 +175,10 @@ public class IndexPageTests : BunitContext
     public void Displays_completed_and_cancelled_bookings_counts()
     {
         // Arrange
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Completed));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Completed));
-        _fakeBookingsApi.AddBooking(BuildBookingDto(status: BookingStatusDto.Cancelled));
+        _fakeBookingsApi.AddBookingsWithStatuses(
+            BookingStatusDto.Completed,
+            BookingStatusDto.Completed,
+            BookingStatusDto.Cancelled);
 
         // Act
         var cut = Render<Index>();

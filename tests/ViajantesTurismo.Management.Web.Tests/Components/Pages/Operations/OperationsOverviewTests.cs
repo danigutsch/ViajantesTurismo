@@ -74,49 +74,36 @@ public sealed class OperationsOverviewTests : BunitContext
               "catalogDueRetryCount":1
             }
             """;
-        using var transport = new RecordingHttpMessageHandler(request => HttpResponseFactory.Json(
-            request.Message.RequestUri?.AbsolutePath == "/api/v1/operations/document-maintenance" ? maintenance : messaging, HttpStatusCode.OK));
-        using var client = new HttpClient(transport)
-        {
-            BaseAddress = new Uri("https://admin.example.test"),
-        };
-        Services.AddSingleton<IDocumentMaintenanceApiClient>(new DocumentMaintenanceApiClient(client));
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
+        using var admin = AdminOperationsScenario.Dashboard(this, maintenance, messaging);
 
         // Act
         var component = Render<OperationsOverview>();
 
         // Assert
         component.FindAll("section[aria-labelledby]").Count.ShouldBe(8);
-        var scheduled = component.FindAll("[aria-labelledby='scheduled-jobs'] dd").Select(item => item.TextContent.Trim()).ToArray();
-        scheduled.ShouldBe(["3", "2", "2h 30m", "Not configured"]);
+        component.ShouldShowCardValues("scheduled-jobs", "3", "2", "2h 30m", "Not configured");
         component.Find("[aria-labelledby='scheduled-jobs'] time").GetAttribute("datetime").ShouldBe("2026-11-20T09:30:00.0000000+00:00");
-        var running = component.FindAll("[aria-labelledby='running-jobs'] dd").Select(item => item.TextContent.Trim()).ToArray();
-        var failed = component.FindAll("[aria-labelledby='failed-jobs'] dd").Select(item => item.TextContent.Trim()).ToArray();
-        running.ShouldBe(["1", "0h 30m", "Not configured"]);
-        failed.ShouldBe(["2", oldestFailedAge, "Not configured"]);
-        component.Find("[aria-labelledby='running-jobs'] a").GetAttribute("href").ShouldBe("operations/document-maintenance");
-        component.Find("[aria-labelledby='failed-jobs'] a").GetAttribute("href").ShouldBe("operations/document-maintenance");
+        component.ShouldShowCardValues("running-jobs", "1", "0h 30m", "Not configured");
+        component.ShouldShowCardValues("failed-jobs", "2", oldestFailedAge, "Not configured");
+        component.ShouldLinkCard("running-jobs", "operations/document-maintenance");
+        component.ShouldLinkCard("failed-jobs", "operations/document-maintenance");
         foreach (var heading in new[] { "idempotency-duplicates", "stuck-sagas" })
         {
             component.Find($"[aria-labelledby='{heading}'] dd").TextContent.ShouldBe("Unavailable");
         }
 
-        component.Find("[aria-labelledby='pending-outbox'] dd").TextContent.ShouldBe("3");
+        component.ShouldShowCount("pending-outbox", "3");
         component.Find("[aria-labelledby='pending-outbox'] time").TextContent.ShouldBe("4h 0m");
-        component.Find("[aria-labelledby='pending-outbox'] a").GetAttribute("href")
-            .ShouldBe("operations/messaging/outbox");
+        component.ShouldLinkCard("pending-outbox", "operations/messaging/outbox");
         component.Find("[aria-labelledby='catalog-terminal-failures'] time").TextContent.ShouldBe("3h 0m");
         component.Find("[aria-labelledby='catalog-retry-backlog'] time").TextContent.ShouldBe("1d 0h 30m");
         component.Find("[aria-labelledby='catalog-retry-backlog'] p").TextContent.ShouldBe("1 due at snapshot time.");
         component.Find("[aria-labelledby='scheduled-jobs'] a").TextContent.ShouldBe("View document maintenance");
-        component.Find("[aria-labelledby='catalog-retry-backlog'] a").GetAttribute("href")
-            .ShouldBe("operations/messaging/catalog-delivery");
-        component.Find("[aria-labelledby='catalog-terminal-failures'] a").GetAttribute("href")
-            .ShouldBe("operations/messaging/catalog-delivery");
+        component.ShouldLinkCard("catalog-retry-backlog", "operations/messaging/catalog-delivery");
+        component.ShouldLinkCard("catalog-terminal-failures", "operations/messaging/catalog-delivery");
         component.Markup.ShouldContain("Test environment · Read-only", StringComparison.Ordinal);
-        transport.Requests.ShouldHaveCount(2);
-        transport.Requests.Select(request => request.Method).ToArray().ShouldBe([HttpMethod.Get, HttpMethod.Get]);
+        admin.Requests.ShouldHaveCount(2);
+        admin.Requests.Select(request => request.Method).ToArray().ShouldBe([HttpMethod.Get, HttpMethod.Get]);
     }
 
     [Theory]
@@ -132,30 +119,24 @@ public sealed class OperationsOverviewTests : BunitContext
               "catalogRetryCount":0,"catalogOldestRetryReceivedAt":null,"catalogDueRetryCount":0
             }
             """;
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(payload, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
+        using var admin = AdminOperationsScenario.Messaging(this, payload);
 
         // Act
         var component = Render<OperationsOverview>();
 
         // Assert
-        var statistics = component.FindAll("[aria-labelledby='catalog-terminal-failures'] dd").Select(item => item.TextContent.Trim()).ToArray();
-        statistics.ShouldBe([count.ToString(CultureInfo.InvariantCulture), age, "Not configured"]);
+        component.ShouldShowCardValues("catalog-terminal-failures", count.ToString(CultureInfo.InvariantCulture), age, "Not configured");
         component.Markup.Contains("No Catalog terminal failures.", StringComparison.Ordinal).ShouldBe(empty);
         component.Markup.ShouldContain("No scheduled Catalog delivery retries.", StringComparison.Ordinal);
-        component.Find("[aria-labelledby='pending-outbox'] dd").TextContent.ShouldBe("0");
-        var running = component.FindAll("[aria-labelledby='running-jobs'] dd").Select(item => item.TextContent.Trim()).ToArray();
-        var failed = component.FindAll("[aria-labelledby='failed-jobs'] dd").Select(item => item.TextContent.Trim()).ToArray();
-        running.ShouldBe(["0", "None", "Not configured"]);
-        failed.ShouldBe(["0", "None", "Not configured"]);
+        component.ShouldShowCount("pending-outbox", "0");
+        component.ShouldShowCardValues("running-jobs", "0", "None", "Not configured");
+        component.ShouldShowCardValues("failed-jobs", "0", "None", "Not configured");
         component.Find("[aria-labelledby='running-jobs']").TextContent.ShouldContain("No active document maintenance runs.", StringComparison.Ordinal);
         component.Find("[aria-labelledby='failed-jobs']").TextContent.ShouldContain("No latest document maintenance runs failed.", StringComparison.Ordinal);
         component.Markup.ShouldContain("No Admin outbox messages are pending.", StringComparison.Ordinal);
-        var scheduled = component.FindAll("[aria-labelledby='scheduled-jobs'] dd").Select(item => item.TextContent.Trim()).ToArray();
-        scheduled.ShouldBe(["0", "0", "None", "Not configured"]);
+        component.ShouldShowCardValues("scheduled-jobs", "0", "0", "None", "Not configured");
         component.Markup.ShouldContain("No document maintenance schedule is registered.", StringComparison.Ordinal);
-        var request = transport.Requests.ShouldHaveSingleItem();
+        var request = admin.Requests.ShouldHaveSingleItem();
         request.Message.RequestUri.ShouldNotBeNull().AbsolutePath.ShouldBe("/api/v1/operations/messaging");
     }
 
@@ -170,19 +151,16 @@ public sealed class OperationsOverviewTests : BunitContext
         var body = """{"duePlacementCount":0,"oldestDueAt":null}""";
         var status = HttpStatusCode.OK;
         using var catalogTransport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, status));
-        using var catalogClient = new HttpClient(catalogTransport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogGalleryOperationsApiClient>(new CatalogGalleryOperationsApiClient(catalogClient));
-        using var adminTransport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(EmptyMessaging, HttpStatusCode.OK));
-        using var adminClient = new HttpClient(adminTransport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(adminClient));
+        using var gallery = new GalleryLookupScenario(this, catalogTransport);
+        using var admin = AdminOperationsScenario.Messaging(this, EmptyMessaging);
 
         // Act
         var overview = Render<OperationsOverview>();
-        var empty = overview.FindAll($"{card} dd").Select(metric => metric.TextContent.Trim()).ToArray();
+        var empty = overview.CardValues("stuck-sagas");
         var emptyMarkup = overview.Find(card).TextContent;
         status = unavailableStatus;
         await overview.Find("button").ClickAsync();
-        var unavailable = overview.FindAll($"{card} dd").Select(metric => metric.TextContent.Trim()).ToArray();
+        var unavailable = overview.CardValues("stuck-sagas");
         var unavailableMarkup = overview.Find(card).TextContent;
         body = """{"duePlacementCount":2,"oldestDueAt":"2026-11-20T10:15:00Z","payload":"synthetic-private-event"}""";
         status = HttpStatusCode.OK;
@@ -193,11 +171,10 @@ public sealed class OperationsOverviewTests : BunitContext
         emptyMarkup.ShouldContain(emptyMessage, StringComparison.Ordinal);
         unavailable.ShouldBe(["Unavailable", "Unavailable", "Unavailable"]);
         unavailableMarkup.ShouldNotContain(emptyMessage, StringComparison.Ordinal);
-        var metrics = overview.FindAll($"{card} dd").Select(metric => metric.TextContent.Trim()).ToArray();
-        metrics.ShouldBe(["2", "1h 45m", "Not configured"]);
+        overview.ShouldShowCardValues("stuck-sagas", "2", "1h 45m", "Not configured");
         overview.Find($"{card} time").GetAttribute("datetime").ShouldBe("2026-11-20T10:15:00.0000000+00:00");
         overview.Find($"{card} a").GetAttribute("href").ShouldBe("operations/gallery");
-        overview.Find("[aria-labelledby='catalog-terminal-failures'] dd").TextContent.ShouldBe("0");
+        overview.ShouldShowCount("catalog-terminal-failures", "0");
         overview.Markup.ShouldNotContain("synthetic-private-event", StringComparison.Ordinal);
     }
 
@@ -207,19 +184,15 @@ public sealed class OperationsOverviewTests : BunitContext
         // Arrange
         const string duplicateEventId = "33333333-3333-3333-3333-333333333333";
         const string inbox = "/api/v1/catalog/operations/messaging/inbox";
-        using var adminTransport = new RecordingHttpMessageHandler(request => HttpResponseFactory.Json(
+        using var admin = AdminOperationsScenario.Messaging(this, request => HttpResponseFactory.Json(
             request.Message.RequestUri?.AbsolutePath == "/api/v1/operations/messaging/catalog-delivery"
                 ? """{"rows":[],"nextRecordedAt":null,"nextStorageId":null}""" : EmptyMessaging,
             HttpStatusCode.OK));
-        using var catalogTransport = new RecordingHttpMessageHandler(request => HttpResponseFactory.Json(
+        using var catalog = CatalogInboxScenario.Serving(this, request => HttpResponseFactory.Json(
             request.Message.RequestUri?.AbsolutePath == inbox
                 ? """{"entriesWithDuplicates":1,"duplicateCount":2,"lastObservedAt":"2026-11-24T09:20:00Z"}"""
                 : $$"""{"rows":[{"eventId":"{{duplicateEventId}}","duplicateCount":2,"lastObservedAt":"2026-11-24T09:20:00Z","payload":"synthetic-secret"}],"nextObservedAt":null,"nextEventId":null}""",
             HttpStatusCode.OK));
-        using var adminClient = new HttpClient(adminTransport) { BaseAddress = new Uri("https://admin.example.test") };
-        using var catalogClient = new HttpClient(catalogTransport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(adminClient));
-        Services.AddSingleton<ICatalogInboxOperationsApiClient>(new CatalogInboxOperationsApiClient(catalogClient));
         Services.AddSingleton(TimeProvider.System);
         var overview = Render<OperationsOverview>();
         var link = overview.Find("[aria-labelledby='idempotency-duplicates'] a").GetAttribute("href");
@@ -231,7 +204,7 @@ public sealed class OperationsOverviewTests : BunitContext
         // Assert
         deliveries.Markup.ShouldContain(duplicateEventId, StringComparison.Ordinal);
         deliveries.Markup.ShouldNotContain("synthetic-secret", StringComparison.Ordinal);
-        var requests = catalogTransport.Requests;
+        var requests = catalog.Requests;
         requests.Select(request => request.Method).ToArray().ShouldBe([HttpMethod.Get, HttpMethod.Get, HttpMethod.Get]);
         requests.Select(request => request.Message.RequestUri?.PathAndQuery).ToArray()
             .ShouldBe([inbox, inbox, $"{inbox}/duplicates?limit=25"]);
@@ -267,13 +240,10 @@ public sealed class OperationsOverviewTests : BunitContext
         }).Build();
         Services.AddSingleton<IConfiguration>(configuration);
         OperationsDashboardThresholds.AddOptions(Services);
-        using var transport = new RecordingHttpMessageHandler(request =>
+        using var admin = AdminOperationsScenario.Dashboard(this, request =>
             request.Message.RequestUri?.AbsolutePath == "/api/v1/operations/document-maintenance"
                 ? HttpResponseFactory.Json(maintenance, HttpStatusCode.OK)
                 : HttpResponseFactory.Json(messaging, messagingAvailable ? HttpStatusCode.OK : HttpStatusCode.ServiceUnavailable));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceApiClient>(new DocumentMaintenanceApiClient(client));
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
 
         // Act
         var component = Render<OperationsOverview>();
@@ -294,9 +264,7 @@ public sealed class OperationsOverviewTests : BunitContext
         }).Build();
         Services.AddSingleton<IConfiguration>(configuration);
         OperationsDashboardThresholds.AddOptions(Services);
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(EmptyMessaging, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
+        using var admin = AdminOperationsScenario.Messaging(this, EmptyMessaging);
 
         // Act
         var renderOverview = () => Render<OperationsOverview>();
@@ -311,8 +279,7 @@ public sealed class OperationsOverviewTests : BunitContext
         // Arrange
         using var responseHandler = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(EmptyMessaging, HttpStatusCode.OK));
         using var transport = new GatedHttpMessageHandler(responseHandler);
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
+        using var admin = AdminOperationsScenario.Messaging(this, transport);
 
         // Act
         var component = Render<OperationsOverview>();
@@ -333,9 +300,7 @@ public sealed class OperationsOverviewTests : BunitContext
     {
         // Arrange
         var status = HttpStatusCode.ServiceUnavailable;
-        using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(EmptyMessaging, status));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
+        using var admin = AdminOperationsScenario.Messaging(this, _ => HttpResponseFactory.Json(EmptyMessaging, status));
         var component = Render<OperationsOverview>();
         var error = component.Find("[role='alert']").TextContent;
         var maintenanceCount = component.Find("[aria-labelledby='scheduled-jobs'] dd").TextContent;
@@ -350,35 +315,29 @@ public sealed class OperationsOverviewTests : BunitContext
         maintenanceCount.ShouldBe("0");
         unavailableCount.ShouldBe("Unavailable");
         component.FindAll("[role='alert']").ShouldBeEmpty();
-        component.Find("[aria-labelledby='catalog-terminal-failures'] dd").TextContent.ShouldBe("0");
-        transport.Requests.ShouldHaveCount(2);
+        component.ShouldShowCount("catalog-terminal-failures", "0");
+        admin.Requests.ShouldHaveCount(2);
     }
 
     [Fact]
     public void A_schedule_error_keeps_delivery_health_visible()
     {
         // Arrange
-        using var transport = new RecordingHttpMessageHandler(request =>
+        using var admin = AdminOperationsScenario.Dashboard(this, request =>
             request.Message.RequestUri?.AbsolutePath == "/api/v1/operations/document-maintenance"
                 ? HttpResponseFactory.Json("{}", HttpStatusCode.ServiceUnavailable)
                 : HttpResponseFactory.Json(EmptyMessaging, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceApiClient>(new DocumentMaintenanceApiClient(client));
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
 
         // Act
         var component = Render<OperationsOverview>();
 
         // Assert
         component.Find("[role='alert']").TextContent.ShouldBe("Document maintenance status is unavailable.");
-        var scheduled = component.FindAll("[aria-labelledby='scheduled-jobs'] dd").Select(item => item.TextContent.Trim()).ToArray();
-        scheduled.ShouldBe(["Unavailable", "Unavailable", "Unavailable", "Unavailable"]);
-        var running = component.FindAll("[aria-labelledby='running-jobs'] dd").Select(item => item.TextContent.Trim()).ToArray();
-        var failed = component.FindAll("[aria-labelledby='failed-jobs'] dd").Select(item => item.TextContent.Trim()).ToArray();
-        running.ShouldBe(["Unavailable", "Unavailable", "Unavailable"]);
-        failed.ShouldBe(["Unavailable", "Unavailable", "Unavailable"]);
-        component.Find("[aria-labelledby='pending-outbox'] dd").TextContent.ShouldBe("Unavailable");
-        component.Find("[aria-labelledby='catalog-terminal-failures'] dd").TextContent.ShouldBe("0");
+        component.ShouldShowCardValues("scheduled-jobs", "Unavailable", "Unavailable", "Unavailable", "Unavailable");
+        component.ShouldShowCardValues("running-jobs", "Unavailable", "Unavailable", "Unavailable");
+        component.ShouldShowCardValues("failed-jobs", "Unavailable", "Unavailable", "Unavailable");
+        component.ShouldShowCount("pending-outbox", "Unavailable");
+        component.ShouldShowCount("catalog-terminal-failures", "0");
     }
 
     [Theory]
@@ -393,7 +352,7 @@ public sealed class OperationsOverviewTests : BunitContext
         // Arrange
         const string privateFailure = "synthetic-private-session-detail";
         var tokenUnavailable = true;
-        using var transport = new RecordingHttpMessageHandler(request =>
+        using var admin = AdminOperationsScenario.Dashboard(this, request =>
         {
             var maintenance = request.Message.RequestUri?.AbsolutePath == "/api/v1/operations/document-maintenance";
             if (tokenUnavailable && maintenance == maintenanceFails)
@@ -403,9 +362,6 @@ public sealed class OperationsOverviewTests : BunitContext
 
             return HttpResponseFactory.Json(maintenance ? UnregisteredMaintenance : EmptyMessaging, HttpStatusCode.OK);
         });
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceApiClient>(new DocumentMaintenanceApiClient(client));
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
 
         // Act
         var component = Render<OperationsOverview>();
@@ -426,7 +382,7 @@ public sealed class OperationsOverviewTests : BunitContext
         refreshDisabled.ShouldBe("false");
         component.FindAll("[role='alert']").ShouldBeEmpty();
         component.Find($"[aria-labelledby='{unavailableHeading}'] dd").TextContent.ShouldBe("0");
-        transport.Requests.ShouldHaveCount(4);
+        admin.Requests.ShouldHaveCount(4);
     }
 
     [Fact]
@@ -443,22 +399,18 @@ public sealed class OperationsOverviewTests : BunitContext
         const string duplicateCard = "[aria-labelledby='idempotency-duplicates']";
         var inbox = emptyInbox;
         var tokenUnavailable = false;
-        using var transport = new RecordingHttpMessageHandler(_ => tokenUnavailable
+        using var catalog = CatalogInboxScenario.Serving(this, _ => tokenUnavailable
             ? throw new UserTokenUnavailableException(privateFailure)
             : HttpResponseFactory.Json(inbox, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
-        Services.AddSingleton<ICatalogInboxOperationsApiClient>(new CatalogInboxOperationsApiClient(client));
-        using var messagingTransport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(EmptyMessaging, HttpStatusCode.OK));
-        using var messagingClient = new HttpClient(messagingTransport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(messagingClient));
+        using var admin = AdminOperationsScenario.Messaging(this, EmptyMessaging);
 
         // Act
         var component = Render<OperationsOverview>();
-        var emptyMetrics = component.FindAll($"{duplicateCard} dd").Select(item => item.TextContent.Trim()).ToArray();
+        var emptyMetrics = component.CardValues("idempotency-duplicates");
         var emptyMarkup = component.Markup;
         tokenUnavailable = true;
         await component.Find("button").ClickAsync();
-        var unavailableMetrics = component.FindAll($"{duplicateCard} dd").Select(item => item.TextContent.Trim()).ToArray();
+        var unavailableMetrics = component.CardValues("idempotency-duplicates");
         var retainedSchedule = component.Find("[aria-labelledby='scheduled-jobs'] dd").TextContent;
         var retainedMessaging = component.Find("[aria-labelledby='catalog-terminal-failures'] dd").TextContent;
         var unavailableMarkup = component.Markup;
@@ -479,12 +431,11 @@ public sealed class OperationsOverviewTests : BunitContext
         var duplicateTime = component.Find($"{duplicateCard} time");
         duplicateTime.TextContent.ShouldBe("1d 2h 40m");
         duplicateTime.GetAttribute("datetime").ShouldBe("2026-11-19T09:20:00.0000000+00:00");
-        component.Find("[aria-labelledby='idempotency-duplicates'] a").GetAttribute("href")
-            .ShouldBe("operations/messaging/catalog-delivery?view=inbox#catalog-inbox-heading");
+        component.ShouldLinkCard("idempotency-duplicates", "operations/messaging/catalog-delivery?view=inbox#catalog-inbox-heading");
         component.Markup.ShouldNotContain("synthetic-private-payload", StringComparison.Ordinal);
-        transport.Requests.Select(request => request.Message.RequestUri?.AbsolutePath).ToArray().ShouldBe([
+        catalog.Requests.Select(request => request.Message.RequestUri?.AbsolutePath).ToArray().ShouldBe([
             "/api/v1/catalog/operations/messaging/inbox", "/api/v1/catalog/operations/messaging/inbox", "/api/v1/catalog/operations/messaging/inbox"]);
-        transport.Requests.All(request => request.Method == HttpMethod.Get).ShouldBeTrue();
+        catalog.Requests.All(request => request.Method == HttpMethod.Get).ShouldBeTrue();
     }
 
     [Fact]
@@ -498,18 +449,14 @@ public sealed class OperationsOverviewTests : BunitContext
               {"job":"Idempotency","isPaused":false,"latestRun":{"runId":"33333333-3333-3333-3333-333333333333","startedAtUtc":"2026-11-20T09:30:00Z","status":"Succeeded"}}
             ],"draftRuns":[],"auditRuns":[],"idempotencyRuns":[]}
             """;
-        using var transport = new RecordingHttpMessageHandler(request => HttpResponseFactory.Json(
-            request.Message.RequestUri?.AbsolutePath == "/api/v1/operations/document-maintenance" ? maintenance : EmptyMessaging, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceApiClient>(new DocumentMaintenanceApiClient(client));
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
+        using var admin = AdminOperationsScenario.Dashboard(this, maintenance, EmptyMessaging);
 
         // Act
         var overview = Render<OperationsOverview>();
 
         // Assert
-        overview.Find("[aria-labelledby='failed-jobs'] dd").TextContent.ShouldBe("2");
-        overview.Find("[aria-labelledby='running-jobs'] dd").TextContent.ShouldBe("0");
+        overview.ShouldShowCount("failed-jobs", "2");
+        overview.ShouldShowCount("running-jobs", "0");
     }
 
     [Theory]
@@ -526,11 +473,7 @@ public sealed class OperationsOverviewTests : BunitContext
             }
             ],"draftRuns":[],"auditRuns":[],"idempotencyRuns":[]}
             """;
-        using var transport = new RecordingHttpMessageHandler(request => HttpResponseFactory.Json(
-            request.Message.RequestUri?.AbsolutePath == "/api/v1/operations/document-maintenance" ? maintenance : EmptyMessaging, HttpStatusCode.OK));
-        using var client = new HttpClient(transport) { BaseAddress = new Uri("https://admin.example.test") };
-        Services.AddSingleton<IDocumentMaintenanceApiClient>(new DocumentMaintenanceApiClient(client));
-        Services.AddSingleton<IMessagingHealthApiClient>(new MessagingHealthApiClient(client));
+        using var admin = AdminOperationsScenario.Dashboard(this, maintenance, EmptyMessaging);
         Services.Configure<OperationsDashboardThresholds>(options => options.MaximumCounts["failed-jobs"] = 0);
 
         // Act

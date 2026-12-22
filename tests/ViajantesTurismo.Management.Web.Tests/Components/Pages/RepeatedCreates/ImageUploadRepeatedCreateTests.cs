@@ -51,8 +51,7 @@ public sealed class ImageUploadRepeatedCreateTests : BunitContext
 
         // Assert
         var notice = cut.Find("[role='alert']");
-        notice.TextContent.ShouldContain("An earlier version of this image description was saved. Your latest changes are not saved.", StringComparison.Ordinal);
-        notice.QuerySelector("a").ShouldNotBeNull().GetAttribute("href").ShouldBe($"/catalog/tours/{TourId}/images/review");
+        notice.ShouldLinkToTheSavedVersion("An earlier version of this image description was saved. Your latest changes are not saved.", $"/catalog/tours/{TourId}/images/review");
         cut.Find(field).GetAttribute("value").ShouldBe("Cyclists at the summit.");
         cut.Find(field).HasAttribute("readonly").ShouldBeTrue();
         cut.Find(field).HasAttribute("disabled").ShouldBeFalse();

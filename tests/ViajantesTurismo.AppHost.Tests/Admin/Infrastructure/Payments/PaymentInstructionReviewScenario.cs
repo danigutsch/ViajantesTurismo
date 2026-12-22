@@ -36,8 +36,7 @@ internal static class PaymentInstructionReviewScenario
             ExpectedAccountVersion = account.Version,
             InstallmentIds = [installment.Id],
         };
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         await session.Seed(tour, ct);
         await session.SeedAccount(account, ct);
         var result = await session.Send(new GeneratePaymentInstructionsCommand(booking.Id, null, request, "owner", IdempotencyKey.From("review-load-instruction")), ct);

@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Infrastructure.Tours;
-using ViajantesTurismo.Catalog.Application.Tests.Unit.PublicContent;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Tours;
 
@@ -41,14 +40,14 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task ListTours_returns_stable_title_ordering()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
-        await sut.UpsertDraft(EfCatalogTourReadModelStoreTestsHelpers.CreateTour(Guid.CreateVersion7(), "Zulu"), TestContext.Current.CancellationToken);
-        await sut.UpsertDraft(EfCatalogTourReadModelStoreTestsHelpers.CreateTour(Guid.CreateVersion7(), "Bravo"), TestContext.Current.CancellationToken);
-        await sut.UpsertDraft(EfCatalogTourReadModelStoreTestsHelpers.CreateTour(Guid.CreateVersion7(), "Alpha"), TestContext.Current.CancellationToken);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
+        await scenario.HasDraft(Guid.CreateVersion7(), "Zulu", ct);
+        await scenario.HasDraft(Guid.CreateVersion7(), "Bravo", ct);
+        await scenario.HasDraft(Guid.CreateVersion7(), "Alpha", ct);
 
         // Act
-        var tours = await sut.ListTours(TestContext.Current.CancellationToken);
+        var tours = await scenario.Store.ListTours(ct);
 
         // Assert
         tours.ShouldMatchCollection(tour => tour.Title.ShouldBe("Alpha"), tour => tour.Title.ShouldBe("Bravo"), tour => tour.Title.ShouldBe("Zulu"));
@@ -58,13 +57,13 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task GetTour_returns_matching_tour()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
         var tourId = Guid.CreateVersion7();
-        await sut.UpsertDraft(EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Draft"), TestContext.Current.CancellationToken);
+        await scenario.HasDraft(tourId, "Draft", ct);
 
         // Act
-        var tour = await sut.GetTour(tourId, TestContext.Current.CancellationToken);
+        var tour = await scenario.Store.GetTour(tourId, ct);
 
         // Assert
         _ = tour.ShouldNotBeNull();
@@ -76,11 +75,10 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task GetTour_returns_null_when_tour_is_missing()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
+        await using var scenario = EfTourReadModelScenario.Empty();
 
         // Act
-        var tour = await sut.GetTour(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
+        var tour = await scenario.Store.GetTour(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
         tour.ShouldBeNull();
@@ -90,35 +88,23 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task Presentation_and_publication_status_round_trip_public_fields()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
         var tourId = Guid.CreateVersion7();
-        var updatedAt = TimeProvider.System.GetUtcNow();
-        await sut.UpsertDraft(EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Draft"), TestContext.Current.CancellationToken);
+        await scenario.HasDraft(tourId, "Draft", ct);
+        var presentation = new CatalogTourPresentationUpdate(
+            "Published Tour",
+            "published-tour",
+            "Tour summary",
+            "First paragraph.\n\nSecond paragraph.",
+            "Day one: ride.\nDay two: rest.",
+            "Published Tour SEO",
+            "Published tour search description.");
 
         // Act
-        var updated = await sut.UpdatePresentation(
-            tourId,
-            new CatalogTourPresentationUpdate(
-                "Published Tour",
-                "published-tour",
-                "Tour summary",
-                "First paragraph.\n\nSecond paragraph.",
-                "Day one: ride.\nDay two: rest.",
-                "Published Tour SEO",
-                "Published tour search description."),
-            streamVersion: 2,
-            position: 2,
-            updatedAt,
-            ct: TestContext.Current.CancellationToken);
-        _ = await sut.SetPublicationStatus(
-            tourId,
-            isPublished: true,
-            streamVersion: 3,
-            position: 3,
-            updatedAt: updatedAt.AddMinutes(1),
-            ct: TestContext.Current.CancellationToken);
-        var published = await sut.GetPublishedTourBySlug("published-tour", TestContext.Current.CancellationToken);
+        var updated = await scenario.Edit(tourId, presentation, streamVersion: 2, ct);
+        _ = await scenario.SetPublished(tourId, isPublished: true, streamVersion: 3, ct);
+        var published = await scenario.Store.GetPublishedTourBySlug("published-tour", ct);
 
         // Assert
         _ = updated.ShouldNotBeNull();
@@ -139,8 +125,8 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task Published_row_is_public_without_summary_or_stream_history()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
         var tourId = Guid.CreateVersion7();
         var tour = EfCatalogTourReadModelStoreTestsHelpers.CreateTour(
             tourId,
@@ -151,11 +137,11 @@ public sealed class EfCatalogTourReadModelStoreTests
             StreamVersion = 1,
             Summary = string.Empty
         };
-        await sut.UpsertDraft(tour, TestContext.Current.CancellationToken);
+        await scenario.HasDraft(tour, ct);
 
         // Act
-        var stored = await sut.GetTour(tourId, TestContext.Current.CancellationToken);
-        var published = await sut.GetPublishedTourBySlug(tour.Slug, TestContext.Current.CancellationToken);
+        var stored = await scenario.Store.GetTour(tourId, ct);
+        var published = await scenario.Store.GetPublishedTourBySlug(tour.Slug, ct);
 
         // Assert
         stored.ShouldNotBeNull().IsPublished.ShouldBeTrue();
@@ -166,29 +152,19 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task Out_of_order_partial_projections_preserve_presentation_and_publication_fields()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
         var tourId = Guid.CreateVersion7();
-        await sut.UpsertDraft(
-            EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Draft", "draft-tour", isPublished: false),
-            TestContext.Current.CancellationToken);
-        _ = await sut.SetPublicationStatus(
-            tourId,
-            isPublished: true,
-            streamVersion: 3,
-            position: 3,
-            updatedAt: TimeProvider.System.GetUtcNow(),
-            ct: TestContext.Current.CancellationToken);
+        await scenario.HasDraft(tourId, "Draft", "draft-tour", isPublished: false, ct);
+        _ = await scenario.SetPublished(tourId, isPublished: true, streamVersion: 3, ct);
 
         // Act
-        _ = await sut.UpdatePresentation(
+        _ = await scenario.Edit(
             tourId,
             new CatalogTourPresentationUpdate("Published Tour", "published-tour", "Tour summary", "", "", "", ""),
             streamVersion: 2,
-            position: 2,
-            updatedAt: TimeProvider.System.GetUtcNow(),
-            ct: TestContext.Current.CancellationToken);
-        var projected = await sut.GetTour(tourId, TestContext.Current.CancellationToken);
+            ct);
+        var projected = await scenario.Store.GetTour(tourId, ct);
 
         // Assert
         projected.ShouldNotBeNull();
@@ -203,36 +179,24 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task Presentation_after_an_unprojected_unpublish_clears_stale_publication()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
         var tourId = Guid.CreateVersion7();
-        await sut.UpsertDraft(
-            EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Draft", "draft-tour", isPublished: false),
-            TestContext.Current.CancellationToken);
-        _ = await sut.UpdatePresentation(
+        await scenario.HasDraft(tourId, "Draft", "draft-tour", isPublished: false, ct);
+        _ = await scenario.Edit(
             tourId,
             new CatalogTourPresentationUpdate("Published Tour", "published-tour", "Tour summary", "", "", "", ""),
             streamVersion: 2,
-            position: 2,
-            updatedAt: TimeProvider.System.GetUtcNow(),
-            ct: TestContext.Current.CancellationToken);
-        _ = await sut.SetPublicationStatus(
-            tourId,
-            isPublished: true,
-            streamVersion: 3,
-            position: 3,
-            updatedAt: TimeProvider.System.GetUtcNow(),
-            ct: TestContext.Current.CancellationToken);
+            ct);
+        _ = await scenario.SetPublished(tourId, isPublished: true, streamVersion: 3, ct);
 
         // Act
-        var projected = await sut.UpdatePresentation(
+        var projected = await scenario.Edit(
             tourId,
             new CatalogTourPresentationUpdate("Edited Draft", "edited-draft", "Edited summary", "", "", "", ""),
             streamVersion: 5,
-            position: 5,
-            updatedAt: TimeProvider.System.GetUtcNow(),
-            ct: TestContext.Current.CancellationToken);
-        var publicTour = await sut.GetPublishedTourBySlug("edited-draft", TestContext.Current.CancellationToken);
+            ct);
+        var publicTour = await scenario.Store.GetPublishedTourBySlug("edited-draft", ct);
 
         // Assert
         projected.ShouldNotBeNull();
@@ -246,29 +210,19 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task Delayed_publish_before_a_newer_presentation_does_not_restore_stale_publication()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
         var tourId = Guid.CreateVersion7();
-        await sut.UpsertDraft(
-            EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Draft", "draft-tour", isPublished: false),
-            TestContext.Current.CancellationToken);
-        _ = await sut.UpdatePresentation(
+        await scenario.HasDraft(tourId, "Draft", "draft-tour", isPublished: false, ct);
+        _ = await scenario.Edit(
             tourId,
             new CatalogTourPresentationUpdate("Edited Draft", "edited-draft", "Edited summary", "", "", "", ""),
             streamVersion: 5,
-            position: 5,
-            updatedAt: TimeProvider.System.GetUtcNow(),
-            ct: TestContext.Current.CancellationToken);
+            ct);
 
         // Act
-        var projected = await sut.SetPublicationStatus(
-            tourId,
-            isPublished: true,
-            streamVersion: 3,
-            position: 3,
-            updatedAt: TimeProvider.System.GetUtcNow(),
-            ct: TestContext.Current.CancellationToken);
-        var publicTour = await sut.GetPublishedTourBySlug("edited-draft", TestContext.Current.CancellationToken);
+        var projected = await scenario.SetPublished(tourId, isPublished: true, streamVersion: 3, ct);
+        var publicTour = await scenario.Store.GetPublishedTourBySlug("edited-draft", ct);
 
         // Assert
         projected.ShouldNotBeNull();
@@ -282,19 +236,17 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task UpdatePresentation_trims_title_and_slug()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
         var tourId = Guid.CreateVersion7();
-        await sut.UpsertDraft(EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Draft"), TestContext.Current.CancellationToken);
+        await scenario.HasDraft(tourId, "Draft", ct);
 
         // Act
-        var updated = await sut.UpdatePresentation(
+        var updated = await scenario.Edit(
             tourId,
             new CatalogTourPresentationUpdate("  Public Title  ", "  Mixed-Case-Slug  ", "", "", "", "", ""),
             streamVersion: 2,
-            position: 2,
-            updatedAt: TimeProvider.System.GetUtcNow(),
-            ct: TestContext.Current.CancellationToken);
+            ct);
 
         // Assert
         _ = updated.ShouldNotBeNull();
@@ -306,38 +258,26 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task Presentation_watermark_prevents_an_older_projection_from_overwriting_a_newer_one()
     {
         // Arrange
-        var databaseName = Guid.NewGuid().ToString();
-        var databaseRoot = new InMemoryDatabaseRoot();
-        var tourId = Guid.CreateVersion7();
-        await using (var seedContext = EfPublicContentStoreTestDbContextFactory.Create(databaseName, databaseRoot))
-        {
-            var seedStore = new EfCatalogTourReadModelStore(seedContext);
-            await seedStore.UpsertDraft(
-                EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Draft"),
-                TestContext.Current.CancellationToken);
-            var seedProjection = await seedContext.CatalogTourReadModels.SingleAsync(TestContext.Current.CancellationToken);
-            seedProjection.Position = 5;
-            seedProjection.PublicationPosition = 5;
-            await seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
-        await using var newerContext = EfPublicContentStoreTestDbContextFactory.Create(databaseName, databaseRoot);
-        await using var olderContext = EfPublicContentStoreTestDbContextFactory.Create(databaseName, databaseRoot);
-        var newerProjection = await newerContext.CatalogTourReadModels.SingleAsync(TestContext.Current.CancellationToken);
-        var olderProjection = await olderContext.CatalogTourReadModels.SingleAsync(TestContext.Current.CancellationToken);
-        newerProjection.Title = "Newer projection";
-        newerProjection.PresentationPosition = 3;
-        olderProjection.Title = "Older projection";
-        olderProjection.PresentationPosition = 2;
-        await newerContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var ct = TestContext.Current.CancellationToken;
+        await using var race = await EfTourReadModelRaceScenario.Seeded(
+            stored =>
+            {
+                stored.Position = 5;
+                stored.PublicationPosition = 5;
+            },
+            ct);
+        race.Newer.Title = "Newer projection";
+        race.Newer.PresentationPosition = 3;
+        race.Older.Title = "Older projection";
+        race.Older.PresentationPosition = 2;
+        await race.SaveNewer(ct);
 
         // Act
-        Func<Task> saveOlderProjection = () => olderContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        Func<Task> saveOlderProjection = () => race.SaveOlder(ct);
 
         // Assert
         await saveOlderProjection.ShouldThrow<DbUpdateConcurrencyException>();
-        await using var verificationContext = EfPublicContentStoreTestDbContextFactory.Create(databaseName, databaseRoot);
-        var persisted = await verificationContext.CatalogTourReadModels.SingleAsync(TestContext.Current.CancellationToken);
+        var persisted = await race.ReadStored(ct);
         persisted.Title.ShouldBe("Newer projection");
         persisted.PresentationPosition.ShouldBe(3);
         persisted.Position.ShouldBe(5);
@@ -347,38 +287,26 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task Publication_watermark_prevents_an_older_projection_from_overwriting_a_newer_one()
     {
         // Arrange
-        var databaseName = Guid.NewGuid().ToString();
-        var databaseRoot = new InMemoryDatabaseRoot();
-        var tourId = Guid.CreateVersion7();
-        await using (var seedContext = EfPublicContentStoreTestDbContextFactory.Create(databaseName, databaseRoot))
-        {
-            var seedStore = new EfCatalogTourReadModelStore(seedContext);
-            await seedStore.UpsertDraft(
-                EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Draft"),
-                TestContext.Current.CancellationToken);
-            var seedProjection = await seedContext.CatalogTourReadModels.SingleAsync(TestContext.Current.CancellationToken);
-            seedProjection.Position = 5;
-            seedProjection.PresentationPosition = 5;
-            await seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
-        await using var newerContext = EfPublicContentStoreTestDbContextFactory.Create(databaseName, databaseRoot);
-        await using var olderContext = EfPublicContentStoreTestDbContextFactory.Create(databaseName, databaseRoot);
-        var newerProjection = await newerContext.CatalogTourReadModels.SingleAsync(TestContext.Current.CancellationToken);
-        var olderProjection = await olderContext.CatalogTourReadModels.SingleAsync(TestContext.Current.CancellationToken);
-        newerProjection.IsPublished = true;
-        newerProjection.PublicationPosition = 3;
-        olderProjection.IsPublished = false;
-        olderProjection.PublicationPosition = 2;
-        await newerContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var ct = TestContext.Current.CancellationToken;
+        await using var race = await EfTourReadModelRaceScenario.Seeded(
+            stored =>
+            {
+                stored.Position = 5;
+                stored.PresentationPosition = 5;
+            },
+            ct);
+        race.Newer.IsPublished = true;
+        race.Newer.PublicationPosition = 3;
+        race.Older.IsPublished = false;
+        race.Older.PublicationPosition = 2;
+        await race.SaveNewer(ct);
 
         // Act
-        Func<Task> saveOlderProjection = () => olderContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        Func<Task> saveOlderProjection = () => race.SaveOlder(ct);
 
         // Assert
         await saveOlderProjection.ShouldThrow<DbUpdateConcurrencyException>();
-        await using var verificationContext = EfPublicContentStoreTestDbContextFactory.Create(databaseName, databaseRoot);
-        var persisted = await verificationContext.CatalogTourReadModels.SingleAsync(TestContext.Current.CancellationToken);
+        var persisted = await race.ReadStored(ct);
         persisted.IsPublished.ShouldBeTrue();
         persisted.PublicationPosition.ShouldBe(3);
         persisted.Position.ShouldBe(5);
@@ -388,17 +316,14 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task UpdatePresentation_returns_null_when_tour_is_missing()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
+        await using var scenario = EfTourReadModelScenario.Empty();
 
         // Act
-        var updated = await sut.UpdatePresentation(
+        var updated = await scenario.Edit(
             Guid.CreateVersion7(),
             new CatalogTourPresentationUpdate("Public Title", "public-title", "", "", "", "", ""),
             streamVersion: 2,
-            position: 2,
-            updatedAt: TimeProvider.System.GetUtcNow(),
-            ct: TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken);
 
         // Assert
         updated.ShouldBeNull();
@@ -408,15 +333,13 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task UpsertDraft_trims_slug_for_new_rows()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
         var tourId = Guid.CreateVersion7();
 
         // Act
-        await sut.UpsertDraft(
-            EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Draft", " mixed-slug ", isPublished: true),
-            TestContext.Current.CancellationToken);
-        var tour = await sut.GetTour(tourId, TestContext.Current.CancellationToken);
+        await scenario.HasDraft(tourId, "Draft", " mixed-slug ", isPublished: true, ct);
+        var tour = await scenario.Store.GetTour(tourId, ct);
 
         // Assert
         _ = tour.ShouldNotBeNull();
@@ -427,19 +350,19 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task GetPublishedTourBySlug_trims_lookup_slug()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
         var tourId = Guid.CreateVersion7();
-        await sut.UpsertDraft(
+        await scenario.HasDraft(
             EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Draft", "mixed-slug", isPublished: true) with
             {
                 Summary = "Tour summary",
                 StreamVersion = 3
             },
-            TestContext.Current.CancellationToken);
+            ct);
 
         // Act
-        var tour = await sut.GetPublishedTourBySlug(" mixed-slug ", TestContext.Current.CancellationToken);
+        var tour = await scenario.Store.GetPublishedTourBySlug(" mixed-slug ", ct);
 
         // Assert
         _ = tour.ShouldNotBeNull();
@@ -450,14 +373,12 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task GetPublishedTourBySlug_uses_exact_slug_casing()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
-        await sut.UpsertDraft(
-            EfCatalogTourReadModelStoreTestsHelpers.CreateTour(Guid.CreateVersion7(), "Draft", "Mixed-Slug", isPublished: true),
-            TestContext.Current.CancellationToken);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
+        await scenario.HasDraft(Guid.CreateVersion7(), "Draft", "Mixed-Slug", isPublished: true, ct);
 
         // Act
-        var tour = await sut.GetPublishedTourBySlug("mixed-slug", TestContext.Current.CancellationToken);
+        var tour = await scenario.Store.GetPublishedTourBySlug("mixed-slug", ct);
 
         // Assert
         tour.ShouldBeNull();
@@ -467,14 +388,12 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task GetPublishedTourBySlug_returns_null_when_tour_is_unpublished()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
-        await sut.UpsertDraft(
-            EfCatalogTourReadModelStoreTestsHelpers.CreateTour(Guid.CreateVersion7(), "Draft", "DRAFT", isPublished: false),
-            TestContext.Current.CancellationToken);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
+        await scenario.HasDraft(Guid.CreateVersion7(), "Draft", "DRAFT", isPublished: false, ct);
 
         // Act
-        var tour = await sut.GetPublishedTourBySlug("draft", TestContext.Current.CancellationToken);
+        var tour = await scenario.Store.GetPublishedTourBySlug("draft", ct);
 
         // Assert
         tour.ShouldBeNull();
@@ -484,11 +403,11 @@ public sealed class EfCatalogTourReadModelStoreTests
     public async Task UpsertDraft_preserves_existing_presentation_fields()
     {
         // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var sut = new EfCatalogTourReadModelStore(dbContext);
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = EfTourReadModelScenario.Empty();
         var tourId = Guid.CreateVersion7();
-        await sut.UpsertDraft(EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Draft"), TestContext.Current.CancellationToken);
-        await sut.UpdatePresentation(
+        await scenario.HasDraft(tourId, "Draft", ct);
+        await scenario.Edit(
             tourId,
             new CatalogTourPresentationUpdate(
                 "Public Title",
@@ -499,20 +418,12 @@ public sealed class EfCatalogTourReadModelStoreTests
                 "Tour SEO title",
                 "Tour SEO description"),
             streamVersion: 2,
-            position: 2,
-            updatedAt: TimeProvider.System.GetUtcNow(),
-            ct: TestContext.Current.CancellationToken);
-        _ = await sut.SetPublicationStatus(
-            tourId,
-            isPublished: true,
-            streamVersion: 3,
-            position: 3,
-            updatedAt: TimeProvider.System.GetUtcNow(),
-            ct: TestContext.Current.CancellationToken);
+            ct);
+        _ = await scenario.SetPublished(tourId, isPublished: true, streamVersion: 3, ct);
 
         // Act
-        await sut.UpsertDraft(EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Projection Title"), TestContext.Current.CancellationToken);
-        var tours = await sut.ListTours(TestContext.Current.CancellationToken);
+        await scenario.HasDraft(tourId, "Projection Title", ct);
+        var tours = await scenario.Store.ListTours(ct);
 
         // Assert
         var tour = tours.ShouldHaveSingleItem();
@@ -525,5 +436,4 @@ public sealed class EfCatalogTourReadModelStoreTests
         tour.SeoDescription.ShouldBe("Tour SEO description");
         tour.IsPublished.ShouldBeTrue();
     }
-
 }

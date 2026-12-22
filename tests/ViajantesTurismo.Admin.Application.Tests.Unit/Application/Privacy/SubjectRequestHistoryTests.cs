@@ -45,9 +45,8 @@ public sealed class SubjectRequestHistoryTests
     public async Task Resending_an_open_request_and_a_refused_verification_record_nothing_more()
     {
         // Arrange
-        var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
-        var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Access", ct);
+        var (harness, caseId) = await SubjectRequestHarness.WithVerifiedCase("Access", ct);
         var recorded = harness.History.Entries.Count;
 
         // Act
@@ -66,9 +65,8 @@ public sealed class SubjectRequestHistoryTests
     public async Task A_sole_admin_erasure_records_the_request_and_its_completion_with_the_staff_count()
     {
         // Arrange
-        var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
-        var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Erasure", ct);
+        var (harness, caseId) = await SubjectRequestHarness.WithVerifiedCase("Erasure", ct);
 
         // Act
         var result = await harness.RequestErasure.Handle(new RequestSubjectErasureCommand(caseId, AdminId), ct);

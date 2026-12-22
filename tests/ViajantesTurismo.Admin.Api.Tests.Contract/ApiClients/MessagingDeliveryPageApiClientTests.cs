@@ -20,18 +20,15 @@ public sealed class MessagingDeliveryPageApiClientTests
     public async Task Delivery_pages_reject_null_rows_and_invalid_cursor_pairs(string body)
     {
         // Arrange
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new MessagingHealthApiClient(client);
-        var ct = TestContext.Current.CancellationToken;
+        using var api = RecordedApi.Replying(body);
+        var sut = new MessagingHealthApiClient(api.Client);
 
         // Act
-        var transport = await sut.ReadCatalogDelivery(new CatalogDeliveryFilters(), ct);
-        var outbox = await sut.ReadOutboxDelivery(new OutboxDeliveryFilters(), ct);
+        var pages = await DeliveryPageOutcomes.Read(
+            sut, new CatalogDeliveryFilters(), new OutboxDeliveryFilters(), TestContext.Current.CancellationToken);
 
         // Assert
-        new[] { transport.Kind, outbox.Kind }.ShouldBe([HttpOutcomeKind.MalformedBody, HttpOutcomeKind.MalformedBody]);
-        transport.Value.ShouldBeNull();
-        outbox.Value.ShouldBeNull();
+        pages.ShouldBothBeMalformed();
     }
 
     [Fact]
@@ -57,17 +54,13 @@ public sealed class MessagingDeliveryPageApiClientTests
         var populatedOutbox = await sut.ReadOutboxDelivery(new OutboxDeliveryFilters(), ct);
 
         // Assert
-        emptyTransport.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        emptyTransport.Value.ShouldNotBeNull().Rows.ShouldBeEmpty();
-        emptyOutbox.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        emptyOutbox.Value.ShouldNotBeNull().Rows.ShouldBeEmpty();
-        populatedTransport.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var transportPage = populatedTransport.Value.ShouldNotBeNull();
+        emptyTransport.ShouldSucceed().Rows.ShouldBeEmpty();
+        emptyOutbox.ShouldSucceed().Rows.ShouldBeEmpty();
+        var transportPage = populatedTransport.ShouldSucceed();
         var transportRow = transportPage.Rows.ShouldHaveSingleItem();
         transportPage.NextRecordedAt.ShouldBe(transportRow.RecordedAt);
         transportPage.NextStorageId.ShouldBe(transportRow.StorageId);
-        populatedOutbox.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var outboxPage = populatedOutbox.Value.ShouldNotBeNull();
+        var outboxPage = populatedOutbox.ShouldSucceed();
         var outboxRow = outboxPage.Rows.ShouldHaveSingleItem();
         outboxPage.NextRecordedAt.ShouldBe(outboxRow.RecordedAt);
         outboxPage.NextStorageId.ShouldBe(outboxRow.StorageId);
@@ -91,18 +84,15 @@ public sealed class MessagingDeliveryPageApiClientTests
         var body = $$"""
             {"rows":{{(hasRows ? rows : "[]")}},"nextRecordedAt":"{{nextRecordedAt}}","nextStorageId":"{{nextStorageId}}"}
             """;
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new MessagingHealthApiClient(client);
-        var ct = TestContext.Current.CancellationToken;
+        using var api = RecordedApi.Replying(body);
+        var sut = new MessagingHealthApiClient(api.Client);
 
         // Act
-        var transport = await sut.ReadCatalogDelivery(new CatalogDeliveryFilters(), ct);
-        var outbox = await sut.ReadOutboxDelivery(new OutboxDeliveryFilters(), ct);
+        var pages = await DeliveryPageOutcomes.Read(
+            sut, new CatalogDeliveryFilters(), new OutboxDeliveryFilters(), TestContext.Current.CancellationToken);
 
         // Assert
-        new[] { transport.Kind, outbox.Kind }.ShouldBe([expected, expected]);
-        new[] { transport.Value is not null, outbox.Value is not null }
-            .ShouldBe([expected == HttpOutcomeKind.Succeeded, expected == HttpOutcomeKind.Succeeded]);
+        pages.ShouldBothReport(expected);
     }
 
     [Theory]
@@ -122,20 +112,18 @@ public sealed class MessagingDeliveryPageApiClientTests
         var previousPosition = repeatsCursor ? 1 : ContractConstants.DefaultCatalogDeliveryPageSize + 1;
         var previousId = new Guid(previousPosition, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         var previousTime = new DateTimeOffset(2026, 11, 25, 14, 30, 0, TimeSpan.FromHours(4));
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new MessagingHealthApiClient(client);
-        var ct = TestContext.Current.CancellationToken;
+        using var api = RecordedApi.Replying(body);
+        var sut = new MessagingHealthApiClient(api.Client);
 
         // Act
-        var transport = await sut.ReadCatalogDelivery(
-            new CatalogDeliveryFilters(AfterRecordedAt: previousTime, AfterStorageId: previousId), ct);
-        var outbox = await sut.ReadOutboxDelivery(
-            new OutboxDeliveryFilters(AfterRecordedAt: previousTime, AfterStorageId: previousId), ct);
+        var pages = await DeliveryPageOutcomes.Read(
+            sut,
+            new CatalogDeliveryFilters(AfterRecordedAt: previousTime, AfterStorageId: previousId),
+            new OutboxDeliveryFilters(AfterRecordedAt: previousTime, AfterStorageId: previousId),
+            TestContext.Current.CancellationToken);
 
         // Assert
-        new[] { transport.Kind, outbox.Kind }.ShouldBe([expected, expected]);
-        new[] { transport.Value is not null, outbox.Value is not null }
-            .ShouldBe([expected == HttpOutcomeKind.Succeeded, expected == HttpOutcomeKind.Succeeded]);
+        pages.ShouldBothReport(expected);
     }
 
     [Theory]
@@ -157,22 +145,21 @@ public sealed class MessagingDeliveryPageApiClientTests
             """;
         var previousTime = new DateTimeOffset(2026, 11, 25, 14, 30, 0, TimeSpan.FromHours(4));
         var previousId = Guid.Parse("80000000-0000-0000-0000-000000000000");
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new MessagingHealthApiClient(client);
-        var ct = TestContext.Current.CancellationToken;
+        using var api = RecordedApi.Replying(body);
+        var sut = new MessagingHealthApiClient(api.Client);
 
         // Act
-        var transport = await sut.ReadCatalogDelivery(
-            new CatalogDeliveryFilters(AfterRecordedAt: previousTime, AfterStorageId: previousId), ct);
-        var outbox = await sut.ReadOutboxDelivery(
-            new OutboxDeliveryFilters(AfterRecordedAt: previousTime, AfterStorageId: previousId), ct);
+        var pages = await DeliveryPageOutcomes.Read(
+            sut,
+            new CatalogDeliveryFilters(AfterRecordedAt: previousTime, AfterStorageId: previousId),
+            new OutboxDeliveryFilters(AfterRecordedAt: previousTime, AfterStorageId: previousId),
+            TestContext.Current.CancellationToken);
 
         // Assert
-        new[] { transport.Kind, outbox.Kind }.ShouldBe([expected, expected]);
-        transport.StatusCode.ShouldBe(HttpStatusCode.OK);
-        outbox.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var hasValue = expected == HttpOutcomeKind.Succeeded;
-        new[] { transport.Value is not null, outbox.Value is not null }.ShouldBe([hasValue, hasValue]);
+        pages.ShouldBothBeOfKind(expected);
+        pages.Transport.StatusCode.ShouldBe(HttpStatusCode.OK);
+        pages.Outbox.StatusCode.ShouldBe(HttpStatusCode.OK);
+        pages.ShouldBothHaveValue(expected == HttpOutcomeKind.Succeeded);
     }
 
     [Theory]
@@ -190,18 +177,18 @@ public sealed class MessagingDeliveryPageApiClientTests
              "nextRecordedAt":null,"nextStorageId":null}
             """;
         var since = new DateTimeOffset(2026, 11, 25, 14, 30, 0, TimeSpan.FromHours(4));
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new MessagingHealthApiClient(client);
-        var ct = TestContext.Current.CancellationToken;
+        using var api = RecordedApi.Replying(body);
+        var sut = new MessagingHealthApiClient(api.Client);
 
         // Act
-        var transport = await sut.ReadCatalogDelivery(new CatalogDeliveryFilters("fixture-event", "TourChanged", since), ct);
-        var outbox = await sut.ReadOutboxDelivery(new OutboxDeliveryFilters("fixture-event", "TourChanged", since), ct);
+        var pages = await DeliveryPageOutcomes.Read(
+            sut,
+            new CatalogDeliveryFilters("fixture-event", "TourChanged", since),
+            new OutboxDeliveryFilters("fixture-event", "TourChanged", since),
+            TestContext.Current.CancellationToken);
 
         // Assert
-        new[] { transport.Kind, outbox.Kind }.ShouldBe([expected, expected]);
-        new[] { transport.Value is not null, outbox.Value is not null }
-            .ShouldBe([expected == HttpOutcomeKind.Succeeded, expected == HttpOutcomeKind.Succeeded]);
+        pages.ShouldBothReport(expected);
     }
 
     [Theory]
@@ -225,8 +212,8 @@ public sealed class MessagingDeliveryPageApiClientTests
         var body = $$"""
             {"rows":[{{string.Join(',', rows)}}],"nextRecordedAt":{{nextAt}},"nextStorageId":{{nextId}},"includesPublished":{{responseMode}}}
             """;
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new MessagingHealthApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new MessagingHealthApiClient(api.Client);
         var filters = new OutboxDeliveryFilters("fixture-event") { IncludePublished = retained };
 
         // Act
@@ -248,17 +235,14 @@ public sealed class MessagingDeliveryPageApiClientTests
                  "recordedAt":"2026-11-25T10:30:00Z","attempts":0,"lastAttemptAt":null,"nextAttemptAt":null,"terminalAt":null}
                 """));
         var body = $$"""{"rows":[{{string.Join(',', rows)}}],"nextRecordedAt":null,"nextStorageId":null}""";
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new MessagingHealthApiClient(client);
-        var ct = TestContext.Current.CancellationToken;
+        using var api = RecordedApi.Replying(body);
+        var sut = new MessagingHealthApiClient(api.Client);
 
         // Act
-        var transport = await sut.ReadCatalogDelivery(new CatalogDeliveryFilters(), ct);
-        var outbox = await sut.ReadOutboxDelivery(new OutboxDeliveryFilters(), ct);
+        var pages = await DeliveryPageOutcomes.Read(
+            sut, new CatalogDeliveryFilters(), new OutboxDeliveryFilters(), TestContext.Current.CancellationToken);
 
         // Assert
-        new[] { transport.Kind, outbox.Kind }.ShouldBe([HttpOutcomeKind.MalformedBody, HttpOutcomeKind.MalformedBody]);
-        transport.Value.ShouldBeNull();
-        outbox.Value.ShouldBeNull();
+        pages.ShouldBothBeMalformed();
     }
 }

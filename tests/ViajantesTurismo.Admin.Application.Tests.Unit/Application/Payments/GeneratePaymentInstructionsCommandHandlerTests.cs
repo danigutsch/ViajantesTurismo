@@ -21,9 +21,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var command = new GeneratePaymentInstructionsCommand(
             scenario.BookingId, null, scenario.GenerateInput(account, [installment.Id]), "owner", PaymentApplicationInputs.Key());
 
@@ -84,9 +82,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
     public async Task A_request_without_an_installment_list_is_rejected_before_anything_is_claimed()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var input = scenario.GenerateInput(account, [installment.Id]) with
         {
             InstallmentIds = null!
@@ -97,8 +93,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         var result = await scenario.GenerateHandler().Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["installments"]);
+        result.ShouldBeInvalidFor("installments");
         scenario.Documents.AddedDocuments.ShouldBeEmpty();
         scenario.IdempotencyStore.CompletedCount.ShouldBe(0);
     }
@@ -107,9 +102,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
     public async Task An_unknown_booking_has_no_instruction_source()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var command = new GeneratePaymentInstructionsCommand(
             Guid.CreateVersion7(), null, scenario.GenerateInput(account, [installment.Id]), "owner", PaymentApplicationInputs.Key());
 
@@ -118,17 +111,14 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
-        scenario.Documents.AddedDocuments.ShouldBeEmpty();
-        scenario.Instructions.Audits.ShouldBeEmpty();
+        scenario.ShouldHaveGeneratedNothing();
     }
 
     [Fact]
     public async Task An_unknown_recipient_account_has_no_instruction_source()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var input = scenario.GenerateInput(account, [installment.Id]) with
         {
             AccountId = Guid.CreateVersion7()
@@ -149,9 +139,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
     public async Task Stale_financial_or_account_versions_are_rejected_as_changed(long historyVersionOffset, long accountVersionOffset)
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var current = scenario.GenerateInput(account, [installment.Id]);
         var input = current with
         {
@@ -165,16 +153,14 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Documents.AddedDocuments.ShouldBeEmpty();
-        scenario.Instructions.Audits.ShouldBeEmpty();
+        scenario.ShouldHaveGeneratedNothing();
     }
 
     [Fact]
     public async Task A_booking_without_any_financial_terms_cannot_be_instructed()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithVerifiedAccount();
         var input = new GeneratePaymentInstructionsDto
         {
             ExpectedVersion = 0,
@@ -216,9 +202,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
     public async Task Generation_without_an_authenticated_actor_is_rejected()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var command = new GeneratePaymentInstructionsCommand(
             scenario.BookingId, null, scenario.GenerateInput(account, [installment.Id]), " ", PaymentApplicationInputs.Key());
 
@@ -227,8 +211,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        scenario.Documents.AddedDocuments.ShouldBeEmpty();
-        scenario.Instructions.Audits.ShouldBeEmpty();
+        scenario.ShouldHaveGeneratedNothing();
     }
 
     [Fact]
@@ -254,9 +237,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         await scenario.GenerateInstruction(account, installment, quoteId: null, ct);
         var command = new GeneratePaymentInstructionsCommand(
             scenario.BookingId, null, scenario.GenerateInput(account, [installment.Id]), "owner", PaymentApplicationInputs.Key());
@@ -274,9 +255,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
     public async Task A_first_generation_must_not_claim_a_document_version()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var input = scenario.GenerateInput(account, [installment.Id], expectedDocumentVersion: 1);
         var command = new GeneratePaymentInstructionsCommand(scenario.BookingId, null, input, "owner", PaymentApplicationInputs.Key());
 
@@ -284,8 +263,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         var result = await scenario.GenerateHandler().Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["documentVersion"]);
+        result.ShouldBeInvalidFor("documentVersion");
         scenario.Documents.AddedDocuments.ShouldBeEmpty();
     }
 
@@ -294,9 +272,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var first = await scenario.GenerateInstruction(account, installment, quoteId: null, ct);
         var input = scenario.GenerateInput(account, [installment.Id], expectedDocumentVersion: scenario.DocumentVersion(first));
         var command = new GeneratePaymentInstructionsCommand(scenario.BookingId, first, input, "owner", PaymentApplicationInputs.Key());
@@ -323,9 +299,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var first = await scenario.GenerateInstruction(account, installment, quoteId: null, ct);
         var input = scenario.GenerateInput(account, [installment.Id], expectedDocumentVersion: scenario.DocumentVersion(first) + 1);
         var command = new GeneratePaymentInstructionsCommand(scenario.BookingId, first, input, "owner", PaymentApplicationInputs.Key());
@@ -342,9 +316,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
     public async Task Regeneration_cannot_replace_a_document_that_is_not_a_payment_instruction()
     {
         // Arrange
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var contract = TravelDocumentBuilder.Create(createdAt: PaymentScenario.Now);
         var contractRevision = contract.Latest();
         scenario.Documents.Add(contract);

@@ -12,9 +12,7 @@ public sealed class StaffMemberRepeatedCreateTests : BunitContext
 {
     public StaffMemberRepeatedCreateTests()
     {
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        this.SignInAsAdmin();
     }
 
     [Fact]
@@ -23,10 +21,7 @@ public sealed class StaffMemberRepeatedCreateTests : BunitContext
         // Arrange
         using var api = new LostReplyAdminApi(this);
         var cut = Render<StaffDirectory>();
-        await cut.WaitForElement("#staff-subject").ChangeAsync("staff-0002");
-        await cut.Find("#staff-name").ChangeAsync("Bruno");
-        api.LosesNextReply = true;
-        await cut.Find("form").SubmitAsync();
+        await StaffMemberRepeatedCreateActions.LoseReply(cut, api);
 
         // Act
         await cut.Find("form").SubmitAsync();
@@ -42,10 +37,7 @@ public sealed class StaffMemberRepeatedCreateTests : BunitContext
         // Arrange
         using var api = new LostReplyAdminApi(this);
         var cut = Render<StaffDirectory>();
-        await cut.WaitForElement("#staff-subject").ChangeAsync("staff-0002");
-        await cut.Find("#staff-name").ChangeAsync("Bruno");
-        api.LosesNextReply = true;
-        await cut.Find("form").SubmitAsync();
+        await StaffMemberRepeatedCreateActions.LoseReply(cut, api);
         await cut.Find("#staff-name").ChangeAsync("Bruna");
 
         // Act

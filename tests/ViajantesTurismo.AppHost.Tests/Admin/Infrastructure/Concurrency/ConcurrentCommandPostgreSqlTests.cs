@@ -1,4 +1,3 @@
-using SharedKernel.Mediator;
 using SharedKernel.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Concurrency;
@@ -20,8 +19,7 @@ public sealed class ConcurrentCommandPostgreSqlTests(AppHostPostgreSqlFixture fi
         var (tourName, _, _) = await scenario.Read(ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         tourName.ShouldBe(raced[0] is null ? "First edit" : "Second edit");
     }
 
@@ -37,8 +35,7 @@ public sealed class ConcurrentCommandPostgreSqlTests(AppHostPostgreSqlFixture fi
         var (_, firstName, _) = await scenario.Read(ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         firstName.ShouldBe(raced[0] is null ? "First" : "Second");
     }
 
@@ -54,8 +51,7 @@ public sealed class ConcurrentCommandPostgreSqlTests(AppHostPostgreSqlFixture fi
             scenario.ChangeNotes(scenario.FirstBookingId), scenario.ChangeDiscount(scenario.FirstBookingId), ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
     }
 
     [Fact]
@@ -71,8 +67,7 @@ public sealed class ConcurrentCommandPostgreSqlTests(AppHostPostgreSqlFixture fi
         var (_, _, confirmed) = await scenario.Read(ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         confirmed.ShouldBe(1);
     }
 
@@ -87,7 +82,6 @@ public sealed class ConcurrentCommandPostgreSqlTests(AppHostPostgreSqlFixture fi
         var raced = await scenario.Race(scenario.RenameTour("Edited"), scenario.AddBooking(Guid.CreateVersion7()), ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
     }
 }

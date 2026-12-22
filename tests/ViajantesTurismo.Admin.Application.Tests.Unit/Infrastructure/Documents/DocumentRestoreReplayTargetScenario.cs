@@ -55,6 +55,16 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
     public static DocumentHoldReleaseProposal ProposalFor(Hold hold) =>
         new(Guid.CreateVersion7(), hold.Id, Guid.CreateVersion7(), "actor-0001", "reason.case-closed", Now.AddHours(1), 2);
 
+    /// <summary>Restores a pending release request for a new active hold and returns its recorded proposal.</summary>
+    public async Task<DocumentHoldReleaseProposal> AddRestoredReleaseRequest(CancellationToken ct)
+    {
+        var proposal = ProposalFor(AddHold(Guid.CreateVersion7()));
+        var outcome = await Target.RestoreHoldReleaseRequest(proposal, ct);
+        return outcome == DocumentReplayOutcome.Applied
+            ? proposal
+            : throw new InvalidOperationException($"The release request was not restored: {outcome}.");
+    }
+
     /// <summary>Creates a scenario with an empty restored database and hold store.</summary>
     public static DocumentRestoreReplayTargetScenario Create() => new();
 

@@ -54,8 +54,7 @@ public sealed class DetailsPageTests : BunitContext
         _fakeBookingsApi.AddBooking(booking);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(p => p.Id, booking.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = this.ShowBookingDetails(booking.Id);
 
         // Assert
         var editLink = cut.FindAll("a").FirstOrDefault(a => a.TextContent.Contains("Edit Booking", StringComparison.Ordinal));
@@ -80,20 +79,18 @@ public sealed class DetailsPageTests : BunitContext
         _fakeBookingsApi.AddBooking(booking);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, booking.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = this.ShowBookingDetails(booking.Id);
 
         // Assert
-        var terms = cut.FindAll("dt");
-        var total = terms.ShouldHaveSingleItem(term => term.TextContent.Trim() == "Total Price").NextElementSibling;
-        var discount = terms.ShouldHaveSingleItem(term => term.TextContent.Trim() == "Discount").NextElementSibling;
-        var paid = terms.ShouldHaveSingleItem(term => term.TextContent.Trim() == "Amount Paid").NextElementSibling;
-        var balance = terms.ShouldHaveSingleItem(term => term.TextContent.Trim() == "Remaining Balance").NextElementSibling;
+        var total = cut.DefinitionOf("Total Price");
+        var discount = cut.DefinitionOf("Discount");
+        var paid = cut.DefinitionOf("Amount Paid");
+        var balance = cut.DefinitionOf("Remaining Balance");
 
-        total.ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.TotalPrice, currency));
-        paid.ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.AmountPaid, currency));
-        balance.ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.RemainingBalance, currency));
-        discount.ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.DiscountAmount, currency));
+        total.TextContent.Trim().ShouldBe(MoneyText.Of(booking.TotalPrice, currency));
+        paid.TextContent.Trim().ShouldBe(MoneyText.Of(booking.AmountPaid, currency));
+        balance.TextContent.Trim().ShouldBe(MoneyText.Of(booking.RemainingBalance, currency));
+        discount.TextContent.Trim().ShouldBe(MoneyText.Of(booking.DiscountAmount, currency));
     }
 
     [Fact]
@@ -104,12 +101,10 @@ public sealed class DetailsPageTests : BunitContext
         _fakeBookingsApi.AddBooking(booking);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, booking.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = this.ShowBookingDetails(booking.Id);
 
         // Assert
-        var term = cut.FindAll("dt").ShouldHaveSingleItem(item => item.TextContent.Trim() == "Discount");
-        var discount = term.NextElementSibling.ShouldNotBeNull();
+        var discount = cut.DefinitionOf("Discount");
         discount.TextContent.Trim().ShouldBe("25 %");
     }
 
@@ -128,25 +123,12 @@ public sealed class DetailsPageTests : BunitContext
         _fakeBookingsApi.AddBooking(booking);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, booking.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = this.ShowBookingDetails(booking.Id);
 
         // Assert
-        var terms = cut.FindAll("dt");
-        var roomTypeTerm = terms.ShouldHaveSingleItem(term => term.TextContent.Trim() == "Room Type");
-        var roomTypeValue = roomTypeTerm.NextElementSibling;
-        _ = roomTypeValue.ShouldNotBeNull();
-        roomTypeValue.TextContent.ShouldContain("Double Occupancy", StringComparison.Ordinal);
-
-        var principalBikeTerm = terms.ShouldHaveSingleItem(term => term.TextContent.Trim() == "Principal Bike");
-        var principalBikeValue = principalBikeTerm.NextElementSibling;
-        _ = principalBikeValue.ShouldNotBeNull();
-        principalBikeValue.TextContent.ShouldContain("E-Bike", StringComparison.Ordinal);
-
-        var companionBikeTerm = terms.ShouldHaveSingleItem(term => term.TextContent.Trim() == "Companion Bike");
-        var companionBikeValue = companionBikeTerm.NextElementSibling;
-        _ = companionBikeValue.ShouldNotBeNull();
-        companionBikeValue.TextContent.ShouldContain("Regular", StringComparison.Ordinal);
+        cut.DefinitionOf("Room Type").TextContent.ShouldContain("Double Occupancy", StringComparison.Ordinal);
+        cut.DefinitionOf("Principal Bike").TextContent.ShouldContain("E-Bike", StringComparison.Ordinal);
+        cut.DefinitionOf("Companion Bike").TextContent.ShouldContain("Regular", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -161,8 +143,7 @@ public sealed class DetailsPageTests : BunitContext
         _fakeBookingsApi.AddBooking(booking);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, booking.Id));
-        cut.WaitForAssertion(() => cut.Find("h1"));
+        var cut = this.ShowBookingDetails(booking.Id);
 
         // Assert
         var actionIsVisible = cut.FindAll("button").Any(button =>
@@ -183,12 +164,10 @@ public sealed class DetailsPageTests : BunitContext
         _fakeDocumentsApi.GeneratedDocument = document;
         var navigationManager = this.GetNavigationManager();
         navigationManager.NavigateTo($"/bookings/{booking.Id}");
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenBookingDetails(booking.Id);
 
         // Act
-        var generateButton = cut.FindAll("button").ShouldHaveSingleItem(button =>
-            button.TextContent.Contains("Generate contract draft", StringComparison.Ordinal));
+        var generateButton = cut.GenerateContractDraftButton();
         await cut.InvokeAsync(() => generateButton.Click());
 
         // Assert
@@ -203,12 +182,10 @@ public sealed class DetailsPageTests : BunitContext
         _fakeBookingsApi.AddBooking(booking);
         var navigationManager = this.GetNavigationManager();
         navigationManager.NavigateTo($"/bookings/{booking.Id}");
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenBookingDetails(booking.Id);
 
         // Act
-        var generateButton = cut.FindAll("button").ShouldHaveSingleItem(button =>
-            button.TextContent.Contains("Generate contract draft", StringComparison.Ordinal));
+        var generateButton = cut.GenerateContractDraftButton();
         await cut.InvokeAsync(() => generateButton.Click());
 
         // Assert
@@ -226,10 +203,8 @@ public sealed class DetailsPageTests : BunitContext
         var booking = BuildBookingDto(status: BookingStatusDto.Confirmed);
         _fakeBookingsApi.AddBooking(booking);
         _fakeDocumentsApi.GenerateContractDraftException = new HttpRequestException("The connection closed before the answer.");
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
-        var generateButton = cut.FindAll("button").ShouldHaveSingleItem(button =>
-            button.TextContent.Contains("Generate contract draft", StringComparison.Ordinal));
+        var cut = await this.OpenBookingDetails(booking.Id);
+        var generateButton = cut.GenerateContractDraftButton();
 
         // Act
         await cut.InvokeAsync(() => generateButton.Click());
@@ -248,10 +223,8 @@ public sealed class DetailsPageTests : BunitContext
         // Arrange
         var booking = BuildBookingDto(status: BookingStatusDto.Confirmed);
         _fakeBookingsApi.AddBooking(booking);
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
-        var generateButton = cut.FindAll("button").ShouldHaveSingleItem(button =>
-            button.TextContent.Contains("Generate contract draft", StringComparison.Ordinal));
+        var cut = await this.OpenBookingDetails(booking.Id);
+        var generateButton = cut.GenerateContractDraftButton();
 
         // Act
         await cut.InvokeAsync(() => generateButton.Click());
@@ -272,10 +245,8 @@ public sealed class DetailsPageTests : BunitContext
         {
             BookingId = booking.Id
         };
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
-        var generateButton = cut.FindAll("button").ShouldHaveSingleItem(button =>
-            button.TextContent.Contains("Generate contract draft", StringComparison.Ordinal));
+        var cut = await this.OpenBookingDetails(booking.Id);
+        var generateButton = cut.GenerateContractDraftButton();
 
         // Act
         await cut.InvokeAsync(() => generateButton.Click());
@@ -332,10 +303,8 @@ public sealed class DetailsPageTests : BunitContext
         var booking = BuildBookingDto(status: BookingStatusDto.Confirmed);
         _fakeBookingsApi.AddBooking(booking);
         _fakeDocumentsApi.GenerateContractDraftException = new InvalidOperationException("contract template path leaked");
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, booking.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
-        var generateButton = cut.FindAll("button").ShouldHaveSingleItem(button =>
-            button.TextContent.Contains("Generate contract draft", StringComparison.Ordinal));
+        var cut = await this.OpenBookingDetails(booking.Id);
+        var generateButton = cut.GenerateContractDraftButton();
 
         // Act
         await cut.InvokeAsync(() => generateButton.Click());

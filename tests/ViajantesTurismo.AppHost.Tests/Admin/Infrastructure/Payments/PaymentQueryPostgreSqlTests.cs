@@ -18,10 +18,8 @@ public sealed class PaymentQueryPostgreSqlTests(AppHostPostgreSqlFixture fixture
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var seed = scenario.Open();
-        await seed.Migrate(ct);
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban(
-            "Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", scenario.Clock.GetUtcNow()).Value;
+        await using var seed = await scenario.OpenMigrated(ct);
+        var account = scenario.EurIbanAccount();
         await seed.SeedAccount(account, ct);
         var originalAudits = await seed.AuditCount(ct);
 
@@ -49,8 +47,7 @@ public sealed class PaymentQueryPostgreSqlTests(AppHostPostgreSqlFixture fixture
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var seed = scenario.Open();
-        await seed.Migrate(ct);
+        await using var seed = await scenario.OpenMigrated(ct);
         const string identifier = "DE89370400440532013000";
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", identifier, "COBADEFFXXX", Currency.Eur).Value;
         var now = scenario.Clock.GetUtcNow();
@@ -94,8 +91,7 @@ public sealed class PaymentQueryPostgreSqlTests(AppHostPostgreSqlFixture fixture
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var seed = scenario.Open();
-        await seed.Migrate(ct);
+        await using var seed = await scenario.OpenMigrated(ct);
         var tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
         var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value;
         await seed.Seed(tour, ct);

@@ -1,5 +1,4 @@
 using SharedKernel.HttpClients;
-using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api;
@@ -16,11 +15,7 @@ public sealed class CatalogApiClientIntegrationTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = CatalogApiTestHost.CreateAnonymous();
-        using var http = factory.CreateClient();
-        if (role is not null)
-        {
-            CatalogApiTestHost.ConfigureAuthenticatedClient(http, role);
-        }
+        using var http = factory.CreateClientAs(role);
 
         // Act
         using var response = await http.GetAsync(new Uri("/api/v1/catalog/public-content-overview", UriKind.Relative), ct);
@@ -36,17 +31,7 @@ public sealed class CatalogApiClientIntegrationTests
         var cancellationToken = TestContext.Current.CancellationToken;
         var tourId = Guid.CreateVersion7();
         var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "CLIENT-TOUR-1",
-                "Draft Tour",
-                "draft-tour",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            cancellationToken);
+        await tourStore.SeedUnpublished(tourId, "CLIENT-TOUR-1", "Draft Tour", "draft-tour");
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore());
         using var httpClient = factory.CreateClient();
         var managementClient = new CatalogToursApiClient(httpClient);
@@ -107,13 +92,7 @@ public sealed class CatalogApiClientIntegrationTests
         await using var factory = CatalogApiTestHost.Create();
         using var httpClient = factory.CreateClient();
         var sut = new PublicContentApiClient(httpClient);
-        var request = new UpsertPublicContentRequest
-        {
-            Id = Guid.CreateVersion7(),
-            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
-        };
-        request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" });
-        request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.PortugueseBrazil, Title = "Bem-vindo", Body = "Pedale conosco" });
+        var request = PublicContentRequests.Welcome();
 
         // Act
         var savedOutcome = await sut.SaveContent("home.hero", request, entityTag: null, cancellationToken);

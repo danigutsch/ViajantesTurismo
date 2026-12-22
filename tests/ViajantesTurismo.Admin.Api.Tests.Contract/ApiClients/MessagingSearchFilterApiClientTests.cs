@@ -16,26 +16,21 @@ public sealed class MessagingSearchFilterApiClientTests
     public async Task Workflow_and_consumer_filters_are_sent_as_exact_query_values()
     {
         // Arrange
-        List<string?> queries = [];
-        using var client = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            queries.Add(request.RequestUri?.Query);
-            return ContractHttpClientTestHelper.JsonResponse(EmptyPage, System.Net.HttpStatusCode.OK);
-        });
-        var sut = new MessagingHealthApiClient(client);
-        var ct = TestContext.Current.CancellationToken;
+        using var api = RecordedApi.Replying(EmptyPage);
+        var sut = new MessagingHealthApiClient(api.Client);
         var workflow = Guid.Parse(Workflow);
 
         // Act
-        var delivery = await sut.ReadCatalogDelivery(
-            new CatalogDeliveryFilters { WorkflowCorrelationId = workflow, Consumer = "catalog" }, ct);
-        var outbox = await sut.ReadOutboxDelivery(new OutboxDeliveryFilters { WorkflowCorrelationId = workflow }, ct);
+        var pages = await DeliveryPageOutcomes.Read(
+            sut,
+            new CatalogDeliveryFilters { WorkflowCorrelationId = workflow, Consumer = "catalog" },
+            new OutboxDeliveryFilters { WorkflowCorrelationId = workflow },
+            TestContext.Current.CancellationToken);
 
         // Assert
-        delivery.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outbox.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var deliveryQuery = HttpUtility.ParseQueryString(queries[0] ?? string.Empty);
-        var outboxQuery = HttpUtility.ParseQueryString(queries[1] ?? string.Empty);
+        pages.ShouldBothBeOfKind(HttpOutcomeKind.Succeeded);
+        var deliveryQuery = HttpUtility.ParseQueryString(api.Requests[0].Query);
+        var outboxQuery = HttpUtility.ParseQueryString(api.Requests[1].Query);
         deliveryQuery["correlationId"].ShouldBe(Workflow);
         deliveryQuery["consumer"].ShouldBe("catalog");
         outboxQuery["correlationId"].ShouldBe(Workflow);
@@ -53,17 +48,19 @@ public sealed class MessagingSearchFilterApiClientTests
                       "recordedAt":"2026-11-25T10:30:00Z","attempts":1,"lastAttemptAt":null,"nextAttemptAt":null,"terminalAt":null{{workflowField}}}],
              "nextRecordedAt":null,"nextStorageId":null}
             """;
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body, System.Net.HttpStatusCode.OK));
-        var sut = new MessagingHealthApiClient(client);
-        var ct = TestContext.Current.CancellationToken;
+        using var api = RecordedApi.Replying(body);
+        var sut = new MessagingHealthApiClient(api.Client);
         var workflow = Guid.Parse(Workflow);
 
         // Act
-        var delivery = await sut.ReadCatalogDelivery(new CatalogDeliveryFilters { WorkflowCorrelationId = workflow }, ct);
-        var outbox = await sut.ReadOutboxDelivery(new OutboxDeliveryFilters { WorkflowCorrelationId = workflow }, ct);
+        var pages = await DeliveryPageOutcomes.Read(
+            sut,
+            new CatalogDeliveryFilters { WorkflowCorrelationId = workflow },
+            new OutboxDeliveryFilters { WorkflowCorrelationId = workflow },
+            TestContext.Current.CancellationToken);
 
         // Assert
-        new[] { delivery.Kind, outbox.Kind }.ShouldBe([HttpOutcomeKind.MalformedBody, HttpOutcomeKind.MalformedBody]);
+        pages.ShouldBothBeOfKind(HttpOutcomeKind.MalformedBody);
     }
 
     [Fact]
@@ -84,8 +81,7 @@ public sealed class MessagingSearchFilterApiClientTests
             new CatalogDeliveryFilters { WorkflowCorrelationId = Guid.Parse(Workflow) }, TestContext.Current.CancellationToken);
 
         // Assert
-        delivery.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var row = delivery.Value.ShouldNotBeNull().Rows.ShouldHaveSingleItem();
+        var row = delivery.ShouldSucceed().Rows.ShouldHaveSingleItem();
         row.WorkflowCorrelationId.ShouldBe(Guid.Parse(Workflow));
     }
 }

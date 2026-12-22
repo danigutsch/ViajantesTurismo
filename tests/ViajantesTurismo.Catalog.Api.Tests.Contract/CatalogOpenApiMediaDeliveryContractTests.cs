@@ -1,4 +1,3 @@
-
 namespace ViajantesTurismo.Catalog.Api.Tests.Contract;
 
 /// <summary>
@@ -14,12 +13,12 @@ public sealed class CatalogOpenApiMediaDeliveryContractTests
     public void Media_delivery_declares_image_media_types_and_not_found(string boundary, string path)
     {
         // Arrange
-        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot(boundary).AsObject();
-        var operation = document["paths"].ShouldNotBeNull().AsObject()[path].ShouldNotBeNull().AsObject()["get"].ShouldNotBeNull().AsObject();
-        var responses = operation["responses"].ShouldNotBeNull().AsObject();
+        var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot(boundary);
+        var operation = document.ShouldHaveObject("paths").ShouldHaveObject(path).ShouldHaveObject("get");
+        var responses = operation.ShouldHaveObject("responses");
 
         // Act
-        var okMediaTypes = responses["200"].ShouldNotBeNull().AsObject()["content"].ShouldNotBeNull().AsObject()
+        var okMediaTypes = responses.ShouldHaveObject("200").ShouldHaveObject("content")
             .Select(item => item.Key)
             .Order(StringComparer.Ordinal)
             .ToArray();

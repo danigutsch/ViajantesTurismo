@@ -38,22 +38,10 @@ public sealed class BookingAssertionSteps(BookingContext context, TourContext to
     }
 
     [Then(@"the result should fail with message ""(.*)""")]
-    public void ThenTheResultShouldFailWithMessage(string expectedMessage)
-    {
-        var result = context.BookingOperationResult.ShouldNotBeNull();
-        result.IsFailure.ShouldBeTrue();
-        var errorDetails = result.ErrorDetails.ShouldNotBeNull();
-        errorDetails.Detail.ShouldContain(expectedMessage, StringComparison.Ordinal);
-    }
+    public void ThenTheResultShouldFailWithMessage(string expectedMessage) => context.BookingOperationResult.ShouldHaveFailed().Detail.ShouldContain(expectedMessage, StringComparison.Ordinal);
 
     [Then(@"the result should fail with message starting with ""(.*)""")]
-    public void ThenTheResultShouldFailWithMessageStartingWith(string expectedMessagePrefix)
-    {
-        var result = context.BookingOperationResult.ShouldNotBeNull();
-        result.IsFailure.ShouldBeTrue();
-        var errorDetails = result.ErrorDetails.ShouldNotBeNull();
-        errorDetails.Detail.ShouldStartWith(expectedMessagePrefix, StringComparison.Ordinal);
-    }
+    public void ThenTheResultShouldFailWithMessageStartingWith(string expectedMessagePrefix) => context.BookingOperationResult.ShouldHaveFailed().Detail.ShouldStartWith(expectedMessagePrefix, StringComparison.Ordinal);
 
     [Then("the booking room additional cost should be (.*)")]
     public void ThenTheBookingRoomAdditionalCostShouldBe(decimal expectedCost)

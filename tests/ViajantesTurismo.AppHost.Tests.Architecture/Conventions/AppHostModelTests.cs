@@ -20,10 +20,8 @@ public sealed class AppHostModelTests
         var environment = await AppHostModel.EvaluateEnvironment(catalogApi, TestContext.Current.CancellationToken);
 
         // Assert
-        AppHostModel.WaitedFor(catalogApi).ShouldContain(ResourceNames.AdminDatabase);
-        AppHostModel.WaitedFor(catalogApi).ShouldContain(ResourceNames.CatalogDatabase);
-        AppHostModel.WaitedFor(catalogApi).ShouldContain(ResourceNames.DatabaseInitializer);
-        AppHostModel.ConnectionResource(environment[$"ConnectionStrings__{ResourceNames.CatalogDatabase}"]).Name.ShouldBe(ResourceNames.CatalogDatabase);
+        catalogApi.ShouldWaitFor(ResourceNames.AdminDatabase, ResourceNames.CatalogDatabase, ResourceNames.DatabaseInitializer);
+        environment.ShouldConnectTo(ResourceNames.CatalogDatabase);
     }
 
     [Fact]
@@ -38,9 +36,8 @@ public sealed class AppHostModelTests
         var environment = await AppHostModel.EvaluateEnvironment(web, TestContext.Current.CancellationToken);
 
         // Assert
-        AppHostModel.WaitedFor(web).ShouldContain(ResourceNames.SecurityDatabase);
-        AppHostModel.WaitedFor(web).ShouldContain(ResourceNames.DatabaseInitializer);
-        AppHostModel.ConnectionResource(environment[$"ConnectionStrings__{ResourceNames.SecurityDatabase}"]).Name.ShouldBe(ResourceNames.SecurityDatabase);
+        web.ShouldWaitFor(ResourceNames.SecurityDatabase, ResourceNames.DatabaseInitializer);
+        environment.ShouldConnectTo(ResourceNames.SecurityDatabase);
     }
 
     [Fact]
@@ -55,9 +52,7 @@ public sealed class AppHostModelTests
         var environment = await AppHostModel.EvaluateEnvironment(observability, TestContext.Current.CancellationToken);
 
         // Assert
-        AppHostModel.WaitedFor(observability).ShouldContain(ResourceNames.AdminDatabase);
-        AppHostModel.WaitedFor(observability).ShouldContain(ResourceNames.CatalogDatabase);
-        AppHostModel.WaitedFor(observability).ShouldContain(ResourceNames.DatabaseInitializer);
+        observability.ShouldWaitFor(ResourceNames.AdminDatabase, ResourceNames.CatalogDatabase, ResourceNames.DatabaseInitializer);
         environment.Keys.ShouldContain("ConnectionStrings__admin-index-health");
         environment.Keys.ShouldContain("ConnectionStrings__catalog-index-health");
         environment.Keys.ShouldNotContain($"ConnectionStrings__{ResourceNames.AdminDatabase}");
@@ -113,7 +108,7 @@ public sealed class AppHostModelTests
         web.Annotations.OfType<WaitAnnotation>().ShouldHaveSingleItem(wait => wait.Resource == api)
             .WaitType.ShouldBe(WaitType.WaitUntilStarted);
         AppHostModel.HasHttpHealthCheck(api, "/health").ShouldBeTrue();
-        AppHostModel.WaitedFor(api).ShouldContain(ResourceNames.DatabaseInitializer);
+        api.ShouldWaitFor(ResourceNames.DatabaseInitializer);
     }
 
     [Fact]

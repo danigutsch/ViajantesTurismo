@@ -34,6 +34,16 @@ internal static class RepeatedCreateResponses
         ReviewDueAt = new DateTimeOffset(2027, 1, 1, 9, 0, 0, TimeSpan.Zero)
     };
 
+    /// <summary>Starts a client whose create or release answers "already created" and whose hold list shows the hold in a state.</summary>
+    /// <param name="hold">The state of the hold in the list, for example <see cref="WithdrawnHold" />.</param>
+    /// <returns>The client.</returns>
+    public static HttpClient CreateClientAfterRepeat(string hold) =>
+        CreateClient(ApiProblemCodes.AlreadyCreated, () => Holds(hold));
+
+    /// <summary>Builds a release request for any hold.</summary>
+    /// <returns>The request.</returns>
+    public static ReleaseDocumentHoldDto Release() => new() { Id = Guid.CreateVersion7(), ReasonCode = "CLAIM-CLOSED" };
+
     /// <summary>Answers writes with a conflict that carries the code, and reads with the given response.</summary>
     /// <param name="code">The code of the conflict.</param>
     /// <param name="read">Answers a read; null when the client must not read.</param>

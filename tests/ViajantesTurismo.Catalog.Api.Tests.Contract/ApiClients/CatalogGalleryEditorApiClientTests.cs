@@ -1,7 +1,6 @@
 using System.Net;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
-using SharedKernel.Testing.Contracts;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.Http;
 
@@ -20,28 +19,19 @@ public sealed class CatalogGalleryEditorApiClientTests
     public async Task GetState_reads_the_editor_state_for_the_optional_placement_sequence(long? placementSequence, string expectedPath)
     {
         // Arrange
-        HttpMethod? method = null;
-        string? path = null;
-        using var client = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            method = request.Method;
-            path = request.RequestUri?.PathAndQuery;
-            return ContractHttpClientTestHelper.JsonResponse($$"""
-                {"streamVersion":4,"projectedStreamVersion":3,"acceptedPlacementSequence":7,"resolvedPlacementSequence":6,
-                 "photoIds":["{{Photo}}"],"coverId":"{{Photo}}","isRetired":false,"canEditGallery":true,
-                 "maximumPhotoCount":24,"outcome":null}
-                """);
-        });
-        var sut = new CatalogGalleryEditorApiClient(client);
+        using var api = RecordedApi.Replying($$"""
+            {"streamVersion":4,"projectedStreamVersion":3,"acceptedPlacementSequence":7,"resolvedPlacementSequence":6,
+             "photoIds":["{{Photo}}"],"coverId":"{{Photo}}","isRetired":false,"canEditGallery":true,
+             "maximumPhotoCount":24,"outcome":null}
+            """);
+        var sut = new CatalogGalleryEditorApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetState(Guid.Parse(Tour), placementSequence, TestContext.Current.CancellationToken);
 
         // Assert
-        method.ShouldBe(HttpMethod.Get);
-        path.ShouldBe(expectedPath);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var state = outcome.Value.ShouldNotBeNull();
+        api.Request.ShouldBe($"GET {expectedPath}");
+        var state = outcome.ShouldSucceed();
         state.StreamVersion.ShouldBe(4);
         state.AcceptedPlacementSequence.ShouldBe(7);
         state.PhotoIds.ShouldNotBeNull().ShouldHaveSingleItem().ShouldBe(Guid.Parse(Photo));
@@ -53,45 +43,33 @@ public sealed class CatalogGalleryEditorApiClientTests
     public async Task GetState_returns_not_found_when_the_tour_has_no_gallery_editor()
     {
         // Arrange
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-        var sut = new CatalogGalleryEditorApiClient(client);
+        using var api = RecordedApi.Replying(HttpStatusCode.NotFound);
+        var sut = new CatalogGalleryEditorApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetState(Guid.Parse(Tour), null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Fact]
     public async Task SearchPhotos_posts_the_query_and_reads_the_matching_total()
     {
         // Arrange
-        HttpMethod? method = null;
-        string? path = null;
-        var body = string.Empty;
-        using var client = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            method = request.Method;
-            path = request.RequestUri?.PathAndQuery;
-            body = request.Content?.ReadAsStringAsync().GetAwaiter().GetResult() ?? string.Empty;
-            return ContractHttpClientTestHelper.JsonResponse("""{"items":[],"total":0}""");
-        });
-        var sut = new CatalogGalleryEditorApiClient(client);
+        using var api = RecordedApi.Replying("""{"items":[],"total":0}""");
+        var sut = new CatalogGalleryEditorApiClient(api.Client);
         var request = new CatalogGalleryPhotoOptionsRequest("mountain", 12, [Guid.Parse(Photo)]);
 
         // Act
         var outcome = await sut.SearchPhotos(Guid.Parse(Tour), request, TestContext.Current.CancellationToken);
 
         // Assert
-        method.ShouldBe(HttpMethod.Post);
-        path.ShouldBe($"/api/v1/catalog/tours/{Tour}/gallery-editor/options");
-        body.ShouldContain("\"query\":\"mountain\"", StringComparison.Ordinal);
-        body.ShouldContain("\"limit\":12", StringComparison.Ordinal);
-        body.ShouldContain($"\"includedPhotoIds\":[\"{Photo}\"]", StringComparison.Ordinal);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var options = outcome.Value.ShouldNotBeNull();
+        api.Request.ShouldBe($"POST /api/v1/catalog/tours/{Tour}/gallery-editor/options");
+        api.Body.ShouldContain("\"query\":\"mountain\"", StringComparison.Ordinal);
+        api.Body.ShouldContain("\"limit\":12", StringComparison.Ordinal);
+        api.Body.ShouldContain($"\"includedPhotoIds\":[\"{Photo}\"]", StringComparison.Ordinal);
+        var options = outcome.ShouldSucceed();
         options.Total.ShouldBe(0);
         options.Items.ShouldBeEmpty();
     }
@@ -100,20 +78,15 @@ public sealed class CatalogGalleryEditorApiClientTests
     public async Task SearchPhotos_rejects_a_missing_request_before_sending()
     {
         // Arrange
-        var requestCount = 0;
-        using var client = ContractHttpClientTestHelper.CreateClient(_ =>
-        {
-            requestCount++;
-            return new HttpResponseMessage(HttpStatusCode.OK);
-        });
-        var sut = new CatalogGalleryEditorApiClient(client);
+        using var api = RecordedApi.Replying(HttpStatusCode.OK);
+        var sut = new CatalogGalleryEditorApiClient(api.Client);
 
         // Act
         Func<Task> action = async () => await sut.SearchPhotos(Guid.Parse(Tour), null!, TestContext.Current.CancellationToken);
 
         // Assert
         await action.ShouldThrow<ArgumentNullException>();
-        requestCount.ShouldBe(0);
+        api.Requests.ShouldBeEmpty();
     }
 
     [Theory]
@@ -122,17 +95,8 @@ public sealed class CatalogGalleryEditorApiClientTests
     public async Task QueuePlacement_puts_the_requested_gallery_on_the_editor_route(HttpStatusCode status, HttpOutcomeKind expected)
     {
         // Arrange
-        HttpMethod? method = null;
-        string? path = null;
-        var body = string.Empty;
-        using var client = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            method = request.Method;
-            path = request.RequestUri?.PathAndQuery;
-            body = request.Content?.ReadAsStringAsync().GetAwaiter().GetResult() ?? string.Empty;
-            return new HttpResponseMessage(status);
-        });
-        var sut = new CatalogGalleryEditorApiClient(client);
+        using var api = RecordedApi.Replying(status);
+        var sut = new CatalogGalleryEditorApiClient(api.Client);
         var request = new QueueCatalogGalleryPlacementRequest
         {
             StreamVersion = 4,
@@ -145,12 +109,11 @@ public sealed class CatalogGalleryEditorApiClientTests
         var outcome = await sut.QueuePlacement(Guid.Parse(Tour), request, TestContext.Current.CancellationToken);
 
         // Assert
-        method.ShouldBe(HttpMethod.Put);
-        path.ShouldBe($"/api/v1/catalog/tours/{Tour}/gallery-editor");
-        body.ShouldContain("\"streamVersion\":4", StringComparison.Ordinal);
-        body.ShouldContain("\"acceptedPlacementSequence\":7", StringComparison.Ordinal);
-        body.ShouldContain($"\"photoIds\":[\"{Photo}\"]", StringComparison.Ordinal);
-        body.ShouldContain($"\"coverId\":\"{Photo}\"", StringComparison.Ordinal);
+        api.Request.ShouldBe($"PUT /api/v1/catalog/tours/{Tour}/gallery-editor");
+        api.Body.ShouldContain("\"streamVersion\":4", StringComparison.Ordinal);
+        api.Body.ShouldContain("\"acceptedPlacementSequence\":7", StringComparison.Ordinal);
+        api.Body.ShouldContain($"\"photoIds\":[\"{Photo}\"]", StringComparison.Ordinal);
+        api.Body.ShouldContain($"\"coverId\":\"{Photo}\"", StringComparison.Ordinal);
         outcome.Kind.ShouldBe(expected);
         outcome.StatusCode.ShouldBe(status);
     }
@@ -159,19 +122,14 @@ public sealed class CatalogGalleryEditorApiClientTests
     public async Task QueuePlacement_rejects_a_missing_request_before_sending()
     {
         // Arrange
-        var requestCount = 0;
-        using var client = ContractHttpClientTestHelper.CreateClient(_ =>
-        {
-            requestCount++;
-            return new HttpResponseMessage(HttpStatusCode.Accepted);
-        });
-        var sut = new CatalogGalleryEditorApiClient(client);
+        using var api = RecordedApi.Replying(HttpStatusCode.Accepted);
+        var sut = new CatalogGalleryEditorApiClient(api.Client);
 
         // Act
         Func<Task> action = async () => await sut.QueuePlacement(Guid.Parse(Tour), null!, TestContext.Current.CancellationToken);
 
         // Assert
         await action.ShouldThrow<ArgumentNullException>();
-        requestCount.ShouldBe(0);
+        api.Requests.ShouldBeEmpty();
     }
 }

@@ -22,14 +22,12 @@ public sealed class DocumentHoldReleaseLostRaceEndpointTests
         var holdId = Guid.CreateVersion7();
         var audits = new CapturingDocumentAuditStore();
         var sender = new ScriptedSender(static request => DocumentLostRaces.Answer(request, ResultErrorCodes.ConcurrencyConflict));
-        await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, audits);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = DocumentApiScenario.Reading(document, audits, sender);
         var ct = TestContext.Current.CancellationToken;
         var request = new ReleaseDocumentHoldDto { Id = Guid.CreateVersion7(), ReasonCode = "reason.closed" };
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await api.Client.PostAsJsonAsync(
             new Uri($"/api/v1/documents/{document.Id}/holds/{holdId}/{action}", UriKind.Relative), request, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
@@ -48,12 +46,10 @@ public sealed class DocumentHoldReleaseLostRaceEndpointTests
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 1);
         var audits = new CapturingDocumentAuditStore();
         var sender = new ScriptedSender(static request => DocumentLostRaces.Answer(request, ResultErrorCodes.ConcurrencyConflict));
-        await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, audits);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = DocumentApiScenario.Reading(document, audits, sender);
 
         // Act
-        using var response = await client.PostAsync(
+        using var response = await api.Client.PostAsync(
             new Uri($"/api/v1/documents/{document.Id}/holds/{Guid.Empty}/release/approve", UriKind.Relative), null, TestContext.Current.CancellationToken);
 
         // Assert

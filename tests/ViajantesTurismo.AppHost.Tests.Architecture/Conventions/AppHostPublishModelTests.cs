@@ -1,6 +1,5 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.IntegrationTesting;
 using ViajantesTurismo.Resources;
@@ -21,12 +20,7 @@ public sealed class AppHostPublishModelTests
         const string registry = "registry.example.test";
         const string deploymentVersion = "0.1.0-alpha.17.1+sha.abcdef0";
         const string sourceRevision = "abcdef0";
-        var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
-        {
-            Args = ["--operation", "publish", "--publisher", "manifest"],
-            ProjectDirectory = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src", "ViajantesTurismo.AppHost"),
-        });
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        var builder = AppHostTestBuilder.CreatePublish(new Dictionary<string, string?>
         {
             ["VT_ASPIRE_CONTAINER_IMAGE_TAG"] = imageTag,
             ["VT_ASPIRE_CONTAINER_REGISTRY"] = registry,
@@ -65,13 +59,7 @@ public sealed class AppHostPublishModelTests
     public void Default_publish_model_excludes_local_developer_resources_even_when_configured()
     {
         // Arrange
-        string[] args = ["--operation", "publish", "--publisher", "manifest"];
-        var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
-        {
-            Args = args,
-            ProjectDirectory = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src", "ViajantesTurismo.AppHost")
-        });
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        var builder = AppHostTestBuilder.CreatePublish(new Dictionary<string, string?>
         {
             [GrafanaLgtmStackDefaults.EnableObservabilityStackVariable] = "1",
             ["Aspire:Features:DatabaseObservability"] = "true",
@@ -79,7 +67,7 @@ public sealed class AppHostPublishModelTests
         });
 
         // Act
-        AppHostComposition.AddProductResources(builder, HostedProfileArguments.FromArguments(args));
+        AppHostComposition.AddProductResources(builder, HostedProfileArguments.FromArguments(AppHostTestBuilder.PublishArguments));
         var names = builder.Resources.Select(resource => resource.Name).ToArray();
 
         // Assert
@@ -101,19 +89,13 @@ public sealed class AppHostPublishModelTests
     public async Task Publish_keeps_API_readiness_dependencies_and_leaves_maintenance_to_deployed_services()
     {
         // Arrange
-        string[] args = ["--operation", "publish", "--publisher", "manifest"];
-        var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
-        {
-            Args = args,
-            ProjectDirectory = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src", "ViajantesTurismo.AppHost")
-        });
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        var builder = AppHostTestBuilder.CreatePublish(new Dictionary<string, string?>
         {
             [HttpMaintenanceConfiguration.EnabledKey] = "true"
         });
 
         // Act
-        AppHostComposition.AddProductResources(builder, HostedProfileArguments.FromArguments(args));
+        AppHostComposition.AddProductResources(builder, HostedProfileArguments.FromArguments(AppHostTestBuilder.PublishArguments));
         var web = AppHostTestBuilder.Project(builder, ResourceNames.PublicWebApp);
         var api = AppHostTestBuilder.Project(builder, ResourceNames.CatalogApi);
         var environment = await AppHostModel.EvaluateEnvironment(web, TestContext.Current.CancellationToken);
@@ -128,15 +110,10 @@ public sealed class AppHostPublishModelTests
     public async Task Publish_leaves_the_database_initializer_environment_to_the_deployment()
     {
         // Arrange
-        string[] args = ["--operation", "publish", "--publisher", "manifest"];
-        var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
-        {
-            Args = args,
-            ProjectDirectory = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src", "ViajantesTurismo.AppHost")
-        });
+        var builder = AppHostTestBuilder.CreatePublish();
 
         // Act
-        AppHostComposition.AddProductResources(builder, HostedProfileArguments.FromArguments(args));
+        AppHostComposition.AddProductResources(builder, HostedProfileArguments.FromArguments(AppHostTestBuilder.PublishArguments));
         var initializer = AppHostTestBuilder.Project(builder, ResourceNames.DatabaseInitializer);
         var environment = await AppHostModel.EvaluateEnvironment(initializer, TestContext.Current.CancellationToken);
 
@@ -188,11 +165,7 @@ public sealed class AppHostPublishModelTests
     public void Publish_mode_model_omits_the_local_identity_provider()
     {
         // Arrange
-        var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
-        {
-            Args = ["--operation", "publish", "--publisher", "manifest"],
-            ProjectDirectory = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src", "ViajantesTurismo.AppHost")
-        });
+        var builder = AppHostTestBuilder.CreatePublish();
 
         // Act
         AppHostComposition.AddProductResources(builder, HostedProfile.System);
@@ -208,11 +181,7 @@ public sealed class AppHostPublishModelTests
     public async Task Publish_mode_uses_deployment_managed_OIDC_settings_even_with_local_overrides()
     {
         // Arrange
-        var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
-        {
-            Args = ["--operation", "publish", "--publisher", "manifest"],
-            ProjectDirectory = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src", "ViajantesTurismo.AppHost")
-        });
+        var builder = AppHostTestBuilder.CreatePublish();
         builder.Configuration["AppHost:External:IdentityProvider:Authority"] = "http://localhost:8080/realms/local-test";
         AppHostComposition.AddProductResources(builder, HostedProfile.System);
         var managementWeb = builder.Resources.Where(resource => resource.Name == ResourceNames.WebApp).ShouldHaveSingleItem();
@@ -236,11 +205,7 @@ public sealed class AppHostPublishModelTests
     public void Run_mode_model_adds_the_local_identity_provider()
     {
         // Arrange
-        var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
-        {
-            Args = [],
-            ProjectDirectory = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src", "ViajantesTurismo.AppHost")
-        });
+        var builder = AppHostTestBuilder.Create();
 
         // Act
         AppHostComposition.AddProductResources(builder, HostedProfile.System);

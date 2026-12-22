@@ -49,7 +49,7 @@ public sealed class PhysicalPageTests : BunitContext
         await cut.InvokeAsync(async () => await cut.Find("form").SubmitAsync());
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/accommodation", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/accommodation");
         _state.PhysicalInfo.ShouldNotBeNull();
         _state.PhysicalInfo.WeightKg.ShouldBe(68.4m);
         _state.PhysicalInfo.HeightCentimeters.ShouldBe(175);
@@ -65,11 +65,10 @@ public sealed class PhysicalPageTests : BunitContext
         var cut = Render<Physical>();
 
         // Act
-        var backButton = cut.FindAll("button").First(button => button.TextContent.Contains("Back", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => backButton.Click());
+        await cut.ClickButton("Back");
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/address", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/address");
         _state.CurrentStep.ShouldBe(4);
     }
 }

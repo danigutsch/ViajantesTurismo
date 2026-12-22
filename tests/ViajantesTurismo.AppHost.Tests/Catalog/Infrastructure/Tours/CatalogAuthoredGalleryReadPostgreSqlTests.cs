@@ -14,8 +14,7 @@ public sealed class CatalogAuthoredGalleryReadPostgreSqlTests(HostedTestFixture 
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
         var photos = Enumerable.Range(0, 27).Select(index => PublicMediaImageTestFactory.CreateReadyImage(
             tour.Id, $"source-{index}.jpg", $"public-{index}.jpg", $"sha256:{index}", $"Photo {index}")).ToArray();

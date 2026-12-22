@@ -1,9 +1,4 @@
 using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using ViajantesTurismo.Admin.Application;
-using ViajantesTurismo.Admin.Domain.Customers;
-using ViajantesTurismo.Admin.Domain.Tours;
-using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure;
 
@@ -19,21 +14,4 @@ internal sealed class AdminHypermediaPathBase : IStartupFilter
         app.UsePathBase(Prefix);
         next(app);
     };
-
-    /// <summary>Configures the real endpoints and mediator with deterministic test stores.</summary>
-    internal static (WebApplicationFactory<ApiMarker> Factory, AdminHypermediaQueryProbe Queries) CreateHost()
-    {
-        var customers = new FakeCustomerStore();
-        var tours = new FakeTourStore();
-        var queries = new AdminHypermediaQueryProbe(customers, tours);
-        var factory = AdminApiTestHost.Create(services =>
-        {
-            services.AddSingleton<IStartupFilter, AdminHypermediaPathBase>();
-            services.Replace(ServiceDescriptor.Singleton<ICustomerStore>(customers));
-            services.Replace(ServiceDescriptor.Singleton<ITourStore>(tours));
-            services.Replace(ServiceDescriptor.Singleton<IQueryService>(queries));
-            services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
-        });
-        return (factory, queries);
-    }
 }

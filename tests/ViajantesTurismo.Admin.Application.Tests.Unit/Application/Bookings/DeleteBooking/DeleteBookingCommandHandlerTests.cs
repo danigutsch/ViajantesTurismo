@@ -1,6 +1,5 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Bookings.DeleteBooking;
-using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Bookings.DeleteBooking;
@@ -11,24 +10,18 @@ public sealed class DeleteBookingCommandHandlerTests
     public async Task Handle_deletes_an_existing_booking_and_persists()
     {
         // Arrange
-        var tourStore = new FakeTourStore();
-        var tour = EntityBuilders.BuildTour();
-        var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value.ShouldNotBeNull();
-        tourStore.AddExistingTour(tour);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new DeleteBookingCommandHandler(
-            tourStore,
-            unitOfWork);
+        var scenario = StoredTourScenario.WithPendingBooking();
+        var handler = new DeleteBookingCommandHandler(scenario.Tours, scenario.UnitOfWork);
 
         // Act
         var result = await handler.Handle(
-            new DeleteBookingCommand(booking.Id),
+            new DeleteBookingCommand(scenario.Booking.Id),
             TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        tour.Bookings.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        scenario.Tour.Bookings.ShouldBeEmpty();
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 
     [Fact]

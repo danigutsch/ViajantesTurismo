@@ -19,12 +19,10 @@ public sealed class MessagingSearchFilterTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var query = new StubCatalogDeliveryQuery(MessagingOperationsFixtures.EmptyCatalogPage());
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<ICatalogDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminApiScenario.Serving<ICatalogDeliveryQuery>(query);
 
         // Act
-        using var response = await client.GetAsync(
+        using var response = await api.Client.GetAsync(
             new Uri($"{CatalogRoute}?correlationId={WorkflowId:D}&consumer=catalog&eventType=Tours.Changed%2BV1", UriKind.Relative), ct);
 
         // Assert
@@ -45,12 +43,10 @@ public sealed class MessagingSearchFilterTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var query = new StubCatalogDeliveryQuery(MessagingOperationsFixtures.EmptyCatalogPage());
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<ICatalogDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminApiScenario.Serving<ICatalogDeliveryQuery>(query);
 
         // Act
-        using var response = await client.GetAsync(new Uri($"{CatalogRoute}?{queryString}", UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri($"{CatalogRoute}?{queryString}", UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -63,12 +59,10 @@ public sealed class MessagingSearchFilterTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var query = new StubOutboxDeliveryQuery(MessagingOperationsFixtures.EmptyOutboxPage());
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IOutboxDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminApiScenario.Serving<IOutboxDeliveryQuery>(query);
 
         // Act
-        using var response = await client.GetAsync(new Uri($"{OutboxRoute}?correlationId={WorkflowId:D}", UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri($"{OutboxRoute}?correlationId={WorkflowId:D}", UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -82,12 +76,10 @@ public sealed class MessagingSearchFilterTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var query = new StubOutboxDeliveryQuery(MessagingOperationsFixtures.EmptyOutboxPage());
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IOutboxDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminApiScenario.Serving<IOutboxDeliveryQuery>(query);
 
         // Act
-        using var response = await client.GetAsync(
+        using var response = await api.Client.GetAsync(
             new Uri($"{OutboxRoute}?includePublished=true&eventId=event-1&correlationId={WorkflowId:D}", UriKind.Relative), ct);
 
         // Assert
@@ -104,12 +96,10 @@ public sealed class MessagingSearchFilterTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var query = new StubOutboxDeliveryQuery(MessagingOperationsFixtures.EmptyOutboxPage());
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IOutboxDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminApiScenario.Serving<IOutboxDeliveryQuery>(query);
 
         // Act
-        using var response = await client.GetAsync(
+        using var response = await api.Client.GetAsync(
             new Uri($"{OutboxRoute}?correlationId=00000000-0000-0000-0000-000000000000", UriKind.Relative), ct);
 
         // Assert
@@ -142,12 +132,10 @@ public sealed class MessagingSearchFilterTests
             NextRecordedAt = null,
             NextStorageId = null,
         });
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<ICatalogDeliveryQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminApiScenario.Serving<ICatalogDeliveryQuery>(query);
 
         // Act
-        using var response = await client.GetAsync(new Uri(CatalogRoute, UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri(CatalogRoute, UriKind.Relative), ct);
         var document = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
 
         // Assert

@@ -46,9 +46,7 @@ public sealed class DocumentGenerationTransactionPostgreSqlTests(AppHostPostgreS
         state.ShouldBeNull();
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var rejection = audits.ShouldHaveSingleItem();
-        rejection.Operation.ShouldBe(operation);
-        rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        rejection.ReasonCode.ShouldBe(reason);
+        rejection.ShouldRecordRejection(operation, reason);
         rejection.DocumentId.ShouldBeNull();
         rejection.DocumentRevision.ShouldBeNull();
         Guid? expectedBookingId = operation == DocumentAuditOperation.Generate ? id : null;
@@ -107,9 +105,7 @@ public sealed class DocumentGenerationTransactionPostgreSqlTests(AppHostPostgreS
 
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var rejection = audits.ShouldHaveSingleItem();
-        rejection.Operation.ShouldBe(operation);
-        rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+        rejection.ShouldRecordRejection(operation, DocumentAuditReasonCode.StateConflict);
         rejection.ActorId.ShouldBe(auditContext.ActorId);
         rejection.BookingId.ShouldBe(bookingId);
         Guid? expectedDocumentId = generating ? null : documentId;
@@ -193,9 +189,7 @@ public sealed class DocumentGenerationTransactionPostgreSqlTests(AppHostPostgreS
         stateAfterRefusal.ShouldBeNull();
         var refusalAudits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var rejection = refusalAudits.ShouldHaveSingleItem();
-        rejection.Operation.ShouldBe(DocumentAuditOperation.Generate);
-        rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.BrandingUnavailable);
+        rejection.ShouldRecordRejection(DocumentAuditOperation.Generate, DocumentAuditReasonCode.BrandingUnavailable);
         rejection.BookingId.ShouldBe(bookingId);
         retry.IsSuccess.ShouldBeTrue();
     }

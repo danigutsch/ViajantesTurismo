@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Outcomes;
@@ -19,17 +18,11 @@ public sealed class OperationsReadOutcomeTests
     {
         // Arrange
         var query = new FixedMaintenanceHistoryQuery(new DocumentMaintenanceHistoryDto([], [], [], []));
-        await using var factory = AdminApiTestHost.Create(services =>
-        {
-            services.RemoveAll<IDocumentMaintenanceHistoryQuery>();
-            services.AddSingleton<IDocumentMaintenanceHistoryQuery>(query);
-        });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminApiScenario.Replacing<IDocumentMaintenanceHistoryQuery>(query);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.GetAsync(new Uri("/api/v1/operations/document-maintenance", UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri("/api/v1/operations/document-maintenance", UriKind.Relative), ct);
         var history = await response.Content.ReadFromJsonAsync<DocumentMaintenanceHistoryDto>(ct);
 
         // Assert
@@ -74,15 +67,13 @@ public sealed class OperationsReadOutcomeTests
         using var exported = await source.Export(null, ct);
         var file = await exported.Content.ReadAsByteArrayAsync(ct);
         var sender = new FixedOutcomeSender(ResultStatus.Forbidden);
-        await using var restore = OutcomeTestHost.Create(sender);
-        using var client = restore.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var restore = OutcomeApiScenario.Dispatching(sender);
         using var content = new ByteArrayContent(file);
         content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(ContractConstants.DispositionHistoryExportContentType);
         var backupPoint = Uri.EscapeDataString(DispositionHistoryApiScenario.Instant(occurredAt.AddMinutes(-30)));
 
         // Act
-        using var response = await client.PostAsync(
+        using var response = await restore.Client.PostAsync(
             new Uri($"{DispositionHistoryApiScenario.Route}/replay?backupPoint={backupPoint}", UriKind.Relative), content, ct);
 
         // Assert

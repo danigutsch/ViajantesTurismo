@@ -38,7 +38,7 @@ public sealed class SubjectErasureConfirmationTests : BunitContext
     public async Task A_cancelled_erasure_sends_nothing()
     {
         // Arrange
-        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Erasure", "Verified"));
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.VerifiedErasure);
         var page = Render<SubjectRequests>();
         var erasing = page.Find("button:contains('Request erasure')").ClickAsync();
         await page.WaitForElementAsync("[role='dialog']");
@@ -56,7 +56,7 @@ public sealed class SubjectErasureConfirmationTests : BunitContext
     public async Task An_erasure_is_not_offered_for_confirmation_while_the_customer_cannot_be_read()
     {
         // Arrange
-        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Erasure", "Verified"));
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.VerifiedErasure);
         scenario.Customers.SetGetCustomerByIdOutcome(FakeApiClientOutcomes.TransportFailure<CustomerDetailsDto>());
         var page = Render<SubjectRequests>();
 
@@ -66,6 +66,6 @@ public sealed class SubjectErasureConfirmationTests : BunitContext
         // Assert
         scenario.Actions.ShouldBeEmpty();
         page.FindAll("[role='dialog']").ShouldBeEmpty();
-        page.Find("[role='alert']").TextContent.ShouldContain("customer could not be read", StringComparison.Ordinal);
+        page.ShouldAlert("customer could not be read");
     }
 }

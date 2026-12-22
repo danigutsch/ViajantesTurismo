@@ -10,10 +10,10 @@ public sealed class DependencyReviewWorkflowTests
     public void Dependency_review_requires_complete_base_and_head_snapshots_from_trusted_pull_requests()
     {
         // Arrange
-        var path = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), ".github", "workflows", "dependency-review.yml");
+        var file = RepositoryFile.Workflow("dependency-review.yml");
 
         // Act
-        var workflow = File.ReadAllText(path);
+        var workflow = file.Read();
 
         // Assert
         workflow.ShouldContain("target: ${{ github.event_name == 'pull_request' && fromJSON('[\"base\", \"head\"]') || fromJSON('[\"head\"]') }}", StringComparison.Ordinal);
@@ -31,10 +31,10 @@ public sealed class DependencyReviewWorkflowTests
     public void Dependency_snapshots_replace_managed_submission_for_main_and_manual_runs()
     {
         // Arrange
-        var path = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), ".github", "workflows", "dependency-review.yml");
+        var file = RepositoryFile.Workflow("dependency-review.yml");
 
         // Act
-        var workflow = File.ReadAllText(path);
+        var workflow = file.Read();
 
         // Assert
         workflow.ShouldContain("push:\n    branches:\n      - main", StringComparison.Ordinal);
@@ -47,8 +47,8 @@ public sealed class DependencyReviewWorkflowTests
     public void Dependency_snapshots_call_the_shared_workflow_with_the_only_write_permission()
     {
         // Arrange
-        var path = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), ".github", "workflows", "dependency-review.yml");
-        var workflow = File.ReadAllText(path);
+        var file = RepositoryFile.Workflow("dependency-review.yml");
+        var workflow = file.Read();
 
         // Act
         var snapshotJob = workflow.Split("  dependency-snapshots:", StringSplitOptions.None)[1]
@@ -67,14 +67,13 @@ public sealed class DependencyReviewWorkflowTests
     public void License_review_bounds_preview_approval_before_emitting_the_package_exception()
     {
         // Arrange
-        var root = RepositoryRoot.Locate("ViajantesTurismo.slnx");
-        var path = Path.Combine(root, ".github", "workflows", "dependency-review.yml");
-        using var candidate = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, ".config", "sharedkernel-candidate.json")));
-        using var configuration = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, ".config", "sharedkernel-repo.json")));
+        var file = RepositoryFile.Workflow("dependency-review.yml");
+        using var candidate = JsonDocument.Parse(RepositoryFile.At(".config", "sharedkernel-candidate.json").Read());
+        using var configuration = JsonDocument.Parse(RepositoryFile.At(".config", "sharedkernel-repo.json").Read());
         var approval = configuration.RootElement.GetProperty("licenseExceptions").GetProperty("approval");
 
         // Act
-        var workflow = File.ReadAllText(path);
+        var workflow = file.Read();
         var reviewJob = workflow.Split("\n  dependency-review:", StringSplitOptions.None)[1];
 
         // Assert

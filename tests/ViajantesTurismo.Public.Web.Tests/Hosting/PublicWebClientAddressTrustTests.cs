@@ -12,13 +12,10 @@ public sealed class PublicWebClientAddressTrustTests
     {
         // Arrange
         var configuration = new Dictionary<string, string?> { ["Security:ForwardedHeaders:DirectClientConnections"] = bool.FalseString };
-        await using var factory = PublicWebTestHost.CreateFactory(
-            environment: "Production",
-            canonicalOrigin: "https://public.example.test",
-            configuration: configuration);
+        await using var site = PublicSite.InProduction(configuration);
 
         // Act
-        var failure = factory.StartupFailure();
+        var failure = site.Factory.StartupFailure();
 
         // Assert
         _ = failure.ShouldBeOfType<OptionsValidationException>();
@@ -35,14 +32,10 @@ public sealed class PublicWebClientAddressTrustTests
             ["Security:ForwardedHeaders:DirectClientConnections"] = bool.FalseString,
             ["Security:ForwardedHeaders:KnownProxies:0"] = "192.0.2.10"
         };
-        await using var factory = PublicWebTestHost.CreateFactory(
-            environment: "Production",
-            canonicalOrigin: "https://public.example.test",
-            configuration: configuration);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.InProduction(configuration);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/alive", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/alive");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);

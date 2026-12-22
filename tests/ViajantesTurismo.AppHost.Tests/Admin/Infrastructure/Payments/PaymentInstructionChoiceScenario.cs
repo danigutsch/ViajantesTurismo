@@ -53,8 +53,7 @@ internal static class PaymentInstructionChoiceScenario
             eligible.Add(quote);
         }
 
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         await session.Seed(tour, ct);
         return (booking.Id, history.Version, eligible[0], eligible[^1], withdrawn, settled.Id, outstanding[0].Id, outstanding[^1].Id);
     }

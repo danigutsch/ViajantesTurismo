@@ -1,4 +1,3 @@
-using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Domain.Shared;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Steps.Bookings;
@@ -9,155 +8,78 @@ public sealed class BookingLifecycleSteps(BookingContext bookingContext, TourCon
     [Given("I am authenticated as a tour operator")]
     public static void GivenIAmAuthenticatedAsATourOperator()
     {
-        true.ShouldBeTrue();
+        // WHY: The domain has no notion of the caller; the sentence only sets the scene.
     }
 
     [Given("a pending booking exists")]
     public void GivenAPendingBookingExists()
     {
-        tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
-        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
-            Guid.CreateVersion7(),
-            BikeType.Regular,
-            RoomType.DoubleOccupancy,
-            DiscountType.None), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-        result.IsSuccess.ShouldBeTrue();
-        bookingContext.Booking = result.Value;
-        bookingContext.Booking.Status.ShouldBe(BookingStatus.Pending);
+        tourContext.HaveEurTour();
+        bookingContext.HavePending(tourContext);
     }
 
     [Given("a confirmed booking exists")]
     public void GivenAConfirmedBookingExists()
     {
-        tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
-        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
-            Guid.CreateVersion7(),
-            BikeType.Regular,
-            RoomType.DoubleOccupancy,
-            DiscountType.None), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-        result.IsSuccess.ShouldBeTrue();
-        bookingContext.Booking = result.Value;
-        tourContext.Tour.ConfirmBooking(bookingContext.Booking.Id);
-        bookingContext.Booking.Status.ShouldBe(BookingStatus.Confirmed);
+        tourContext.HaveEurTour();
+        bookingContext.HaveConfirmed(tourContext);
     }
 
     [Given("a confirmed booking with a companion exists")]
     public void GivenAConfirmedBookingWithACompanionExists()
     {
-        tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
-        var principalCustomerId = Guid.CreateVersion7();
-        var companionCustomerId = Guid.CreateVersion7();
-        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
-            principalCustomerId,
-            BikeType.Regular,
-            RoomType.DoubleOccupancy,
-            DiscountType.None,
-            companionCustomerId,
-            BikeType.EBike), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-        result.IsSuccess.ShouldBeTrue();
-        bookingContext.Booking = result.Value;
-        var confirmResult = tourContext.Tour.ConfirmBooking(bookingContext.Booking.Id);
-        confirmResult.IsSuccess.ShouldBeTrue();
-        bookingContext.Booking.Status.ShouldBe(BookingStatus.Confirmed);
+        tourContext.HaveEurTour();
+        bookingContext.HaveConfirmed(tourContext, BookingRequests.For(companionId: Guid.CreateVersion7(), companionBike: BikeType.EBike));
     }
 
     [Given("a cancelled booking exists")]
     public void GivenACancelledBookingExists()
     {
-        tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
-        var addResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
-            Guid.CreateVersion7(),
-            BikeType.Regular,
-            RoomType.DoubleOccupancy,
-            DiscountType.None), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-        addResult.IsSuccess.ShouldBeTrue();
-        bookingContext.Booking = addResult.Value;
-        var result = tourContext.Tour.CancelBooking(bookingContext.Booking.Id);
-        result.IsSuccess.ShouldBeTrue();
-        bookingContext.Booking.Status.ShouldBe(BookingStatus.Cancelled);
+        tourContext.HaveEurTour();
+        bookingContext.HaveCancelled(tourContext);
     }
 
     [Given("a completed booking exists")]
     public void GivenACompletedBookingExists()
     {
-        tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
-        var addResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
-            Guid.CreateVersion7(),
-            BikeType.Regular,
-            RoomType.DoubleOccupancy,
-            DiscountType.None), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-        addResult.IsSuccess.ShouldBeTrue();
-        bookingContext.Booking = addResult.Value;
-        var confirmResult = tourContext.Tour.ConfirmBooking(bookingContext.Booking.Id);
-        confirmResult.IsSuccess.ShouldBeTrue();
-        var completeResult = tourContext.Tour.CompleteBooking(bookingContext.Booking.Id);
-        completeResult.IsSuccess.ShouldBeTrue();
-        bookingContext.Booking.Status.ShouldBe(BookingStatus.Completed);
+        tourContext.HaveEurTour();
+        bookingContext.HaveCompleted(tourContext);
     }
 
     [When("the operator confirms the booking")]
-    public void WhenTheOperatorConfirmsTheBooking()
-    {
-        var result = tourContext.Tour.ConfirmBooking(bookingContext.Booking.Id);
-        result.IsSuccess.ShouldBeTrue();
-    }
+    [When("I confirm the booking through the tour")]
+    public void WhenTheOperatorConfirmsTheBooking() => tourContext.Tour.ConfirmBooking(bookingContext.Booking.Id).ShouldBeSuccess();
 
     [When("the operator cancels the booking")]
-    public void WhenTheOperatorCancelsTheBooking()
-    {
-        var result = tourContext.Tour.CancelBooking(bookingContext.Booking.Id);
-        result.IsSuccess.ShouldBeTrue();
-    }
+    [When("I cancel the booking through the tour")]
+    public void WhenTheOperatorCancelsTheBooking() => tourContext.Tour.CancelBooking(bookingContext.Booking.Id).ShouldBeSuccess();
 
     [When("the operator completes the booking")]
-    public void WhenTheOperatorCompletesTheBooking()
-    {
-        var result = tourContext.Tour.CompleteBooking(bookingContext.Booking.Id);
-        result.IsSuccess.ShouldBeTrue();
-    }
+    [When("I complete the booking through the tour")]
+    public void WhenTheOperatorCompletesTheBooking() => tourContext.Tour.CompleteBooking(bookingContext.Booking.Id).ShouldBeSuccess();
 
     [When("the operator tries to confirm the booking")]
-    public void WhenTheOperatorTriesToConfirmTheBooking()
-    {
-        var result = tourContext.Tour.ConfirmBooking(bookingContext.Booking.Id);
-        bookingContext.BookingOperationResult = result;
-    }
+    [When("I try to confirm the booking through the tour")]
+    public void WhenTheOperatorTriesToConfirmTheBooking() => bookingContext.BookingOperationResult = tourContext.Tour.ConfirmBooking(bookingContext.Booking.Id);
 
     [When("the operator tries to cancel the booking")]
-    public void WhenTheOperatorTriesToCancelTheBooking()
-    {
-        var result = tourContext.Tour.CancelBooking(bookingContext.Booking.Id);
-        bookingContext.BookingOperationResult = result;
-    }
+    [When("I try to cancel the booking through the tour")]
+    public void WhenTheOperatorTriesToCancelTheBooking() => bookingContext.BookingOperationResult = tourContext.Tour.CancelBooking(bookingContext.Booking.Id);
 
     [When("the operator tries to complete the booking")]
-    public void WhenTheOperatorTriesToCompleteTheBooking()
-    {
-        var result = tourContext.Tour.CompleteBooking(bookingContext.Booking.Id);
-        bookingContext.BookingOperationResult = result;
-    }
+    [When("I try to complete the booking through the tour")]
+    public void WhenTheOperatorTriesToCompleteTheBooking() => bookingContext.BookingOperationResult = tourContext.Tour.CompleteBooking(bookingContext.Booking.Id);
 
     [When(@"the operator updates the notes to ""(.*)""")]
-    public void WhenTheOperatorUpdatesTheNotesTo(string notes)
-    {
-        var result = tourContext.Tour.UpdateBookingNotes(bookingContext.Booking.Id, notes);
-        result.IsSuccess.ShouldBeTrue();
-    }
+    [When(@"I update the booking notes to ""(.*)"" through the tour")]
+    public void WhenTheOperatorUpdatesTheNotesTo(string notes) => tourContext.Tour.UpdateBookingNotes(bookingContext.Booking.Id, notes).ShouldBeSuccess();
 
     [When("the operator updates the notes to null")]
-    public void WhenTheOperatorUpdatesTheNotesToNull()
-    {
-        var result = tourContext.Tour.UpdateBookingNotes(bookingContext.Booking.Id, null);
-        result.IsSuccess.ShouldBeTrue();
-    }
+    [When("I update the booking notes to null through the tour")]
+    public void WhenTheOperatorUpdatesTheNotesToNull() => tourContext.Tour.UpdateBookingNotes(bookingContext.Booking.Id, null).ShouldBeSuccess();
 
     [When("the operator tries to update the notes to a string longer than (.*) characters")]
-    public void WhenTheOperatorTriesToUpdateTheNotesToAStringLongerThanCharacters(int maxLength)
-    {
-        var longNotes = new string('A', maxLength + 1);
-        var result = tourContext.Tour.UpdateBookingNotes(bookingContext.Booking.Id, longNotes);
-        bookingContext.BookingOperationResult = result;
-    }
+    public void WhenTheOperatorTriesToUpdateTheNotesToAStringLongerThanCharacters(int maxLength) => bookingContext.BookingOperationResult = tourContext.Tour.UpdateBookingNotes(bookingContext.Booking.Id, new string('A', maxLength + 1));
 
     [When("the Admin records and approves EUR credit for the full amount")]
     public void WhenTheOperatorRecordsAPaymentForTheFullAmount()
@@ -173,11 +95,7 @@ public sealed class BookingLifecycleSteps(BookingContext bookingContext, TourCon
     }
 
     [When("the operator attempts to remove the booking")]
-    public void WhenTheOperatorAttemptsToRemoveTheBooking()
-    {
-        var result = tourContext.Tour.RemoveBooking(bookingContext.Booking.Id);
-        bookingContext.BookingOperationResult = result;
-    }
+    public void WhenTheOperatorAttemptsToRemoveTheBooking() => bookingContext.BookingOperationResult = tourContext.Tour.RemoveBooking(bookingContext.Booking.Id);
 
     [When("the operator tries to change the booked services")]
     public void WhenTheOperatorTriesToChangeTheBookedServices()
@@ -195,29 +113,16 @@ public sealed class BookingLifecycleSteps(BookingContext bookingContext, TourCon
     public void WhenTheOperatorRemovesTheBooking()
     {
         var result = tourContext.Tour.RemoveBooking(bookingContext.Booking.Id);
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldBeSuccess();
         bookingContext.BookingOperationResult = result;
     }
 
     [Then("the removal should fail")]
-    public void ThenTheRemovalShouldFail()
-    {
-        bookingContext.BookingOperationResult.ShouldNotBeNull();
-        bookingContext.BookingOperationResult.Value.IsSuccess.ShouldBeFalse();
-    }
-
     [Then("the operation should fail")]
-    public void ThenTheOperationShouldFail()
-    {
-        ThenTheRemovalShouldFail();
-    }
+    public void ThenTheRemovalShouldFail() => bookingContext.BookingOperationResult.ShouldHaveFailed();
 
     [Then("the booking should be removed successfully")]
-    public void ThenTheBookingShouldBeRemovedSuccessfully()
-    {
-        bookingContext.BookingOperationResult.ShouldNotBeNull();
-        bookingContext.BookingOperationResult.Value.IsSuccess.ShouldBeTrue();
-    }
+    public void ThenTheBookingShouldBeRemovedSuccessfully() => bookingContext.BookingOperationResult.ShouldNotBeNull().ShouldBeSuccess();
 
     [Then("the booking should count as {int} participant")]
     [Then("the booking should count as {int} participants")]

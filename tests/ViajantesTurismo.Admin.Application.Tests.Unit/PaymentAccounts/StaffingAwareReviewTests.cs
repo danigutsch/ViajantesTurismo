@@ -169,8 +169,7 @@ public sealed class StaffingAwareReviewTests
     public void With_two_active_members_quotes_reconciliations_and_refunds_follow_the_same_rule()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var quote = StaffingAwareReviewTestData.DraftQuote(scenario);
         var receipt = scenario.RecordReceipt(120m, 0m, installment);
         var reconciliation = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, 120m, null,

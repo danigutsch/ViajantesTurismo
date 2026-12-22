@@ -14,10 +14,9 @@ public sealed class MessagingHealthPostgreSqlTests(AppHostPostgreSqlFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingHealthPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingHealthPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var oldest = DateTimeOffset.UnixEpoch.AddHours(2);
-        await MessagingHealthOutboxRows.Seed(database.ConnectionString, oldest, ct);
+        await MessagingHealthOutboxRows.Seed(scenario.ConnectionString, oldest, ct);
 
         // Act
         var health = await scenario.ReadPendingOutbox(ct);
@@ -35,8 +34,7 @@ public sealed class MessagingHealthPostgreSqlTests(AppHostPostgreSqlFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingHealthPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingHealthPostgreSqlScenario.OnNewDatabase(fixture, ct);
 
         // Act
         var health = await scenario.Read(ct);
@@ -56,12 +54,11 @@ public sealed class MessagingHealthPostgreSqlTests(AppHostPostgreSqlFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingHealthPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingHealthPostgreSqlScenario.OnNewDatabase(fixture, ct);
 
         // Act
         GetMessagingHealthDto seeded;
-        await using (await MessagingHealthTransportRows.Seed(database.ConnectionString, ct))
+        await using (await MessagingHealthTransportRows.Seed(scenario.ConnectionString, ct))
         {
             seeded = await scenario.Read(ct);
         }
@@ -87,8 +84,7 @@ public sealed class MessagingHealthPostgreSqlTests(AppHostPostgreSqlFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingHealthPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingHealthPostgreSqlScenario.OnNewDatabase(fixture, ct);
 
         // Act
         var (readExcludesTransport, writeExcludesTransport, readExcludesOutbox, writeExcludesOutbox, readTracking) =
@@ -107,9 +103,8 @@ public sealed class MessagingHealthPostgreSqlTests(AppHostPostgreSqlFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingHealthPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var rows = await MessagingHealthTransportRows.Seed(database.ConnectionString, ct);
+        await using var scenario = await MessagingHealthPostgreSqlScenario.OnNewDatabase(fixture, ct);
+        await using var rows = await MessagingHealthTransportRows.Seed(scenario.ConnectionString, ct);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
         Func<Task> read = () => scenario.Read(cancellation.Token);

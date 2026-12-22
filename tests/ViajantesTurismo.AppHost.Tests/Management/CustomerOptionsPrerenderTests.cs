@@ -26,8 +26,7 @@ public sealed class CustomerOptionsPrerenderTests(HostedTestFixture fixture)
         var matching = await CustomerOptionPostgreSqlScenario.Seed(database.ConnectionString, customerCount, matchingCount, ct);
         var query = new CustomerOptionQueryProbe();
         await using var adminApi = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, query);
-        using var adminHttp = adminApi.CreateClient();
-        ApiTestAuthentication.ConfigureAuthenticatedClient(adminHttp, CustomerOptionPostgreSqlScenario.Audience, "Reader");
+        using var adminHttp = adminApi.CreateClientAs("Reader");
         var client = new CustomersApiClient(adminHttp, NullLogger<CustomersApiClient>.Instance);
         var booking = DtoBuilders.BuildBookingDto(customerId: matching[0], companionId: matching[^1], companionName: "Retained Companion");
         var bookings = new FakeBookingsApiClient();
@@ -63,11 +62,11 @@ public sealed class CustomerOptionsPrerenderTests(HostedTestFixture fixture)
 
         // Assert
         readsDuringPrerender.ShouldBe(0);
-        html.ShouldContain("<!--Blazor:", StringComparison.Ordinal);
+        html.ShouldBePrerendered();
         html.ShouldContain("id=\"companionSearch\"", StringComparison.Ordinal);
         html.ShouldNotContain("choice-799@example.test", StringComparison.Ordinal);
         PrerenderedComponentState.ShouldKeepServerStateBelow(html);
-        editHtml.ShouldContain("<!--Blazor:", StringComparison.Ordinal);
+        editHtml.ShouldBePrerendered();
         editHtml.ShouldContain("id=\"companionSearch\"", StringComparison.Ordinal);
         editHtml.ShouldContain("Retained Companion", StringComparison.Ordinal);
         PrerenderedComponentState.ShouldKeepServerStateBelow(editHtml);

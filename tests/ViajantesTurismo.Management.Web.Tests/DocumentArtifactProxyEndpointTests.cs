@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.TestHost;
 using SharedKernel.AspNetCore.Authentication.Bff;
 using Polly.Timeout;
 using SharedKernel.Testing;
@@ -25,31 +24,22 @@ public sealed class DocumentArtifactProxyEndpointTests
         var backing = Encoding.UTF8.GetBytes(prefix + expectedHtml + ":outside");
         var artifact = new DocumentArtifactResponse(backing.AsMemory(prefix.Length, expectedHtml.Length), $"{documentId:N}.html");
         var documentsApiClient = new FakeDocumentsApiClient { Artifact = artifact };
-        object? endpointResult = null;
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            documentsApiClient: documentsApiClient,
-            observeEndpointResult: result => endpointResult = result);
-        using var client = host.GetTestClient();
+        using var site = await DocumentProxySite.Over(documentsApiClient, Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri($"/documents/{documentId}/download", UriKind.Relative),
-            Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.Download(documentId, Xunit.TestContext.Current.CancellationToken);
         var html = await response.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        response.Headers.Pragma.ShouldContain(header => string.Equals(header.Name, "no-cache", StringComparison.OrdinalIgnoreCase));
-        response.Content.Headers.GetValues("Expires").ShouldBe(["Thu, 01 Jan 1970 00:00:00 GMT"]);
+        response.ShouldForbidAllCaching();
         response.Headers.GetValues("X-Content-Type-Options").ShouldContain("nosniff");
         response.Headers.GetValues("Content-Security-Policy").ShouldBe(["default-src 'none'; sandbox"]);
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("text/html");
         response.Content.Headers.ContentDisposition.ShouldNotBeNull().FileNameStar.ShouldBe($"{documentId:N}.html");
         response.Content.Headers.ContentLength.ShouldBe(artifact.Content.Length);
         html.ShouldBe(expectedHtml);
-        var attachment = endpointResult.ShouldBeOfType<FileContentHttpResult>();
+        var attachment = site.EndpointResult.ShouldBeOfType<FileContentHttpResult>();
         attachment.FileContents.Equals(artifact.Content).ShouldBeTrue();
     }
 
@@ -61,16 +51,10 @@ public sealed class DocumentArtifactProxyEndpointTests
         {
             Artifact = new DocumentArtifactResponse("<html>contract</html>"u8.ToArray(), "document.html")
         };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            documentsApiClient: documentsApiClient);
-        using var client = host.GetTestClient();
-        client.DefaultRequestHeaders.Add("X-Test-Role", "Operator");
+        using var site = await DocumentProxySite.Over(documentsApiClient, Xunit.TestContext.Current.CancellationToken, "Operator");
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri($"/documents/{Guid.CreateVersion7()}/download", UriKind.Relative),
-            Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.Download(Guid.CreateVersion7(), Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -94,70 +78,48 @@ public sealed class DocumentArtifactProxyEndpointTests
                 return Task.FromResult<DocumentArtifactResponse?>(null);
             },
         };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            ct,
-            documentsApiClient: documentsApiClient);
-        using var client = host.GetTestClient();
-        client.DefaultRequestHeaders.Add("X-Test-Role", role);
+        using var site = await DocumentProxySite.Over(documentsApiClient, ct, role);
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/documents/{Guid.CreateVersion7()}/download", UriKind.Relative), ct);
+        using var response = await site.Download(Guid.CreateVersion7(), ct);
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatusCode);
         downloadCalls.ShouldBe(0);
         response.Content.Headers.ContentDisposition.ShouldBeNull();
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        response.Headers.Pragma.ShouldContain(header => string.Equals(header.Name, "no-cache", StringComparison.OrdinalIgnoreCase));
-        response.Content.Headers.GetValues("Expires").ShouldBe(["Thu, 01 Jan 1970 00:00:00 GMT"]);
+        response.ShouldForbidAllCaching();
     }
 
     [Fact]
     public async Task Document_artifact_proxy_preserves_downstream_conflict()
     {
         // Arrange
-        var documentsApiClient = new FakeDocumentsApiClient
-        {
-            DownloadArtifactHandler = (_, _) => Task.FromException<DocumentArtifactResponse?>(
-                new HttpRequestException("Artifact unavailable.", null, HttpStatusCode.Conflict))
-        };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            documentsApiClient: documentsApiClient);
-        using var client = host.GetTestClient();
+        using var site = await DocumentProxySite.OverDownloadFailure(
+            new HttpRequestException("Artifact unavailable.", null, HttpStatusCode.Conflict),
+            Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri($"/documents/{Guid.CreateVersion7()}/download", UriKind.Relative),
-            Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.Download(Guid.CreateVersion7(), Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
     }
 
     [Fact]
     public async Task Document_artifact_proxy_maps_upstream_timeout_to_gateway_timeout()
     {
         // Arrange
-        var documentsApiClient = new FakeDocumentsApiClient
-        {
-            DownloadArtifactHandler = (_, _) => Task.FromException<DocumentArtifactResponse?>(
-                new TimeoutRejectedException())
-        };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            documentsApiClient: documentsApiClient);
-        using var client = host.GetTestClient();
+        using var site = await DocumentProxySite.OverDownloadFailure(
+            new TimeoutRejectedException(),
+            Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri($"/documents/{Guid.CreateVersion7()}/download", UriKind.Relative),
-            Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.Download(Guid.CreateVersion7(), Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.GatewayTimeout);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
     }
 
     [Fact]
@@ -169,19 +131,14 @@ public sealed class DocumentArtifactProxyEndpointTests
             DownloadArtifactHandler = (_, _) => Task.FromException<DocumentArtifactResponse?>(
                 new OperationCanceledException("Upstream request timed out."))
         };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            documentsApiClient: documentsApiClient);
-        using var client = host.GetTestClient();
+        using var site = await DocumentProxySite.Over(documentsApiClient, Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var timeoutResponse = await client.GetAsync(
-            new Uri($"/documents/{Guid.CreateVersion7()}/download", UriKind.Relative),
-            Xunit.TestContext.Current.CancellationToken);
+        using var timeoutResponse = await site.Download(Guid.CreateVersion7(), Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         timeoutResponse.StatusCode.ShouldBe(HttpStatusCode.GatewayTimeout);
-        timeoutResponse.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        timeoutResponse.ShouldNotBeStored();
 
         // Arrange
         var requestEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -194,9 +151,7 @@ public sealed class DocumentArtifactProxyEndpointTests
         using var requestCancellation = new CancellationTokenSource();
 
         // Act
-        var request = client.GetAsync(
-            new Uri($"/documents/{Guid.CreateVersion7()}/download", UriKind.Relative),
-            requestCancellation.Token);
+        var request = site.Download(Guid.CreateVersion7(), requestCancellation.Token);
         await requestEntered.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
         await requestCancellation.CancelAsync();
         Func<Task> awaitRequest = async () => _ = await request;
@@ -210,19 +165,14 @@ public sealed class DocumentArtifactProxyEndpointTests
     {
         // Arrange
         var documentsApiClient = new FakeDocumentsApiClient();
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            documentsApiClient: documentsApiClient);
-        using var client = host.GetTestClient();
+        using var site = await DocumentProxySite.Over(documentsApiClient, Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri($"/documents/{Guid.CreateVersion7()}/download", UriKind.Relative),
-            Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.Download(Guid.CreateVersion7(), Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         response.Headers.Location.ShouldBeNull();
         response.Content.Headers.ContentDisposition.ShouldBeNull();
     }
@@ -245,20 +195,15 @@ public sealed class DocumentArtifactProxyEndpointTests
                 _ => throw new InvalidOperationException("Unsupported failure type.")
             })
         };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            documentsApiClient: documentsApiClient);
-        using var client = host.GetTestClient();
+        using var site = await DocumentProxySite.Over(documentsApiClient, Xunit.TestContext.Current.CancellationToken);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri($"/documents/{Guid.CreateVersion7()}/download", UriKind.Relative),
-            Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.Download(Guid.CreateVersion7(), Xunit.TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         body.ShouldContain("The document artifact could not be retrieved.", StringComparison.Ordinal);
         body.ShouldNotContain("Downstream unavailable.", StringComparison.Ordinal);
         body.ShouldNotContain("Unsafe upstream filename.", StringComparison.Ordinal);
@@ -278,17 +223,14 @@ public sealed class DocumentArtifactProxyEndpointTests
                 "<html>complete contract</html>"u8.ToArray(),
                 $"{documentId:N}.html")
         };
-        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
-            Xunit.TestContext.Current.CancellationToken,
-            documentsApiClient: documentsApiClient);
-        using var client = host.GetTestClient();
+        using var site = await DocumentProxySite.Over(documentsApiClient, Xunit.TestContext.Current.CancellationToken);
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
-            new Uri($"/documents/{documentId}/download", UriKind.Relative));
+            DocumentProxySite.DownloadPath(documentId));
         request.Headers.Range = new RangeHeaderValue(0, 3);
 
         // Act
-        using var response = await client.SendAsync(request, Xunit.TestContext.Current.CancellationToken);
+        using var response = await site.Client.SendAsync(request, Xunit.TestContext.Current.CancellationToken);
         var html = await response.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
 
         // Assert

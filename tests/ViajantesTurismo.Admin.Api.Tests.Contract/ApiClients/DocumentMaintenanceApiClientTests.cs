@@ -25,9 +25,7 @@ public sealed class DocumentMaintenanceApiClientTests
         var outcome = await client.Read(TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.OK);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(HttpOutcomeKind.MalformedBody, HttpStatusCode.OK);
     }
 
     [Theory]
@@ -43,9 +41,7 @@ public sealed class DocumentMaintenanceApiClientTests
         var outcome = await client.Read(DocumentMaintenanceJob.Drafts, before: null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.OK);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(HttpOutcomeKind.MalformedBody, HttpStatusCode.OK);
     }
 
     [Theory]
@@ -62,9 +58,7 @@ public sealed class DocumentMaintenanceApiClientTests
         var outcome = await client.ReadExecutions(DocumentMaintenanceJob.Drafts, before: null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.OK);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(HttpOutcomeKind.MalformedBody, HttpStatusCode.OK);
     }
 
     [Fact]
@@ -81,8 +75,7 @@ public sealed class DocumentMaintenanceApiClientTests
         var outcome = await client.Read(TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var history = outcome.Value.ShouldNotBeNull();
+        var history = outcome.ShouldSucceed();
         history.DraftRuns.ShouldBeEmpty();
         history.AuditRuns.ShouldBeEmpty();
         history.IdempotencyRuns.ShouldBeEmpty();
@@ -98,22 +91,16 @@ public sealed class DocumentMaintenanceApiClientTests
         // Arrange
         var runId = Guid.Parse("11111111-1111-1111-1111-111111111111");
         var before = new DocumentMaintenanceRunCursorDto(new DateTimeOffset(2026, 12, 9, 9, 0, 0, TimeSpan.Zero), runId);
-        var request = string.Empty;
-        using var http = ContractHttpClientTestHelper.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            return ContractHttpClientTestHelper.JsonResponse("""{"runs":[]}""", HttpStatusCode.OK);
-        });
-        var client = new DocumentMaintenanceApiClient(http);
+        using var api = RecordedApi.Replying("""{"runs":[]}""", HttpStatusCode.OK);
+        var client = new DocumentMaintenanceApiClient(api.Client);
 
         // Act
         var outcome = await client.Read(job, before, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe(
+        api.Request.ShouldBe(
             $"GET /api/v1/operations/document-maintenance/{expectedJobPath}?beforeOccurredAt=2026-12-09T09%3A00%3A00.0000000%2B00%3A00&beforeRunId={runId:D}");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var timeline = outcome.Value.ShouldNotBeNull();
+        var timeline = outcome.ShouldSucceed();
         timeline.Runs.ShouldBeEmpty();
         timeline.Next.ShouldBeNull();
     }
@@ -127,22 +114,16 @@ public sealed class DocumentMaintenanceApiClientTests
         // Arrange
         var runId = Guid.Parse("11111111-1111-1111-1111-111111111111");
         var before = new DocumentMaintenanceExecutionCursorDto(new DateTimeOffset(2026, 12, 9, 9, 0, 0, TimeSpan.Zero), runId);
-        var request = string.Empty;
-        using var http = ContractHttpClientTestHelper.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            return ContractHttpClientTestHelper.JsonResponse("""{"executions":[],"next":null}""", HttpStatusCode.OK);
-        });
-        var client = new DocumentMaintenanceApiClient(http);
+        using var api = RecordedApi.Replying("""{"executions":[],"next":null}""", HttpStatusCode.OK);
+        var client = new DocumentMaintenanceApiClient(api.Client);
 
         // Act
         var outcome = await client.ReadExecutions(job, before, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe(
+        api.Request.ShouldBe(
             $"GET /api/v1/operations/document-maintenance/{expectedJobPath}/executions?beforeStartedAt=2026-12-09T09%3A00%3A00.0000000%2B00%3A00&beforeRunId={runId:D}");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var page = outcome.Value.ShouldNotBeNull();
+        var page = outcome.ShouldSucceed();
         page.Executions.ShouldBeEmpty();
         page.Next.ShouldBeNull();
     }
@@ -151,13 +132,8 @@ public sealed class DocumentMaintenanceApiClientTests
     public async Task An_unknown_job_is_refused_before_any_request_is_sent()
     {
         // Arrange
-        var requestCount = 0;
-        using var http = ContractHttpClientTestHelper.CreateClient(_ =>
-        {
-            requestCount++;
-            return ContractHttpClientTestHelper.JsonResponse("""{"runs":[]}""", HttpStatusCode.OK);
-        });
-        var client = new DocumentMaintenanceApiClient(http);
+        using var api = RecordedApi.Replying("""{"runs":[]}""");
+        var client = new DocumentMaintenanceApiClient(api.Client);
         Func<Task> read = async () => await client.Read((DocumentMaintenanceJob)99, before: null, TestContext.Current.CancellationToken);
 
         // Act
@@ -165,6 +141,6 @@ public sealed class DocumentMaintenanceApiClientTests
 
         // Assert
         exception.ParamName.ShouldBe("job");
-        requestCount.ShouldBe(0);
+        api.Requests.ShouldBeEmpty();
     }
 }

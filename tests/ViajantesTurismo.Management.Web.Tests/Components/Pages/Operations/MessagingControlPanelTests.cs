@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.Components;
 using SharedKernel.AspNetCore.Authentication.Bff;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Operations;
@@ -25,16 +24,14 @@ public sealed class MessagingControlPanelTests : BunitContext
     {
         // Arrange
         using var scenario = new MessagingControlScenario(this);
-        var panel = Render<MessagingControlPanel>(parameters => parameters
-            .Add(item => item.EventId, MessagingControlScenario.EventId)
-            .Add(item => item.Kind, MessagingControlKind.OutboxBody));
+        var panel = scenario.OpenPanel(MessagingControlKind.OutboxBody);
         var hiddenBeforeConfirmation = panel.FindAll("pre").Count;
 
         // Act
-        await MessagingControlScenario.FindButton(panel, "Confirm").ClickAsync();
+        await panel.ConfirmMessagingControl();
         var missingReason = panel.Find("[role='alert']").TextContent;
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = $"  {Reason} " });
-        await MessagingControlScenario.FindButton(panel, "Confirm").ClickAsync();
+        await panel.EnterControlReason($"  {Reason} ");
+        await panel.ConfirmMessagingControl();
 
         // Assert
         hiddenBeforeConfirmation.ShouldBe(0);
@@ -58,13 +55,11 @@ public sealed class MessagingControlPanelTests : BunitContext
     {
         // Arrange
         using var scenario = new MessagingControlScenario(this);
-        var panel = Render<MessagingControlPanel>(parameters => parameters
-            .Add(item => item.EventId, MessagingControlScenario.EventId)
-            .Add(item => item.Kind, MessagingControlKind.CatalogDeliveryBody));
+        var panel = scenario.OpenPanel(MessagingControlKind.CatalogDeliveryBody);
 
         // Act
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = Reason });
-        await MessagingControlScenario.FindButton(panel, "Confirm").ClickAsync();
+        await panel.EnterControlReason(Reason);
+        await panel.ConfirmMessagingControl();
 
         // Assert
         var request = scenario.Requests.ShouldHaveSingleItem();
@@ -77,13 +72,11 @@ public sealed class MessagingControlPanelTests : BunitContext
     {
         // Arrange
         using var scenario = new MessagingControlScenario(this);
-        var panel = Render<MessagingControlPanel>(parameters => parameters
-            .Add(item => item.EventId, MessagingControlScenario.EventId)
-            .Add(item => item.Kind, MessagingControlKind.Export));
+        var panel = scenario.OpenPanel(MessagingControlKind.Export);
 
         // Act
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = Reason });
-        await MessagingControlScenario.FindButton(panel, "Confirm").ClickAsync();
+        await panel.EnterControlReason(Reason);
+        await panel.ConfirmMessagingControl();
 
         // Assert
         var request = scenario.Requests.ShouldHaveSingleItem();
@@ -113,8 +106,8 @@ public sealed class MessagingControlPanelTests : BunitContext
             .Add(item => item.Changed, () => changed++));
 
         // Act
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = Reason });
-        await MessagingControlScenario.FindButton(panel, "Confirm").ClickAsync();
+        await panel.EnterControlReason(Reason);
+        await panel.ConfirmMessagingControl();
 
         // Assert
         var request = scenario.Requests.ShouldHaveSingleItem();
@@ -132,13 +125,11 @@ public sealed class MessagingControlPanelTests : BunitContext
     {
         // Arrange
         using var scenario = new MessagingControlScenario(this) { Status = status };
-        var panel = Render<MessagingControlPanel>(parameters => parameters
-            .Add(item => item.EventId, MessagingControlScenario.EventId)
-            .Add(item => item.Kind, MessagingControlKind.Requeue));
+        var panel = scenario.OpenPanel(MessagingControlKind.Requeue);
 
         // Act
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = Reason });
-        await MessagingControlScenario.FindButton(panel, "Confirm").ClickAsync();
+        await panel.EnterControlReason(Reason);
+        await panel.ConfirmMessagingControl();
 
         // Assert
         var alert = panel.Find("[role='alert']").TextContent;
@@ -151,13 +142,11 @@ public sealed class MessagingControlPanelTests : BunitContext
     {
         // Arrange
         using var scenario = new MessagingControlScenario(this) { Status = HttpStatusCode.Conflict };
-        var panel = Render<MessagingControlPanel>(parameters => parameters
-            .Add(item => item.EventId, MessagingControlScenario.EventId)
-            .Add(item => item.Kind, MessagingControlKind.Requeue));
+        var panel = scenario.OpenPanel(MessagingControlKind.Requeue);
 
         // Act
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = Reason });
-        await MessagingControlScenario.FindButton(panel, "Confirm").ClickAsync();
+        await panel.EnterControlReason(Reason);
+        await panel.ConfirmMessagingControl();
 
         // Assert
         panel.Find(ReasonSelector).GetAttribute("value").ShouldBe(Reason);
@@ -169,13 +158,11 @@ public sealed class MessagingControlPanelTests : BunitContext
     {
         // Arrange
         using var scenario = new MessagingControlScenario(this) { NextFailure = new HttpRequestException("synthetic transport failure") };
-        var panel = Render<MessagingControlPanel>(parameters => parameters
-            .Add(item => item.EventId, MessagingControlScenario.EventId)
-            .Add(item => item.Kind, MessagingControlKind.Requeue));
+        var panel = scenario.OpenPanel(MessagingControlKind.Requeue);
 
         // Act
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = Reason });
-        await MessagingControlScenario.FindButton(panel, "Confirm").ClickAsync();
+        await panel.EnterControlReason(Reason);
+        await panel.ConfirmMessagingControl();
         var retry = MessagingControlScenario.FindButton(panel, "Resend same request");
         await retry.ClickAsync();
 
@@ -192,13 +179,11 @@ public sealed class MessagingControlPanelTests : BunitContext
     {
         // Arrange
         using var scenario = new MessagingControlScenario(this) { NextFailure = new UserTokenUnavailableException("synthetic-token-failure") };
-        var panel = Render<MessagingControlPanel>(parameters => parameters
-            .Add(item => item.EventId, MessagingControlScenario.EventId)
-            .Add(item => item.Kind, MessagingControlKind.OutboxBody));
+        var panel = scenario.OpenPanel(MessagingControlKind.OutboxBody);
 
         // Act
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = Reason });
-        await MessagingControlScenario.FindButton(panel, "Confirm").ClickAsync();
+        await panel.EnterControlReason(Reason);
+        await panel.ConfirmMessagingControl();
 
         // Assert
         panel.Find("[role='alert']").TextContent.ShouldContain("unavailable for this session", StringComparison.Ordinal);

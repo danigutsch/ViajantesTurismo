@@ -21,13 +21,7 @@ public sealed class DocumentDraftRetentionDrainTests
 
         // Assert
         fixture.DocumentStore.ExpiredDrafts.ShouldBe(1);
-        var (_, count, tags) = fixture.Metrics.Measurements.ShouldHaveSingleItem();
-        count.ShouldBe(1d);
-        tags.ToArray().ShouldBe(
-        [
-            new KeyValuePair<string, object?>("document.operation", "purge_drafts"),
-            new KeyValuePair<string, object?>("document.outcome", "failed"),
-        ]);
+        fixture.Metrics.ShouldHaveCountedOnePurge("failed");
         var operationLog = fixture.Logs.Records.Where(record => record.EventId.Name == "DocumentOperationCompleted").ShouldHaveSingleItem();
         operationLog.Level.ShouldBe(LogLevel.Error);
         operationLog.Exception.ShouldBeNull();
@@ -49,13 +43,7 @@ public sealed class DocumentDraftRetentionDrainTests
 
         // Assert
         fixture.DocumentStore.ExpiredDrafts.ShouldBe(1);
-        var (_, count, tags) = fixture.Metrics.Measurements.ShouldHaveSingleItem();
-        count.ShouldBe(1d);
-        tags.ToArray().ShouldBe(
-        [
-            new KeyValuePair<string, object?>("document.operation", "purge_drafts"),
-            new KeyValuePair<string, object?>("document.outcome", "canceled"),
-        ]);
+        fixture.Metrics.ShouldHaveCountedOnePurge("canceled");
         var operationLog = fixture.Logs.Records.Where(record => record.EventId.Name == "DocumentOperationCompleted").ShouldHaveSingleItem();
         operationLog.Level.ShouldBe(LogLevel.Information);
         operationLog.Exception.ShouldBeNull();
@@ -74,13 +62,7 @@ public sealed class DocumentDraftRetentionDrainTests
         // Assert
         removedCount.ShouldBe(1);
         fixture.DocumentStore.ExpiredDrafts.ShouldBe(0);
-        var (_, count, tags) = fixture.Metrics.Measurements.ShouldHaveSingleItem();
-        count.ShouldBe(1d);
-        tags.ToArray().ShouldBe(
-        [
-            new KeyValuePair<string, object?>("document.operation", "purge_drafts"),
-            new KeyValuePair<string, object?>("document.outcome", "succeeded"),
-        ]);
+        fixture.Metrics.ShouldHaveCountedOnePurge("succeeded");
     }
 
     [Fact]

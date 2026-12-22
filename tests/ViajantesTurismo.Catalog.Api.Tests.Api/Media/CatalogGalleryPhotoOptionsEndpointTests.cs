@@ -16,8 +16,7 @@ public sealed class CatalogGalleryPhotoOptionsEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = await CatalogGalleryWriteScenario.Create(published: false, ct);
         await using var host = scenario.CreateHost();
-        using var client = host.CreateClient();
-        CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
+        using var client = host.CreateClientAs("Operator");
         Guid[] includedPhotoIds = [scenario.SecondPhotoId, Guid.CreateVersion7()];
         var payload = new
         {
@@ -30,7 +29,7 @@ public sealed class CatalogGalleryPhotoOptionsEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
         body.GetProperty("total").GetInt32().ShouldBe(1);
         var result = body.GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
@@ -104,11 +103,7 @@ public sealed class CatalogGalleryPhotoOptionsEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var host = CatalogApiTestHost.CreateAnonymous();
-        using var client = host.CreateClient();
-        if (role is not null)
-        {
-            CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = host.CreateClientAs(role);
 
         var endpoint = new Uri($"/api/v1/catalog/tours/{Guid.CreateVersion7()}/gallery-editor/options", UriKind.Relative);
         var request = new CatalogGalleryPhotoOptionsRequest(Query: null);

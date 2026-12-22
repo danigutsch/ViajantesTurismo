@@ -13,11 +13,7 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublishedTourPage_requests_the_selected_public_catalog_page()
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return PublicCatalogApiClientTestsHelpers.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 {"page":2,"pageSize":2,"total":4,"tours":[
                   {
                     "title":"First tour",
@@ -35,14 +31,13 @@ public sealed class PublicCatalogApiClientTests
                   }
                 ]}
                 """);
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublishedTourPage("2", 2, TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/public/catalog/tours/browse/page?pageSize=2&page=2");
+        api.Path.ShouldBe("/api/v1/public/catalog/tours/browse/page?pageSize=2&page=2");
         var page = outcome.Value.ShouldNotBeNull();
         page.Page.ShouldBe(2);
         page.PageSize.ShouldBe(2);
@@ -107,24 +102,19 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublicMedia_requests_the_exact_rendition_endpoint()
     {
         // Arrange
-        var requestPath = string.Empty;
         var imageId = Guid.Parse("55555555-5555-5555-5555-555555555555");
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
+        using var api = RecordedApi.Replying(() => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new ByteArrayContent("image"u8.ToArray())
-            };
+            Content = new ByteArrayContent("image"u8.ToArray())
         });
-        var sut = new PublicCatalogApiClient(httpClient);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var media = await sut.GetPublicMedia(imageId, 640, "jpg", TestContext.Current.CancellationToken);
 
         // Assert
         await using var response = media.ShouldNotBeNull();
-        requestPath.ShouldBe("/api/v1/public/catalog/media/55555555-5555-5555-5555-555555555555/640/jpg");
+        api.Path.ShouldBe("/api/v1/public/catalog/media/55555555-5555-5555-5555-555555555555/640/jpg");
     }
 
     [Fact]
@@ -174,11 +164,7 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublishedTourDetailsPage_escapes_the_slug_route_segment(string slug, string expectedPath)
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return PublicCatalogApiClientTestsHelpers.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 {"page":2,"pageSize":6,"total":7,"tour":{
                   "title":"First tour",
                   "slug":"first-tour",
@@ -189,8 +175,7 @@ public sealed class PublicCatalogApiClientTests
                   "updatedAt":"2026-06-25T10:00:00+00:00"
                 }}
                 """);
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublishedTourDetailsPage(slug, "2", TestContext.Current.CancellationToken);
@@ -199,36 +184,30 @@ public sealed class PublicCatalogApiClientTests
         var page = outcome.Value.ShouldNotBeNull();
         page.Page.ShouldBe(2);
         page.Tour.Slug.ShouldBe("first-tour");
-        requestPath.ShouldBe($"{expectedPath}?page=2");
+        api.Path.ShouldBe($"{expectedPath}?page=2");
     }
 
     [Fact]
     public async Task GetPublishedTourDetailsPage_returns_null_when_catalog_returns_notfound()
     {
         // Arrange
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-        var sut = new PublicCatalogApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.NotFound);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublishedTourDetailsPage("missing-tour", page: null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Fact]
     public async Task GetPublishedTourDetailsPage_respects_cancellation_before_the_response_factory_runs()
     {
         // Arrange
-        var responseFactoryWasCalled = false;
         using var cancellationTokenSource = new CancellationTokenSource();
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(_ =>
-        {
-            responseFactoryWasCalled = true;
-            return PublicCatalogApiClientTestsHelpers.JsonResponse("{}");
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        using var api = RecordedApi.Replying("{}");
+        var sut = new PublicCatalogApiClient(api.Client);
         await cancellationTokenSource.CancelAsync();
 
         // Act
@@ -236,7 +215,7 @@ public sealed class PublicCatalogApiClientTests
 
         // Assert
         await act.ShouldThrow<OperationCanceledException>();
-        responseFactoryWasCalled.ShouldBeFalse();
+        api.Requests.ShouldBeEmpty();
     }
 
     [Theory]
@@ -264,8 +243,8 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublishedTourDetailsPage_returns_unexpected_status_when_catalog_returns_unexpected_error()
     {
         // Arrange
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.BadGateway));
-        var sut = new PublicCatalogApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.BadGateway);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublishedTourDetailsPage("error-tour", page: null, TestContext.Current.CancellationToken);
@@ -283,11 +262,7 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublicContent_requests_public_content_endpoint(string key, string culture, string expectedPath)
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return PublicCatalogApiClientTestsHelpers.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 {
                   "language":"pt-BR",
                   "title":"Bem-vindo",
@@ -299,15 +274,14 @@ public sealed class PublicCatalogApiClientTests
                   "links":[{"rel":"self","href":"/api/v1/public/catalog/content/HOME.HERO?culture=pt-BR","method":"GET"}]
                 }
                 """);
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublicContent(key, culture, TestContext.Current.CancellationToken);
 
         // Assert
         var content = outcome.Value.ShouldNotBeNull();
-        requestPath.ShouldBe(expectedPath);
+        api.Path.ShouldBe(expectedPath);
         content.Title.ShouldBe("Bem-vindo");
         var self = content.Links.ShouldNotBeNull().ShouldHaveSingleItem();
         self.Rel.ShouldBe("self");
@@ -319,15 +293,14 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublicContent_returns_null_when_catalog_returns_notfound()
     {
         // Arrange
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-        var sut = new PublicCatalogApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.NotFound);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublicContent("home.hero", "pt-BR", TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Theory]
@@ -358,19 +331,14 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublicContent_requests_the_default_culture_when_none_is_given(string? culture)
     {
         // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return new HttpResponseMessage(HttpStatusCode.NotFound);
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.NotFound);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublicContent("home.hero", culture, TestContext.Current.CancellationToken);
 
         // Assert
-        requestPath.ShouldBe("/api/v1/public/catalog/content/home.hero?culture=en-US");
+        api.Path.ShouldBe("/api/v1/public/catalog/content/home.hero?culture=en-US");
         outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
     }
 
@@ -378,26 +346,17 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublishedTourSitemapEntries_requests_the_bounded_sitemap_and_reads_its_entries()
     {
         // Arrange
-        HttpMethod? method = null;
-        var requestPath = string.Empty;
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
-        {
-            method = request.Method;
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return PublicCatalogApiClientTestsHelpers.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 [{"slug":"serra-da-canastra","updatedAt":"2026-11-25T10:30:00+00:00"}]
                 """);
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublishedTourSitemapEntries(1_000, TestContext.Current.CancellationToken);
 
         // Assert
-        method.ShouldBe(HttpMethod.Get);
-        requestPath.ShouldBe("/api/v1/public/catalog/tours/browse/sitemap?limit=1000");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var entry = outcome.Value.ShouldNotBeNull().ShouldHaveSingleItem();
+        api.Request.ShouldBe("GET /api/v1/public/catalog/tours/browse/sitemap?limit=1000");
+        var entry = outcome.ShouldSucceed().ShouldHaveSingleItem();
         entry.Slug.ShouldBe("serra-da-canastra");
         entry.UpdatedAt.ShouldBe(new DateTimeOffset(2026, 11, 25, 10, 30, 0, TimeSpan.Zero));
     }
@@ -406,16 +365,14 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublishedTourSitemapEntries_preserves_an_unexpected_upstream_status()
     {
         // Arrange
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.BadGateway));
-        var sut = new PublicCatalogApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.BadGateway);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublishedTourSitemapEntries(10, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.UnexpectedStatus);
-        outcome.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldFail(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.BadGateway);
     }
 
     [Theory]
@@ -426,24 +383,15 @@ public sealed class PublicCatalogApiClientTests
         string culture, string? page, string expectedPath)
     {
         // Arrange
-        HttpMethod? method = null;
-        var requestPath = string.Empty;
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
-        {
-            method = request.Method;
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return PublicCatalogApiClientTestsHelpers.JsonResponse("""{"page":2,"pageSize":12,"total":30,"albums":[]}""");
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        using var api = RecordedApi.Replying("""{"page":2,"pageSize":12,"total":30,"albums":[]}""");
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.ListPublishedAlbums(culture, page, TestContext.Current.CancellationToken);
 
         // Assert
-        method.ShouldBe(HttpMethod.Get);
-        requestPath.ShouldBe(expectedPath);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var index = outcome.Value.ShouldNotBeNull();
+        api.Request.ShouldBe($"GET {expectedPath}");
+        var index = outcome.ShouldSucceed();
         index.Page.ShouldBe(2);
         index.PageSize.ShouldBe(12);
         index.Total.ShouldBe(30);
@@ -457,26 +405,17 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublishedAlbum_escapes_the_slug_and_requests_the_optional_page(string slug, string? page, string expectedPath)
     {
         // Arrange
-        HttpMethod? method = null;
-        var requestPath = string.Empty;
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
-        {
-            method = request.Method;
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return PublicCatalogApiClientTestsHelpers.JsonResponse("""
+        using var api = RecordedApi.Replying("""
                 {"slug":"serra","title":"Serra da Canastra","titleLanguage":"pt-BR","page":1,"pageSize":24,"photoCount":0,"photos":[]}
                 """);
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublishedAlbum(slug, "pt-BR", page, TestContext.Current.CancellationToken);
 
         // Assert
-        method.ShouldBe(HttpMethod.Get);
-        requestPath.ShouldBe(expectedPath);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var album = outcome.Value.ShouldNotBeNull();
+        api.Request.ShouldBe($"GET {expectedPath}");
+        var album = outcome.ShouldSucceed();
         album.Slug.ShouldBe("serra");
         album.Title.ShouldBe("Serra da Canastra");
         album.TitleLanguage.ShouldBe("pt-BR");
@@ -487,15 +426,14 @@ public sealed class PublicCatalogApiClientTests
     public async Task GetPublishedAlbum_returns_not_found_for_an_unpublished_album()
     {
         // Arrange
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-        var sut = new PublicCatalogApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.NotFound);
+        var sut = new PublicCatalogApiClient(api.Client);
 
         // Act
         var outcome = await sut.GetPublishedAlbum("serra", "pt-BR", null, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.NotFound);
     }
 
     [Theory]
@@ -504,13 +442,8 @@ public sealed class PublicCatalogApiClientTests
     public async Task Gallery_requests_reject_a_blank_culture_before_sending(bool album)
     {
         // Arrange
-        var requestCount = 0;
-        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(_ =>
-        {
-            requestCount++;
-            return new HttpResponseMessage(HttpStatusCode.OK);
-        });
-        var sut = new PublicCatalogApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.OK);
+        var sut = new PublicCatalogApiClient(api.Client);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -520,6 +453,6 @@ public sealed class PublicCatalogApiClientTests
 
         // Assert
         await action.ShouldThrow<ArgumentException>();
-        requestCount.ShouldBe(0);
+        api.Requests.ShouldBeEmpty();
     }
 }

@@ -1,12 +1,9 @@
 using SharedKernel.DocumentWorkflow;
-using SharedKernel.Idempotency;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Api;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Builders;
-using ViajantesTurismo.Admin.Application.Tests.Unit.Api;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
@@ -19,39 +16,25 @@ public sealed class SingleAdminContractDraftWorkflowTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
-        var booking = DtoBuilders.BuildBookingDto(
-            id: tourData.BookingId,
-            tourId: tourData.TourId,
+        var scenario = DocumentSourceScenario.WithBooking();
+        var booking = scenario.Booking = DtoBuilders.BuildBookingDto(
+            id: scenario.BookingId,
+            tourId: scenario.TourId,
             customerName: "Ada Lovelace",
             companionId: Guid.CreateVersion7(),
             companionName: "Charles Babbage",
             status: BookingStatusDto.Confirmed);
-        var tour = DtoBuilders.BuildTourDto(id: tourData.TourId);
-        var sources = new FakeQueryService(booking, tour);
-        var store = new FakeDocumentStore();
         var soleAdmin = DocumentAuditTestData.CreateContext();
-        var generate = new GenerateContractDraftCommandHandler(
-            sources,
-            tourData.TourStore,
-            store,
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create());
-        var beginReview = new BeginDocumentReviewCommandHandler(store, TimeProvider.System);
-        var updateField = new UpdateDocumentFieldCommandHandler(store, TimeProvider.System);
-        var approve = new ApproveDocumentCommandHandler(
-            store, TimeProvider.System, new DocumentSourceVersionReader(sources));
 
         // Act
-        var generated = await generate.Handle(
-            new GenerateContractDraftCommand(booking.Id, soleAdmin, IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))),
+        var generated = await scenario.GenerateHandler.Handle(
+            new GenerateContractDraftCommand(booking.Id, soleAdmin, DocumentIdempotencyTestData.NewKey()),
             ct);
         var documentId = generated.Value;
-        var reviewed = await beginReview.Handle(new BeginDocumentReviewCommand(documentId, soleAdmin), ct);
-        var edited = await updateField.Handle(
+        var reviewed = await scenario.BeginReviewHandler.Handle(new BeginDocumentReviewCommand(documentId, soleAdmin), ct);
+        var edited = await scenario.UpdateFieldHandler.Handle(
             new UpdateDocumentFieldCommand(documentId, "greeting", "Dear Ada and Charles,", soleAdmin), ct);
-        var approved = await approve.Handle(new ApproveDocumentCommand(documentId, soleAdmin), ct);
+        var approved = await scenario.ApproveHandler.Handle(new ApproveDocumentCommand(documentId, soleAdmin), ct);
 
         // Assert
         AdminAuthorization.PermissionsByRole["Admin"].ShouldContain(AdminAuthorization.DocumentManage);
@@ -59,7 +42,7 @@ public sealed class SingleAdminContractDraftWorkflowTests
         reviewed.IsSuccess.ShouldBeTrue();
         edited.IsSuccess.ShouldBeTrue();
         approved.IsSuccess.ShouldBeTrue();
-        var document = store.AddedDocuments.ShouldHaveSingleItem();
+        var document = scenario.Store.AddedDocuments.ShouldHaveSingleItem();
         document.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.Approved);
         var fields = document.ReviewedFields();
         fields.ShouldContain(field => field.Id == "primary-traveler-name" && field.Value == "Ada Lovelace");
@@ -67,6 +50,6 @@ public sealed class SingleAdminContractDraftWorkflowTests
         fields.ShouldContain(field => field.Id == "companion-traveler-1-name" && field.Value == "Charles Babbage");
         fields.ShouldContain(field => field.Id == "companion-traveler-1-bike-type");
         fields.ShouldHaveSingleItem(field => field.Id == "greeting").RenderedValue.ShouldBe("Dear Ada and Charles,");
-        store.SaveCount.ShouldBe(4);
+        scenario.Store.SaveCount.ShouldBe(4);
     }
 }

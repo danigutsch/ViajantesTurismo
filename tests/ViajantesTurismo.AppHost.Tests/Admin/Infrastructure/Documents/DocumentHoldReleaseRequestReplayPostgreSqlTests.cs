@@ -23,7 +23,7 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(AppHostPostg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().AddMinutes(-5).ToUnixTimeSeconds());
+        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
         var proposedAt = backupPoint.AddMinutes(1);
         var recoveryAt = proposedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
         var lineage = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
@@ -73,7 +73,7 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(AppHostPostg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().AddMinutes(-5).ToUnixTimeSeconds());
+        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
         var placedAt = backupPoint.AddMinutes(-1);
         var withdrawnAt = backupPoint.AddMinutes(1);
         var recoveryAt = withdrawnAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
@@ -124,7 +124,7 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(AppHostPostg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().AddMinutes(-5).ToUnixTimeSeconds());
+        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
         var placedAt = backupPoint.AddMinutes(-1);
         var withdrawnAt = backupPoint.AddMinutes(1);
         var proposedAgainAt = withdrawnAt.AddMinutes(1);
@@ -204,7 +204,7 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(AppHostPostg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().AddMinutes(-5).ToUnixTimeSeconds());
+        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
         var placedAt = backupPoint.AddMinutes(1);
         var proposedAt = placedAt.AddMinutes(1);
         var approvedAt = proposedAt.AddMinutes(1);

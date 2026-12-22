@@ -10,12 +10,7 @@ public sealed class CatalogTourPresentationTests
     public void Presentation_and_publication_events_rebuild_current_state()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "TOUR-2026",
-            "Draft Tour",
-            Guid.CreateVersion7());
+        var tour = CatalogTourStartingStates.Draft();
         var draftCreated = tour.GetUncommittedEvents().ShouldHaveSingleItem();
         tour.ClearUncommittedEvents();
 
@@ -87,22 +82,14 @@ public sealed class CatalogTourPresentationTests
     public void Publish_returns_an_invalid_result_for_a_tour_without_a_summary()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "TOUR-2026",
-            "Draft Tour",
-            Guid.CreateVersion7());
-        tour.ClearUncommittedEvents();
+        var tour = CatalogTourStartingStates.DraftWithoutUncommittedEvents();
 
         // Act
         var result = tour.Publish();
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors["Summary"].ShouldHaveSingleItem()
-            .ShouldBe("Catalog tours require a title, summary, and slug before publication.");
+        result.ErrorDetails.ShouldHaveValidationError("Summary", "Catalog tours require a title, summary, and slug before publication.");
         tour.IsPublished.ShouldBeFalse();
         tour.GetUncommittedEvents().ShouldBeEmpty();
     }
@@ -158,21 +145,14 @@ public sealed class CatalogTourPresentationTests
     public void ChangePresentation_returns_an_invalid_result_for_an_unsafe_slug(string slug)
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "TOUR-2026",
-            "Draft Tour",
-            Guid.CreateVersion7());
-        tour.ClearUncommittedEvents();
+        var tour = CatalogTourStartingStates.DraftWithoutUncommittedEvents();
 
         // Act
         var result = tour.ChangePresentation("Camino Norte", slug, "Summary.", "", "", "", "");
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors["Slug"].ShouldHaveSingleItem().ShouldBe("Slug must be a safe URL path segment.");
+        result.ErrorDetails.ShouldHaveValidationError("Slug", "Slug must be a safe URL path segment.");
         tour.Slug.ShouldBe("tour-2026");
         tour.GetUncommittedEvents().ShouldBeEmpty();
     }
@@ -181,13 +161,7 @@ public sealed class CatalogTourPresentationTests
     public void ChangePresentation_returns_an_invalid_result_for_an_over_long_title_and_seo_title()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "TOUR-2026",
-            "Draft Tour",
-            Guid.CreateVersion7());
-        tour.ClearUncommittedEvents();
+        var tour = CatalogTourStartingStates.DraftWithoutUncommittedEvents();
         var tooLong = new string('t', CatalogDomainLimits.MaxNameLength + 1);
 
         // Act
@@ -195,11 +169,8 @@ public sealed class CatalogTourPresentationTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors["Title"].ShouldHaveSingleItem()
-            .ShouldBe($"Title cannot exceed {CatalogDomainLimits.MaxNameLength} characters.");
-        validationErrors["SeoTitle"].ShouldHaveSingleItem()
-            .ShouldBe($"SeoTitle cannot exceed {CatalogDomainLimits.MaxNameLength} characters.");
+        result.ErrorDetails.ShouldHaveValidationError("Title", $"Title cannot exceed {CatalogDomainLimits.MaxNameLength} characters.");
+        result.ErrorDetails.ShouldHaveValidationError("SeoTitle", $"SeoTitle cannot exceed {CatalogDomainLimits.MaxNameLength} characters.");
         tour.Title.ShouldBe("Draft Tour");
         tour.GetUncommittedEvents().ShouldBeEmpty();
     }
@@ -208,13 +179,7 @@ public sealed class CatalogTourPresentationTests
     public void ChangePresentation_returns_an_invalid_result_for_a_blank_title_or_over_long_body_text()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "TOUR-2026",
-            "Draft Tour",
-            Guid.CreateVersion7());
-        tour.ClearUncommittedEvents();
+        var tour = CatalogTourStartingStates.DraftWithoutUncommittedEvents();
         var tooLong = new string('b', CatalogDomainLimits.MaxBodyLength + 1);
 
         // Act
@@ -222,12 +187,11 @@ public sealed class CatalogTourPresentationTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        validationErrors["Title"].ShouldHaveSingleItem().ShouldBe("Title is required.");
-        validationErrors.Keys.ShouldContain("Summary");
-        validationErrors.Keys.ShouldContain("Description");
-        validationErrors.Keys.ShouldContain("Itinerary");
-        validationErrors.Keys.ShouldContain("SeoDescription");
+        result.ErrorDetails.ShouldHaveValidationError("Title", "Title is required.");
+        result.ErrorDetails.ShouldHaveValidationErrorFor("Summary");
+        result.ErrorDetails.ShouldHaveValidationErrorFor("Description");
+        result.ErrorDetails.ShouldHaveValidationErrorFor("Itinerary");
+        result.ErrorDetails.ShouldHaveValidationErrorFor("SeoDescription");
         tour.GetUncommittedEvents().ShouldBeEmpty();
     }
 
@@ -235,13 +199,7 @@ public sealed class CatalogTourPresentationTests
     public void ChangePresentation_normalizes_a_customer_entered_slug_and_sanitizes_text()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "TOUR-2026",
-            "Draft Tour",
-            Guid.CreateVersion7());
-        tour.ClearUncommittedEvents();
+        var tour = CatalogTourStartingStates.DraftWithoutUncommittedEvents();
 
         // Act
         var result = tour.ChangePresentation("  Camino Norte  ", "  Camino Norte  ", "Summary.", "", "", "", "");

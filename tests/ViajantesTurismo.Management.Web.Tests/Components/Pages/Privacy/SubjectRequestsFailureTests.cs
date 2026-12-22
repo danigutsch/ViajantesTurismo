@@ -15,7 +15,7 @@ public sealed class SubjectRequestsFailureTests : BunitContext
     public async Task A_refused_or_unknown_action_outcome_is_explained_without_its_detail(HttpStatusCode status, string message)
     {
         // Arrange
-        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Erasure", "Verified"));
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.VerifiedErasure);
         scenario.ActionStatus = status;
         var page = Render<SubjectRequests>();
 
@@ -23,7 +23,7 @@ public sealed class SubjectRequestsFailureTests : BunitContext
         await SubjectErasurePage.ChooseAndConfirm(page, "Request erasure");
 
         // Assert
-        page.Find("[role='alert']").TextContent.ShouldContain(message, StringComparison.Ordinal);
+        page.ShouldAlert(message);
         page.Markup.ShouldNotContain("synthetic-private-detail", StringComparison.Ordinal);
     }
 
@@ -31,7 +31,7 @@ public sealed class SubjectRequestsFailureTests : BunitContext
     public async Task A_forbidden_action_hides_the_open_form()
     {
         // Arrange
-        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Erasure", "AwaitingErasureApproval"));
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.ErasureAwaitingApproval);
         scenario.ActionStatus = HttpStatusCode.Forbidden;
         var page = Render<SubjectRequests>();
 
@@ -39,7 +39,7 @@ public sealed class SubjectRequestsFailureTests : BunitContext
         await SubjectErasurePage.ChooseAndConfirm(page, "Approve erasure");
 
         // Assert
-        page.Find("[role='alert']").TextContent.ShouldContain("unavailable for this session", StringComparison.Ordinal);
+        page.ShouldAlert("unavailable for this session");
         page.FindAll("section[aria-label='Open a request']").ShouldBeEmpty();
     }
 
@@ -47,15 +47,15 @@ public sealed class SubjectRequestsFailureTests : BunitContext
     public async Task An_expired_session_during_an_action_or_an_export_is_reported_as_unavailable()
     {
         // Arrange
-        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Access", "Verified"));
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.VerifiedAccess);
         var page = Render<SubjectRequests>();
 
         // Act
         scenario.NextFailure = new UserTokenUnavailableException();
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Deliver export").ClickAsync();
+        await page.Click("Deliver export");
 
         // Assert
-        page.Find("[role='alert']").TextContent.ShouldContain("unavailable for this session", StringComparison.Ordinal);
+        page.ShouldAlert("unavailable for this session");
         page.FindAll("section[aria-label='Access export']").ShouldBeEmpty();
     }
 
@@ -63,7 +63,7 @@ public sealed class SubjectRequestsFailureTests : BunitContext
     public async Task An_expired_session_during_a_submitted_action_is_reported_as_unavailable()
     {
         // Arrange
-        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Erasure", "Verified"));
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.VerifiedErasure);
         var page = Render<SubjectRequests>();
 
         // Act
@@ -71,7 +71,7 @@ public sealed class SubjectRequestsFailureTests : BunitContext
         await SubjectErasurePage.ChooseAndConfirm(page, "Request erasure");
 
         // Assert
-        page.Find("[role='alert']").TextContent.ShouldContain("unavailable for this session", StringComparison.Ordinal);
+        page.ShouldAlert("unavailable for this session");
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class SubjectRequestsFailureTests : BunitContext
         scenario.ActionStatus = HttpStatusCode.Conflict;
         var page = Render<SubjectRequests>();
         var completed = page.Find("section[aria-label='Requests']").TextContent;
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Deliver export").ClickAsync();
+        await page.Click("Deliver export");
         var conflict = page.Find("[role='alert']").TextContent;
         scenario.ActionStatus = HttpStatusCode.NoContent;
         scenario.ExportPayload = $$"""
@@ -105,7 +105,7 @@ public sealed class SubjectRequestsFailureTests : BunitContext
             """;
 
         // Act
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Deliver export").ClickAsync();
+        await page.Click("Deliver export");
 
         // Assert
         completed.ShouldContain("Export delivered 0 time(s)", StringComparison.Ordinal);
@@ -120,18 +120,18 @@ public sealed class SubjectRequestsFailureTests : BunitContext
     public async Task Verification_and_rejection_require_an_opaque_code_and_can_be_cancelled()
     {
         // Arrange
-        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Access", "AwaitingVerification"));
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.UnverifiedAccess);
         var page = Render<SubjectRequests>();
 
         // Act
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Verify identity").ClickAsync();
+        await page.Click("Verify identity");
         await page.Find("#subject-request-evidence").InputAsync(new ChangeEventArgs { Value = "seen passport" });
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm verification").ClickAsync();
+        await page.Click("Confirm verification");
         var evidenceError = page.Find("[role='alert']").TextContent;
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Reject").ClickAsync();
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm rejection").ClickAsync();
+        await page.Click("Reject");
+        await page.Click("Confirm rejection");
         var reasonError = page.Find("[role='alert']").TextContent;
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Cancel").ClickAsync();
+        await page.Click("Cancel");
 
         // Assert
         evidenceError.ShouldContain("opaque evidence reference", StringComparison.Ordinal);

@@ -17,11 +17,7 @@ public sealed class DetailsPageTests : BunitContext
 
     public DetailsPageTests()
     {
-        Services.AddUiFailureReporting();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
-        Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        this.AddAdminDocumentServices(documentsApiClient);
         Services.AddSingleton(TimeProvider.System);
         SetRendererInfo(new RendererInfo("Server", true));
     }
@@ -119,8 +115,7 @@ public sealed class DetailsPageTests : BunitContext
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         var template = cut.FindAll("dt").ShouldHaveSingleItem(term => term.TextContent == "Template");
@@ -145,8 +140,7 @@ public sealed class DetailsPageTests : BunitContext
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         var link = cut.FindAll("a").ShouldHaveSingleItem(anchor => anchor.TextContent == text);
@@ -172,8 +166,7 @@ public sealed class DetailsPageTests : BunitContext
         documentsApiClient.AddDocument(projectedDocument);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         var notice = cut.Find("[role='status'][aria-labelledby='document-freshness-heading']");
@@ -185,35 +178,14 @@ public sealed class DetailsPageTests : BunitContext
     public async Task Finalized_document_shows_only_the_mediated_download_link_and_read_only_fields()
     {
         // Arrange
-        var document = new GetDocumentDto
+        var document = DocumentDetailsTestData.Create(DocumentStatusDto.Finalized, hasFinalizedArtifact: true) with
         {
-            Id = Guid.CreateVersion7(),
-            BookingId = Guid.CreateVersion7(),
-            Revision = 2,
-            TemplateId = "tour-service-contract",
-            TemplateVersion = "1",
-            SourceVersion = "SOURCE-VERSION",
-            Status = DocumentStatusDto.Finalized,
-            Fields =
-            [
-                new GetDocumentFieldDto
-                {
-                    FieldId = "greeting",
-                    Label = "Greeting",
-                    RenderedValue = "Dear customer",
-                    IsEditable = true
-                }
-            ],
-            CreatedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
-            UpdatedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
-            FinalizedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
-            HasFinalizedArtifact = true
+            Revision = 2
         };
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         cut.FindAll("input").Where(element => element.Closest("section[aria-labelledby='document-holds-title']") is null)
@@ -231,21 +203,9 @@ public sealed class DetailsPageTests : BunitContext
     public async Task Regenerate_navigates_to_the_replacement_revision()
     {
         // Arrange
-        var bookingId = Guid.CreateVersion7();
-        var original = new GetDocumentDto
+        var original = DocumentDetailsTestData.Create(DocumentStatusDto.Finalized, hasFinalizedArtifact: true, fields: []) with
         {
-            Id = Guid.CreateVersion7(),
-            BookingId = bookingId,
-            Revision = 1,
-            TemplateId = "tour-service-contract",
-            TemplateVersion = "1",
-            SourceVersion = "SOURCE-VERSION-1",
-            Status = DocumentStatusDto.Finalized,
-            Fields = [],
-            CreatedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
-            UpdatedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
-            FinalizedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
-            HasFinalizedArtifact = true
+            SourceVersion = "SOURCE-VERSION-1"
         };
         var replacement = original with
         {
@@ -259,8 +219,7 @@ public sealed class DetailsPageTests : BunitContext
         documentsApiClient.AddDocument(original);
         documentsApiClient.AddDocument(replacement);
         documentsApiClient.RegeneratedDocument = replacement;
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, original.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(original.Id);
 
         // Act
         await cut.InvokeAsync(() => cut.Find("button").Click());
@@ -293,16 +252,9 @@ public sealed class DetailsPageTests : BunitContext
     public async Task Editable_fields_have_distinct_save_button_accessible_names()
     {
         // Arrange
-        var document = new GetDocumentDto
-        {
-            Id = Guid.CreateVersion7(),
-            BookingId = Guid.CreateVersion7(),
-            Revision = 1,
-            TemplateId = "tour-service-contract",
-            TemplateVersion = "1",
-            SourceVersion = "SOURCE-VERSION",
-            Status = DocumentStatusDto.DraftGenerated,
-            Fields =
+        var document = DocumentDetailsTestData.Create(
+            DocumentStatusDto.DraftGenerated,
+            fields:
             [
                 new GetDocumentFieldDto
                 {
@@ -318,16 +270,11 @@ public sealed class DetailsPageTests : BunitContext
                     RenderedValue = "Bring a hat",
                     IsEditable = true
                 }
-            ],
-            CreatedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
-            UpdatedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
-            HasFinalizedArtifact = false
-        };
+            ]);
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         cut.Find("button[aria-label='Save Greeting']").ShouldNotBeNull();
@@ -349,8 +296,7 @@ public sealed class DetailsPageTests : BunitContext
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         cut.FindAll("[role='status'] #manual-review-heading").Count.ShouldBe(expectsNotice ? 1 : 0);
@@ -379,8 +325,7 @@ public sealed class DetailsPageTests : BunitContext
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         cut.Find("#manual-review-reason").TextContent.ShouldStartWith(expectedSentence, StringComparison.Ordinal);
@@ -394,8 +339,7 @@ public sealed class DetailsPageTests : BunitContext
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         var approve = ManualReviewPageActions.ApproveButton(cut);
@@ -413,8 +357,7 @@ public sealed class DetailsPageTests : BunitContext
         {
             RequiresManualReview = false
         };
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Act
         await cut.InvokeAsync(() => ManualReviewPageActions.AcknowledgeButton(cut).Click());
@@ -434,8 +377,7 @@ public sealed class DetailsPageTests : BunitContext
         var document = DocumentDetailsTestData.Create(DocumentStatusDto.InReview, requiresManualReview: true);
         documentsApiClient.AddDocument(document);
         documentsApiClient.AcknowledgeFailure = failure;
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Act
         await cut.InvokeAsync(() => ManualReviewPageActions.AcknowledgeButton(cut).Click());
@@ -467,8 +409,7 @@ public sealed class DetailsPageTests : BunitContext
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         var expectedActionNames = expectedActions.Split(
@@ -528,8 +469,7 @@ public sealed class DetailsPageTests : BunitContext
         {
             Kind = HttpOutcomeKind.TransportFailure
         };
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
         var regenerateButton = cut.FindAll("button").ShouldHaveSingleItem(button =>
             button.TextContent.Contains("Regenerate", StringComparison.Ordinal));
 
@@ -559,8 +499,7 @@ public sealed class DetailsPageTests : BunitContext
         {
             Kind = HttpOutcomeKind.TransportFailure
         };
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, original.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(original.Id);
 
         // Act
         var firstButton = cut.FindAll("button").ShouldHaveSingleItem(button =>
@@ -587,8 +526,7 @@ public sealed class DetailsPageTests : BunitContext
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         cut.FindAll($"a[href='/documents/{document.Id}/download']").ShouldBeEmpty();
@@ -604,8 +542,7 @@ public sealed class DetailsPageTests : BunitContext
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         cut.Find("[role='group'][aria-label='Document actions']").ShouldNotBeNull();
@@ -628,19 +565,9 @@ public sealed class DetailsPageTests : BunitContext
         cut.Find("button").TextContent.ShouldContain("Retry", StringComparison.Ordinal);
 
         documentsApiClient.GetDocumentException = null;
-        documentsApiClient.AddDocument(new GetDocumentDto
+        documentsApiClient.AddDocument(DocumentDetailsTestData.Create(DocumentStatusDto.DraftGenerated, fields: []) with
         {
-            Id = documentId,
-            BookingId = Guid.CreateVersion7(),
-            Revision = 1,
-            TemplateId = "tour-service-contract",
-            TemplateVersion = "1",
-            SourceVersion = "SOURCE-VERSION",
-            Status = DocumentStatusDto.DraftGenerated,
-            Fields = [],
-            CreatedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
-            UpdatedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
-            HasFinalizedArtifact = false
+            Id = documentId
         });
 
         // Act

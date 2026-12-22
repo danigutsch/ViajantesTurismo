@@ -70,8 +70,7 @@ internal sealed class DispositionHistoryApiScenario : IAsyncDisposable
                 services.AddSingleton(scanner);
             }
         }, configureConfiguration: configure);
-        var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        var client = factory.CreateClientAs(role);
         scenario = new DispositionHistoryApiScenario(factory, client);
         return scenario;
     }

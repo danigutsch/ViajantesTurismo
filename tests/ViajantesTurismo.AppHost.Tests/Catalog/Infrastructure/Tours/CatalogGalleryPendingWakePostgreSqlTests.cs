@@ -15,8 +15,7 @@ public sealed class CatalogGalleryPendingWakePostgreSqlTests(HostedTestFixture s
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
         var foreignTour = await scenario.SeedDraft("foreign-tour", "Foreign tour", ct);
         var (workflowId, sequence) = await scenario.QueuePhoto(tour.Id, ct);
@@ -55,8 +54,7 @@ public sealed class CatalogGalleryPendingWakePostgreSqlTests(HostedTestFixture s
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var first = await scenario.SeedDraft(ct);
         var second = await scenario.SeedDraft("other-tour", "Other tour", ct);
         var (wakeId, sequence) = await scenario.QueuePhoto(first.Id, ct);

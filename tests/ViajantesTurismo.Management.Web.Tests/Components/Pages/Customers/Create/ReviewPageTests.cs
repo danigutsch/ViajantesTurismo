@@ -50,17 +50,10 @@ public sealed class ReviewPageTests : BunitContext
         var cut = Render<Review>();
 
         // Act
-        var submitButton = cut.FindAll("button")
-            .First(button => button.TextContent.Contains("Create Customer", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => submitButton.Click());
+        await cut.ClickButton("Create Customer");
 
         // Assert
-        await cut.WaitForAssertionAsync(() =>
-        {
-            var alert = cut.Find(".alert.alert-danger");
-            alert.TextContent.ShouldContain("We couldn't create the customer right now. Please try again.", StringComparison.Ordinal);
-            alert.TextContent.ShouldNotContain("Backend is on vacation", StringComparison.Ordinal);
-        });
+        await cut.ShouldShowSafeCreateFailure("Backend is on vacation");
         _failures.Reports.ShouldBe([(nameof(InvalidOperationException), "customers.create.submit")]);
     }
 
@@ -79,17 +72,10 @@ public sealed class ReviewPageTests : BunitContext
         var cut = Render<Review>();
 
         // Act
-        var submitButton = cut.FindAll("button")
-            .First(button => button.TextContent.Contains("Create Customer", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => submitButton.Click());
+        await cut.ClickButton("Create Customer");
 
         // Assert
-        await cut.WaitForAssertionAsync(() =>
-        {
-            var alert = cut.Find(".alert.alert-danger");
-            alert.TextContent.ShouldContain("We couldn't create the customer right now. Please try again.", StringComparison.Ordinal);
-            alert.TextContent.ShouldNotContain("Duplicate email", StringComparison.Ordinal);
-        });
+        await cut.ShouldShowSafeCreateFailure("Duplicate email");
     }
 
     [Fact]
@@ -103,12 +89,10 @@ public sealed class ReviewPageTests : BunitContext
         await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("Please complete all steps before submitting.", StringComparison.Ordinal));
 
         // Act
-        var goToStepOneButton = cut.FindAll("button")
-            .First(button => button.TextContent.Contains("Go to Step 1", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => goToStepOneButton.Click());
+        await cut.ClickButton("Go to Step 1");
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/personal-info", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/personal-info");
     }
 
     [Theory]
@@ -189,9 +173,7 @@ public sealed class ReviewPageTests : BunitContext
         var cut = Render<Review>();
 
         // Act
-        var submitButton = cut.FindAll("button")
-            .First(button => button.TextContent.Contains("Create Customer", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => submitButton.Click());
+        await cut.ClickButton("Create Customer");
 
         // Assert
         await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldContain("/customers/", StringComparison.Ordinal));
@@ -211,12 +193,10 @@ public sealed class ReviewPageTests : BunitContext
         var cut = Render<Review>();
 
         // Act
-        var submitButton = cut.FindAll("button")
-            .First(button => button.TextContent.Contains("Create Customer", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => submitButton.Click());
+        await cut.ClickButton("Create Customer");
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/absolute-id?source=review", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/absolute-id?source=review");
     }
 
     [Theory]
@@ -241,12 +221,10 @@ public sealed class ReviewPageTests : BunitContext
         var cut = Render<Review>();
 
         // Act
-        var submitButton = cut.FindAll("button")
-            .First(button => button.TextContent.Contains("Create Customer", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => submitButton.Click());
+        await cut.ClickButton("Create Customer");
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith(expectedPath, StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, expectedPath);
     }
 
     [Fact]
@@ -263,12 +241,10 @@ public sealed class ReviewPageTests : BunitContext
         var cut = Render<Review>();
 
         // Act
-        var submitButton = cut.FindAll("button")
-            .First(button => button.TextContent.Contains("Create Customer", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => submitButton.Click());
+        await cut.ClickButton("Create Customer");
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers");
     }
 
     [Fact]
@@ -280,12 +256,10 @@ public sealed class ReviewPageTests : BunitContext
         var cut = Render<Review>();
 
         // Act
-        var backButton = cut.FindAll("button")
-            .First(button => button.TextContent.Contains("Back", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => backButton.Click());
+        await cut.ClickButton("Back");
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/medical", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/medical");
         _state.CurrentStep.ShouldBe(8);
     }
 

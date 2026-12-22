@@ -12,6 +12,9 @@ internal sealed class WorkflowTraceScenario : IDisposable
     /// <summary>The Catalog tour that owns the placement.</summary>
     internal const string Tour = "11111111-2222-3333-4444-555555555555";
 
+    /// <summary>A delivery or outbox page without rows.</summary>
+    internal const string NoRows = """{"rows":[],"nextRecordedAt":null,"nextStorageId":null}""";
+
     private readonly RecordingHttpMessageHandler _transport;
     private readonly HttpClient _catalog;
     private readonly HttpClient _admin;
@@ -58,7 +61,7 @@ internal sealed class WorkflowTraceScenario : IDisposable
     public string Outbox
     {
         get; set;
-    } = """{"rows":[],"nextRecordedAt":null,"nextStorageId":null}""";
+    } = NoRows;
 
     /// <summary>Gets or sets a failure thrown by every Catalog Gallery read.</summary>
     public Exception? GalleryFailure

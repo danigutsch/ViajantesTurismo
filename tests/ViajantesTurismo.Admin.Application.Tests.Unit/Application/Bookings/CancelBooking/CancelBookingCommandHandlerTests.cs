@@ -1,7 +1,6 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Bookings.CancelBooking;
 using ViajantesTurismo.Admin.Domain.Tours;
-using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Bookings.CancelBooking;
@@ -12,22 +11,18 @@ public sealed class CancelBookingCommandHandlerTests
     public async Task Handle_cancels_an_existing_booking_and_persists()
     {
         // Arrange
-        var tourStore = new FakeTourStore();
-        var tour = EntityBuilders.BuildTour();
-        var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value.ShouldNotBeNull();
-        tourStore.AddExistingTour(tour);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new CancelBookingCommandHandler(tourStore, unitOfWork);
+        var scenario = StoredTourScenario.WithPendingBooking();
+        var handler = new CancelBookingCommandHandler(scenario.Tours, scenario.UnitOfWork);
 
         // Act
         var result = await handler.Handle(
-            new CancelBookingCommand(booking.Id),
+            new CancelBookingCommand(scenario.Booking.Id),
             TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        booking.Status.ShouldBe(BookingStatus.Cancelled);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        scenario.Booking.Status.ShouldBe(BookingStatus.Cancelled);
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 
     [Fact]
@@ -51,24 +46,18 @@ public sealed class CancelBookingCommandHandlerTests
     public async Task Handle_returns_the_domain_rejection_without_persisting_when_the_booking_is_completed()
     {
         // Arrange
-        var tourStore = new FakeTourStore();
-        var tour = EntityBuilders.BuildTour();
-        var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value.ShouldNotBeNull();
-        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
-        tour.CompleteBooking(booking.Id).IsSuccess.ShouldBeTrue();
-        tourStore.AddExistingTour(tour);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new CancelBookingCommandHandler(tourStore, unitOfWork);
+        var scenario = StoredTourScenario.WithCompletedBooking();
+        var handler = new CancelBookingCommandHandler(scenario.Tours, scenario.UnitOfWork);
 
         // Act
         var result = await handler.Handle(
-            new CancelBookingCommand(booking.Id),
+            new CancelBookingCommand(scenario.Booking.Id),
             TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
         result.Status.ShouldNotBe(ResultStatus.NotFound);
-        booking.Status.ShouldBe(BookingStatus.Completed);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.Booking.Status.ShouldBe(BookingStatus.Completed);
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 }

@@ -1,4 +1,3 @@
-using SharedKernel.BuildingBlocks;
 using SharedKernel.Idempotency;
 using SharedKernel.Mediator;
 using System.Text;
@@ -22,10 +21,10 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        var (BookingId, ReceiptId, InstallmentId) = await scenario.SeedCustomerCredit(ct);
-        await using var first = scenario.Open();
-        await using var second = scenario.Open();
-        var history = await first.Financials.GetByBookingId(BookingId, ct);
+        await using var credit = await CustomerCreditSessions.Open(scenario, ct);
+        var first = credit.First;
+        var second = credit.Second;
+        var history = await first.Financials.GetByBookingId(credit.BookingId, ct);
         history.ShouldNotBeNull();
         var input = new CreateBookingReceiptDto
         {
@@ -37,10 +36,10 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
             SettledAt = scenario.Clock.GetUtcNow(),
             Method = PaymentMethodDto.BankTransfer,
             Reference = "receipt-race",
-            ProposedAllocations = [new InstallmentAllocationDto { TargetId = InstallmentId, Amount = 100m }]
+            ProposedAllocations = [new InstallmentAllocationDto { TargetId = credit.InstallmentId, Amount = 100m }]
         };
-        var one = new RecordBookingReceiptCommand(BookingId, input, "first", IdempotencyKey.From("record-first"));
-        var two = new RecordBookingReceiptCommand(BookingId, input, "second", IdempotencyKey.From("record-second"));
+        var one = new RecordBookingReceiptCommand(credit.BookingId, input, "first", IdempotencyKey.From("record-first"));
+        var two = new RecordBookingReceiptCommand(credit.BookingId, input, "second", IdempotencyKey.From("record-second"));
         await using var writes = await TableInsertLock.Take(scenario.DataSource, ["Booking", "BookingPaymentHistories"], ct);
 
         // Act
@@ -53,7 +52,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         // Assert
         results.Count(result => result.IsSuccess).ShouldBe(1);
         results.Where(result => result.IsFailure).ShouldHaveSingleItem().ErrorDetails.ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
-        var current = await first.Financials.GetByBookingId(BookingId, ct);
+        var current = await first.Financials.GetByBookingId(credit.BookingId, ct);
         current.ShouldNotBeNull();
         current.Version.ShouldBe(history.Version + 1);
         current.Receipts.Count.ShouldBe(history.Receipts.Count + 1);
@@ -71,7 +70,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
 
         // Assert
         resubmitted.IsSuccess.ShouldBeTrue();
-        var afterResubmission = await first.Financials.GetByBookingId(BookingId, ct);
+        var afterResubmission = await first.Financials.GetByBookingId(credit.BookingId, ct);
         afterResubmission.ShouldNotBeNull();
         afterResubmission.Receipts.Count.ShouldBe(history.Receipts.Count + 2);
     }
@@ -82,9 +81,8 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var first = scenario.Open();
+        await using var first = await scenario.OpenMigrated(ct);
         await using var second = scenario.Open();
-        await first.Migrate(ct);
         var command = new CreatePaymentAccountCommand(new CreatePaymentAccountDto
         {
             Label = "EUR",
@@ -129,11 +127,10 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var first = scenario.Open();
+        await using var first = await scenario.OpenMigrated(ct);
         await using var second = scenario.Open();
-        await first.Migrate(ct);
         var now = scenario.Clock.GetUtcNow();
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "first", now).Value;
+        var account = scenario.EurIbanAccount("first");
         await first.SeedAccount(account, ct);
         var verify = new VerifyPaymentAccountCommand(account.Id, new VerifyPaymentAccountDto
         {
@@ -168,20 +165,20 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        var (BookingId, ReceiptId, InstallmentId) = await scenario.SeedCustomerCredit(ct);
-        await using var first = scenario.Open();
-        await using var second = scenario.Open();
-        var history = await first.Financials.GetByBookingId(BookingId, ct);
+        await using var credit = await CustomerCreditSessions.Open(scenario, ct);
+        var first = credit.First;
+        var second = credit.Second;
+        var history = await first.Financials.GetByBookingId(credit.BookingId, ct);
         history.ShouldNotBeNull();
         var input = new AllocatePaymentCreditDto
         {
             ExpectedVersion = history.Version,
             Confirmed = true,
             Reason = FinancialReasonDto.AllocationSelected,
-            Allocations = [new InstallmentAllocationDto { TargetId = InstallmentId, Amount = 100m }]
+            Allocations = [new InstallmentAllocationDto { TargetId = credit.InstallmentId, Amount = 100m }]
         };
-        var one = new AllocateBookingPaymentCommand(BookingId, ReceiptId, input, "first", IdempotencyKey.From("allocate-first"));
-        var two = new AllocateBookingPaymentCommand(BookingId, ReceiptId, input, "second", IdempotencyKey.From("allocate-second"));
+        var one = new AllocateBookingPaymentCommand(credit.BookingId, credit.ReceiptId, input, "first", IdempotencyKey.From("allocate-first"));
+        var two = new AllocateBookingPaymentCommand(credit.BookingId, credit.ReceiptId, input, "second", IdempotencyKey.From("allocate-second"));
 
         // Act
         var results = await Task.WhenAll(first.Send(one, ct).AsTask(), second.Send(two, ct).AsTask());
@@ -189,7 +186,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         // Assert
         results.Count(result => result.IsSuccess).ShouldBe(1);
         results.Count(result => result.IsFailure).ShouldBe(1);
-        var current = await first.Financials.GetByBookingId(BookingId, ct);
+        var current = await first.Financials.GetByBookingId(credit.BookingId, ct);
         current.ShouldNotBeNull();
         current.Outstanding.ShouldBe(0m);
         current.Allocations.Sum(item => item.ActiveCredit).ShouldBe(100m);
@@ -202,10 +199,10 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        var (BookingId, ReceiptId, InstallmentId) = await scenario.SeedCustomerCredit(ct);
-        await using var first = scenario.Open();
-        await using var second = scenario.Open();
-        var history = await first.Financials.GetByBookingId(BookingId, ct);
+        await using var credit = await CustomerCreditSessions.Open(scenario, ct);
+        var first = credit.First;
+        var second = credit.Second;
+        var history = await first.Financials.GetByBookingId(credit.BookingId, ct);
         history.ShouldNotBeNull();
         var input = new CreatePaymentRefundDto
         {
@@ -218,29 +215,29 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
             PerformedAt = scenario.Clock.GetUtcNow(),
             ReversedAllocations = []
         };
-        var draftOne = await first.Send(new DraftBookingPaymentRefundCommand(BookingId, ReceiptId, input, "first", IdempotencyKey.From("refund-draft-one")), ct);
+        var draftOne = await first.Send(new DraftBookingPaymentRefundCommand(credit.BookingId, credit.ReceiptId, input, "first", IdempotencyKey.From("refund-draft-one")), ct);
         draftOne.IsSuccess.ShouldBeTrue();
-        var refreshed = await first.Financials.GetByBookingId(BookingId, ct);
+        var refreshed = await first.Financials.GetByBookingId(credit.BookingId, ct);
         refreshed.ShouldNotBeNull();
-        var draftTwo = await second.Send(new DraftBookingPaymentRefundCommand(BookingId, ReceiptId,
+        var draftTwo = await second.Send(new DraftBookingPaymentRefundCommand(credit.BookingId, credit.ReceiptId,
             input with
             {
                 ExpectedVersion = refreshed.Version,
                 Reference = "second-performed"
             }, "second", IdempotencyKey.From("refund-draft-two")), ct);
         draftTwo.IsSuccess.ShouldBeTrue();
-        var latest = await first.Financials.GetByBookingId(BookingId, ct);
+        var latest = await first.Financials.GetByBookingId(credit.BookingId, ct);
         latest.ShouldNotBeNull();
         var approval = new ApproveFinancialRecordDto { ExpectedVersion = latest.Version, Confirmed = true, Reason = FinancialReasonDto.RefundPerformed };
 
         // Act
-        var results = await Task.WhenAll(first.Send(new ApproveBookingPaymentRefundCommand(BookingId, draftOne.Value, approval, "first", IdempotencyKey.From("refund-approve-one")), ct).AsTask(),
-            second.Send(new ApproveBookingPaymentRefundCommand(BookingId, draftTwo.Value, approval, "second", IdempotencyKey.From("refund-approve-two")), ct).AsTask());
+        var results = await Task.WhenAll(first.Send(new ApproveBookingPaymentRefundCommand(credit.BookingId, draftOne.Value, approval, "first", IdempotencyKey.From("refund-approve-one")), ct).AsTask(),
+            second.Send(new ApproveBookingPaymentRefundCommand(credit.BookingId, draftTwo.Value, approval, "second", IdempotencyKey.From("refund-approve-two")), ct).AsTask());
 
         // Assert
         results.Count(result => result.IsSuccess).ShouldBe(1);
         results.Count(result => result.IsFailure).ShouldBe(1);
-        var current = await first.Financials.GetByBookingId(BookingId, ct);
+        var current = await first.Financials.GetByBookingId(credit.BookingId, ct);
         current.ShouldNotBeNull();
         current.Refunds.Count(item => item.Approval.ApprovedAt is not null).ShouldBe(1);
         current.Receipts.ShouldHaveSingleItem().RefundableCashBasis.ShouldBe(0m);
@@ -252,10 +249,9 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        await using var session = scenario.Open();
-        await session.Migrate(ct);
+        await using var session = await scenario.OpenMigrated(ct);
         var now = scenario.Clock.GetUtcNow();
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
+        var account = scenario.EurIbanAccount("owner");
         await session.SeedAccount(account, ct);
         var input = new VerifyPaymentAccountDto
         {
@@ -289,14 +285,14 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        var (BookingId, ReceiptId, InstallmentId) = await scenario.SeedCustomerCredit(ct);
-        await using var first = scenario.Open();
-        await using var second = scenario.Open();
+        await using var credit = await CustomerCreditSessions.Open(scenario, ct);
+        var first = credit.First;
+        var second = credit.Second;
         var now = scenario.Clock.GetUtcNow();
-        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
+        var account = scenario.EurIbanAccount("owner");
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         await first.SeedAccount(account, ct);
-        var history = await first.Financials.GetByBookingId(BookingId, ct);
+        var history = await first.Financials.GetByBookingId(credit.BookingId, ct);
         history.ShouldNotBeNull();
         var input = new GeneratePaymentInstructionsDto
         {
@@ -304,11 +300,11 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
             AccountId = account.Id,
             ExpectedAccountVersion = account.Version,
             QuoteId = null,
-            InstallmentIds = [InstallmentId]
+            InstallmentIds = [credit.InstallmentId]
         };
 
         // Act
-        var generation = first.Send(new GeneratePaymentInstructionsCommand(BookingId, null, input, "first", IdempotencyKey.From("generation-race")), ct).AsTask();
+        var generation = first.Send(new GeneratePaymentInstructionsCommand(credit.BookingId, null, input, "first", IdempotencyKey.From("generation-race")), ct).AsTask();
         var retirement = second.Send(new RetirePaymentAccountCommand(account.Id,
             new RetirePaymentAccountDto { ExpectedVersion = account.Version, Confirmed = true, Reason = PaymentAccountReasonDto.NoLongerUsed }, "second", IdempotencyKey.From("retirement-race")), ct).AsTask();
         await Task.WhenAll(generation, retirement);
@@ -329,7 +325,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
                 new UpdatePaymentInstructionsDto { ExpectedDocumentVersion = instruction.DocumentVersion, Confirmed = true, Reason = FinancialReasonDto.InstructionApproved }, "first", IdempotencyKey.From("approve-retired-source"), PaymentInstructionAuditOperation.Approved, ct);
             approval.IsFailure.ShouldBeTrue();
         }
-        var blocked = await first.Send(new GeneratePaymentInstructionsCommand(BookingId, null,
+        var blocked = await first.Send(new GeneratePaymentInstructionsCommand(credit.BookingId, null,
             input with
             {
                 ExpectedAccountVersion = retired.Version

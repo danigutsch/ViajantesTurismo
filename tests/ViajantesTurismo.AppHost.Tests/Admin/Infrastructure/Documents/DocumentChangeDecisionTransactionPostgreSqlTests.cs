@@ -33,9 +33,7 @@ public sealed class DocumentChangeDecisionTransactionPostgreSqlTests(AppHostPost
         persisted.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var rejection = audits.ShouldHaveSingleItem();
-        rejection.Operation.ShouldBe(operation);
-        rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+        rejection.ShouldRecordRejection(operation, DocumentAuditReasonCode.StateConflict);
         rejection.DocumentId.ShouldBe(document.Latest().Id);
         rejection.BookingId.ShouldBe(document.BookingId);
         rejection.DocumentRevision.ShouldBe(1);
@@ -61,13 +59,7 @@ public sealed class DocumentChangeDecisionTransactionPostgreSqlTests(AppHostPost
         result.Status.ShouldBe(ResultStatus.NotFound);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var rejection = audits.ShouldHaveSingleItem();
-        rejection.Operation.ShouldBe(operation);
-        rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.DocumentNotFound);
-        rejection.ActorId.ShouldBe(auditContext.ActorId);
-        rejection.DocumentId.ShouldBeNull();
-        rejection.BookingId.ShouldBeNull();
-        rejection.DocumentRevision.ShouldBeNull();
+        rejection.ShouldRecordNotFound(operation, auditContext.ActorId);
     }
 
     [Theory]
@@ -102,9 +94,6 @@ public sealed class DocumentChangeDecisionTransactionPostgreSqlTests(AppHostPost
         updated.GetFacts(replacement.Id).ShouldNotBeNull().RequiresManualReview.ShouldBe(requiresManualReview);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var audit = audits.ShouldHaveSingleItem();
-        audit.Operation.ShouldBe(operation);
-        audit.Outcome.ShouldBe(DocumentAuditOutcome.Succeeded);
-        audit.ReasonCode.ShouldBe(expectedReasonCode);
-        audit.DocumentId.ShouldBe(replacement.Id);
+        audit.ShouldRecordSuccess(operation, expectedReasonCode, replacement.Id);
     }
 }

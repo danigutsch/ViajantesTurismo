@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Endpoints;
@@ -13,7 +12,7 @@ public sealed class CatalogPhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
@@ -38,7 +37,7 @@ public sealed class CatalogPhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
@@ -54,7 +53,7 @@ public sealed class CatalogPhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -70,7 +69,7 @@ public sealed class CatalogPhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
         var credit = PhotoCreditEndpointTestData.Credit() with
@@ -80,11 +79,11 @@ public sealed class CatalogPhotoCreditEndpointTests
 
         // Act
         using var response = await client.PutAsJsonAsync(PhotoCreditEndpointTestData.Address(image.Id), credit, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").GetProperty("SourceUrl").GetArrayLength().ShouldBe(1);
+        problem.ShouldHaveFieldErrorCount("SourceUrl", 1);
     }
 
     [Fact]
@@ -92,19 +91,19 @@ public sealed class CatalogPhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
 
         // Act
         using var response = await client.PutAsJsonAsync(
             PhotoCreditEndpointTestData.Address(image.Id), PhotoCreditEndpointTestData.Credit(creatorName: " "), ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
         using var read = await client.GetAsync(PhotoCreditEndpointTestData.Address(image.Id), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").GetProperty("CreatorName")[0].GetString().ShouldBe("The credit name is required.");
+        problem.ShouldHaveFieldError("CreatorName", "The credit name is required.");
         read.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
@@ -117,7 +116,7 @@ public sealed class CatalogPhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         using var client = scenario.CreateClient();
         using var recorded = await client.PutAsJsonAsync(
@@ -132,14 +131,14 @@ public sealed class CatalogPhotoCreditEndpointTests
 
         // Act
         using var response = await client.PostIfMatch(PhotoCreditEndpointTestData.Address(image.Id, step), current, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var problem = await CatalogProblem.Read(response, ct);
         using var read = await client.GetAsync(PhotoCreditEndpointTestData.Address(image.Id), ct);
         var review = await read.Content.ReadFromJsonAsync<CatalogPhotoCreditReviewDto>(ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("code").GetString().ShouldBe(expectedCode);
-        problem.GetProperty("detail").GetString().ShouldBe(expectedDetail);
+        problem.ShouldHaveCode(expectedCode);
+        problem.ShouldHaveDetail(expectedDetail);
         review.ShouldNotBeNull().Status.ShouldBe(expectedStatus);
     }
 
@@ -154,7 +153,7 @@ public sealed class CatalogPhotoCreditEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         var image = await scenario.AddReadyImage(ct);
         scenario.AuthenticateCallersAs(subject);
         using var client = scenario.CreateClient();

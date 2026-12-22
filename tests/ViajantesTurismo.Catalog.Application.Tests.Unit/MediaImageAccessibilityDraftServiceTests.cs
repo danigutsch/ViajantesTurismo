@@ -1,14 +1,13 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Diagnostics.Metrics;
 using System.Globalization;
 using SharedKernel.AI;
 using SharedKernel.Testing.AI;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
-using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
 
@@ -26,87 +25,40 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Provider_usage_is_counted_with_only_bounded_token_dimensions(bool hasUsage, long? inputTokens, long? outputTokens, string? reportedCost)
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objects = MediaObjectStoreTestFactory.Create();
-        objects.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
         decimal? cost = reportedCost is null ? null : decimal.Parse(reportedCost, CultureInfo.InvariantCulture);
         var generation = new ImageTextGenerationResult("Private generated text", null)
         {
             Usage = hasUsage ? new ImageTextGenerationUsage(inputTokens, outputTokens, cost) : null
         };
-        var service = new MediaImageAccessibilityDraftService(imageStore, objects, new TestImageTextGenerator(generation));
-
-        var tokens = new ConcurrentQueue<(long Value, KeyValuePair<string, object?>[] Tags)>();
-        var costs = new ConcurrentQueue<(double Value, KeyValuePair<string, object?>[] Tags)>();
-        using var listener = new MeterListener
-        {
-            InstrumentPublished = static (instrument, owner) =>
-            {
-                if (instrument.Meter.Name == CatalogTelemetry.Name
-                    && instrument.Name is "catalog.media_accessibility.generation.tokens" or "catalog.media_accessibility.generation.cost_usd")
-                {
-                    owner.EnableMeasurementEvents(instrument);
-                }
-            }
-        };
-        listener.SetMeasurementEventCallback<long>((_, value, tags, _) => tokens.Enqueue((value, tags.ToArray())));
-        listener.SetMeasurementEventCallback<double>((_, value, tags, _) => costs.Enqueue((value, tags.ToArray())));
-        listener.Start();
+        var scenario = AccessibilityDraftScenario.SourceStored(new TestImageTextGenerator(generation));
+        var service = scenario.CreateService();
+        using var usage = new GenerationUsageRecorder();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates, Context = "Private prompt" },
             TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var expectedTokens = new List<(long Value, object Kind)>();
-        if (inputTokens is { } input && input >= 0)
-        {
-            expectedTokens.Add((input, "input"));
-        }
-        if (outputTokens is { } output && output >= 0)
-        {
-            expectedTokens.Add((output, "output"));
-        }
-        var actualTokens = tokens.Select(static measurement =>
-        {
-            var tag = measurement.Tags.ShouldHaveSingleItem();
-            tag.Key.ShouldBe("gen_ai.token.type");
-            return (measurement.Value, tag.Value.ShouldNotBeNull());
-        });
-        actualTokens.ShouldBe(expectedTokens);
-        if (cost is { } usd && usd >= 0)
-        {
-            var (value, tags) = costs.ShouldHaveSingleItem();
-            value.ShouldBe((double)usd);
-            tags.ShouldBeEmpty();
-        }
-        else
-        {
-            costs.ShouldBeEmpty();
-        }
+        usage.ShouldHaveCounted(inputTokens, outputTokens, cost);
     }
 
     [Fact]
     public async Task Generated_draft_records_a_persistable_pending_timestamp()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var store = new InMemoryPublicMediaImageStore(image);
-        var objects = MediaObjectStoreTestFactory.Create();
-        objects.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
+        var scenario = AccessibilityDraftScenario.SourceStored(new TestImageTextGenerator(new ImageTextGenerationResult("A beach", null)));
         var generatedAt = new DateTimeOffset(2026, 10, 21, 12, 0, 0, TimeSpan.Zero);
-        var service = new MediaImageAccessibilityDraftService(store, objects, new TestImageTextGenerator(new ImageTextGenerationResult("A beach", null)), new FakeTimeProvider(generatedAt));
+        var service = scenario.ServiceWithClock(new FakeTimeProvider(generatedAt));
 
         // Act
-        var result = await service.GenerateDraft(new MediaImageEdit(image, GalleryEditPermit.Unrestricted), new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.PortugueseBrazil }, TestContext.Current.CancellationToken);
+        var result = await service.GenerateDraft(scenario.Edit, new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.PortugueseBrazil }, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var draft = store.Current.AccessibilityTexts.ShouldHaveSingleItem(text => text.Language == PublicContentCultures.PortugueseBrazil);
+        var draft = scenario.ImageStore.Current.AccessibilityTexts.ShouldHaveSingleItem(text => text.Language == PublicContentCultures.PortugueseBrazil);
         draft.PendingDraftCreatedAt.ShouldBe(generatedAt);
     }
 
@@ -114,26 +66,23 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generation_attempt_emits_completion_telemetry_without_private_input()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
+        var scenario = AccessibilityDraftScenario.SourceStored(new TestImageTextGenerator(new ImageTextGenerationResult("A beach", null)));
         var provenance = new MediaImageAccessibilityGenerationProvenance("litellm", "configured-model", "artifact-version", "configuration-fingerprint");
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, new TestImageTextGenerator(new ImageTextGenerationResult("A beach", null)), provenance: provenance);
+        var service = scenario.ServiceWithProvenance(provenance);
         var activities = new ConcurrentQueue<Activity>();
         using var activityListener = CatalogTelemetryTestsHelpers.CreateActivityListener(activities);
         var measurements = new ConcurrentQueue<string>();
         using var listener = CatalogTelemetryTestsHelpers.CreateMeterListener(measurements);
 
         // Act
-        var result = await service.GenerateDraft(new MediaImageEdit(image, GalleryEditPermit.Unrestricted), new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates, Context = "Private context" }, TestContext.Current.CancellationToken);
+        var result = await service.GenerateDraft(scenario.Edit, new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates, Context = "Private context" }, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         measurements.Contains("catalog.media_accessibility.generation.attempts").ShouldBeTrue();
         measurements.Contains("catalog.media_accessibility.generation.completed").ShouldBeTrue();
         measurements.Contains("catalog.media_accessibility.generation.duration").ShouldBeTrue();
-        imageStore.Current.RequiresHumanReview.ShouldBeTrue();
+        scenario.ImageStore.Current.RequiresHumanReview.ShouldBeTrue();
         var generation = activities.ShouldHaveSingleItem(activity => activity.OperationName == "catalog.media_accessibility.generate");
         generation.GetTagItem("catalog.outcome").ShouldBe("success");
         generation.GetTagItem("gen_ai.request.model").ShouldBe("configured-model");
@@ -149,46 +98,42 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null))
         {
             BeforeResult = _ => new ValueTask(cancellation.CancelAsync()),
         };
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.SourceStored(generator);
+        var service = scenario.CreateService();
         var activities = new ConcurrentQueue<Activity>();
         using var listener = CatalogTelemetryTestsHelpers.CreateActivityListener(activities);
 
         // Act
-        Func<Task> action = () => service.GenerateDraft(new MediaImageEdit(image, GalleryEditPermit.Unrestricted), new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates }, cancellation.Token).AsTask();
+        Func<Task> action = () => service.GenerateDraft(scenario.Edit, new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates }, cancellation.Token).AsTask();
         await action.ShouldThrow<TaskCanceledException>();
 
         // Assert
         var generation = activities.ShouldHaveSingleItem(activity => activity.OperationName == "catalog.media_accessibility.generate");
         generation.GetTagItem("catalog.outcome").ShouldBe("cancelled");
         generator.LastRequest.ShouldNotBeNull();
-        imageStore.Current.IsAiGenerated.ShouldBeFalse();
+        scenario.ImageStore.Current.IsAiGenerated.ShouldBeFalse();
     }
 
     [Fact]
     public async Task Generate_draft_returns_invalid_when_language_is_missing()
     {
         // Arrange
-        var imageStore = new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7()));
-        var objectStore = MediaObjectStoreTestFactory.Create();
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.NoSourceObject(generator);
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(imageStore.Current, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = null },
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.Invalid);
+        result.Status.ShouldBe(ResultStatus.Invalid);
         generator.LastRequest.ShouldBeNull();
     }
 
@@ -196,16 +141,13 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_stores_AI_text_that_requires_human_review()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7(), altText: "Existing alt");
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed(image.SourceObjectKey, [1, 2, 3], "image/jpeg", "sha256:abc");
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft beach alt", "Draft beach caption"));
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.SourceStoredForImageWithExistingAltText(generator);
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput
             {
                 Language = PublicContentCultures.EnglishUnitedStates,
@@ -217,12 +159,12 @@ public sealed class MediaImageAccessibilityDraftServiceTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        imageStore.Current.AltText.ShouldBe("Draft beach alt");
-        imageStore.Current.Caption.ShouldBe("Draft beach caption");
-        imageStore.Current.IsAiGenerated.ShouldBeTrue();
-        imageStore.Current.RequiresHumanReview.ShouldBeTrue();
+        scenario.ImageStore.Current.AltText.ShouldBe("Draft beach alt");
+        scenario.ImageStore.Current.Caption.ShouldBe("Draft beach caption");
+        scenario.ImageStore.Current.IsAiGenerated.ShouldBeTrue();
+        scenario.ImageStore.Current.RequiresHumanReview.ShouldBeTrue();
 
-        var draft = imageStore.Current.AccessibilityTexts.ShouldHaveSingleItem();
+        var draft = scenario.ImageStore.Current.AccessibilityTexts.ShouldHaveSingleItem();
         draft.AltText.ShouldBe("Draft beach alt");
         draft.Caption.ShouldBe("Draft beach caption");
         draft.IsAiGenerated.ShouldBeTrue();
@@ -240,20 +182,18 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_not_found_when_source_object_is_missing()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.NoSourceObject(generator);
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.NotFound);
+        result.Status.ShouldBe(ResultStatus.NotFound);
         generator.LastRequest.ShouldBeNull();
     }
 
@@ -261,21 +201,18 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_unavailable_when_source_object_cannot_be_opened()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.FailNext(ObjectStoreOperation.OpenRead, new IOException("Source unreadable."));
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.SourceReadFails(generator, new IOException("Source unreadable."));
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.Unavailable);
+        result.Status.ShouldBe(ResultStatus.Unavailable);
         generator.LastRequest.ShouldBeNull();
     }
 
@@ -283,21 +220,18 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_not_found_when_source_file_is_missing()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.FailNext(ObjectStoreOperation.OpenRead, new FileNotFoundException("Source missing."));
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.SourceReadFails(generator, new FileNotFoundException("Source missing."));
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.NotFound);
+        result.Status.ShouldBe(ResultStatus.NotFound);
         generator.LastRequest.ShouldBeNull();
     }
 
@@ -305,21 +239,18 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_not_found_when_the_store_does_not_know_the_source_object_key()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.FailNext(ObjectStoreOperation.OpenRead, new KeyNotFoundException("Source key unknown."));
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.SourceReadFails(generator, new KeyNotFoundException("Source key unknown."));
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.NotFound);
+        result.Status.ShouldBe(ResultStatus.NotFound);
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("Media image source object was not found.");
         generator.LastRequest.ShouldBeNull();
     }
@@ -328,21 +259,18 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_not_found_when_source_directory_is_missing()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.FailNext(ObjectStoreOperation.OpenRead, new DirectoryNotFoundException("Source directory missing."));
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.SourceReadFails(generator, new DirectoryNotFoundException("Source directory missing."));
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.NotFound);
+        result.Status.ShouldBe(ResultStatus.NotFound);
         generator.LastRequest.ShouldBeNull();
     }
 
@@ -350,21 +278,18 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_unavailable_when_source_object_access_is_denied()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.FailNext(ObjectStoreOperation.OpenRead, new UnauthorizedAccessException("Source denied."));
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.SourceReadFails(generator, new UnauthorizedAccessException("Source denied."));
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.Unavailable);
+        result.Status.ShouldBe(ResultStatus.Unavailable);
         generator.LastRequest.ShouldBeNull();
     }
 
@@ -372,20 +297,18 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_invalid_when_location_is_partial()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.NoSourceObject(generator);
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates, Latitude = -23.55m },
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.Invalid);
+        result.Status.ShouldBe(ResultStatus.Invalid);
         generator.LastRequest.ShouldBeNull();
     }
 
@@ -393,82 +316,70 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_unavailable_when_generator_fails()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null)) { Exception = new ImageTextGenerationException("Proxy failed.") };
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.SourceStored(generator);
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.Unavailable);
-        imageStore.Current.IsAiGenerated.ShouldBeFalse();
+        result.Status.ShouldBe(ResultStatus.Unavailable);
+        scenario.ImageStore.Current.IsAiGenerated.ShouldBeFalse();
     }
 
     [Fact]
     public async Task Generate_draft_returns_unavailable_when_generator_is_misconfigured()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null)) { Exception = new InvalidOperationException("Missing model.") };
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.SourceStored(generator);
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.Unavailable);
-        imageStore.Current.IsAiGenerated.ShouldBeFalse();
+        result.Status.ShouldBe(ResultStatus.Unavailable);
+        scenario.ImageStore.Current.IsAiGenerated.ShouldBeFalse();
     }
 
     [Fact]
     public async Task Generate_draft_returns_invalid_when_generated_alt_text_is_empty()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult(string.Empty, null));
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.SourceStored(generator);
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.Invalid);
-        imageStore.Current.IsAiGenerated.ShouldBeFalse();
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        scenario.ImageStore.Current.IsAiGenerated.ShouldBeFalse();
     }
 
     [Fact]
     public async Task Generate_draft_uses_pt_br_language_tag()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Rascunho", null));
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.SourceStored(generator);
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.PortugueseBrazil },
             TestContext.Current.CancellationToken);
 
@@ -482,21 +393,18 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_uses_undetermined_language_tag_for_unknown_language()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
-        var imageStore = new InMemoryPublicMediaImageStore(image);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
-        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+        var scenario = AccessibilityDraftScenario.SourceStored(generator);
+        var service = scenario.CreateService();
 
         // Act
         var result = await service.GenerateDraft(
-            new MediaImageEdit(image, GalleryEditPermit.Unrestricted),
+            scenario.Edit,
             new MediaImageAccessibilityDraftInput { Language = ContentCulture.Restore("fr-FR") },
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.Invalid);
+        result.Status.ShouldBe(ResultStatus.Invalid);
         generator.LastRequest.ShouldBeNull();
     }
 }

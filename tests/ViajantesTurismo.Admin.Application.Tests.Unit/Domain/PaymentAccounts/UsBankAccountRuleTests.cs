@@ -5,6 +5,7 @@ using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
+using ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Domain.PaymentAccounts;
 
@@ -115,8 +116,7 @@ public sealed class UsBankAccountRuleTests
         var result = PaymentRecipientDetails.CreateUsBank("Recipient", account);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([field]);
+        result.ShouldBeInvalidFor(field);
     }
 
     [Fact]

@@ -30,9 +30,7 @@ public sealed class ReusedPageTests : BunitContext
     public ReusedPageTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        this.SignInAsAdmin();
         Services.AddRouting();
         Services.AddSingleton<EndpointDataSource>(new DefaultEndpointDataSource());
         Services.AddSingleton(TimeProvider.System);
@@ -49,10 +47,7 @@ public sealed class ReusedPageTests : BunitContext
     public void The_booking_page_shows_the_booking_of_its_new_address()
     {
         // Arrange
-        var first = BuildBookingDto(notes: "First booking notes");
-        var second = BuildBookingDto(notes: "Second booking notes");
-        _bookings.AddBooking(first);
-        _bookings.AddBooking(second);
+        var (first, second) = _bookings.AddTwoNotedBookings();
         var cut = Render<BookingDetails>(parameters => parameters.Add(page => page.Id, first.Id));
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("First booking notes", StringComparison.Ordinal));
 
@@ -60,18 +55,14 @@ public sealed class ReusedPageTests : BunitContext
         cut.Render(parameters => parameters.Add(page => page.Id, second.Id));
 
         // Assert
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Second booking notes", StringComparison.Ordinal));
-        cut.Markup.ShouldNotContain("First booking notes", StringComparison.Ordinal);
+        cut.ShouldShowInsteadOf("Second booking notes", "First booking notes");
     }
 
     [Fact]
     public async Task The_booking_form_drops_typed_text_when_its_address_names_another_booking()
     {
         // Arrange
-        var first = BuildBookingDto(notes: "First booking notes");
-        var second = BuildBookingDto(notes: "Second booking notes");
-        _bookings.AddBooking(first);
-        _bookings.AddBooking(second);
+        var (first, second) = _bookings.AddTwoNotedBookings();
         var cut = Render<BookingEdit>(parameters => parameters.Add(page => page.Id, first.Id));
         await cut.WaitForElement("#notes").ChangeAsync(new ChangeEventArgs { Value = "Typed for the first booking" });
 
@@ -79,8 +70,7 @@ public sealed class ReusedPageTests : BunitContext
         cut.Render(parameters => parameters.Add(page => page.Id, second.Id));
 
         // Assert
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Second booking notes", StringComparison.Ordinal));
-        cut.Markup.ShouldNotContain("Typed for the first booking", StringComparison.Ordinal);
+        cut.ShouldShowInsteadOf("Second booking notes", "Typed for the first booking");
     }
 
     [Fact]
@@ -144,27 +134,26 @@ public sealed class ReusedPageTests : BunitContext
     public void The_photo_credits_page_lists_the_photos_of_its_new_address()
     {
         // Arrange
-        _catalog.Images = [new CatalogMediaImageDto { Id = Guid.CreateVersion7(), AltText = "First photo", ResponsiveVariants = [] }];
+        _catalog.HasOnlyPhoto("First photo");
         var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("First photo", StringComparison.Ordinal));
-        _catalog.Images = [new CatalogMediaImageDto { Id = Guid.CreateVersion7(), AltText = "Second photo", ResponsiveVariants = [] }];
+        _catalog.HasOnlyPhoto("Second photo");
 
         // Act
         cut.Render(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
 
         // Assert
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Second photo", StringComparison.Ordinal));
-        cut.Markup.ShouldNotContain("First photo", StringComparison.Ordinal);
+        cut.ShouldShowInsteadOf("Second photo", "First photo");
     }
 
     [Fact]
     public void The_description_review_opens_the_next_photo_of_its_new_address()
     {
         // Arrange
-        _catalog.Images = [new CatalogMediaImageDto { Id = Guid.CreateVersion7(), AltText = "First photo", RequiresHumanReview = true, ResponsiveVariants = [] }];
+        _catalog.HasOnlyPhoto("First photo", requiresHumanReview: true);
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
         cut.WaitForAssertion(() => cut.Find("#altText").GetAttribute("value").ShouldBe("First photo"));
-        _catalog.Images = [new CatalogMediaImageDto { Id = Guid.CreateVersion7(), AltText = "Second photo", RequiresHumanReview = true, ResponsiveVariants = [] }];
+        _catalog.HasOnlyPhoto("Second photo", requiresHumanReview: true);
 
         // Act
         cut.Render(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
@@ -177,11 +166,7 @@ public sealed class ReusedPageTests : BunitContext
     public void The_public_tour_list_returns_to_the_first_page_when_its_address_has_no_page()
     {
         // Arrange
-        _catalog.Tours =
-        [
-            .. Enumerable.Range(1, 20).Select(index => IndexPageTestsHelpers.CreateTour(
-                $"TOUR-{index:000}", $"Tour {index:000}", $"tour-{index:000}", isPublished: true))
-        ];
+        _catalog.Tours = IndexPageTestsHelpers.CreateNumberedTours(20);
         var navigation = this.GetNavigationManager();
         navigation.NavigateTo("/catalog/tours?page=2");
         var cut = Render<CatalogIndex>();
@@ -191,8 +176,7 @@ public sealed class ReusedPageTests : BunitContext
         navigation.NavigateTo("/catalog/tours");
 
         // Assert
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("TOUR-001", StringComparison.Ordinal));
-        cut.Markup.ShouldNotContain("TOUR-011", StringComparison.Ordinal);
+        cut.ShouldShowInsteadOf("TOUR-001", "TOUR-011");
     }
 
     [Fact]

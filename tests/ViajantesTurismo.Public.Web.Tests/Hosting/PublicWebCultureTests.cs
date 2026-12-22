@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Mvc.Testing;
-
 namespace ViajantesTurismo.Public.Web.Tests.Hosting;
 
 [Trait(TestTraitNames.CategoryName, TestTraitValues.EndpointCategory)]
@@ -14,8 +12,8 @@ public sealed class PublicWebCultureTests
     public async Task Root_redirects_to_the_visitors_language(string? acceptLanguage, string expectedLocation)
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        await using var site = PublicSite.Start();
+        site.WithoutFollowingRedirects();
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/", UriKind.Relative));
         if (acceptLanguage is not null)
         {
@@ -23,11 +21,10 @@ public sealed class PublicWebCultureTests
         }
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await site.Send(request);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe(expectedLocation);
+        response.ShouldRedirectTo(HttpStatusCode.Redirect, expectedLocation);
     }
 
     [Theory]
@@ -40,15 +37,14 @@ public sealed class PublicWebCultureTests
         string expectedLocation)
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        await using var site = PublicSite.Start();
+        site.WithoutFollowingRedirects();
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get(path);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.MovedPermanently);
-        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe(expectedLocation);
+        response.ShouldRedirectTo(HttpStatusCode.MovedPermanently, expectedLocation);
     }
 
     [Fact]
@@ -68,12 +64,11 @@ public sealed class PublicWebCultureTests
             Title = "Cycle safely",
             Body = "Guided tours for everyone."
         });
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        var portuguese = await client.GetStringAsync(new Uri("/pt/", UriKind.Relative), TestContext.Current.CancellationToken);
-        var english = await client.GetStringAsync(new Uri("/en/", UriKind.Relative), TestContext.Current.CancellationToken);
+        var portuguese = await site.Read("/pt/");
+        var english = await site.Read("/en/");
 
         // Assert
         portuguese.ShouldContain("<html lang=\"pt-BR\">", StringComparison.Ordinal);
@@ -88,13 +83,10 @@ public sealed class PublicWebCultureTests
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient();
         catalogApi.AddTour(PublicTourTestData.CreateDetails("camino-norte", "Camino Norte"));
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi, canonicalOrigin: "https://public.example.test");
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi, canonicalOrigin: "https://public.example.test");
 
         // Act
-        var content = await client.GetStringAsync(
-            new Uri("/pt/group-bike-tours/camino-norte", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        var content = await site.Read("/pt/group-bike-tours/camino-norte");
 
         // Assert
         content.ShouldContain("<link rel=\"canonical\" href=\"https://public.example.test/pt/group-bike-tours/camino-norte\"", StringComparison.Ordinal);
@@ -108,11 +100,10 @@ public sealed class PublicWebCultureTests
     public async Task Language_switcher_and_navigation_stay_on_the_page_in_each_language()
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start();
 
         // Act
-        var content = await client.GetStringAsync(new Uri("/pt/gallery", UriKind.Relative), TestContext.Current.CancellationToken);
+        var content = await site.Read("/pt/gallery");
 
         // Assert
         content.ShouldContain("aria-label=\"Navega&#xE7;&#xE3;o principal\"", StringComparison.Ordinal);
@@ -132,11 +123,11 @@ public sealed class PublicWebCultureTests
     public async Task Files_and_health_endpoints_are_not_redirected_to_a_culture(string path)
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        await using var site = PublicSite.Start();
+        site.WithoutFollowingRedirects();
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);

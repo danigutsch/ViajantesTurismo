@@ -23,11 +23,7 @@ public sealed class TourRetirementEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         var path = $"/api/v1/tours/{Guid.CreateVersion7()}";
 
@@ -55,8 +51,7 @@ public sealed class TourRetirementEndpointTests
             services.Replace(ServiceDescriptor.Singleton<IUnitOfWork>(unitOfWork));
             services.Replace(ServiceDescriptor.Singleton<IQueryService>(new TourRetirementQueries(tour, null)));
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var retirementUri = new Uri($"/api/v1/tours/{tour.Id}?retirementId={Guid.CreateVersion7()}", UriKind.Relative);
         var statusUri = new Uri($"/api/v1/tours/{tour.Id}/retirement", UriKind.Relative);
 
@@ -99,8 +94,7 @@ public sealed class TourRetirementEndpointTests
             services.Replace(ServiceDescriptor.Singleton<IUnitOfWork>(unitOfWork));
             services.Replace(ServiceDescriptor.Singleton<IQueryService>(new TourRetirementQueries(tour, null)));
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var conflict = await client.DeleteAsync(new Uri($"/api/v1/tours/{tour.Id}?retirementId={Guid.CreateVersion7()}", UriKind.Relative), ct);
@@ -130,8 +124,7 @@ public sealed class TourRetirementEndpointTests
             services.Replace(ServiceDescriptor.Singleton<ITourStore>(tours));
             services.Replace(ServiceDescriptor.Singleton<IUnitOfWork>(unitOfWork));
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.DeleteAsync(new Uri($"/api/v1/tours/{tour.Id}{query}", UriKind.Relative), ct);

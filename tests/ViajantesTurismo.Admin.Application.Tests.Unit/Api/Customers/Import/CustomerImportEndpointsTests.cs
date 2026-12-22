@@ -1,4 +1,3 @@
-using SharedKernel.Testing.AspNetCore;
 using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -21,11 +20,7 @@ public sealed class CustomerImportEndpointsTests
     {
         // Arrange
         using var stream = new MemoryStream("firstName,lastName"u8.ToArray());
-        var file = new FormFile(stream, 0, stream.Length, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
+        var file = CustomerImportUploads.File(stream);
 
         // Act
         var isValid = CustomerImportEndpoints.TryValidateImportFile(file, out var problem);
@@ -40,11 +35,7 @@ public sealed class CustomerImportEndpointsTests
     {
         // Arrange
         using var stream = new MemoryStream("firstName,lastName"u8.ToArray());
-        var file = new FormFile(stream, 0, stream.Length, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = "text/csv; charset=utf-8"
-        };
+        var file = CustomerImportUploads.File(stream, contentType: "text/csv; charset=utf-8");
 
         // Act
         var isValid = CustomerImportEndpoints.TryValidateImportFile(file, out var problem);
@@ -59,20 +50,14 @@ public sealed class CustomerImportEndpointsTests
     {
         // Arrange
         using var stream = new MemoryStream();
-        var file = new FormFile(stream, 0, 0, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
+        var file = CustomerImportUploads.File(stream);
 
         // Act
         var isValid = CustomerImportEndpoints.TryValidateImportFile(file, out var problem);
 
         // Assert
         isValid.ShouldBeFalse();
-        problem.ShouldNotBeNull();
-        problem.Title.ShouldBe("Invalid customer import file.");
-        problem.Detail.ShouldBe("Upload a CSV file that meets the documented import requirements.");
+        problem.ShouldBeTheGenericFileRejection();
     }
 
     [Fact]
@@ -86,9 +71,7 @@ public sealed class CustomerImportEndpointsTests
 
         // Assert
         isValid.ShouldBeFalse();
-        problem.ShouldNotBeNull();
-        problem.Title.ShouldBe("Invalid customer import file.");
-        problem.Detail.ShouldBe("Upload a CSV file that meets the documented import requirements.");
+        problem.ShouldBeTheGenericFileRejection();
     }
 
     [Fact]
@@ -96,11 +79,7 @@ public sealed class CustomerImportEndpointsTests
     {
         // Arrange
         using var stream = new MemoryStream([1, 2, 3]);
-        var file = new FormFile(stream, 0, stream.Length, "file", "customers.exe")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = "application/octet-stream"
-        };
+        var file = CustomerImportUploads.File(stream, fileName: "customers.exe", contentType: "application/octet-stream");
 
         // Act
         var isValid = CustomerImportEndpoints.TryValidateImportFile(file, out var problem);
@@ -115,11 +94,7 @@ public sealed class CustomerImportEndpointsTests
     {
         // Arrange
         using var stream = new MemoryStream([1]);
-        var file = new FormFile(stream, 0, ContractConstants.CustomerImportMaxFileBytes + 1, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
+        var file = CustomerImportUploads.File(stream, length: ContractConstants.CustomerImportMaxFileBytes + 1);
 
         // Act
         var isValid = CustomerImportEndpoints.TryValidateImportFile(file, out var problem);
@@ -151,12 +126,8 @@ public sealed class CustomerImportEndpointsTests
         // Arrange
         var expectedCsv = "firstName,lastName\nAda,Lovelace";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(expectedCsv));
-        var file = new FormFile(stream, 0, stream.Length, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var file = CustomerImportUploads.File(stream);
+        var scanner = CustomerImportUploads.CapturingScanner();
 
         // Act
         var result = await CustomerImportEndpoints.ReadCsv(file, scanner, NullLogger.Instance, TestContext.Current.CancellationToken);
@@ -172,12 +143,8 @@ public sealed class CustomerImportEndpointsTests
     {
         // Arrange
         using var stream = new MemoryStream("firstName,lastName\nAda,Lovelace"u8.ToArray());
-        var file = new FormFile(stream, 0, stream.Length, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
-        var scanner = new TestMalwareScanner { Result = MalwareScanResult.Rejected, ContentHandling = MalwareScanContentHandling.Capture };
+        var file = CustomerImportUploads.File(stream);
+        var scanner = CustomerImportUploads.CapturingScanner(MalwareScanResult.Rejected);
 
         // Act
         var result = await CustomerImportEndpoints.ReadCsv(file, scanner, NullLogger.Instance, TestContext.Current.CancellationToken);
@@ -194,21 +161,14 @@ public sealed class CustomerImportEndpointsTests
     {
         // Arrange
         using var stream = new MemoryStream("firstName,lastName\nAda,Lovelace"u8.ToArray());
-        var file = new FormFile(stream, 0, stream.Length, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
-        var scanner = new TestMalwareScanner { Result = new MalwareScanResult(MalwareScanStatus.Failed), ContentHandling = MalwareScanContentHandling.Capture };
+        var file = CustomerImportUploads.File(stream);
+        var scanner = CustomerImportUploads.CapturingScanner(new MalwareScanResult(MalwareScanStatus.Failed));
 
         // Act
         var result = await CustomerImportEndpoints.ReadCsv(file, scanner, NullLogger.Instance, TestContext.Current.CancellationToken);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.Status.ShouldBe(ResultStatus.Unavailable);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldBe("Customer import scanner is unavailable.");
+        result.ShouldFailClosed();
     }
 
     [Fact]
@@ -216,21 +176,14 @@ public sealed class CustomerImportEndpointsTests
     {
         // Arrange
         using var stream = new MemoryStream("firstName,lastName\nAda,Lovelace"u8.ToArray());
-        var file = new FormFile(stream, 0, stream.Length, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
+        var file = CustomerImportUploads.File(stream);
         var scanner = TestMalwareScanner.Throwing(new IOException());
 
         // Act
         var result = await CustomerImportEndpoints.ReadCsv(file, scanner, NullLogger.Instance, TestContext.Current.CancellationToken);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.Status.ShouldBe(ResultStatus.Unavailable);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldBe("Customer import scanner is unavailable.");
+        result.ShouldFailClosed();
     }
 
     [Fact]
@@ -239,11 +192,7 @@ public sealed class CustomerImportEndpointsTests
         // Arrange
         const string sensitiveText = "clamd refused customers-private.csv";
         using var stream = new MemoryStream("firstName,lastName\nAda,Lovelace"u8.ToArray());
-        var file = new FormFile(stream, 0, stream.Length, "file", "customers-private.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
+        var file = CustomerImportUploads.File(stream, fileName: "customers-private.csv");
         var scanner = TestMalwareScanner.Throwing(new IOException(sensitiveText));
         var logger = new RecordingLogger();
 
@@ -268,12 +217,8 @@ public sealed class CustomerImportEndpointsTests
         // Arrange
         var content = "firstName,lastName\nAda,Lovelace"u8.ToArray();
         using var stream = new GatedCountingReadStream(content);
-        var file = new FormFile(stream, 0, content.LongLength, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var file = CustomerImportUploads.File(stream);
+        var scanner = CustomerImportUploads.CapturingScanner();
         using var requestCancellation = new CancellationTokenSource();
 
         // Act
@@ -295,12 +240,8 @@ public sealed class CustomerImportEndpointsTests
         var content = "firstName,lastName\nAda,Lovelace"u8.ToArray();
         using var stream = new GatedCountingReadStream(content);
         stream.Release();
-        var file = new FormFile(stream, 0, content.LongLength, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var file = CustomerImportUploads.File(stream);
+        var scanner = CustomerImportUploads.CapturingScanner();
 
         // Act
         var result = await CustomerImportEndpoints.ReadCsv(file, scanner, NullLogger.Instance, TestContext.Current.CancellationToken);
@@ -318,16 +259,8 @@ public sealed class CustomerImportEndpointsTests
         var content = new byte[ContractConstants.CustomerImportMaxFileBytes];
         Array.Fill(content, (byte)'a');
         var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Drain };
-        var warmUp = new FormFile(new MemoryStream(content), 0, content.LongLength, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
-        var measured = new FormFile(new MemoryStream(content), 0, content.LongLength, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
+        var warmUp = CustomerImportUploads.File(new MemoryStream(content));
+        var measured = CustomerImportUploads.File(new MemoryStream(content));
         _ = await CustomerImportEndpoints.ReadCsv(warmUp, scanner, NullLogger.Instance, TestContext.Current.CancellationToken);
 
         // Act
@@ -356,14 +289,10 @@ public sealed class CustomerImportEndpointsTests
             _ => [.. Encoding.Unicode.GetPreamble(), .. Encoding.Unicode.GetBytes(text)]
         };
         using var stream = new MemoryStream(content);
-        var file = new FormFile(stream, 0, content.LongLength, "file", "customers.csv")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = ContractConstants.CustomerImportTextCsvContentType
-        };
+        var file = CustomerImportUploads.File(stream);
 
         // Act
-        var result = await CustomerImportEndpoints.ReadCsv(file, new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture }, NullLogger.Instance, TestContext.Current.CancellationToken);
+        var result = await CustomerImportEndpoints.ReadCsv(file, CustomerImportUploads.CapturingScanner(), NullLogger.Instance, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -376,8 +305,8 @@ public sealed class CustomerImportEndpointsTests
         // Arrange
         var content = "firstName,lastName\nAda,Lovelace\nGrace,Hopper"u8.ToArray();
         using var stream = new GatedChunkReadStream(content, 7);
-        var file = new StreamFormFile(stream, content.LongLength, "customers.csv", ContractConstants.CustomerImportTextCsvContentType);
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var file = CustomerImportUploads.Streamed(stream, content.LongLength);
+        var scanner = CustomerImportUploads.CapturingScanner();
         var chunkReads = (content.Length + 6) / 7;
 
         // Act
@@ -408,8 +337,8 @@ public sealed class CustomerImportEndpointsTests
         Array.Fill(content, (byte)'a');
         using var stream = new GatedChunkReadStream(content, 64 * 1024);
         stream.ReleaseAll();
-        var file = new StreamFormFile(stream, content.LongLength, "customers.csv", ContractConstants.CustomerImportTextCsvContentType);
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var file = CustomerImportUploads.Streamed(stream, content.LongLength);
+        var scanner = CustomerImportUploads.CapturingScanner();
 
         // Act
         var result = await CustomerImportEndpoints.ReadCsv(file, scanner, NullLogger.Instance, TestContext.Current.CancellationToken);
@@ -428,8 +357,8 @@ public sealed class CustomerImportEndpointsTests
         Array.Fill(content, (byte)'a');
         using var stream = new GatedChunkReadStream(content, 64 * 1024);
         stream.ReleaseAll();
-        var file = new StreamFormFile(stream, ContractConstants.CustomerImportMaxFileBytes, "customers.csv", ContractConstants.CustomerImportTextCsvContentType);
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var file = CustomerImportUploads.Streamed(stream, ContractConstants.CustomerImportMaxFileBytes);
+        var scanner = CustomerImportUploads.CapturingScanner();
 
         // Act
         var result = await CustomerImportEndpoints.ReadCsv(file, scanner, NullLogger.Instance, TestContext.Current.CancellationToken);
@@ -450,8 +379,8 @@ public sealed class CustomerImportEndpointsTests
         var content = "firstName,lastName\nAda,Lovelace"u8.ToArray();
         using var stream = new GatedChunkReadStream(content, 8);
         stream.ReleaseAll();
-        var file = new StreamFormFile(stream, content.LongLength + declaredDelta, "customers.csv", ContractConstants.CustomerImportTextCsvContentType);
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var file = CustomerImportUploads.Streamed(stream, content.LongLength + declaredDelta);
+        var scanner = CustomerImportUploads.CapturingScanner();
 
         // Act
         var result = await CustomerImportEndpoints.ReadCsv(file, scanner, NullLogger.Instance, TestContext.Current.CancellationToken);
@@ -468,8 +397,8 @@ public sealed class CustomerImportEndpointsTests
         // Arrange
         var content = "firstName,lastName\nAda,Lovelace"u8.ToArray();
         using var stream = new GatedChunkReadStream(content, 8);
-        var file = new StreamFormFile(stream, content.LongLength, "customers.csv", ContractConstants.CustomerImportTextCsvContentType);
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var file = CustomerImportUploads.Streamed(stream, content.LongLength);
+        var scanner = CustomerImportUploads.CapturingScanner();
         using var requestCancellation = new CancellationTokenSource();
 
         // Act
@@ -501,13 +430,13 @@ public sealed class CustomerImportEndpointsTests
             : "firstName,lastName\nAda,Lovelace"u8.ToArray();
         using var stream = new GatedChunkReadStream(content, 64 * 1024);
         stream.ReleaseAll();
-        var file = new StreamFormFile(stream, content.LongLength, "customers.csv", ContractConstants.CustomerImportTextCsvContentType);
+        var file = CustomerImportUploads.Streamed(stream, content.LongLength);
         var scanner = outcome switch
         {
-            "rejected" => new TestMalwareScanner { Result = MalwareScanResult.Rejected, ContentHandling = MalwareScanContentHandling.Capture },
-            "unavailable" => new TestMalwareScanner { Result = new MalwareScanResult(MalwareScanStatus.Failed), ContentHandling = MalwareScanContentHandling.Capture },
+            "rejected" => CustomerImportUploads.CapturingScanner(MalwareScanResult.Rejected),
+            "unavailable" => CustomerImportUploads.CapturingScanner(new MalwareScanResult(MalwareScanStatus.Failed)),
             "throws" => TestMalwareScanner.Throwing(new IOException()),
-            _ => new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture }
+            _ => CustomerImportUploads.CapturingScanner()
         };
 
         // Act
@@ -524,8 +453,8 @@ public sealed class CustomerImportEndpointsTests
         var content = new byte[] { 0xFF, 0xFE }.Concat(Encoding.Unicode.GetBytes("firstName,lastName\nAda,Lovelace")).ToArray();
         using var stream = new GatedChunkReadStream(content, 5);
         stream.ReleaseAll();
-        var file = new StreamFormFile(stream, content.LongLength, "customers.csv", ContractConstants.CustomerImportTextCsvContentType);
-        var scanner = new TestMalwareScanner { Result = MalwareScanResult.Rejected, ContentHandling = MalwareScanContentHandling.Capture };
+        var file = CustomerImportUploads.Streamed(stream, content.LongLength);
+        var scanner = CustomerImportUploads.CapturingScanner(MalwareScanResult.Rejected);
 
         // Act
         var result = await CustomerImportEndpoints.ReadCsv(file, scanner, NullLogger.Instance, TestContext.Current.CancellationToken);

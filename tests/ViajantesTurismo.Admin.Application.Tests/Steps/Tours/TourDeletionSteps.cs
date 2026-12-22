@@ -8,8 +8,7 @@ public sealed class TourDeletionSteps(TourContext tourContext)
     [Given("a tour exists with no bookings")]
     public void Given_a_tour_exists_with_no_bookings()
     {
-        tourContext.Tour = EntityBuilders.BuildTour();
-        tourContext.TourStore.AddExistingTour(tourContext.Tour);
+        tourContext.HaveStoredTour();
     }
 
     [Given("the tour has a pending booking")]
@@ -50,7 +49,7 @@ public sealed class TourDeletionSteps(TourContext tourContext)
     [Then("the stored tour should be retired")]
     public async Task Then_the_stored_tour_should_be_retired()
     {
-        tourContext.DeleteResult?.IsSuccess.ShouldBeTrue();
+        tourContext.DeleteResult.ShouldNotBeNull().ShouldBeSuccess();
         var storedTour = await tourContext.TourStore.GetById(tourContext.Tour.Id, CancellationToken.None);
         storedTour.ShouldNotBeNull();
         storedTour.IsRetired.ShouldBeTrue();
@@ -59,7 +58,7 @@ public sealed class TourDeletionSteps(TourContext tourContext)
     [Then("retirement should conflict with the active booking")]
     public void Then_retirement_should_conflict_with_the_active_booking()
     {
-        tourContext.DeleteResult?.Status.ShouldBe(ResultStatus.Conflict);
+        tourContext.DeleteResult.ShouldNotBeNull().Status.ShouldBe(ResultStatus.Conflict);
         tourContext.Tour.IsRetired.ShouldBeFalse();
         tourContext.Tour.Bookings.Count.ShouldBe(1);
     }

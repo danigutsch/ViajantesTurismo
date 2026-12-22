@@ -3,7 +3,6 @@ using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Domain.Privacy;
-using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Privacy;
 
@@ -20,11 +19,9 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(AppHostPostgreSq
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
-        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]), ct);
+        await using var trip = await SubjectBookingScenario.ConfirmedDoubleBooking(fixture, ct);
+        var (bookingId, principalId, companionId, session) = trip;
+        await trip.SeedFinalizedDocumentWithDraft([principalId, companionId], ct);
         var removed = await session.RemoveCompanion(bookingId, ct);
         var caseId = await session.OpenVerified("Access", companionId, ct);
 
@@ -45,13 +42,9 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(AppHostPostgreSq
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
-        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]);
-        await session.Seed(document, ct);
-        var finalizedId = document.Lineage.Revisions.Where(revision => revision.IsFinalized).ShouldHaveSingleItem().Id;
+        await using var trip = await SubjectBookingScenario.ConfirmedDoubleBooking(fixture, ct);
+        var (bookingId, principalId, companionId, session) = trip;
+        var document = await trip.SeedFinalizedDocumentWithDraft([principalId, companionId], ct);
         var removed = await session.RemoveCompanion(bookingId, ct);
         var caseId = await session.OpenVerified("Erasure", companionId, ct);
 
@@ -71,7 +64,7 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(AppHostPostgreSq
         subjectCase.CustomerAnonymized.ShouldBe(true);
         firstName.ShouldBe(ViajantesTurismo.Admin.Domain.Customers.Customer.AnonymizedText);
         anonymizedAt.ShouldNotBeNull();
-        principalInventory.Documents.ShouldHaveSingleItem().DocumentId.ShouldBe(finalizedId);
+        principalInventory.Documents.ShouldHaveSingleItem().DocumentId.ShouldBe(document.FinalizedId);
         principalInventory.Bookings.ShouldHaveSingleItem().IsActive.ShouldBeTrue();
     }
 
@@ -80,14 +73,11 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(AppHostPostgreSq
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
-        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]);
-        await session.Seed(document, ct);
+        await using var trip = await SubjectBookingScenario.ConfirmedDoubleBooking(fixture, ct);
+        var (bookingId, principalId, companionId, session) = trip;
+        var document = await trip.SeedFinalizedDocumentWithDraft([principalId, companionId], ct);
         var removed = await session.RemoveCompanion(bookingId, ct);
-        await session.PlaceHold(document.Id, ct);
+        await session.PlaceHold(document.DocumentId, ct);
         var caseId = await session.OpenVerified("Erasure", companionId, ct);
 
         // Act
@@ -108,13 +98,10 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(AppHostPostgreSq
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
-        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]);
-        await session.Seed(document, ct);
-        await session.PlaceHold(document.Id, ct);
+        await using var trip = await SubjectBookingScenario.ConfirmedDoubleBooking(fixture, ct);
+        var (bookingId, principalId, companionId, session) = trip;
+        var document = await trip.SeedFinalizedDocumentWithDraft([principalId, companionId], ct);
+        await session.PlaceHold(document.DocumentId, ct);
 
         // Act
         var removed = await session.RemoveCompanion(bookingId, ct);
@@ -132,17 +119,13 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(AppHostPostgreSq
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
-        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]);
-        await session.Seed(document, ct);
-        var draftId = document.Lineage.Revisions.Where(revision => !revision.IsFinalized).ShouldHaveSingleItem().Id;
+        await using var trip = await SubjectBookingScenario.ConfirmedDoubleBooking(fixture, ct);
+        var (bookingId, principalId, companionId, session) = trip;
+        var document = await trip.SeedFinalizedDocumentWithDraft([principalId, companionId], ct);
         var removed = await session.RemoveCompanion(bookingId, ct);
 
         // Act
-        await session.AddRevision(draftId, [principalId], ct);
+        await session.AddRevision(document.DraftId, [principalId], ct);
         var companionInventory = await session.Locate(companionId, ct);
         var principalInventory = await session.Locate(principalId, ct);
 
@@ -157,11 +140,9 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(AppHostPostgreSq
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
-        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]), ct);
+        await using var trip = await SubjectBookingScenario.ConfirmedDoubleBooking(fixture, ct);
+        var (bookingId, principalId, companionId, session) = trip;
+        await trip.SeedFinalizedDocumentWithDraft([principalId, companionId], ct);
 
         // Act
         var principalInventory = await session.Locate(principalId, ct);

@@ -1,5 +1,7 @@
+using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 using System.Net;
 using SharedKernel.Testing.Http;
+using ViajantesTurismo.Management.Web.Components.Pages.Operations;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Operations;
 
@@ -9,15 +11,15 @@ internal sealed class MessagingControlScenario : IDisposable
     /// <summary>The event every scenario controls.</summary>
     internal const string EventId = "event 1/+";
 
+    private readonly BunitContext _context;
     private readonly RecordingHttpMessageHandler _transport;
     private readonly HttpClient _client;
 
     /// <summary>Registers an authenticated Admin session and the typed client.</summary>
     public MessagingControlScenario(BunitContext context)
     {
-        var authorization = context.AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        _context = context;
+        context.SignInAsAdmin();
         _transport = new RecordingHttpMessageHandler(Respond);
         _client = new HttpClient(_transport, disposeHandler: false) { BaseAddress = new Uri("https://admin.example.test") };
         context.Services.AddSingleton<IMessagingControlApiClient>(new MessagingControlApiClient(_client));
@@ -46,6 +48,12 @@ internal sealed class MessagingControlScenario : IDisposable
 
     /// <summary>Gets the captured control requests.</summary>
     public IReadOnlyList<CapturedHttpRequest> Requests => _transport.Requests;
+
+    /// <summary>Renders the control panel of the event, waiting for its confirmation.</summary>
+    internal IRenderedComponent<MessagingControlPanel> OpenPanel(MessagingControlKind kind) =>
+        _context.Render<MessagingControlPanel>(parameters => parameters
+            .Add(item => item.EventId, EventId)
+            .Add(item => item.Kind, kind));
 
     /// <summary>Finds the single button whose label starts with the given text.</summary>
     internal static AngleSharp.Dom.IElement FindButton<TComponent>(IRenderedComponent<TComponent> panel, string label)

@@ -1,5 +1,4 @@
 using SharedKernel.Testing;
-using ReviewImageAccessibility = ViajantesTurismo.Management.Web.Components.Pages.Catalog.ReviewImageAccessibility;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Catalog;
 
@@ -12,13 +11,7 @@ public sealed class ReviewImageAccessibilityConcurrencyTests : BunitContext
     private const string Generate = "button.btn-outline-primary";
     private const string Changed = "The description of this photo was changed after you opened it. Nothing was saved, and your text is still here.";
 
-    private readonly CatalogMediaImageDto image = new()
-    {
-        Id = Guid.CreateVersion7(),
-        AltText = "Cyclists crossing a mountain pass.",
-        ResponsiveVariants = [],
-        RequiresHumanReview = true
-    };
+    private readonly CatalogMediaImageDto image = PendingReviewImages.Described();
 
     private readonly FakeCatalogToursApiClient api = new();
 
@@ -42,7 +35,7 @@ public sealed class ReviewImageAccessibilityConcurrencyTests : BunitContext
             AltText = "Generated text",
             IsAiGenerated = true
         };
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
         await cut.Find("#altText").ChangeAsync("My description");
         api.StoreImage(image with
         {
@@ -69,7 +62,7 @@ public sealed class ReviewImageAccessibilityConcurrencyTests : BunitContext
     public async Task A_second_approval_replaces_the_description_that_the_page_showed()
     {
         // Arrange
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
         await cut.Find("#altText").ChangeAsync("My description");
         api.StoreImage(image with
         {
@@ -92,7 +85,7 @@ public sealed class ReviewImageAccessibilityConcurrencyTests : BunitContext
     public async Task The_reviewer_can_take_the_current_description_over()
     {
         // Arrange
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
         await cut.Find("#altText").ChangeAsync("My description");
         api.StoreImage(image with
         {
@@ -124,7 +117,7 @@ public sealed class ReviewImageAccessibilityConcurrencyTests : BunitContext
             AltText = "Generated text",
             IsAiGenerated = true
         };
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
         api.StoreImage(image with
         {
             AccessibilityTexts = [new PublicMediaAccessibilityTextDto { Language = PublicContentLanguageTags.PortugueseBrazil, AltText = "Ciclistas" }]
@@ -142,7 +135,7 @@ public sealed class ReviewImageAccessibilityConcurrencyTests : BunitContext
     public async Task An_approval_sent_again_after_a_lost_reply_is_reported_as_saved()
     {
         // Arrange
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
         await cut.Find("#altText").ChangeAsync("My description");
         api.LoseNextReviewReply = true;
         await cut.Find(Approve).ClickAsync();
@@ -167,7 +160,7 @@ public sealed class ReviewImageAccessibilityConcurrencyTests : BunitContext
             AltText = "Generated text",
             IsAiGenerated = true
         };
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
 
         // Act
         await cut.Find(Generate).ClickAsync();
@@ -183,7 +176,7 @@ public sealed class ReviewImageAccessibilityConcurrencyTests : BunitContext
     public async Task A_draft_for_a_photo_that_is_gone_says_so()
     {
         // Arrange
-        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        var cut = this.OpenAccessibilityReview();
         api.Images = [];
 
         // Act

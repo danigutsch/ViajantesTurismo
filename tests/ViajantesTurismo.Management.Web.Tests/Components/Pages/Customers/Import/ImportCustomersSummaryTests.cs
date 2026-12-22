@@ -21,15 +21,11 @@ public sealed class ImportCustomersSummaryTests : BunitContext
         _fakeCustomersApi.SetImportCustomersResult(
             new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com"), new ImportConflictDto("b@example.com")]));
         _fakeCustomersApi.SetCommitImportResult(new ImportResultDto(2, 1));
-        var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.AllCanonicalValues);
-        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.CanonicalCsv);
 
         // Act
-        ImportCustomersTestDomHelper.FindRowContainingText(cut, ".duplicate-resolution-table tbody tr", "a@example.com")
-            .QuerySelector("button[data-action='keep']")!.Click();
-        ImportCustomersTestDomHelper.FindRowContainingText(cut, ".duplicate-resolution-table tbody tr", "b@example.com")
-            .QuerySelector("button[data-action='overwrite']")!.Click();
+        ImportCustomersTestDomHelper.FindResolutionButton(cut, "a@example.com", "keep").Click();
+        ImportCustomersTestDomHelper.FindResolutionButton(cut, "b@example.com", "overwrite").Click();
         cut.Find("button[data-action='confirm-import']").Click();
 
         // Assert

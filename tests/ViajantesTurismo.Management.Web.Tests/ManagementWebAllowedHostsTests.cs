@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.Extensions.Options;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 
@@ -23,8 +22,7 @@ public sealed class ManagementWebAllowedHostsTests
         var failure = host.StartupFailure();
 
         // Assert
-        _ = failure.ShouldBeOfType<OptionsValidationException>();
-        failure.Message.ShouldContain("AllowedHosts", StringComparison.Ordinal);
+        failure.ShouldRejectTheConfiguration("AllowedHosts");
     }
 
     [Theory]
@@ -34,12 +32,9 @@ public sealed class ManagementWebAllowedHostsTests
     {
         // Arrange
         await using var host = new ProductionManagementWebTestHost("management.example.test");
-        using var client = host.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/alive", UriKind.Relative));
-        request.Headers.Host = requestHost;
 
         // Act
-        using var response = await client.SendAsync(request, Xunit.TestContext.Current.CancellationToken);
+        using var response = await host.GetAlive(requestHost, Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatus);

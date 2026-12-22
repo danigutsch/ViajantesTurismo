@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Npgsql;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Mediator;
+using SharedKernel.Npgsql.Testing;
 using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application;
@@ -17,6 +18,34 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Messaging;
 /// <summary>Sends messaging controls through the registered Admin pipeline to a migrated PostgreSQL database.</summary>
 internal sealed class MessagingControlPostgreSqlScenario(IHost host, string connectionString) : IAsyncDisposable
 {
+    private PostgreSqlTestDatabaseLease? ownedDatabase;
+
+    /// <summary>Gets the connection string of the database that this scenario issued and owns.</summary>
+    internal string ConnectionString => connectionString;
+
+    /// <summary>Gets the data source of the database that this scenario issued and owns.</summary>
+    internal NpgsqlDataSource DataSource => OwnedDatabase.DataSource;
+
+    private PostgreSqlTestDatabaseLease OwnedDatabase =>
+        ownedDatabase ?? throw new InvalidOperationException("Only a scenario that issued its own database exposes it.");
+
+    /// <summary>Starts from a new, migrated database that the scenario owns and drops.</summary>
+    internal static async Task<MessagingControlPostgreSqlScenario> OnNewDatabase(AppHostPostgreSqlFixture fixture, CancellationToken ct)
+    {
+        var database = await fixture.CreateDatabase(ct);
+        try
+        {
+            var scenario = await Create(database.ConnectionString, ct);
+            scenario.ownedDatabase = database;
+            return scenario;
+        }
+        catch
+        {
+            await database.DisposeAsync();
+            throw;
+        }
+    }
+
     /// <summary>The authenticated operator subject recorded by every control in the scenario.</summary>
     internal const string ActorId = "operator-postgresql";
 
@@ -205,9 +234,12 @@ internal sealed class MessagingControlPostgreSqlScenario(IHost host, string conn
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         host.Dispose();
-        return ValueTask.CompletedTask;
+        if (ownedDatabase is not null)
+        {
+            await ownedDatabase.DisposeAsync();
+        }
     }
 }

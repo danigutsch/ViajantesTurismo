@@ -146,7 +146,7 @@ public sealed class DocumentCommandIdempotencyTests
         // Arrange
         var withoutKey = new GenerateContractDraftCommand(Guid.CreateVersion7(), DocumentAuditTestData.CreateContext(), default);
         var withoutContext = new GenerateContractDraftCommand(
-            Guid.CreateVersion7(), null!, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+            Guid.CreateVersion7(), null!, DocumentIdempotencyTestData.NewKey());
         var idempotency = DocumentIdempotencyTestData.Over(new UnusedIdempotencyStore());
 
         // Act
@@ -196,8 +196,8 @@ public sealed class DocumentCommandIdempotencyTests
         var auditContext = DocumentAuditTestData.CreateContext();
 
         // Act
-        var generate = new GenerateContractDraftCommand(bookingId, auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
-        var regenerate = new RegenerateDocumentDraftCommand(documentId, auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var generate = new GenerateContractDraftCommand(bookingId, auditContext, DocumentIdempotencyTestData.NewKey());
+        var regenerate = new RegenerateDocumentDraftCommand(documentId, auditContext, DocumentIdempotencyTestData.NewKey());
         var fingerprint = DocumentCommandIdempotency.CreateRequestFingerprint(generate.TemplateId, generate.TemplateVersion);
 
         // Assert

@@ -3,7 +3,6 @@ using System.Text.Json;
 using SharedKernel.IntegrationTesting;
 using SharedKernel.Testing;
 using Xunit.Sdk;
-using Xunit.v3;
 
 namespace ViajantesTurismo.AppHost.Tests.Infrastructure;
 
@@ -17,115 +16,29 @@ public sealed class HostedTestAttemptDiagnosticsTests
         // Arrange
         const string privateMarker = "synthetic-theory-input";
         const string method = "Runs_a_sample_scenario";
-        const string assemblyId = "assembly";
-        const string collectionId = "collection";
-        const string classId = "class";
-        const string methodId = "method";
-        const string caseId = "case";
         var testClass = new string('C', 300);
         var startedUtc = DateTimeOffset.UnixEpoch;
-        var finishedUtc = startedUtc.AddSeconds(1);
-        var traits = new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal);
-        var attachments = new Dictionary<string, TestAttachment>(StringComparer.Ordinal);
+        var messages = new HostedTestAttemptMessages(privateMarker, testClass, method, startedUtc);
         await using var workspace = TestWorkspace.Create("vt-test-attempt-diagnostics");
         var directory = workspace.Folder("attempts");
         var reporter = new HostedTestAttemptDiagnostics(NullMessageSink.Instance, directory);
 
         // Act
-        reporter.OnMessage(new TestCaseStarting
-        {
-            AssemblyUniqueID = assemblyId,
-            TestCollectionUniqueID = collectionId,
-            TestClassUniqueID = classId,
-            TestMethodUniqueID = methodId,
-            TestCaseUniqueID = caseId,
-            StartTime = startedUtc,
-            Explicit = false,
-            SkipReason = null,
-            SourceFilePath = null,
-            SourceLineNumber = null,
-            TestClassMetadataToken = null,
-            TestClassName = testClass,
-            TestClassNamespace = null,
-            TestClassSimpleName = testClass,
-            TestMethodArity = null,
-            TestMethodMetadataToken = null,
-            TestMethodName = method,
-            TestMethodParameterTypesVSTest = null,
-            TestMethodReturnTypeVSTest = null,
-            TestCaseDisplayName = privateMarker,
-            Traits = traits,
-        });
+        reporter.OnMessage(messages.CaseStarting());
         for (var index = 0; index < 12; index++)
         {
             var testId = index.ToString(CultureInfo.InvariantCulture);
-            reporter.OnMessage(new TestStarting
-            {
-                AssemblyUniqueID = assemblyId,
-                TestCollectionUniqueID = collectionId,
-                TestClassUniqueID = classId,
-                TestMethodUniqueID = methodId,
-                TestCaseUniqueID = caseId,
-                TestUniqueID = testId,
-                TestDisplayName = privateMarker,
-                TestLabel = privateMarker,
-                StartTime = index == 0 ? startedUtc.AddSeconds(-1) : startedUtc,
-                Explicit = false,
-                Timeout = 0,
-                Traits = traits,
-            });
+            reporter.OnMessage(messages.TestStarting(testId, startedEarly: index == 0));
             if (index == 1)
             {
-                reporter.OnMessage(new TestCleanupFailure
-                {
-                    AssemblyUniqueID = assemblyId,
-                    TestCollectionUniqueID = collectionId,
-                    TestClassUniqueID = classId,
-                    TestMethodUniqueID = methodId,
-                    TestCaseUniqueID = caseId,
-                    TestUniqueID = testId,
-                    ExceptionTypes = [nameof(InvalidOperationException)],
-                    ExceptionParentIndices = [-1],
-                    Messages = [privateMarker],
-                    StackTraces = [privateMarker],
-                });
+                reporter.OnMessage(messages.CleanupFailure(testId));
             }
             else if (index > 1)
             {
-                reporter.OnMessage(new TestFailed
-                {
-                    AssemblyUniqueID = assemblyId,
-                    TestCollectionUniqueID = collectionId,
-                    TestClassUniqueID = classId,
-                    TestMethodUniqueID = methodId,
-                    TestCaseUniqueID = caseId,
-                    TestUniqueID = testId,
-                    Cause = FailureCause.Assertion,
-                    ExecutionTime = 1,
-                    FinishTime = finishedUtc,
-                    Output = privateMarker,
-                    Warnings = [privateMarker],
-                    ExceptionTypes = [nameof(InvalidOperationException)],
-                    ExceptionParentIndices = [-1],
-                    Messages = [privateMarker],
-                    StackTraces = [privateMarker],
-                });
+                reporter.OnMessage(messages.Failed(testId));
             }
 
-            reporter.OnMessage(new TestFinished
-            {
-                AssemblyUniqueID = assemblyId,
-                TestCollectionUniqueID = collectionId,
-                TestClassUniqueID = classId,
-                TestMethodUniqueID = methodId,
-                TestCaseUniqueID = caseId,
-                TestUniqueID = testId,
-                FinishTime = finishedUtc,
-                Output = privateMarker,
-                Warnings = [privateMarker],
-                ExecutionTime = 1,
-                Attachments = attachments,
-            });
+            reporter.OnMessage(messages.Finished(testId));
         }
 
         // Assert

@@ -9,11 +9,10 @@ public sealed class PublicWebSecurityHeadersTests
     public async Task Public_web_root_emits_security_headers()
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start();
 
         // Act
-        using var response = await client.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);

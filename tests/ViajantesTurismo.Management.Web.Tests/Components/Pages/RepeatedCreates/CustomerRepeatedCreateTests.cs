@@ -30,8 +30,7 @@ public sealed class CustomerRepeatedCreateTests : BunitContext
         using var api = new LostReplyAdminApi(this);
         var id = state.CustomerId;
         var cut = Render<Review>();
-        api.LosesNextReply = true;
-        await cut.Find("button:contains('Create Customer')").ClickAsync();
+        await CustomerRepeatedCreateActions.LoseReply(cut, api);
 
         // Act
         await cut.Find("button:contains('Create Customer')").ClickAsync();
@@ -47,8 +46,7 @@ public sealed class CustomerRepeatedCreateTests : BunitContext
         // Arrange
         using var api = new LostReplyAdminApi(this);
         var firstVisit = Render<Review>();
-        api.LosesNextReply = true;
-        await firstVisit.Find("button:contains('Create Customer')").ClickAsync();
+        await CustomerRepeatedCreateActions.LoseReply(firstVisit, api);
         state.SetIdentificationInfo(new IdentificationInfoFormModel { NationalId = "987654321", IdNationality = "Brazil" });
         var cut = Render<Review>();
         var address = api.PageAddress;
@@ -106,7 +104,7 @@ public sealed class CustomerRepeatedCreateTests : BunitContext
         cut.Find("[role='alert']").TextContent
             .ShouldContain("This customer was changed by someone else after it was saved. Your latest changes are not saved.", StringComparison.Ordinal);
         cut.Find("[role='alert'] a").GetAttribute("href").ShouldBe($"/customers/{id}");
-        api.Writes.ShouldNotContain(write => write.StartsWith("PUT", StringComparison.Ordinal));
+        api.ShouldNotHaveUpdated();
         state.IdentificationInfo.ShouldNotBeNull().NationalId.ShouldBe("987654321");
     }
 
@@ -123,8 +121,7 @@ public sealed class CustomerRepeatedCreateTests : BunitContext
         await cut.Find("button:contains('Save changes')").ClickAsync();
 
         // Assert
-        cut.FindAll("[role='alert']").Select(alert => alert.TextContent.Trim())
-            .ShouldBe(["We couldn't save your changes right now. Please try again.", NotSavedYet]);
+        cut.ShouldHaveFailedToSave(NotSavedYet);
         state.IdentificationInfo.ShouldNotBeNull().NationalId.ShouldBe("987654321");
     }
 }

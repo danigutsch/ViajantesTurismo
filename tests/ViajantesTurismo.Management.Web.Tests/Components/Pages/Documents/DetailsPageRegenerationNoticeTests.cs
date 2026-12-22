@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Components;
-using SharedKernel.Blazor;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
-using ViajantesTurismo.Management.Web.Components.Pages.Documents;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Documents;
 
@@ -14,11 +12,7 @@ public sealed class DetailsPageRegenerationNoticeTests : BunitContext
 
     public DetailsPageRegenerationNoticeTests()
     {
-        Services.AddUiFailureReporting();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
-        Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        this.AddAdminDocumentServices(documentsApiClient);
         SetRendererInfo(new RendererInfo("Server", true));
     }
 
@@ -35,8 +29,7 @@ public sealed class DetailsPageRegenerationNoticeTests : BunitContext
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         var notices = cut.FindAll(RegenerationNoticePageActions.Notice);
@@ -61,8 +54,7 @@ public sealed class DetailsPageRegenerationNoticeTests : BunitContext
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         var finalize = RegenerationNoticePageActions.FinalizeButton(cut);
@@ -78,8 +70,7 @@ public sealed class DetailsPageRegenerationNoticeTests : BunitContext
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         var finalize = RegenerationNoticePageActions.FinalizeButton(cut);
@@ -102,8 +93,7 @@ public sealed class DetailsPageRegenerationNoticeTests : BunitContext
         documentsApiClient.AddDocument(lost);
         documentsApiClient.AddDocument(replacement);
         documentsApiClient.RegeneratedDocument = replacement;
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, lost.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(lost.Id);
 
         // Act
         await cut.InvokeAsync(() => RegenerationNoticePageActions.RegenerateButton(cut).Click());
@@ -121,8 +111,7 @@ public sealed class DetailsPageRegenerationNoticeTests : BunitContext
         var document = DocumentDetailsTestData.Create(DocumentStatusDto.Approved, requiresRegeneration: true);
         documentsApiClient.AddDocument(document);
         documentsApiClient.RegenerationOutcome = new HttpOutcome<GetDocumentDto> { Kind = HttpOutcomeKind.Conflict };
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Act
         await cut.InvokeAsync(() => RegenerationNoticePageActions.RegenerateButton(cut).Click());

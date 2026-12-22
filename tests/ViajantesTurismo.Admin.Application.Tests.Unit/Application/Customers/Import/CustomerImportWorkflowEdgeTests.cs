@@ -19,19 +19,16 @@ public sealed class CustomerImportWorkflowEdgeTests
         var failure = hasValidationField
             ? Result.Invalid<ImportResult>("Import validation failed.", "Import", detail)
             : Result.Conflict<ImportResult>(detail);
-        var store = new FakeCustomerStore();
-        var sender = new CustomerImportTestSender((_, _) => ValueTask.FromResult(failure));
-        var sut = new CustomerImportWorkflowService(store, new CustomerImportConflictDetector(store), sender, TimeProvider.System);
+        var scenario = CustomerImportWorkflowScenario.DispatchingFailure(failure);
         var csv = CustomerImportWorkflowScenario.Csv(
             CustomerImportWorkflowCsvRows.Build("Ana", "Silva", "ana@example.com"),
             CustomerImportWorkflowCsvRows.Build(string.Empty, "Souza", "bia@example.com"));
 
         // Act
-        var result = await sut.Import(csv, TestContext.Current.CancellationToken);
+        var result = await scenario.Service.Import(csv, TestContext.Current.CancellationToken);
 
         // Assert
-        result.SuccessCount.ShouldBe(0);
-        result.ErrorCount.ShouldBe(2);
+        result.ShouldHaveCounts(0, 2);
         result.SuccessRows.ShouldNotBeNull().ShouldBeEmpty();
         var errors = result.ErrorRows.ShouldNotBeNull();
         errors.ShouldHaveCount(2);
@@ -39,26 +36,22 @@ public sealed class CustomerImportWorkflowEdgeTests
         errors[1].LineNumber.ShouldBe(1);
         errors[1].Field.ShouldBe(expectedField);
         errors[1].Message.ShouldBe(detail);
-        store.AllCustomers.ShouldBeEmpty();
+        scenario.Store.AllCustomers.ShouldBeEmpty();
     }
 
     [Fact]
     public async Task Commit_reports_a_retry_error_when_persistence_rejects_an_import_without_success_candidates()
     {
         // Arrange
-        var inner = new FakeCustomerStore();
-        var store = new ScriptedCustomerStore(inner, call => call == 1);
-        var unitOfWork = new ConcurrentCustomerEmailConflictUnitOfWork(inner, "other@example.com");
-        var handler = new CustomerImportCommandHandler(store, unitOfWork, TimeProvider.System);
-        var sut = new CustomerImportWorkflowService(store, new CustomerImportConflictDetector(store), new CustomerImportTestSender(CustomerImportPipeline.Around(handler)), TimeProvider.System);
-        var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Ana", "Silva", "ana@example.com"));
+        var scenario = CustomerImportWorkflowScenario.WithConcurrentInsertOf(
+            "other@example.com", inner => new ScriptedCustomerStore(inner, call => call == 1));
+        var csv = CustomerImportWorkflowScenario.CsvFor("Ana", "Silva", "ana@example.com");
 
         // Act
-        var result = await sut.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
+        var result = await scenario.Service.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
 
         // Assert
-        result.SuccessCount.ShouldBe(0);
-        result.ErrorCount.ShouldBe(1);
+        result.ShouldHaveCounts(0, 1);
         var error = result.ErrorRows.ShouldNotBeNull().ShouldHaveSingleItem();
         error.LineNumber.ShouldBe(1);
         error.Field.ShouldBe("Email");
@@ -69,14 +62,11 @@ public sealed class CustomerImportWorkflowEdgeTests
     public async Task Import_requires_a_resolution_when_the_email_appears_in_the_database_after_conflict_detection()
     {
         // Arrange
-        var inner = new FakeCustomerStore();
-        var store = new ScriptedCustomerStore(inner, call => call == 2 ? true : null);
-        var handler = new CustomerImportCommandHandler(store, new FakeUnitOfWork(), TimeProvider.System);
-        var sut = new CustomerImportWorkflowService(store, new CustomerImportConflictDetector(store), new CustomerImportTestSender(handler.Handle), TimeProvider.System);
-        var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Ana", "Silva", "ana@example.com"));
+        var scenario = CustomerImportWorkflowScenario.Reading(inner => new ScriptedCustomerStore(inner, call => call == 2 ? true : null));
+        var csv = CustomerImportWorkflowScenario.CsvFor("Ana", "Silva", "ana@example.com");
 
         // Act
-        var result = await sut.Import(csv, TestContext.Current.CancellationToken);
+        var result = await scenario.Service.Import(csv, TestContext.Current.CancellationToken);
 
         // Assert
         var error = result.ErrorRows.ShouldNotBeNull().ShouldHaveSingleItem();
@@ -89,14 +79,11 @@ public sealed class CustomerImportWorkflowEdgeTests
     public async Task Commit_leaves_out_success_rows_for_customers_the_store_no_longer_returns()
     {
         // Arrange
-        var inner = new FakeCustomerStore();
-        var store = new ScriptedCustomerStore(inner, hideCustomers: true);
-        var handler = new CustomerImportCommandHandler(store, new FakeUnitOfWork(), TimeProvider.System);
-        var sut = new CustomerImportWorkflowService(store, new CustomerImportConflictDetector(store), new CustomerImportTestSender(handler.Handle), TimeProvider.System);
-        var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Ana", "Silva", "ana@example.com"));
+        var scenario = CustomerImportWorkflowScenario.Reading(inner => new ScriptedCustomerStore(inner, hideCustomers: true));
+        var csv = CustomerImportWorkflowScenario.CsvFor("Ana", "Silva", "ana@example.com");
 
         // Act
-        var result = await sut.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
+        var result = await scenario.Service.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
 
         // Assert
         result.SuccessCount.ShouldBe(1);
@@ -125,13 +112,11 @@ public sealed class CustomerImportWorkflowEdgeTests
     public async Task Import_reports_the_message_of_the_first_invalid_field()
     {
         // Arrange
-        var store = new FakeCustomerStore();
-        var handler = new CustomerImportCommandHandler(store, new FakeUnitOfWork(), TimeProvider.System);
-        var sut = new CustomerImportWorkflowService(store, new CustomerImportConflictDetector(store), new CustomerImportTestSender(handler.Handle), TimeProvider.System);
-        var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build(string.Empty, string.Empty, "ana@example.com"));
+        var scenario = new CustomerImportWorkflowScenario();
+        var csv = CustomerImportWorkflowScenario.CsvFor(string.Empty, string.Empty, "ana@example.com");
 
         // Act
-        var result = await sut.Import(csv, TestContext.Current.CancellationToken);
+        var result = await scenario.Service.Import(csv, TestContext.Current.CancellationToken);
 
         // Assert
         var error = result.ErrorRows.ShouldNotBeNull().ShouldHaveSingleItem();

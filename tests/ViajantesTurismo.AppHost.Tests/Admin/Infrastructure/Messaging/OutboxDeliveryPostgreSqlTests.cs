@@ -15,8 +15,7 @@ public sealed class OutboxDeliveryPostgreSqlTests(AppHostPostgreSqlFixture fixtu
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingHealthPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await MessagingHealthPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var command = new CreateTourCommand(
             Guid.CreateVersion7(),
             "OUTBOX-TOUR", "Outbox lifecycle tour", new DateOnly(2028, 5, 8), new DateOnly(2028, 5, 18),
@@ -60,9 +59,8 @@ public sealed class OutboxDeliveryPostgreSqlTests(AppHostPostgreSqlFixture fixtu
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await fixture.CreateDatabase(ct);
-        await using var scenario = await MessagingHealthPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var rows = await OutboxDeliveryRows.Seed(database.ConnectionString, ct);
+        await using var scenario = await MessagingHealthPostgreSqlScenario.OnNewDatabase(fixture, ct);
+        await using var rows = await OutboxDeliveryRows.Seed(scenario.ConnectionString, ct);
         var request = new OutboxDeliveryRequest(null, rows.EventType, rows.EnqueuedAt, null, null, 1);
 
         // Act

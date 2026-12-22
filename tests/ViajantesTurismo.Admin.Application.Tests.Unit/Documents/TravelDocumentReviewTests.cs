@@ -36,9 +36,7 @@ public sealed class TravelDocumentReviewTests
     public void Editing_an_approved_revision_needs_a_new_approval()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Latest();
-        document.Approved(revision.Id, Now);
+        var (document, revision) = TravelDocumentBuilder.CreateApproved(Now);
 
         // Act
         var edit = document.EditField(revision.Id, "greeting", "Welcome", Now, DocumentAuditTestData.CreateContext());
@@ -186,9 +184,7 @@ public sealed class TravelDocumentReviewTests
     public void Withdrawing_approval_of_an_approved_revision_requests_changes()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Latest();
-        document.Approved(revision.Id, Now);
+        var (document, revision) = TravelDocumentBuilder.CreateApproved(Now);
 
         // Act
         var result = document.WithdrawApproval(revision.Id, Now, DocumentAuditTestData.CreateContext());
@@ -211,8 +207,7 @@ public sealed class TravelDocumentReviewTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        revision.Status.ShouldBe(DocumentLifecycleStatus.Voided);
-        revision.VoidReason.ShouldBe(nameof(DocumentVoidReason.ApprovalWithdrawn));
+        revision.ShouldBeVoided(DocumentVoidReason.ApprovalWithdrawn);
     }
 
     [Fact]

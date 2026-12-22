@@ -36,9 +36,7 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel { TourId = tour.Id };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.SelectedTour, tour));
+        var cut = this.RenderCreateForm(model, tour);
 
         // Assert
         cut.Find("#bookingTour").TextContent.ShouldBe("Tour A (01/06/2025)");
@@ -53,9 +51,7 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel { TourId = tour.Id };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.SelectedTour, tour));
+        var cut = this.RenderCreateForm(model, tour);
 
         // Assert
         var availabilityText = cut.Find(".form-text");
@@ -74,9 +70,7 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel { TourId = tour.Id };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.SelectedTour, tour));
+        var cut = this.RenderCreateForm(model, tour);
 
         // Assert
         var availabilityText = cut.Find(".form-text");
@@ -95,9 +89,7 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel { TourId = tour.Id };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.SelectedTour, tour));
+        var cut = this.RenderCreateForm(model, tour);
 
         // Assert
         var availabilityText = cut.Find(".form-text");
@@ -119,8 +111,7 @@ public class BookingCreateFormTests : BunitContext
         _fakeCustomersApi.AddCustomers(customers);
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
         var selects = cut.FindAll(SelectSelector);
@@ -138,8 +129,7 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel();
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
         var roomTypeSelect = cut.FindAll(SelectSelector)
@@ -161,8 +151,7 @@ public class BookingCreateFormTests : BunitContext
         };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
         var badge = cut.Find(".badge.bg-info");
@@ -177,8 +166,7 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel();
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
         var bikeSelect = cut.FindAll(SelectSelector)
@@ -196,8 +184,7 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel { RoomType = RoomTypeDto.SingleOccupancy };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
         var labels = cut.FindAll(LabelSelector);
@@ -222,8 +209,7 @@ public class BookingCreateFormTests : BunitContext
         _fakeCustomersApi.AddCustomers(customers);
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
         var companionLabel = cut.Find($"{LabelSelector}:contains('{CompanionOptionalLabel}')");
@@ -254,8 +240,7 @@ public class BookingCreateFormTests : BunitContext
         _fakeCustomersApi.AddCustomers(customers);
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
         var labels = cut.FindAll(LabelSelector);
@@ -277,8 +262,7 @@ public class BookingCreateFormTests : BunitContext
         _fakeCustomersApi.AddCustomers(customers);
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         cut.Find("#customerId").Change(principalCustomer.Id);
         cut.Find("#companionId").Change(companionCustomer.Id);
@@ -360,8 +344,7 @@ public class BookingCreateFormTests : BunitContext
         };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
         var labels = cut.FindAll(LabelSelector);
@@ -375,8 +358,7 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel { Notes = "Special request" };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
         var notesTextArea = cut.Find("textarea#notes");
@@ -391,13 +373,10 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel();
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
-        var discountCard = cut.FindAll(".card").First(c => c.TextContent.Contains("Discount", StringComparison.Ordinal));
-        discountCard.QuerySelector(".card-title")!.TextContent.ShouldContain("Discount (Optional)", StringComparison.Ordinal);
-        discountCard.InnerHtml.ShouldContain("bi-percent", StringComparison.Ordinal);
+        cut.ShouldShowDiscountCard("Discount (Optional)");
     }
 
     [Fact]
@@ -407,16 +386,10 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel();
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
-        var discountTypeSelect = cut.Find("select#discountType");
-        var options = discountTypeSelect.QuerySelectorAll("option");
-        options.Length.ShouldBe(3);
-        options[0].TextContent.ShouldContain("No Discount", StringComparison.Ordinal);
-        options[1].TextContent.ShouldContain("Percentage (0-100%)", StringComparison.Ordinal);
-        options[2].TextContent.ShouldContain("Absolute Amount", StringComparison.Ordinal);
+        cut.ShouldOfferDiscountTypes("Absolute Amount");
     }
 
     [Fact]
@@ -432,13 +405,10 @@ public class BookingCreateFormTests : BunitContext
         };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.SelectedTour, tour));
+        var cut = this.RenderCreateForm(model, tour);
 
         // Assert
-        var priceCards = cut.FindAll(".card");
-        var priceCard = priceCards.First(c => c.TextContent.Contains("Price Breakdown", StringComparison.Ordinal));
+        var priceCard = cut.FindAll(".card").First(c => c.TextContent.Contains("Price Breakdown", StringComparison.Ordinal));
         priceCard.TextContent.ShouldContain("Price Breakdown", StringComparison.Ordinal);
         priceCard.InnerHtml.ShouldContain("bi-calculator", StringComparison.Ordinal);
         priceCard.TextContent.ShouldContain("Subtotal", StringComparison.Ordinal);
@@ -460,13 +430,10 @@ public class BookingCreateFormTests : BunitContext
         };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.SelectedTour, tour));
+        var cut = this.RenderCreateForm(model, tour);
 
         // Assert
-        var priceCards = cut.FindAll(".card");
-        var priceCard = priceCards.First(c => c.TextContent.Contains("Price Breakdown", StringComparison.Ordinal));
+        var priceCard = cut.FindAll(".card").First(c => c.TextContent.Contains("Price Breakdown", StringComparison.Ordinal));
         priceCard.TextContent.ShouldContain("Discount", StringComparison.Ordinal);
         priceCard.TextContent.ShouldContain("(10.00%)", StringComparison.Ordinal);
         var discountRows = priceCard.QuerySelectorAll(".text-danger");
@@ -495,9 +462,7 @@ public class BookingCreateFormTests : BunitContext
         _fakeCustomersApi.AddCustomers(customers);
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.SelectedTour, tour));
+        var cut = this.RenderCreateForm(model, tour);
 
         // Assert
         cut.Markup.ShouldContain(MoneyText.Of(1000.00m, "USD"), StringComparison.Ordinal);
@@ -550,13 +515,10 @@ public class BookingCreateFormTests : BunitContext
         };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.SelectedTour, tour));
+        var cut = this.RenderCreateForm(model, tour);
 
         // Assert
-        var priceCards = cut.FindAll(".card");
-        var priceCard = priceCards.First(c => c.TextContent.Contains("Price Breakdown", StringComparison.Ordinal));
+        var priceCard = cut.FindAll(".card").First(c => c.TextContent.Contains("Price Breakdown", StringComparison.Ordinal));
         var warning = priceCard.QuerySelector(".alert.alert-warning");
         _ = warning.ShouldNotBeNull();
         warning.TextContent.ShouldContain("Final price cannot be zero or negative", StringComparison.Ordinal);
@@ -570,8 +532,7 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel { TourId = null };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
         var cards = cut.FindAll(".card");
@@ -585,13 +546,10 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel();
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
-        var createButton = cut.Find("button[type='submit']");
-        createButton.TextContent.ShouldContain("Create Booking", StringComparison.Ordinal);
-        createButton.ClassName.ShouldContain("btn-primary", StringComparison.Ordinal);
+        cut.ShouldShowSubmitButton("Create Booking");
     }
 
     [Fact]
@@ -601,12 +559,10 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel();
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
-        var cancelButton = cut.Find("button[type='button']:contains('Cancel')");
-        cancelButton.ClassName.ShouldContain("btn-secondary", StringComparison.Ordinal);
+        cut.ShouldShowSecondaryCancelButton();
     }
 
     [Fact]
@@ -616,15 +572,10 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel();
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.IsSubmitting, true));
+        var cut = this.RenderCreateForm(model, also: parameters => parameters.Add(p => p.IsSubmitting, true));
 
         // Assert
-        var createButton = cut.Find("button[type='submit']");
-        var spinner = createButton.QuerySelector(".spinner-border");
-        _ = spinner.ShouldNotBeNull();
-        spinner.ClassName.ShouldContain("spinner-border-sm", StringComparison.Ordinal);
+        cut.ShouldShowSubmitSpinner();
     }
 
     [Fact]
@@ -634,15 +585,10 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel();
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.IsSubmitting, true));
+        var cut = this.RenderCreateForm(model, also: parameters => parameters.Add(p => p.IsSubmitting, true));
 
         // Assert
-        var createButton = cut.Find("button[type='submit']");
-        var cancelButton = cut.Find("button[type='button']:contains('Cancel')");
-        createButton.HasAttribute("disabled").ShouldBeTrue();
-        cancelButton.HasAttribute("disabled").ShouldBeTrue();
+        cut.ShouldDisableSubmitAndCancel();
     }
 
     [Fact]
@@ -652,8 +598,7 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel();
         var cancelCalled = false;
 
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model)
+        var cut = this.RenderCreateForm(model, also: parameters => parameters
             .Add(p => p.OnCancel, EventCallback.Factory.Create(this, () => cancelCalled = true)));
 
         // Act
@@ -671,8 +616,7 @@ public class BookingCreateFormTests : BunitContext
         var model = new BookingFormModel();
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model));
+        var cut = this.RenderCreateForm(model);
 
         // Assert
         var validator = cut.FindComponent<DataAnnotationsValidator>();
@@ -692,13 +636,10 @@ public class BookingCreateFormTests : BunitContext
         };
 
         // Act
-        var cut = Render<BookingCreateForm>(parameters => parameters
-            .Add(p => p.Model, model)
-            .Add(p => p.SelectedTour, tour));
+        var cut = this.RenderCreateForm(model, tour);
 
         // Assert
-        var priceCards = cut.FindAll(".card");
-        var priceCard = priceCards.First(c => c.TextContent.Contains("Price Breakdown", StringComparison.Ordinal));
+        var priceCard = cut.FindAll(".card").First(c => c.TextContent.Contains("Price Breakdown", StringComparison.Ordinal));
         priceCard.TextContent.ShouldContain("€", StringComparison.Ordinal);
     }
 }

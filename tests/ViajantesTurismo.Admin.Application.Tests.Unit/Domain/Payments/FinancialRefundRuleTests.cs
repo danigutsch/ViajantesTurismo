@@ -30,8 +30,7 @@ public sealed class FinancialRefundRuleTests
     public void A_refund_draft_needs_a_live_receipt_exact_positive_cash_and_a_performed_instant_after_settlement(string invalid)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var live = scenario.RecordReceipt(100m, 0m, installment);
         var reversed = scenario.RecordReceipt(10m, 0m, installment);
@@ -80,10 +79,8 @@ public sealed class FinancialRefundRuleTests
             reversedAllocations, reference, performedAt, "owner", now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["refund"]);
-        scenario.History.ExportState().Refunds.ShouldBeEmpty();
-        scenario.History.Version.ShouldBe(version);
+        result.ShouldBeInvalidFor("refund");
+        scenario.ShouldHaveDraftedNoRefund(version);
     }
 
     [Theory]
@@ -92,9 +89,7 @@ public sealed class FinancialRefundRuleTests
     public void A_euro_refund_pays_back_exactly_its_cash_basis_without_any_quote(bool withQuote, int cashPayable)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         var refundQuote = FinancialHistoryTestData.ApproveQuote(scenario, 5m, true);
         var version = scenario.History.Version;
 
@@ -103,8 +98,7 @@ public sealed class FinancialRefundRuleTests
             [], "refund", PaymentScenario.Now, "owner", PaymentScenario.Now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["refundSettlement"]);
+        result.ShouldBeInvalidFor("refundSettlement");
         scenario.History.ExportState().Refunds.ShouldBeEmpty();
     }
 
@@ -117,8 +111,7 @@ public sealed class FinancialRefundRuleTests
     public void A_real_refund_needs_its_own_approved_refund_quote_agreed_after_the_cash_arrived(string invalid)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var paymentQuote = FinancialHistoryTestData.ApproveQuote(scenario, 5m, false);
         var draftQuote = FinancialHistoryTestData.DraftQuote(scenario, 6m, true);
@@ -142,18 +135,15 @@ public sealed class FinancialRefundRuleTests
         var result = scenario.Tour.DraftBookingPaymentRefund(scenario.Booking.Id, version, receipt, 50m, 0m, 10m, quote, [], "refund", now, "owner", now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["refundQuote"]);
-        scenario.History.ExportState().Refunds.ShouldBeEmpty();
-        scenario.History.Version.ShouldBe(version);
+        result.ShouldBeInvalidFor("refundQuote");
+        scenario.ShouldHaveDraftedNoRefund(version);
     }
 
     [Fact]
     public void A_real_refund_performed_outside_the_validity_of_its_refund_quote_is_rejected()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var refundQuote = FinancialHistoryTestData.ApproveQuote(scenario, 6m, true);
         var receipt = FinancialHistoryTestData.RecordBrlReceipt(scenario, 500m, installment, 100m, settledAt: null);
@@ -163,8 +153,7 @@ public sealed class FinancialRefundRuleTests
             [], "refund", now.AddSeconds(-1), "owner", now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["refundQuote"]);
+        result.ShouldBeInvalidFor("refundQuote");
         scenario.History.ExportState().Refunds.ShouldBeEmpty();
     }
 
@@ -172,8 +161,7 @@ public sealed class FinancialRefundRuleTests
     public void A_real_refund_whose_converted_cash_rounds_to_nothing_is_rejected()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var refundQuote = FinancialHistoryTestData.ApproveQuote(scenario, 0.001m, true);
         var receipt = FinancialHistoryTestData.RecordBrlReceipt(scenario, 500m, installment, 100m);
@@ -183,8 +171,7 @@ public sealed class FinancialRefundRuleTests
             [], "refund", now, "owner", now);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["refundSettlement"]);
+        result.ShouldBeInvalidFor("refundSettlement");
         scenario.History.ExportState().Refunds.ShouldBeEmpty();
     }
 
@@ -201,9 +188,7 @@ public sealed class FinancialRefundRuleTests
         string invalid, int cashCents, int creditReversedCents, bool foreignAllocation, int reversedCents)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         FinancialHistoryTestData.Reconcile(scenario, receipt, 60m, null, FinancialHistoryTestData.Select(installment.Id, 40m));
         var allocation = scenario.History.ExportState().Allocations.ShouldHaveSingleItem().Id;
         var other = scenario.RecordReceipt(20m, 0m, installment);
@@ -222,19 +207,15 @@ public sealed class FinancialRefundRuleTests
 
         // Assert
         invalid.ShouldNotBeEmpty();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["refundBalance"]);
-        scenario.History.ExportState().Refunds.ShouldBeEmpty();
-        scenario.History.Version.ShouldBe(version);
+        result.ShouldBeInvalidFor("refundBalance");
+        scenario.ShouldHaveDraftedNoRefund(version);
     }
 
     [Fact]
     public void Approving_a_refund_of_applied_credit_reopens_the_installment_and_reduces_the_refundable_cash()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         FinancialHistoryTestData.Reconcile(scenario, receipt, 100m, null, FinancialHistoryTestData.Select(installment.Id, 100m));
         var allocation = scenario.History.ExportState().Allocations.ShouldHaveSingleItem().Id;
         var refund = scenario.Tour.DraftBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, receipt, 30m, 30m, 30m, null,
@@ -264,9 +245,7 @@ public sealed class FinancialRefundRuleTests
     public void A_refund_is_approved_once_and_only_as_a_performed_refund(string rejected)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         var approved = FinancialHistoryTestData.ApproveEuroRefund(scenario, receipt, 10m, 0m);
         var draft = scenario.Tour.DraftBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, receipt, 10m, 0m, 10m, null,
             [], "refund", PaymentScenario.Now, "owner", PaymentScenario.Now).Value;
@@ -292,9 +271,7 @@ public sealed class FinancialRefundRuleTests
     public void Two_drafted_refunds_of_the_same_cash_cannot_both_be_approved()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         var first = scenario.Tour.DraftBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, receipt, 100m, 0m, 100m, null,
             [], "first", PaymentScenario.Now, "owner", PaymentScenario.Now).Value;
         var second = scenario.Tour.DraftBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, receipt, 100m, 0m, 100m, null,
@@ -316,9 +293,7 @@ public sealed class FinancialRefundRuleTests
     public void A_drafted_refund_cannot_be_approved_after_its_receipt_was_reversed()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         var refund = scenario.Tour.DraftBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, receipt, 10m, 0m, 10m, null,
             [], "refund", PaymentScenario.Now, "owner", PaymentScenario.Now).Value;
         scenario.Tour.ReverseBookingReceipt(scenario.Booking.Id, scenario.History.Version, receipt, FinancialHistoryTestData.Approval(FinancialReason.ReceiptError)).IsSuccess.ShouldBeTrue();
@@ -338,8 +313,7 @@ public sealed class FinancialRefundRuleTests
     public void A_real_refund_cannot_be_approved_once_its_quote_was_withdrawn_or_used_by_another_refund(bool withdrawn)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
+        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
         var now = PaymentScenario.Now;
         var refundQuote = FinancialHistoryTestData.ApproveQuote(scenario, 6m, true);
         var receipt = FinancialHistoryTestData.RecordBrlReceipt(scenario, 500m, installment, 100m);
@@ -368,9 +342,7 @@ public sealed class FinancialRefundRuleTests
     public void Only_an_approved_refund_can_be_corrected_and_only_once_as_a_record_error(string rejected)
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         var approved = FinancialHistoryTestData.ApproveEuroRefund(scenario, receipt, 10m, 0m);
         var corrected = FinancialHistoryTestData.ApproveEuroRefund(scenario, receipt, 5m, 0m);
         scenario.Tour.CorrectBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, corrected,
@@ -401,9 +373,7 @@ public sealed class FinancialRefundRuleTests
     public void Correcting_a_refund_record_restores_the_refundable_cash_and_keeps_the_refund_on_record()
     {
         // Arrange
-        var scenario = new PaymentScenario();
-        var installment = scenario.ApproveSchedule();
-        var receipt = scenario.RecordReceipt(100m, 0m, installment);
+        var (scenario, installment, receipt) = PaymentScenario.WithReceipt(100m, 0m);
         var refund = FinancialHistoryTestData.ApproveEuroRefund(scenario, receipt, 10m, 0m);
         scenario.History.ClearDomainEvents();
 

@@ -1,4 +1,3 @@
-using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
@@ -27,7 +26,7 @@ public sealed class AudienceDocumentTemplateSelectionTests
             TimeProvider.System,
             DocumentIdempotencyTestData.Create(),
             DocumentTemplates.Registry);
-        var command = new GeneratePartnerBriefingCommand(booking.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")))
+        var command = new GeneratePartnerBriefingCommand(booking.Id, DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey())
         {
             Locale = "not a locale"
         };
@@ -59,7 +58,7 @@ public sealed class AudienceDocumentTemplateSelectionTests
             TimeProvider.System,
             DocumentIdempotencyTestData.Create());
         var command = new GeneratePartnerBriefingCommand(
-            booking.Id, "unregistered-template", "1", DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")))
+            booking.Id, "unregistered-template", "1", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey())
         {
             Locale = "not a locale"
         };
@@ -86,7 +85,7 @@ public sealed class AudienceDocumentTemplateSelectionTests
             TimeProvider.System,
             DocumentIdempotencyTestData.Create(),
             DocumentTemplates.Registry);
-        var command = new GenerateTourPresentationCommand(tour.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var command = new GenerateTourPresentationCommand(tour.Id, DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);

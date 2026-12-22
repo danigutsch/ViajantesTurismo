@@ -17,8 +17,7 @@ public sealed class PaymentInstructionProjectionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithVerifiedAccount();
         var documentId = await scenario.GenerateInstruction(account, scenario.Payments.ApproveSchedule(), quoteId: null, ct);
         var snapshot = await scenario.Snapshot(documentId, ct);
 
@@ -53,9 +52,7 @@ public sealed class PaymentInstructionProjectionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
-        await scenario.Approve(documentId, "owner", ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithApprovedInstruction(ct);
 
         // Act
         var projected = await scenario.Workflow.GetById(documentId, ct);
@@ -74,8 +71,7 @@ public sealed class PaymentInstructionProjectionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithDraftInstruction(ct);
         var version = scenario.DocumentVersion(documentId);
         var requested = new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = version, ChangesRequested = true };
         var accepted = new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = version + 1, ChangesRequested = false };
@@ -109,8 +105,7 @@ public sealed class PaymentInstructionProjectionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithDraftInstruction(ct);
 
         // Act
         var projected = await scenario.Workflow.GetById(documentId, ct);
@@ -126,8 +121,7 @@ public sealed class PaymentInstructionProjectionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account) = PaymentApplicationScenario.WithVerifiedAccount();
         var documentId = await scenario.GenerateInstruction(account, scenario.Payments.ApproveSchedule(), quoteId: null, ct);
         PaymentApplicationScenario.Retire(account);
 
@@ -143,9 +137,7 @@ public sealed class PaymentInstructionProjectionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
-        await scenario.ApproveAndFinalize(documentId, ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithFinalizedInstruction(ct);
         var voided = await scenario.Workflow.Change(documentId, scenario.Change(documentId, FinancialReasonDto.InstructionVoided), "owner",
             PaymentApplicationInputs.Key(), PaymentInstructionAuditOperation.Voided, ct);
 
@@ -181,9 +173,7 @@ public sealed class PaymentInstructionProjectionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var installment = scenario.Payments.ApproveSchedule();
-        var account = scenario.AddVerifiedAccount();
+        var (scenario, account, installment) = PaymentApplicationScenario.ReadyToGenerate();
         var first = await scenario.GenerateInstruction(account, installment, quoteId: null, ct);
         var regenerate = new GeneratePaymentInstructionsCommand(scenario.BookingId, first,
             scenario.GenerateInput(account, [installment.Id], expectedDocumentVersion: scenario.DocumentVersion(first)), "owner", PaymentApplicationInputs.Key());
@@ -206,8 +196,7 @@ public sealed class PaymentInstructionProjectionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithDraftInstruction(ct);
         scenario.Queries.Unprojected.Add(documentId);
 
         // Act
@@ -224,8 +213,7 @@ public sealed class PaymentInstructionProjectionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var scenario = new PaymentApplicationScenario();
-        var documentId = await scenario.GenerateEuroInstruction(ct);
+        var (scenario, documentId) = await PaymentApplicationScenario.WithDraftInstruction(ct);
         var snapshot = await scenario.Snapshot(documentId, ct);
         var sources = new PaymentInstructionSources(scenario.Document(documentId), scenario.Revision(documentId), snapshot);
 

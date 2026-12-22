@@ -12,16 +12,7 @@ public sealed class CreateCustomerCommandHandlerTests
     {
         // Arrange
         var dto = DtoBuilders.BuildCreateCustomerDto(email: "traveler\uD800@example.com");
-        var command = new CreateCustomerCommand(
-            Guid.CreateVersion7(),
-            dto.PersonalInfo,
-            dto.IdentificationInfo,
-            dto.ContactInfo,
-            dto.Address,
-            dto.PhysicalInfo,
-            dto.AccommodationPreferences,
-            dto.EmergencyContact,
-            dto.MedicalInfo);
+        var command = CustomerCommands.Create(dto);
         var store = new FakeCustomerStore();
         var handler = new CreateCustomerCommandHandler(store, new FakeUnitOfWork(), TimeProvider.System);
 
@@ -38,25 +29,21 @@ public sealed class CreateCustomerCommandHandlerTests
     {
         // Arrange
         var dto = DtoBuilders.BuildCreateCustomerDto(email: "invalid-details@example.com");
-        var command = new CreateCustomerCommand(
-            Guid.CreateVersion7(),
-            dto.PersonalInfo,
-            dto.IdentificationInfo,
-            dto.ContactInfo,
-            dto.Address with
+        var command = CustomerCommands.Create(dto with
+        {
+            Address = dto.Address with
             {
                 Street = ""
             },
-            dto.PhysicalInfo with
+            PhysicalInfo = dto.PhysicalInfo with
             {
                 WeightKg = 0m
             },
-            dto.AccommodationPreferences,
-            dto.EmergencyContact with
+            EmergencyContact = dto.EmergencyContact with
             {
                 Name = ""
-            },
-            dto.MedicalInfo);
+            }
+        });
         var store = new FakeCustomerStore();
         var handler = new CreateCustomerCommandHandler(store, new FakeUnitOfWork(), TimeProvider.System);
 

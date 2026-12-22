@@ -75,12 +75,10 @@ public sealed class PublicContentTests : BunitContext
     public void Creates_review_draft_from_source_language_when_target_is_missing()
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
+        cut.EnterEnglish();
         cut.Find("button.btn-outline-primary").Click();
 
         // Assert
@@ -94,13 +92,11 @@ public sealed class PublicContentTests : BunitContext
     public void Creates_review_draft_from_portuguese_source_when_english_target_is_missing()
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
         cut.Find("#source-language").Change(PublicContentLanguageTags.PortugueseBrazil);
-        cut.Find("#pt-br-title").Change("Bem-vindo");
-        cut.Find("#pt-br-body").Change("Pedale conosco");
+        cut.EnterPortuguese();
         cut.Find("button.btn-outline-primary").Click();
 
         // Assert
@@ -116,10 +112,7 @@ public sealed class PublicContentTests : BunitContext
         var content = PublicContentTestsHelpers.CreateContent("home.hero");
         content.SourceLanguage = string.Empty;
         publicContentApi.Content = [content];
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("home.hero", StringComparison.Ordinal));
-        cut.Find("button.list-group-item").Click();
-        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "home.hero");
+        var cut = this.RenderEditorWithEntry("home.hero");
 
         // Act
         cut.Find("button.btn-outline-primary").Click();
@@ -133,12 +126,10 @@ public sealed class PublicContentTests : BunitContext
     public void Does_not_overwrite_target_language_when_target_already_has_content()
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
+        cut.EnterEnglish();
         cut.Find("#pt-br-title").Change("Existing title");
         cut.Find("#pt-br-body").Change("Existing body");
         cut.Find("button.btn-outline-primary").Click();
@@ -152,8 +143,7 @@ public sealed class PublicContentTests : BunitContext
     public void Renders_accessible_labels_for_public_content_inputs()
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Assert
         string[] inputIds =
@@ -184,15 +174,10 @@ public sealed class PublicContentTests : BunitContext
     public void Saves_public_content_with_both_language_variants()
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
-        cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
-        cut.Find("#pt-br-title").Change("Bem-vindo");
-        cut.Find("#pt-br-body").Change("Pedale conosco");
+        cut.EnterCompleteEntry();
         cut.Find("form").Submit();
 
         // Assert
@@ -209,19 +194,16 @@ public sealed class PublicContentTests : BunitContext
     public void Saving_one_language_creates_review_required_missing_language_draft()
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
         cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
+        cut.EnterEnglish();
         cut.Find("form").Submit();
 
         // Assert
         cut.WaitForState(() => publicContentApi.SavedRequest is not null);
-        publicContentApi.SavedRequest.ShouldNotBeNull();
-        var portugueseVariant = publicContentApi.SavedRequest.Variants.ShouldHaveSingleItem(variant => variant.Language == PublicContentLanguageTags.PortugueseBrazil);
+        var portugueseVariant = publicContentApi.ShouldHaveSavedPortugueseVariant();
         portugueseVariant.RequiresHumanReview.ShouldBeTrue();
         portugueseVariant.Title.ShouldBe("Welcome");
         cut.Markup.ShouldContain("Public content saved", StringComparison.Ordinal);
@@ -231,8 +213,7 @@ public sealed class PublicContentTests : BunitContext
     public void Saving_blank_languages_shows_draft_source_guidance()
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
         cut.Find("#content-key").Change("home.hero");
@@ -247,12 +228,10 @@ public sealed class PublicContentTests : BunitContext
     public void Clearing_generated_draft_review_flag_requires_human_review_confirmation()
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
+        cut.EnterEnglish();
         cut.Find("button.btn-outline-primary").Click();
         cut.Find("#pt-br-review").Change(false);
         cut.Find("#content-key").Change("home.hero");
@@ -268,10 +247,7 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         publicContentApi.Content = [PublicContentTestsHelpers.CreateContent("home.hero")];
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("home.hero", StringComparison.Ordinal));
-        cut.Find("button.list-group-item").Click();
-        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "home.hero");
+        var cut = this.RenderEditorWithEntry("home.hero");
 
         // Act
         cut.Find("#pt-br-review").Change(false);
@@ -280,8 +256,7 @@ public sealed class PublicContentTests : BunitContext
         // Assert
         cut.WaitForState(() => publicContentApi.SavedRequest is not null);
         cut.Markup.ShouldNotContain("Confirm human review", StringComparison.Ordinal);
-        publicContentApi.SavedRequest.ShouldNotBeNull();
-        var portugueseVariant = publicContentApi.SavedRequest.Variants.ShouldHaveSingleItem(variant => variant.Language == PublicContentLanguageTags.PortugueseBrazil);
+        var portugueseVariant = publicContentApi.ShouldHaveSavedPortugueseVariant();
         portugueseVariant.RequiresHumanReview.ShouldBeFalse();
     }
 
@@ -289,13 +264,11 @@ public sealed class PublicContentTests : BunitContext
     public void Confirmed_generated_draft_can_be_saved_as_human_reviewed()
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
         cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
+        cut.EnterEnglish();
         cut.Find("button.btn-outline-primary").Click();
         cut.Find("#pt-br-review").Change(false);
         cut.Find("#pt-br-review-confirmed").Change(true);
@@ -303,8 +276,7 @@ public sealed class PublicContentTests : BunitContext
 
         // Assert
         cut.WaitForState(() => publicContentApi.SavedRequest is not null);
-        publicContentApi.SavedRequest.ShouldNotBeNull();
-        var portugueseVariant = publicContentApi.SavedRequest.Variants.ShouldHaveSingleItem(variant => variant.Language == PublicContentLanguageTags.PortugueseBrazil);
+        var portugueseVariant = publicContentApi.ShouldHaveSavedPortugueseVariant();
         portugueseVariant.RequiresHumanReview.ShouldBeFalse();
     }
 
@@ -312,26 +284,20 @@ public sealed class PublicContentTests : BunitContext
     public void Shows_fixed_copy_instead_of_server_validation_text_when_save_fails_validation()
     {
         // Arrange
-        var hostile = "<script>alert(1)</script> at Server.Internal.Handler() in /src/Secret.cs:line 42 " + new string('x', 5000);
+        var hostile = HostileServerText.Create();
         publicContentApi.ValidationException = new ContractValidationException(
             "Validation failed",
             new Dictionary<string, string[]> { [nameof(PublicContentVariantDto.Title)] = [hostile] });
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
-        cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
-        cut.Find("#pt-br-title").Change("Bem-vindo");
-        cut.Find("#pt-br-body").Change("Pedale conosco");
+        cut.EnterCompleteEntry();
         cut.Find("form").Submit();
 
         // Assert
         cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
         cut.Find(".alert-danger").TextContent.ShouldContain("couldn't save public content", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
+        cut.ShouldNotShowHostileServerText();
     }
 
     [Fact]
@@ -341,15 +307,10 @@ public sealed class PublicContentTests : BunitContext
         publicContentApi.ValidationException = new ContractValidationException(
             "Validation failed",
             new Dictionary<string, string[]> { ["key"] = ["Key is already used."] });
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
-        cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
-        cut.Find("#pt-br-title").Change("Bem-vindo");
-        cut.Find("#pt-br-body").Change("Pedale conosco");
+        cut.EnterCompleteEntry();
         cut.Find("form").Submit();
         cut.WaitForState(() => cut.FindAll("#error-summary").Count == 1);
 
@@ -370,13 +331,8 @@ public sealed class PublicContentTests : BunitContext
         publicContentApi.ValidationException = new ContractValidationException(
             "Validation failed",
             new Dictionary<string, string[]> { ["key"] = ["Key is already used."] });
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
-        cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
-        cut.Find("#pt-br-title").Change("Bem-vindo");
-        cut.Find("#pt-br-body").Change("Pedale conosco");
+        var cut = this.RenderEmptyEditor();
+        cut.EnterCompleteEntry();
         cut.Find("form").Submit();
         cut.WaitForState(() => cut.FindAll("#error-summary").Count == 1);
 
@@ -392,19 +348,14 @@ public sealed class PublicContentTests : BunitContext
     public void Truncates_hostile_server_field_text_and_never_renders_it_as_markup()
     {
         // Arrange
-        var hostile = "<script>alert(1)</script> at Server.Internal.Handler() in /src/Secret.cs:line 42 " + new string('x', 5000);
+        var hostile = HostileServerText.Create();
         publicContentApi.ValidationException = new ContractValidationException(
             "Validation failed",
             new Dictionary<string, string[]> { ["Key"] = [hostile] });
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
-        cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
-        cut.Find("#pt-br-title").Change("Bem-vindo");
-        cut.Find("#pt-br-body").Change("Pedale conosco");
+        cut.EnterCompleteEntry();
         cut.Find("form").Submit();
         cut.WaitForState(() => cut.FindAll(".validation-message").Count > 0);
 
@@ -420,15 +371,10 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         publicContentApi.ValidationException = new ContractValidationException("Validation problem response body was malformed.");
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
-        cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
-        cut.Find("#pt-br-title").Change("Bem-vindo");
-        cut.Find("#pt-br-body").Change("Pedale conosco");
+        cut.EnterCompleteEntry();
         cut.Find("form").Submit();
 
         // Assert
@@ -440,8 +386,7 @@ public sealed class PublicContentTests : BunitContext
     public void Invalid_submit_shows_a_focused_error_summary_linking_to_the_content_key_without_saving()
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
 
         // Act
         cut.Find("form").Submit();
@@ -475,11 +420,9 @@ public sealed class PublicContentTests : BunitContext
     public void Rejects_an_edited_language_with_a_title_but_no_body_without_saving()
     {
         // Arrange
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        var cut = this.RenderEmptyEditor();
         cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
+        cut.EnterEnglish();
         cut.Find("#pt-br-title").Change("Bem-vindo");
 
         // Act
@@ -495,13 +438,8 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         publicContentApi.ThrowOnSaveContent = true;
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
-        cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
-        cut.Find("#pt-br-title").Change("Bem-vindo");
-        cut.Find("#pt-br-body").Change("Pedale conosco");
+        var cut = this.RenderEmptyEditor();
+        cut.EnterCompleteEntry();
 
         // Act
         cut.Find("form").Submit();
@@ -519,13 +457,8 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         publicContentApi.ThrowOnSaveContent = true;
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
-        cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
-        cut.Find("#pt-br-title").Change("Bem-vindo");
-        cut.Find("#pt-br-body").Change("Pedale conosco");
+        var cut = this.RenderEmptyEditor();
+        cut.EnterCompleteEntry();
 
         // Act
         cut.Find("form").Submit();
@@ -549,10 +482,7 @@ public sealed class PublicContentTests : BunitContext
         // Arrange
         var loaded = PublicContentTestsHelpers.CreateContent("HOME.HERO");
         publicContentApi.Content = [loaded];
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("HOME.HERO", StringComparison.Ordinal));
-        cut.Find("button.list-group-item").Click();
-        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "HOME.HERO");
+        var cut = this.RenderEditorWithEntry("HOME.HERO");
 
         // Act
         cut.Find("#content-key").Change(key);
@@ -583,13 +513,8 @@ public sealed class PublicContentTests : BunitContext
         {
             ProblemCode = code
         };
-        var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
-        cut.Find("#content-key").Change("home.hero");
-        cut.Find("#en-us-title").Change("Welcome");
-        cut.Find("#en-us-body").Change("Ride with us");
-        cut.Find("#pt-br-title").Change("Bem-vindo");
-        cut.Find("#pt-br-body").Change("Pedale conosco");
+        var cut = this.RenderEmptyEditor();
+        cut.EnterCompleteEntry();
         publicContentApi.Content =
         [
             new PublicContentDto { Id = Guid.CreateVersion7(), Key = "HOME.HERO", SourceLanguage = "en-US", PublicationState = "Draft" }

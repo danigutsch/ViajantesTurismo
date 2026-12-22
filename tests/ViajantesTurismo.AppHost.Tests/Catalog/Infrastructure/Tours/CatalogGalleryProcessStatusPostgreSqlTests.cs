@@ -22,8 +22,7 @@ public sealed class CatalogGalleryProcessStatusPostgreSqlTests(HostedTestFixture
         // Arrange
         const int historyLength = 1_200;
         var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
         var retiringTour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "coast", "Coast", Guid.CreateVersion7());
         var retiringStream = CatalogTourStreamIds.FromAdminTourId(retiringTour.AdminTourId);
@@ -55,7 +54,7 @@ public sealed class CatalogGalleryProcessStatusPostgreSqlTests(HostedTestFixture
         var relational = scenario.Database.Database;
         await relational.ExecuteSqlRawAsync(
             """ALTER TABLE "CatalogTourReadModels" ADD CONSTRAINT "RejectStatusProbeProjection" CHECK ("StreamVersion" < 1000)""", ct);
-        await using var dataSource = NpgsqlDataSource.Create(database.ConnectionString);
+        await using var dataSource = NpgsqlDataSource.Create(scenario.ConnectionString);
         await relational.ExecuteSqlRawAsync("""ANALYZE "event_sourcing".events""", ct);
 
         // Act

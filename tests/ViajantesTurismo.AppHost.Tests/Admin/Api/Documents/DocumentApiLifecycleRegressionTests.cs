@@ -1,6 +1,7 @@
 using System.Net;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.AppHost.Tests.Admin.Api.Infrastructure;
+using ViajantesTurismo.AppHost.Tests.Admin.Api.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Testing.Integration.Helpers;
 using System.Text;
@@ -34,9 +35,7 @@ public sealed class DocumentApiLifecycleRegressionTests(ApiFixture fixture) : IC
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         draftCount.ShouldBe(0);
         var audit = audits.ShouldHaveSingleItem();
-        audit.Operation.ShouldBe("Generate");
-        audit.Outcome.ShouldBe("Rejected");
-        audit.ReasonCode.ShouldBe("BookingNotFound");
+        audit.ShouldRecordRejection("Generate", "BookingNotFound");
         audit.DocumentId.ShouldBeNull();
         audit.BookingId.ShouldBe(bookingId);
         audit.DocumentRevision.ShouldBeNull();
@@ -66,8 +65,7 @@ public sealed class DocumentApiLifecycleRegressionTests(ApiFixture fixture) : IC
         document.Status.ShouldBe(DocumentStatusDto.DraftGenerated);
         document.HasFinalizedArtifact.ShouldBeFalse();
         var audit = audits.ShouldHaveSingleItem(entry => entry.Operation == "Approve");
-        audit.Outcome.ShouldBe("Rejected");
-        audit.ReasonCode.ShouldBe("StateConflict");
+        audit.ShouldRecordRejection("Approve", "StateConflict");
     }
 
     [Fact]
@@ -95,8 +93,7 @@ public sealed class DocumentApiLifecycleRegressionTests(ApiFixture fixture) : IC
         document.Status.ShouldBe(DocumentStatusDto.InReview);
         document.HasFinalizedArtifact.ShouldBeFalse();
         var audit = audits.ShouldHaveSingleItem(entry => entry.Operation == "Finalize");
-        audit.Outcome.ShouldBe("Rejected");
-        audit.ReasonCode.ShouldBe("StateConflict");
+        audit.ShouldRecordRejection("Finalize", "StateConflict");
     }
 
     [Fact]
@@ -125,8 +122,7 @@ public sealed class DocumentApiLifecycleRegressionTests(ApiFixture fixture) : IC
         document.Status.ShouldBe(DocumentStatusDto.Approved);
         document.HasFinalizedArtifact.ShouldBeFalse();
         var audit = audits.ShouldHaveSingleItem(entry => entry.Operation == "Void");
-        audit.Outcome.ShouldBe("Rejected");
-        audit.ReasonCode.ShouldBe("StateConflict");
+        audit.ShouldRecordRejection("Void", "StateConflict");
     }
 
     [Fact]

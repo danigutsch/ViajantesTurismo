@@ -14,10 +14,9 @@ public sealed class BookingHistoryEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (testHost, queries) = AdminHypermediaPathBase.CreateHost();
-        await using var factory = testHost;
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        await using var api = AdminHypermediaScenario.Create();
+        var queries = api.Queries;
+        using var client = api.ClientAs("Reader");
         var expected = queries.Booking;
         var owner = byTour ? $"tour/{expected.TourId}" : $"customer/{expected.CustomerId}";
 
@@ -46,11 +45,7 @@ public sealed class BookingHistoryEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        using var client = factory.CreateClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri($"/api/v1/bookings/{owner}/{Guid.Empty}/page", UriKind.Relative), ct);
@@ -69,8 +64,7 @@ public sealed class BookingHistoryEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        using var client = factory.CreateClientAs("Reader");
 
         // Act
         using var response = await client.GetAsync(new Uri($"/api/v1/bookings/{owner}/{Guid.Empty}/page?sort={sort}", UriKind.Relative), ct);

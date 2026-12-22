@@ -17,11 +17,7 @@ public sealed class DetailsPageHoldTests : BunitContext
     public DetailsPageHoldTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddUiFailureReporting();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
-        Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        this.AddAdminDocumentServices(documentsApiClient);
         SetRendererInfo(new RendererInfo("Server", true));
         documentsApiClient.AddDocument(document);
     }
@@ -183,7 +179,7 @@ public sealed class DetailsPageHoldTests : BunitContext
         await cut.Find("#hold-purpose").ChangeAsync(new ChangeEventArgs { Value = "jane doe@example.test" });
 
         // Act
-        await cut.Find("form[aria-labelledby='place-hold-title']").SubmitAsync();
+        await HoldPageActions.SubmitPlaceForm(cut);
 
         // Assert
         documentsApiClient.PlacedHolds.ShouldBeEmpty();
@@ -206,7 +202,7 @@ public sealed class DetailsPageHoldTests : BunitContext
         await HoldPageActions.FillPlaceForm(cut);
 
         // Act
-        await cut.Find("form[aria-labelledby='place-hold-title']").SubmitAsync();
+        await HoldPageActions.SubmitPlaceForm(cut);
 
         // Assert
         documentsApiClient.PlacedHolds.ShouldBeEmpty();
@@ -241,7 +237,7 @@ public sealed class DetailsPageHoldTests : BunitContext
         // Arrange
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.FillPlaceForm(cut);
-        await cut.Find("form[aria-labelledby='place-hold-title']").SubmitAsync();
+        await HoldPageActions.SubmitPlaceForm(cut);
 
         // Act
         await cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Contains("Back to edit", StringComparison.Ordinal)).ClickAsync();
@@ -258,7 +254,7 @@ public sealed class DetailsPageHoldTests : BunitContext
         documentsApiClient.PlaceHoldFailure = HttpOutcomeKind.Forbidden;
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.FillPlaceForm(cut);
-        await cut.Find("form[aria-labelledby='place-hold-title']").SubmitAsync();
+        await HoldPageActions.SubmitPlaceForm(cut);
 
         // Act
         await cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Contains("Confirm placement", StringComparison.Ordinal)).ClickAsync();
@@ -278,7 +274,7 @@ public sealed class DetailsPageHoldTests : BunitContext
         var cut = HoldPageActions.Render(this, document.Id);
 
         // Act
-        await cut.Find($"button[aria-label='Release hold {hold.Id}']").ClickAsync();
+        await HoldPageActions.OpenRelease(cut, hold.Id);
 
         // Assert
         var dialog = cut.Find("[role='dialog']");
@@ -303,10 +299,10 @@ public sealed class DetailsPageHoldTests : BunitContext
         var hold = DocumentHoldTestData.Create();
         documentsApiClient.Holds.Add(hold);
         var cut = HoldPageActions.Render(this, document.Id);
-        await cut.Find($"button[aria-label='Release hold {hold.Id}']").ClickAsync();
+        await HoldPageActions.OpenRelease(cut, hold.Id);
 
         // Act
-        await cut.Find("[role='dialog'] form").SubmitAsync();
+        await HoldPageActions.SubmitRelease(cut);
 
         // Assert
         documentsApiClient.ReleasedHolds.ShouldBeEmpty();
@@ -316,7 +312,7 @@ public sealed class DetailsPageHoldTests : BunitContext
 
         // Act
         await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "free text with spaces" });
-        await cut.Find("[role='dialog'] form").SubmitAsync();
+        await HoldPageActions.SubmitRelease(cut);
 
         // Assert
         documentsApiClient.ReleasedHolds.ShouldBeEmpty();
@@ -330,11 +326,11 @@ public sealed class DetailsPageHoldTests : BunitContext
         var hold = DocumentHoldTestData.Create();
         documentsApiClient.Holds.Add(hold);
         var cut = HoldPageActions.Render(this, document.Id);
-        await cut.Find($"button[aria-label='Release hold {hold.Id}']").ClickAsync();
+        await HoldPageActions.OpenRelease(cut, hold.Id);
         await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "  CLAIM-CLOSED  " });
 
         // Act
-        await cut.Find("[role='dialog'] form").SubmitAsync();
+        await HoldPageActions.SubmitRelease(cut);
 
         // Assert
         var (documentId, holdId, dto) = documentsApiClient.ReleasedHolds.ShouldHaveSingleItem();
@@ -356,7 +352,7 @@ public sealed class DetailsPageHoldTests : BunitContext
         var hold = DocumentHoldTestData.Create();
         documentsApiClient.Holds.Add(hold);
         var cut = HoldPageActions.Render(this, document.Id);
-        await cut.Find($"button[aria-label='Release hold {hold.Id}']").ClickAsync();
+        await HoldPageActions.OpenRelease(cut, hold.Id);
 
         // Act
         await cut.Find("[role='dialog']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
@@ -376,7 +372,7 @@ public sealed class DetailsPageHoldTests : BunitContext
         var hold = DocumentHoldTestData.Create();
         documentsApiClient.Holds.Add(hold);
         var cut = HoldPageActions.Render(this, document.Id);
-        await cut.Find($"button[aria-label='Release hold {hold.Id}']").ClickAsync();
+        await HoldPageActions.OpenRelease(cut, hold.Id);
 
         // Act
         await cut.Find("[role='dialog'] button.btn-secondary").ClickAsync();
@@ -396,11 +392,11 @@ public sealed class DetailsPageHoldTests : BunitContext
         documentsApiClient.Holds.Add(hold);
         documentsApiClient.ReleaseHoldFailure = failure;
         var cut = HoldPageActions.Render(this, document.Id);
-        await cut.Find($"button[aria-label='Release hold {hold.Id}']").ClickAsync();
+        await HoldPageActions.OpenRelease(cut, hold.Id);
         await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
 
         // Act
-        await cut.Find("[role='dialog'] form").SubmitAsync();
+        await HoldPageActions.SubmitRelease(cut);
 
         // Assert
         cut.Find("[role='dialog'] .alert-danger[role='alert']").TextContent.Trim().ShouldNotBeEmpty();

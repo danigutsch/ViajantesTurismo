@@ -1,4 +1,5 @@
 using ViajantesTurismo.Admin.Application.Customers.CreateCustomer;
+using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Application.Customers;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -9,8 +10,14 @@ namespace ViajantesTurismo.Admin.Application.Tests.Steps.Customers;
 [Binding]
 public sealed class CustomerManagementSteps(CustomerContext context)
 {
-    private static readonly DateTime ValidBirthDate = new(1990, 5, 15, 0, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime SanitizationBirthDate = new(1990, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    private Func<Result<PersonalInfo>> _createPersonalInfo = () => throw new InvalidOperationException("No personal information was given.");
+    private Func<Result<PostalAddress>> _createAddress = () => throw new InvalidOperationException("No address was given.");
+    private Func<Result<ContactInfo>> _createContactInfo = () => throw new InvalidOperationException("No contact information was given.");
+    private Func<Result<IdentificationInfo>> _createIdentificationInfo = () => throw new InvalidOperationException("No identification information was given.");
+    private Func<Result<EmergencyContact>> _createEmergencyContact = () => throw new InvalidOperationException("No emergency contact was given.");
+    private Func<Result<MedicalInfo>> _createMedicalInfo = () => throw new InvalidOperationException("No medical information was given.");
 
     [Given("I have valid identification information")]
     public void GivenIHaveValidIdentificationInformation()
@@ -26,10 +33,13 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     }
 
     [Given("I have valid address information")]
-    public void GivenIHaveValidAddressInformation()
-    {
-        context.AddressResult = new AddressDefinition("123 Main Street", "Apt 4B", "Downtown", "12345", "New York", "NY", "US").ToPostalAddress();
-    }
+    public void GivenIHaveValidAddressInformation() => context.AddressResult =
+        (CustomerContext.ValidAddress with
+        {
+            Street = "123 Main Street",
+            Complement = "Apt 4B",
+            PostalCode = "12345"
+        }).ToPostalAddress();
 
     [Given("I have valid physical information")]
     public void GivenIHaveValidPhysicalInformation()
@@ -59,101 +69,60 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [When("I create a customer")]
     public void WhenICreateACustomer()
     {
-        context.PhysicalInfoResult.ShouldNotBeNull();
-        var accommodationPreferences = context.AccommodationPreferences.ShouldNotBeNull();
-        context.MedicalInfoResult.ShouldNotBeNull();
-
         context.PersonalInfoResult = PersonalInfo.Create(
             "John",
             "Smith",
             "Male",
-            DateOnly.FromDateTime(ValidBirthDate),
+            DateOnly.FromDateTime(CustomerContext.ValidBirthDate),
             "American",
             "Software Engineer",
-            DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
+            CustomerContext.Today);
 
-        var personal = context.PersonalInfoResult.Value;
-        var identification = context.IdentificationInfoResult.Value;
-        var contact = context.ContactInfoResult.Value;
-        var address = context.AddressResult.Value;
-        var physical = context.PhysicalInfoResult.Value.Value;
-        var emergencyContact = context.EmergencyContactResult.Value;
-        var medical = context.MedicalInfoResult.Value.Value;
-        var customerResult = Customer.Create(
-            Guid.CreateVersion7(),
-            new CustomerDefinition(
-                new PersonalInfoDefinition(personal.FirstName, personal.LastName, personal.Gender, personal.BirthDate.Value,
-                    personal.Nationality, personal.Occupation),
-                new IdentificationInfoDefinition(identification.NationalId, identification.IdNationality),
-                new ContactInfoDefinition(contact.Email.Value, contact.Mobile.Value, contact.Instagram, contact.Facebook),
-                new AddressDefinition(address.Street, address.Complement, address.Neighborhood, address.PostalCode,
-                    address.City, address.State, address.Country.Value),
-                new PhysicalInfoDefinition(physical.WeightKg, physical.HeightCentimeters, physical.BikeType),
-                new AccommodationPreferencesDefinition(accommodationPreferences.RoomType,
-                    accommodationPreferences.BedType, accommodationPreferences.CompanionId),
-                new CustomerHealthDefinition(emergencyContact.Name, emergencyContact.Mobile.Value, medical.Allergies,
-                    medical.AdditionalInfo)),
-            DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
-        customerResult.IsSuccess.ShouldBeTrue();
-        context.Customer = customerResult.Value;
+        var creation = Customer.Create(Guid.CreateVersion7(), context.ProvidedDefinition(), CustomerContext.Today);
+        context.CreationResult = creation;
+        if (creation.IsSuccess)
+        {
+            context.Customer = creation.Value;
+        }
     }
 
     [Then("the customer should be created successfully")]
     public void ThenTheCustomerShouldBeCreatedSuccessfully()
     {
-        context.Customer.ShouldNotBeNull();
+        if (context.CommandResult is { } commandResult)
+        {
+            var customerId = commandResult.ShouldBeSuccess();
+            context.CustomerStore.AllCustomers.ShouldContain(customer => customer.Id == customerId);
+            return;
+        }
+
+        var customer = context.CreationResult.ShouldNotBeNull().ShouldBeSuccess();
+        customer.Id.ShouldNotBe(Guid.Empty);
     }
 
     [Then("the customer should contain all the provided information")]
     public void ThenTheCustomerShouldContainAllTheProvidedInformation()
     {
-        context.Customer.ShouldNotBeNull();
-        context.PhysicalInfoResult.ShouldNotBeNull();
-        var accommodationPreferences = context.AccommodationPreferences.ShouldNotBeNull();
-        context.MedicalInfoResult.ShouldNotBeNull();
+        var actual = CustomerMapper.MapToDefinition(context.Customer.ShouldNotBeNull());
+        var provided = context.ProvidedDefinition();
 
-        var actual = CustomerMapper.MapToDefinition(context.Customer);
-        var personal = context.PersonalInfoResult.Value;
-        var identification = context.IdentificationInfoResult.Value;
-        var contact = context.ContactInfoResult.Value;
-        var address = context.AddressResult.Value;
-        var physical = context.PhysicalInfoResult.Value.Value;
-        var emergencyContact = context.EmergencyContactResult.Value;
-        var medical = context.MedicalInfoResult.Value.Value;
-
-        actual.PersonalInfo.ShouldBe(new PersonalInfoDefinition(personal.FirstName, personal.LastName, personal.Gender,
-            personal.BirthDate.Value, personal.Nationality, personal.Occupation));
-        actual.IdentificationInfo.ShouldBe(new IdentificationInfoDefinition(identification.NationalId,
-            identification.IdNationality));
-        actual.ContactInfo.ShouldBe(new ContactInfoDefinition(contact.Email.Value, contact.Mobile.Value, contact.Instagram,
-            contact.Facebook));
-        actual.Address.ShouldBe(new AddressDefinition(address.Street, address.Complement, address.Neighborhood,
-            address.PostalCode, address.City, address.State, address.Country.Value));
-        actual.PhysicalInfo.ShouldBe(new PhysicalInfoDefinition(physical.WeightKg, physical.HeightCentimeters,
-            physical.BikeType));
-        actual.AccommodationPreferences.ShouldBe(new AccommodationPreferencesDefinition(accommodationPreferences.RoomType,
-            accommodationPreferences.BedType, accommodationPreferences.CompanionId));
-        actual.HealthInfo.ShouldBe(new CustomerHealthDefinition(emergencyContact.Name, emergencyContact.Mobile.Value,
-            medical.Allergies, medical.AdditionalInfo));
+        actual.PersonalInfo.ShouldBe(provided.PersonalInfo);
+        actual.IdentificationInfo.ShouldBe(provided.IdentificationInfo);
+        actual.ContactInfo.ShouldBe(provided.ContactInfo);
+        actual.Address.ShouldBe(provided.Address);
+        actual.PhysicalInfo.ShouldBe(provided.PhysicalInfo);
+        actual.AccommodationPreferences.ShouldBe(provided.AccommodationPreferences);
+        actual.HealthInfo.ShouldBe(provided.HealthInfo);
     }
 
     [Given(@"I have personal information for sanitization with first name ""([^""]*)"" and last name ""([^""]*)""")]
-    public void GivenIHavePersonalInformationForSanitizationWithFirstName(string firstName, string lastName)
-    {
-        context.PersonalInfoResult = PersonalInfo.Create(
-            firstName,
-            lastName,
-            "Male",
-            DateOnly.FromDateTime(SanitizationBirthDate),
-            "American",
-            "Engineer",
-            DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
-    }
+    public void GivenIHavePersonalInformationForSanitizationWithFirstName(string firstName, string lastName) => _createPersonalInfo = () => PersonalInfo.Create(
+        firstName, lastName, "Male", DateOnly.FromDateTime(SanitizationBirthDate), "American", "Engineer", CustomerContext.Today);
 
     [When("I create personal information from sanitization inputs")]
     public void WhenICreatePersonalInformationFromSanitizationInputs()
     {
-        context.PersonalInfoResult.IsSuccess.ShouldBeTrue();
+        context.PersonalInfoResult = _createPersonalInfo();
     }
 
     [Then("the personal information should be created successfully from sanitization")]
@@ -176,15 +145,19 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     }
 
     [Given(@"I have address for sanitization with city ""(.*)"" and country ""(.*)""")]
-    public void GivenIHaveAddressForSanitizationWithCityAndCountry(string city, string country)
-    {
-        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", "12345", city, "State", country).ToPostalAddress();
-    }
+    public void GivenIHaveAddressForSanitizationWithCityAndCountry(string city, string country) => _createAddress = () =>
+        (CustomerContext.ValidAddress with
+        {
+            PostalCode = "12345",
+            City = city,
+            State = "State",
+            Country = country
+        }).ToPostalAddress();
 
     [When("I create address information from sanitization inputs")]
     public void WhenICreateAddressInformationFromSanitizationInputs()
     {
-        context.AddressResult.IsSuccess.ShouldBeTrue();
+        context.AddressResult = _createAddress();
     }
 
     [Then(@"the sanitized address city should be ""(.*)""")]
@@ -202,13 +175,13 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [Given(@"I have contact info with email ""(.*)"" and mobile ""(.*)""")]
     public void GivenIHaveContactInfoWithEmailAndMobile(string email, string mobile)
     {
-        context.ContactInfoResult = ContactInfo.Create(email, mobile, null, null);
+        _createContactInfo = () => ContactInfo.Create(email, mobile, null, null);
     }
 
     [When("I create contact information")]
     public void WhenICreateContactInformation()
     {
-        context.ContactInfoResult.IsSuccess.ShouldBeTrue();
+        context.ContactInfoResult = _createContactInfo();
     }
 
     [Then(@"the sanitized email should be ""(.*)""")]
@@ -226,13 +199,13 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [Given(@"I have contact info with Instagram ""(.*)"" and Facebook ""(.*)""")]
     public void GivenIHaveContactInfoWithInstagramAndFacebook(string instagram, string facebook)
     {
-        context.ContactInfoResult = ContactInfo.Create("john@example.com", "+1234567890", instagram, facebook);
+        _createContactInfo = () => ContactInfo.Create("john@example.com", "+1234567890", instagram, facebook);
     }
 
     [When("I create contact information with social media")]
     public void WhenICreateContactInformationWithSocialMedia()
     {
-        context.ContactInfoResult.IsSuccess.ShouldBeTrue();
+        context.ContactInfoResult = _createContactInfo();
     }
 
     [Then(@"the sanitized Instagram should be ""(.*)""")]
@@ -250,13 +223,13 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [Given(@"I have identification info with national ID ""(.*)"" and nationality ""(.*)""")]
     public void GivenIHaveIdentificationInfoWithNationalIdAndNationality(string nationalId, string nationality)
     {
-        context.IdentificationInfoResult = IdentificationInfo.Create(nationalId, nationality);
+        _createIdentificationInfo = () => IdentificationInfo.Create(nationalId, nationality);
     }
 
     [When("I create identification information")]
     public void WhenICreateIdentificationInformation()
     {
-        context.IdentificationInfoResult.IsSuccess.ShouldBeTrue();
+        context.IdentificationInfoResult = _createIdentificationInfo();
     }
 
     [Then(@"the sanitized national ID should be ""(.*)""")]
@@ -274,13 +247,13 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [Given(@"I have emergency contact with name ""(.*)"" and mobile ""(.*)""")]
     public void GivenIHaveEmergencyContactWithNameAndMobile(string name, string mobile)
     {
-        context.EmergencyContactResult = EmergencyContact.Create(name, mobile);
+        _createEmergencyContact = () => EmergencyContact.Create(name, mobile);
     }
 
     [When("I create emergency contact information")]
     public void WhenICreateEmergencyContactInformation()
     {
-        context.EmergencyContactResult.IsSuccess.ShouldBeTrue();
+        context.EmergencyContactResult = _createEmergencyContact();
     }
 
     [Then(@"the sanitized emergency contact name should be ""(.*)""")]
@@ -298,14 +271,13 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [Given(@"I have medical info with allergies ""(.*)"" and additional info ""(.*)""")]
     public void GivenIHaveMedicalInfoWithAllergiesAndAdditionalInfo(string allergies, string additionalInfo)
     {
-        context.MedicalInfoResult = MedicalInfo.Create(allergies, additionalInfo);
+        _createMedicalInfo = () => MedicalInfo.Create(allergies, additionalInfo);
     }
 
     [When("I create medical information")]
     public void WhenICreateMedicalInformation()
     {
-        context.MedicalInfoResult.ShouldNotBeNull();
-        context.MedicalInfoResult.Value.IsSuccess.ShouldBeTrue();
+        context.MedicalInfoResult = _createMedicalInfo();
     }
 
     [Then(@"the sanitized allergies should be ""(.*)""")]
@@ -322,19 +294,9 @@ public sealed class CustomerManagementSteps(CustomerContext context)
         context.MedicalInfoResult.Value.Value.AdditionalInfo.ShouldBe(expectedAdditionalInfo);
     }
 
-    [When(@"I attempt to create another customer with email ""(.*)""")]
-    public async Task WhenIAttemptToCreateAnotherCustomerWithEmail(string email)
-    {
-        await CreateCustomerCommandForEmail(email);
-    }
-
     [When(@"I create a customer with email ""(.*)""")]
+    [When(@"I attempt to create another customer with email ""(.*)""")]
     public async Task WhenICreateACustomerWithEmail(string email)
-    {
-        await CreateCustomerCommandForEmail(email);
-    }
-
-    private async Task CreateCustomerCommandForEmail(string email)
     {
         var command = new CreateCustomerCommand(
             CustomerId: Guid.CreateVersion7(),
@@ -343,7 +305,7 @@ public sealed class CustomerManagementSteps(CustomerContext context)
                 FirstName = "Jane",
                 LastName = "Doe",
                 Gender = "Female",
-                BirthDate = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddYears(-30)),
+                BirthDate = CustomerContext.Today.AddYears(-30),
                 Nationality = "American",
                 Occupation = "Designer"
             },
@@ -396,9 +358,5 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     }
 
     [Then("the customer creation should fail")]
-    public void ThenTheCustomerCreationShouldFail()
-    {
-        context.CommandResult.ShouldNotBeNull();
-        context.CommandResult.Value.IsFailure.ShouldBeTrue();
-    }
+    public void ThenTheCustomerCreationShouldFail() => context.CommandResult.ShouldHaveFailed();
 }

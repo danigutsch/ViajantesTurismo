@@ -1,5 +1,3 @@
-using System.Net;
-using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 using CustomerDetails = ViajantesTurismo.Management.Web.Components.Pages.Customers.Details;
@@ -14,14 +12,6 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.RepeatedCreates
 public sealed class BookingRepeatedCreateTests : BunitContext
 {
     private const string NotSaved = "An earlier version of this booking was saved. Your latest changes are not saved.";
-
-    private static readonly HttpOutcome ReplyLost = HttpOutcomeMapper.Status(HttpOutcomeKind.TransportFailure, HttpStatusCode.ServiceUnavailable);
-    private static readonly HttpOutcome AlreadyExists = new()
-    {
-        Kind = HttpOutcomeKind.Conflict,
-        StatusCode = HttpStatusCode.Conflict,
-        Location = new Uri("/api/v1/bookings/existing", UriKind.Relative)
-    };
 
     private readonly FakeToursApiClient tours = new();
     private readonly FakeBookingsApiClient bookings = new();
@@ -48,9 +38,7 @@ public sealed class BookingRepeatedCreateTests : BunitContext
         // Arrange
         var cut = Render<TourDetails>(parameters => parameters.Add(page => page.Id, tour.Id));
         var form = await BookingRepeatedCreateActions.OpenTourForm(cut, customer.Id);
-        bookings.SetCreateBookingOutcome(ReplyLost);
-        await form.Find("form").SubmitAsync();
-        bookings.SetCreateBookingOutcome(AlreadyExists);
+        await BookingRepeatedCreateActions.LoseReply(form, bookings);
 
         // Act
         await form.Find("form").SubmitAsync();
@@ -68,9 +56,7 @@ public sealed class BookingRepeatedCreateTests : BunitContext
         var cut = Render<TourDetails>(parameters => parameters.Add(page => page.Id, tour.Id));
         var form = await BookingRepeatedCreateActions.OpenTourForm(cut, customer.Id);
         var id = form.Instance.Model.NewBookingId;
-        bookings.SetCreateBookingOutcome(ReplyLost);
-        await form.Find("form").SubmitAsync();
-        bookings.SetCreateBookingOutcome(AlreadyExists);
+        await BookingRepeatedCreateActions.LoseReply(form, bookings);
         bookings.AddBooking(BuildBookingDto(id: id, tourId: tour.Id, customerId: customer.Id));
         await form.Find("#notes").ChangeAsync("Window seat");
 
@@ -79,9 +65,8 @@ public sealed class BookingRepeatedCreateTests : BunitContext
 
         // Assert
         var notice = cut.Find(".alert-danger[role='alert']");
-        notice.TextContent.ShouldContain(NotSaved, StringComparison.Ordinal);
-        notice.QuerySelector("a").ShouldNotBeNull().GetAttribute("href").ShouldBe($"/bookings/{id}");
-        notice.QuerySelector("a").ShouldNotBeNull().GetAttribute("target").ShouldBe("_blank");
+        var link = notice.ShouldLinkToTheSavedVersion(NotSaved, $"/bookings/{id}");
+        link.GetAttribute("target").ShouldBe("_blank");
         form.Find("#notes").GetAttribute("value").ShouldBe("Window seat");
         cut.Markup.ShouldNotContain("Booking created successfully.", StringComparison.Ordinal);
         cut.FindAll(".toast").ShouldHaveCount(1, "Only the first attempt, whose reply was lost, is a failure.");
@@ -94,9 +79,7 @@ public sealed class BookingRepeatedCreateTests : BunitContext
         var cut = Render<CustomerDetails>(parameters => parameters.Add(page => page.Id, customer.Id));
         var form = await BookingRepeatedCreateActions.OpenCustomerForm(cut, tour.Id);
         var id = form.Instance.Model.NewBookingId;
-        bookings.SetCreateBookingOutcome(ReplyLost);
-        await form.Find("form").SubmitAsync();
-        bookings.SetCreateBookingOutcome(AlreadyExists);
+        await BookingRepeatedCreateActions.LoseReply(form, bookings);
         await form.Find("#notes").ChangeAsync("Window seat");
 
         // Act
@@ -104,8 +87,7 @@ public sealed class BookingRepeatedCreateTests : BunitContext
 
         // Assert
         var notice = cut.Find(".alert-danger[role='alert']");
-        notice.TextContent.ShouldContain(NotSaved, StringComparison.Ordinal);
-        notice.QuerySelector("a").ShouldNotBeNull().GetAttribute("href").ShouldBe($"/bookings/{id}");
+        notice.ShouldLinkToTheSavedVersion(NotSaved, $"/bookings/{id}");
         form.Find("#notes").GetAttribute("value").ShouldBe("Window seat");
         cut.Markup.ShouldNotContain("Booking created successfully.", StringComparison.Ordinal);
     }
@@ -116,13 +98,11 @@ public sealed class BookingRepeatedCreateTests : BunitContext
         // Arrange
         var cut = Render<CustomerDetails>(parameters => parameters.Add(page => page.Id, customer.Id));
         var form = await BookingRepeatedCreateActions.OpenCustomerForm(cut, tour.Id);
-        bookings.SetCreateBookingOutcome(ReplyLost);
-        await form.Find("form").SubmitAsync();
+        await BookingRepeatedCreateActions.LoseReply(form, bookings);
         await form.Find("#notes").ChangeAsync("Window seat ");
         await form.Find("#discountType").ChangeAsync(DiscountTypeDto.Percentage.ToString());
         await form.Find("#discountAmount").ChangeAsync("10");
         await form.Find("#discountReason").ChangeAsync("Loyalty customer");
-        bookings.SetCreateBookingOutcome(AlreadyExists);
         bookings.AddBooking(BuildBookingDto(
             id: form.Instance.Model.NewBookingId,
             tourId: tour.Id,
@@ -146,9 +126,7 @@ public sealed class BookingRepeatedCreateTests : BunitContext
         // Arrange
         var cut = Render<CustomerDetails>(parameters => parameters.Add(page => page.Id, customer.Id));
         var form = await BookingRepeatedCreateActions.OpenCustomerForm(cut, tour.Id);
-        bookings.SetCreateBookingOutcome(ReplyLost);
-        await form.Find("form").SubmitAsync();
-        bookings.SetCreateBookingOutcome(AlreadyExists);
+        await BookingRepeatedCreateActions.LoseReply(form, bookings);
         await form.Find("#notes").ChangeAsync("Window seat");
         await form.Find("form").SubmitAsync();
 

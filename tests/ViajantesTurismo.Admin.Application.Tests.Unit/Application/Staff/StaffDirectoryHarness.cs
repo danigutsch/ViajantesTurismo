@@ -1,4 +1,5 @@
 using ViajantesTurismo.Admin.Application.Staff;
+using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Staff;
@@ -21,6 +22,23 @@ internal sealed class StaffDirectoryHarness
         Register = new RegisterStaffMemberCommandHandler(Store, Reader, Clock, UnitOfWork);
         Deactivate = new DeactivateStaffMemberCommandHandler(Store, Reader, Clock, UnitOfWork);
         ChangeRole = new ChangeStaffMemberRoleCommandHandler(Store, Reader, Clock, UnitOfWork);
+    }
+
+    /// <summary>A directory holding only the installing Admin, registered under the given display name.</summary>
+    public static async Task<StaffDirectoryHarness> WithInitialAdmin(CancellationToken ct, string displayName = "Ana")
+    {
+        var harness = new StaffDirectoryHarness();
+        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(AdminId, displayName), ct);
+        return harness;
+    }
+
+    /// <summary>The installing Admin plus Bruno, an Operator that Admin registered.</summary>
+    public static async Task<(StaffDirectoryHarness Harness, Guid MemberId)> WithOperator(CancellationToken ct)
+    {
+        var harness = await WithInitialAdmin(ct);
+        var registered = await harness.Register.Handle(
+            new RegisterStaffMemberCommand(Guid.CreateVersion7(), SecondStaffId, "Bruno", StaffRole.Operator, false, AdminId), ct);
+        return (harness, registered.Value);
     }
 
     /// <summary>Gets the in-memory directory.</summary>

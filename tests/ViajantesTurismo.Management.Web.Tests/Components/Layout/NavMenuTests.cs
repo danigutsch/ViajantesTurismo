@@ -17,16 +17,13 @@ public class NavMenuTests : BunitContext
     public void Renders_document_holds_NavLink_for_an_admin()
     {
         // Arrange
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
+        authorization.SignIn("admin@example.test", "Admin");
 
         // Act
         var cut = Render<NavMenu>();
 
         // Assert
-        var holdsLink = cut.Find("a[href='documents/holds']");
-        holdsLink.TextContent.ShouldContain("Document holds", StringComparison.Ordinal);
-        holdsLink.InnerHtml.ShouldContain("bi-lock", StringComparison.Ordinal);
+        cut.ShouldOfferLink("a[href='documents/holds']", "Document holds", "bi-lock");
         cut.Find("a[href='operations']").TextContent.ShouldContain("Operations", StringComparison.Ordinal);
         cut.Find("a[href='operations/branding-recovery']").TextContent.ShouldContain("Branding recovery", StringComparison.Ordinal);
         cut.Find("a[href='operations/disposition-history']").TextContent.ShouldContain("Disposition history", StringComparison.Ordinal);
@@ -37,37 +34,27 @@ public class NavMenuTests : BunitContext
     public void Hides_document_holds_NavLink_from_an_operator()
     {
         // Arrange
-        authorization.SetAuthorized("operator@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Operator");
+        authorization.SignIn("operator@example.test", "Operator");
 
         // Act
         var cut = Render<NavMenu>();
 
         // Assert
-        cut.FindAll("a[href='documents/holds']").ShouldBeEmpty();
-        cut.FindAll("a[href='operations']").ShouldBeEmpty();
-        cut.FindAll("a[href='operations/document-maintenance']").ShouldBeEmpty();
-        cut.FindAll("a[href='operations/branding-recovery']").ShouldBeEmpty();
-        cut.FindAll("a[href='operations/disposition-history']").ShouldBeEmpty();
-        cut.FindAll("a[href='privacy/subject-requests']").ShouldBeEmpty();
+        cut.ShouldNotOfferLinksTo("documents/holds", "operations", "operations/document-maintenance", "operations/branding-recovery", "operations/disposition-history", "privacy/subject-requests");
     }
 
     [Fact]
     public void Dedicated_schedule_controller_can_reach_document_maintenance_without_admin_navigation()
     {
         // Arrange
-        authorization.SetAuthorized("scheduler@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("OperationsScheduleController");
+        authorization.SignIn("scheduler@example.test", "OperationsScheduleController");
 
         // Act
         var cut = Render<NavMenu>();
 
         // Assert
         cut.Find("a[href='operations/document-maintenance']").TextContent.ShouldContain("Document maintenance", StringComparison.Ordinal);
-        cut.FindAll("a[href='operations']").ShouldBeEmpty();
-        cut.FindAll("a[href='documents/holds']").ShouldBeEmpty();
-        cut.FindAll("a[href='operations/branding-recovery']").ShouldBeEmpty();
-        cut.FindAll("a[href='operations/disposition-history']").ShouldBeEmpty();
+        cut.ShouldNotOfferLinksTo("operations", "documents/holds", "operations/branding-recovery", "operations/disposition-history");
     }
 
     [Fact]
@@ -88,10 +75,7 @@ public class NavMenuTests : BunitContext
         var cut = Render<NavMenu>();
 
         // Assert
-        var homeLinks = cut.FindAll("a.nav-link[href='']");
-        var homeLink = homeLinks[0];
-        homeLink.TextContent.ShouldContain("Home", StringComparison.Ordinal);
-        homeLink.InnerHtml.ShouldContain("bi-house-door-fill", StringComparison.Ordinal);
+        cut.ShouldOfferLink("a.nav-link[href='']", "Home", "bi-house-door-fill");
     }
 
     [Fact]
@@ -101,9 +85,7 @@ public class NavMenuTests : BunitContext
         var cut = Render<NavMenu>();
 
         // Assert
-        var addTourLink = cut.Find("a[href='addtour']");
-        addTourLink.TextContent.ShouldContain("Add Tour", StringComparison.Ordinal);
-        addTourLink.InnerHtml.ShouldContain("bi-plus-square-fill", StringComparison.Ordinal);
+        cut.ShouldOfferLink("a[href='addtour']", "Add Tour", "bi-plus-square-fill");
     }
 
     [Fact]
@@ -113,9 +95,7 @@ public class NavMenuTests : BunitContext
         var cut = Render<NavMenu>();
 
         // Assert
-        var toursLink = cut.Find("a[href='tours']");
-        toursLink.TextContent.ShouldContain("Tours", StringComparison.Ordinal);
-        toursLink.InnerHtml.ShouldContain("bi-list-nested", StringComparison.Ordinal);
+        cut.ShouldOfferLink("a[href='tours']", "Tours", "bi-list-nested");
     }
 
     [Fact]
@@ -125,9 +105,7 @@ public class NavMenuTests : BunitContext
         var cut = Render<NavMenu>();
 
         // Assert
-        var catalogLink = cut.Find("a[href='catalog/tours']");
-        catalogLink.TextContent.ShouldContain("Catalog", StringComparison.Ordinal);
-        catalogLink.InnerHtml.ShouldContain("bi-card-list", StringComparison.Ordinal);
+        cut.ShouldOfferLink("a[href='catalog/tours']", "Catalog", "bi-card-list");
     }
 
     [Fact]
@@ -137,9 +115,7 @@ public class NavMenuTests : BunitContext
         var cut = Render<NavMenu>();
 
         // Assert
-        var publicContentLink = cut.Find("a[href='catalog/content']");
-        publicContentLink.TextContent.ShouldContain("Public Content", StringComparison.Ordinal);
-        publicContentLink.InnerHtml.ShouldContain("bi-translate", StringComparison.Ordinal);
+        cut.ShouldOfferLink("a[href='catalog/content']", "Public Content", "bi-translate");
     }
 
     [Fact]
@@ -149,9 +125,7 @@ public class NavMenuTests : BunitContext
         var cut = Render<NavMenu>();
 
         // Assert
-        var brandingLink = cut.Find("a[href='branding']");
-        brandingLink.TextContent.ShouldContain("Branding", StringComparison.Ordinal);
-        brandingLink.InnerHtml.ShouldContain("bi-palette", StringComparison.Ordinal);
+        cut.ShouldOfferLink("a[href='branding']", "Branding", "bi-palette");
     }
 
     [Fact]
@@ -161,9 +135,7 @@ public class NavMenuTests : BunitContext
         var cut = Render<NavMenu>();
 
         // Assert
-        var bookingsLink = cut.Find("a[href='bookings']");
-        bookingsLink.TextContent.ShouldContain("Bookings", StringComparison.Ordinal);
-        bookingsLink.InnerHtml.ShouldContain("bi-calendar-check", StringComparison.Ordinal);
+        cut.ShouldOfferLink("a[href='bookings']", "Bookings", "bi-calendar-check");
     }
 
     [Fact]
@@ -173,9 +145,7 @@ public class NavMenuTests : BunitContext
         var cut = Render<NavMenu>();
 
         // Assert
-        var addCustomerLink = cut.Find("a[href='customers/create']");
-        addCustomerLink.TextContent.ShouldContain("Add Customer", StringComparison.Ordinal);
-        addCustomerLink.InnerHtml.ShouldContain("bi-person-plus-fill", StringComparison.Ordinal);
+        cut.ShouldOfferLink("a[href='customers/create']", "Add Customer", "bi-person-plus-fill");
     }
 
     [Fact]
@@ -185,9 +155,7 @@ public class NavMenuTests : BunitContext
         var cut = Render<NavMenu>();
 
         // Assert
-        var customersLink = cut.Find("a[href='customers']");
-        customersLink.TextContent.ShouldContain("Customers", StringComparison.Ordinal);
-        customersLink.InnerHtml.ShouldContain("bi-people-fill", StringComparison.Ordinal);
+        cut.ShouldOfferLink("a[href='customers']", "Customers", "bi-people-fill");
     }
 
     [Fact]

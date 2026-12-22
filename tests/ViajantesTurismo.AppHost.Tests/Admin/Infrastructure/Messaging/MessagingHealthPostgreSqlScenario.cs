@@ -1,3 +1,5 @@
+using Npgsql;
+using SharedKernel.Npgsql.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -21,6 +23,34 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Messaging;
 /// <summary>Exercises the application's registered messaging query and EF models in process.</summary>
 internal sealed class MessagingHealthPostgreSqlScenario(ServiceProvider provider, string connectionString) : IAsyncDisposable
 {
+    private PostgreSqlTestDatabaseLease? ownedDatabase;
+
+    /// <summary>Gets the connection string of the database that this scenario issued and owns.</summary>
+    internal string ConnectionString => connectionString;
+
+    /// <summary>Gets the data source of the database that this scenario issued and owns.</summary>
+    internal NpgsqlDataSource DataSource => OwnedDatabase.DataSource;
+
+    private PostgreSqlTestDatabaseLease OwnedDatabase =>
+        ownedDatabase ?? throw new InvalidOperationException("Only a scenario that issued its own database exposes it.");
+
+    /// <summary>Starts from a new, migrated database that the scenario owns and drops.</summary>
+    internal static async Task<MessagingHealthPostgreSqlScenario> OnNewDatabase(AppHostPostgreSqlFixture fixture, CancellationToken ct)
+    {
+        var database = await fixture.CreateDatabase(ct);
+        try
+        {
+            var scenario = await Create(database.ConnectionString, ct);
+            scenario.ownedDatabase = database;
+            return scenario;
+        }
+        catch
+        {
+            await database.DisposeAsync();
+            throw;
+        }
+    }
+
     /// <summary>Registers the Admin services and migrates a test-owned database through the write model.</summary>
     internal static async Task<MessagingHealthPostgreSqlScenario> Create(string connectionString, CancellationToken ct)
     {
@@ -123,7 +153,14 @@ internal sealed class MessagingHealthPostgreSqlScenario(ServiceProvider provider
     }
 
     /// <inheritdoc />
-    public async ValueTask DisposeAsync() => await provider.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await provider.DisposeAsync();
+        if (ownedDatabase is not null)
+        {
+            await ownedDatabase.DisposeAsync();
+        }
+    }
 
     private IHost BuildAdminHost(bool addRuntimeBackgroundServices)
     {

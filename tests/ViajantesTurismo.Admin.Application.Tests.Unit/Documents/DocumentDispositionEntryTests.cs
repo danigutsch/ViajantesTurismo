@@ -196,11 +196,7 @@ public sealed class DocumentDispositionEntryTests
         ];
 
         // Assert
-        foreach (var result in results)
-        {
-            result.IsFailure.ShouldBeTrue();
-            result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["dispositionEntry"]);
-        }
+        results.ShouldAllBeRefusedFor("dispositionEntry");
     }
 
     [Fact]

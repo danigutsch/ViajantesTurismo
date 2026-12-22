@@ -1,6 +1,5 @@
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
-using SharedKernel.Testing.Contracts;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.Http;
 
@@ -19,28 +18,15 @@ public sealed class CatalogGalleryPlacementStatusApiClientTests
     public async Task Read_uses_the_placement_route_for_the_requested_tour_and_sequence()
     {
         // Arrange
-        HttpMethod? method = null;
-        string? path = null;
-        const string body = $$"""
-            {"catalogTourId":"{{Tour}}","sequence":7,"intentId":"{{Intent}}","status":1,
-             "revision":null,"acceptedAt":"2026-11-28T10:00:00Z","terminalAt":null}
-            """;
-        using var client = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            method = request.Method;
-            path = request.RequestUri?.PathAndQuery;
-            return ContractHttpClientTestHelper.JsonResponse(body);
-        });
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var api = RecordedApi.Replying(CatalogGalleryPlacementJson.Placement(Tour, 7, Intent, status: 1));
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.Read(Guid.Parse(Tour), 7, TestContext.Current.CancellationToken);
 
         // Assert
-        method.ShouldBe(HttpMethod.Get);
-        path.ShouldBe($"/api/v1/catalog/operations/gallery/{Tour}/placements/7");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var placement = outcome.Value.ShouldNotBeNull();
+        api.Request.ShouldBe($"GET /api/v1/catalog/operations/gallery/{Tour}/placements/7");
+        var placement = outcome.ShouldSucceed();
         placement.IntentId.ShouldBe(Guid.Parse(Intent));
         placement.Status.ShouldBe(CatalogGalleryPlacementStatusDto.Applied);
     }
@@ -55,12 +41,8 @@ public sealed class CatalogGalleryPlacementStatusApiClientTests
     public async Task Read_rejects_a_placement_that_is_invalid_or_not_the_requested_one(string tour, long sequence, string intent, int status)
     {
         // Arrange
-        var body = FormattableString.Invariant($$"""
-            {"catalogTourId":"{{tour}}","sequence":{{sequence}},"intentId":"{{intent}}","status":{{status}},
-             "revision":null,"acceptedAt":"2026-11-28T10:00:00Z","terminalAt":null}
-            """);
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogGalleryOperationsApiClient(client);
+        using var api = RecordedApi.Replying(CatalogGalleryPlacementJson.Placement(tour, sequence, intent, status));
+        var sut = new CatalogGalleryOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.Read(Guid.Parse(Tour), 7, TestContext.Current.CancellationToken);

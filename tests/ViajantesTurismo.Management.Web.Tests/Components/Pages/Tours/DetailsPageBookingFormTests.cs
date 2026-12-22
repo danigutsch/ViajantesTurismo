@@ -1,6 +1,4 @@
 using SharedKernel.Testing;
-using Details = ViajantesTurismo.Management.Web.Components.Pages.Tours.Details;
-using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Tours;
 
@@ -14,16 +12,9 @@ public sealed class DetailsPageBookingFormTests : BunitContext
     {
         // Arrange
         JSInterop.Mode = JSRuntimeMode.Loose;
-        var tours = new FakeToursApiClient();
-        var bookings = new FakeBookingsApiClient();
-        Services.AddSingleton(TimeProvider.System);
-        Services.AddSingleton<IToursApiClient>(tours);
-        Services.AddSingleton<IBookingsApiClient>(bookings);
-        Services.AddSingleton<ICustomersApiClient>(new FakeCustomersApiClient());
-        Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new RecordingUiFailureReporter());
+        var page = new TourDetailsScenario(this);
         var tour = BuildTourDto(name: "Form Tour");
-        tours.AddTour(tour);
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, tour.Id));
+        var cut = page.Show(tour);
         await cut.WaitForAssertionAsync(() => cut.Find("button:contains('Add Booking')"));
         await cut.Find("button:contains('Add Booking')").ClickAsync();
         var form = cut.FindComponent<BookingCreateForm>();
@@ -35,7 +26,7 @@ public sealed class DetailsPageBookingFormTests : BunitContext
         cut.FindComponents<BookingCreateForm>().ShouldHaveSingleItem();
         cut.Markup.ShouldNotContain("Booking created successfully.", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("Failed to create booking", StringComparison.Ordinal);
-        var page = await bookings.GetBookingPage(1, default, false, Xunit.TestContext.Current.CancellationToken);
-        page.Value.ShouldNotBeNull().Items.ShouldBeEmpty();
+        var stored = await page.Bookings.GetBookingPage(1, default, false, Xunit.TestContext.Current.CancellationToken);
+        stored.Value.ShouldNotBeNull().Items.ShouldBeEmpty();
     }
 }

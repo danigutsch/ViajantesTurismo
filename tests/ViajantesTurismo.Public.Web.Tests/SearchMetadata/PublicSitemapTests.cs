@@ -12,23 +12,17 @@ public sealed class PublicSitemapTests
     public async Task Robots_txt_allows_public_crawling()
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://testserver")
-        });
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/robots.txt", UriKind.Relative));
-        request.Headers.Host = "evil.example.test";
+        await using var site = PublicSite.Start();
+        site.OverHttps();
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.GetAsHost("/robots.txt", "evil.example.test");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("text/plain");
         response.Content.Headers.ContentType.ShouldNotBeNull().CharSet.ShouldBe("utf-8");
-        body.ShouldBe("User-agent: *\nAllow: /\nSitemap: https://localhost:7003/sitemap.xml");
+        response.Text.ShouldBe("User-agent: *\nAllow: /\nSitemap: https://localhost:7003/sitemap.xml");
     }
 
     [Fact]
@@ -79,19 +73,13 @@ public sealed class PublicSitemapTests
         catalogApi.AddTour(PublicTourTestData.CreateDetails("..", "Invalid tour"));
         catalogApi.AddTour(PublicTourTestData.CreateDetails(" ", "Invalid tour"));
 
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://testserver"),
-            AllowAutoRedirect = false
-        });
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/sitemap.xml", UriKind.Relative));
-        request.Headers.Host = "evil.example.test";
+        await using var site = PublicSite.Start(catalogApi);
+        site.WithoutFollowingRedirects();
+        site.OverHttps();
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        var document = XDocument.Parse(body);
+        using var response = await site.GetAsHost("/sitemap.xml", "evil.example.test");
+        var document = XDocument.Parse(response.Text);
         var sitemapNamespace = XNamespace.Get("http://www.sitemaps.org/schemas/sitemap/0.9");
         var locations = document.Descendants(sitemapNamespace + "loc").Select(element => element.Value).ToArray();
         var lastModified = document.Descendants(sitemapNamespace + "lastmod").Select(element => element.Value).ToArray();
@@ -103,7 +91,7 @@ public sealed class PublicSitemapTests
         var fallbackAddress = new Uri(fallback.Attribute("href").ShouldNotBeNull().Value);
         using var fallbackRequest = new HttpRequestMessage(HttpMethod.Get, new Uri(fallbackAddress.PathAndQuery, UriKind.Relative));
         fallbackRequest.Headers.AcceptLanguage.ParseAdd("pt-BR");
-        using var fallbackResponse = await client.SendAsync(fallbackRequest, TestContext.Current.CancellationToken);
+        using var fallbackResponse = await site.Send(fallbackRequest);
         var tourAlternates = tourLinks
             .Select(link => $"{link.Attribute("hreflang")?.Value} {link.Attribute("href")?.Value}")
             .ToArray();
@@ -129,8 +117,7 @@ public sealed class PublicSitemapTests
             "pt-BR https://localhost:7003/pt/group-bike-tours/camino-norte",
             "x-default https://localhost:7003/group-bike-tours/camino-norte"
         ]);
-        fallbackResponse.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        fallbackResponse.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe("/pt/group-bike-tours/camino-norte");
+        fallbackResponse.ShouldRedirectTo(HttpStatusCode.Redirect, "/pt/group-bike-tours/camino-norte");
     }
 
     [Fact]
@@ -143,13 +130,11 @@ public sealed class PublicSitemapTests
             catalogApi.AddTour(PublicTourTestData.CreateDetails($"tour-{index}", "Tour"));
         }
 
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/sitemap.xml", UriKind.Relative), TestContext.Current.CancellationToken);
-        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        var document = XDocument.Parse(body);
+        using var response = await site.Get("/sitemap.xml");
+        var document = XDocument.Parse(response.Text);
         var sitemapNamespace = XNamespace.Get("http://www.sitemaps.org/schemas/sitemap/0.9");
         var locations = document.Descendants(sitemapNamespace + "loc").Select(element => element.Value).ToArray();
 
@@ -167,11 +152,10 @@ public sealed class PublicSitemapTests
     {
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { FailListRequests = true };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/sitemap.xml", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/sitemap.xml");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
@@ -182,15 +166,13 @@ public sealed class PublicSitemapTests
     {
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { ThrowHttpRequestExceptionOnListRequests = true };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/sitemap.xml", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/sitemap.xml");
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldBeUnavailableAndNotStored();
     }
 
     [Fact]
@@ -198,20 +180,13 @@ public sealed class PublicSitemapTests
     {
         // Arrange
         var catalogApi = new FakePublicCatalogApiClient { ThrowOperationCanceledExceptionOnListRequests = true };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/sitemap.xml", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/sitemap.xml");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidEveryCache();
     }
 }

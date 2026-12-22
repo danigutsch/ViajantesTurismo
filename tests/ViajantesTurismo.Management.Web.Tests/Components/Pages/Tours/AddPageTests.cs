@@ -105,8 +105,7 @@ public class AddPageTests : BunitContext
         var cut = Render<Add>();
 
         // Act
-        var form = cut.Find("form");
-        await cut.InvokeAsync(() => form.Submit());
+        await cut.SubmitForm();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".validation-message").Count > 0 || cut.FindAll("ul.validation-errors").Count > 0);
@@ -122,18 +121,9 @@ public class AddPageTests : BunitContext
         var cut = Render<Add>();
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1500"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("100"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Hotel\nBreakfast\nLunch"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("5"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
+        await cut.FillForm(new TourFormValues { Services = "Hotel\nBreakfast\nLunch" });
 
-        var form = cut.Find("form");
-        await cut.InvokeAsync(() => form.Submit());
+        await cut.SubmitForm();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);
@@ -149,17 +139,9 @@ public class AddPageTests : BunitContext
         var cut = Render<Add>();
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1500"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("100"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Hotel"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("5"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
+        await cut.FillForm();
 
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.SubmitForm();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);
@@ -191,16 +173,8 @@ public class AddPageTests : BunitContext
         var cut = Render<Add>();
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1500"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("100"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Hotel"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("5"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.FillForm();
+        await cut.SubmitForm();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);
@@ -217,17 +191,9 @@ public class AddPageTests : BunitContext
         var cut = Render<Add>();
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1500"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("100"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Hotel"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("5"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
+        await cut.FillForm();
 
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.SubmitForm();
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);
 
         var createAnotherButton = cut.FindAll("button").First(b => b.TextContent.Contains("Create Another Tour", StringComparison.Ordinal));
@@ -245,18 +211,9 @@ public class AddPageTests : BunitContext
         var cut = Render<Add>();
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1500"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("100"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Hotel"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("5"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
+        await cut.FillForm();
 
-        var form = cut.Find("form");
-        await cut.InvokeAsync(() => form.Submit());
+        await cut.SubmitForm();
 
         // Assert
         var isCreating = cut.Find("button[type='submit']").TextContent.Contains("Creating...", StringComparison.Ordinal)
@@ -273,17 +230,9 @@ public class AddPageTests : BunitContext
         var cut = Render<Add>();
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1500"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("100"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Hotel"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("5"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
+        await cut.FillForm();
 
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.SubmitForm();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count > 0);
@@ -308,17 +257,9 @@ public class AddPageTests : BunitContext
         var cut = Render<Add>();
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1500"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("100"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Hotel"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("5"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
+        await cut.FillForm();
 
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.SubmitForm();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.Markup.Contains("Tour name cannot be empty.", StringComparison.Ordinal));
@@ -339,18 +280,10 @@ public class AddPageTests : BunitContext
             ValidationErrors = new Dictionary<string, string[]> { ["internalRuleSet"] = [Hostile], ["Name"] = [Hostile] }
         });
         var cut = Render<Add>();
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1500"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("100"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Hotel"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("5"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
+        await cut.FillForm();
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.SubmitForm();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count == 1);
@@ -365,18 +298,10 @@ public class AddPageTests : BunitContext
         // Arrange
         _fakeToursApi.SetCreateTourException(new InvalidOperationException("secret connection string"));
         var cut = Render<Add>();
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1500"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("100"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Hotel"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("5"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
+        await cut.FillForm();
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.SubmitForm();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count == 1);
@@ -438,17 +363,16 @@ public class AddPageTests : BunitContext
         var cut = Render<Add>();
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1500.50"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200.25"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50.00"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("100.75"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Hotel\nBreakfast\nLunch\nDinner"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("5"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
+        await cut.FillForm(new TourFormValues
+        {
+            Price = "1500.50",
+            SingleRoomSupplement = "200.25",
+            RegularBikePrice = "50.00",
+            EBikePrice = "100.75",
+            Services = "Hotel\nBreakfast\nLunch\nDinner",
+        });
 
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.SubmitForm();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);
@@ -471,17 +395,20 @@ public class AddPageTests : BunitContext
         var cut = Render<Add>();
 
         // Act
-        await cut.InvokeAsync(() => cut.Find("input#identifier").Change("TEST2024"));
-        await cut.InvokeAsync(() => cut.Find("input#name").Change("Test Tour"));
-        await cut.InvokeAsync(() => cut.Find("input#price").Change("1000"));
-        await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("150"));
-        await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("40"));
-        await cut.InvokeAsync(() => cut.Find("input#eBike").Change("80"));
-        await cut.InvokeAsync(() => cut.Find("textarea#services").Change("Service 1\nService 2\nService 3"));
-        await cut.InvokeAsync(() => cut.Find("input#minCustomers").Change("3"));
-        await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("12"));
+        await cut.FillForm(new TourFormValues
+        {
+            Identifier = "TEST2024",
+            Name = "Test Tour",
+            Price = "1000",
+            SingleRoomSupplement = "150",
+            RegularBikePrice = "40",
+            EBikePrice = "80",
+            Services = "Service 1\nService 2\nService 3",
+            MinCustomers = "3",
+            MaxCustomers = "12",
+        });
 
-        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        await cut.SubmitForm();
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);

@@ -25,22 +25,15 @@ public sealed class DocumentMaintenanceControlApiClientTests
         DocumentMaintenanceJob job, DocumentMaintenanceControlKind control, string expectedRoute)
     {
         // Arrange
-        var request = string.Empty;
-        string? body = null;
-        using var httpClient = ContractHttp.CreateClient(async (message, ct) =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            body = message.Content is null ? null : await message.Content.ReadAsStringAsync(ct);
-            return new HttpResponseMessage(HttpStatusCode.NoContent);
-        });
-        var sut = new DocumentMaintenanceControlApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.NoContent);
+        var sut = new DocumentMaintenanceControlApiClient(api.Client);
 
         // Act
         var outcome = await sut.Apply(job, control, Request, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"POST /api/v1/operations/document-maintenance/{expectedRoute}");
-        var sent = body.ShouldNotBeNull();
+        api.Request.ShouldBe($"POST /api/v1/operations/document-maintenance/{expectedRoute}");
+        var sent = api.Body.ShouldNotBeNull();
         sent.ShouldContain("\"requestId\":\"11111111-1111-1111-1111-111111111111\"", StringComparison.Ordinal);
         sent.ShouldContain("\"confirmed\":true", StringComparison.Ordinal);
         sent.ShouldContain("\"reason\":\"Storage maintenance window\"", StringComparison.Ordinal);
@@ -81,8 +74,7 @@ public sealed class DocumentMaintenanceControlApiClientTests
             DocumentMaintenanceJob.Drafts, DocumentMaintenanceControlKind.Pause, Request, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.ValidationProblem);
-        outcome.ValidationErrors.ShouldNotBeNull()["Reason"].ShouldHaveSingleItem().ShouldBe("A reason is required.");
+        outcome.ShouldBeValidationProblem("Reason", "A reason is required.");
     }
 
     [Theory]
@@ -92,13 +84,8 @@ public sealed class DocumentMaintenanceControlApiClientTests
         DocumentMaintenanceJob job, DocumentMaintenanceControlKind control, string expectedParameter)
     {
         // Arrange
-        var requestCount = 0;
-        using var httpClient = ContractHttp.CreateClient(_ =>
-        {
-            requestCount++;
-            return new HttpResponseMessage(HttpStatusCode.NoContent);
-        });
-        var sut = new DocumentMaintenanceControlApiClient(httpClient);
+        using var api = RecordedApi.Replying(HttpStatusCode.NoContent);
+        var sut = new DocumentMaintenanceControlApiClient(api.Client);
         Func<Task> apply = async () => await sut.Apply(job, control, Request, TestContext.Current.CancellationToken);
 
         // Act
@@ -106,7 +93,7 @@ public sealed class DocumentMaintenanceControlApiClientTests
 
         // Assert
         exception.ParamName.ShouldBe(expectedParameter);
-        requestCount.ShouldBe(0);
+        api.Requests.ShouldBeEmpty();
     }
 
     [Fact]

@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using SharedKernel.Blazor;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 
@@ -15,11 +14,7 @@ public sealed class DetailsPageHoldReleaseApprovalTests : BunitContext
     public DetailsPageHoldReleaseApprovalTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddUiFailureReporting();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
-        Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        this.AddAdminDocumentServices(documentsApiClient);
         SetRendererInfo(new RendererInfo("Server", true));
         documentsApiClient.AddDocument(document);
     }
@@ -32,11 +27,11 @@ public sealed class DetailsPageHoldReleaseApprovalTests : BunitContext
         documentsApiClient.Holds.Add(hold);
         documentsApiClient.ReleaseRequiresApproval = true;
         var cut = HoldPageActions.Render(this, document.Id);
-        await cut.Find($"button[aria-label='Release hold {hold.Id}']").ClickAsync();
+        await HoldPageActions.OpenRelease(cut, hold.Id);
         await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
 
         // Act
-        await cut.Find("[role='dialog'] form").SubmitAsync();
+        await HoldPageActions.SubmitRelease(cut);
 
         // Assert
         cut.Find(".alert-success").TextContent.ShouldContain("stays in effect until a different active Admin approves it", StringComparison.Ordinal);
@@ -53,9 +48,9 @@ public sealed class DetailsPageHoldReleaseApprovalTests : BunitContext
         documentsApiClient.Holds.Add(hold);
         documentsApiClient.ReleaseRequiresApproval = true;
         var cut = HoldPageActions.Render(this, document.Id);
-        await cut.Find($"button[aria-label='Release hold {hold.Id}']").ClickAsync();
+        await HoldPageActions.OpenRelease(cut, hold.Id);
         await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
-        await cut.Find("[role='dialog'] form").SubmitAsync();
+        await HoldPageActions.SubmitRelease(cut);
 
         // Act
         await cut.Find($"button[aria-label='Approve release of hold {hold.Id}']").ClickAsync();
@@ -75,9 +70,9 @@ public sealed class DetailsPageHoldReleaseApprovalTests : BunitContext
         documentsApiClient.ReleaseRequiresApproval = true;
         documentsApiClient.ApproveReleaseFailure = HttpOutcomeKind.Conflict;
         var cut = HoldPageActions.Render(this, document.Id);
-        await cut.Find($"button[aria-label='Release hold {hold.Id}']").ClickAsync();
+        await HoldPageActions.OpenRelease(cut, hold.Id);
         await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
-        await cut.Find("[role='dialog'] form").SubmitAsync();
+        await HoldPageActions.SubmitRelease(cut);
 
         // Act
         await cut.Find($"button[aria-label='Approve release of hold {hold.Id}']").ClickAsync();

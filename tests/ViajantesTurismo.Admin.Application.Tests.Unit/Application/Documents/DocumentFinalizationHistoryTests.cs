@@ -18,29 +18,21 @@ public sealed class DocumentFinalizationHistoryTests
     public async Task Finalization_records_the_revision_its_lineage_and_the_digest_of_the_sealed_artifact()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
-        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var history = new FakeDocumentDispositionHistoryStore();
-        var handler = new FinalizeDocumentCommandHandler(history, store, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var scenario = DocumentRevisionScenario.Approved();
 
         // Act
-        var result = await handler.Handle(
-            new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext()), TestContext.Current.CancellationToken);
+        var result = await scenario.FinalizeHandler.Handle(
+            new FinalizeDocumentCommand(scenario.Revision.Id, DocumentAuditTestData.CreateContext()), TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var entry = history.Entries.ShouldHaveSingleItem();
+        var entry = scenario.History.Entries.ShouldHaveSingleItem();
         entry.Kind.ShouldBe(DocumentDispositionKind.RevisionFinalized);
-        entry.TargetId.ShouldBe(revision.Id);
-        entry.DocumentLineageId.ShouldBe(document.Id);
-        entry.ContentSha256.ShouldBe(revision.Artifact.ShouldNotBeNull().Sha256);
+        entry.TargetId.ShouldBe(scenario.Revision.Id);
+        entry.DocumentLineageId.ShouldBe(scenario.Document.Id);
+        entry.ContentSha256.ShouldBe(scenario.Revision.Artifact.ShouldNotBeNull().Sha256);
         entry.ReasonCode.ShouldBe(DocumentDispositionEntry.FinalizationReasonCode);
-        entry.OccurredAt.ShouldBe(revision.FinalizedAt.ShouldNotBeNull());
+        entry.OccurredAt.ShouldBe(scenario.Revision.FinalizedAt.ShouldNotBeNull());
         entry.ActorId.ShouldBeNull();
     }
 
@@ -48,21 +40,15 @@ public sealed class DocumentFinalizationHistoryTests
     public async Task A_refused_finalization_records_nothing()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow();
-        var document = TravelDocumentBuilder.Create(createdAt: now);
-        var revision = document.Latest();
-        var store = new FakeDocumentStore();
-        store.Add(document);
-        var history = new FakeDocumentDispositionHistoryStore();
-        var handler = new FinalizeDocumentCommandHandler(history, store, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var scenario = DocumentRevisionScenario.Draft();
 
         // Act
-        var result = await handler.Handle(
-            new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext()), TestContext.Current.CancellationToken);
+        var result = await scenario.FinalizeHandler.Handle(
+            new FinalizeDocumentCommand(scenario.Revision.Id, DocumentAuditTestData.CreateContext()), TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        history.Entries.ShouldBeEmpty();
+        scenario.History.Entries.ShouldBeEmpty();
     }
 
     [Fact]

@@ -20,15 +20,14 @@ public sealed class CatalogInboxOperationsApiClientTests
     public async Task ReadHealth_rejects_a_success_body_missing_required_observations(string body)
     {
         // Arrange
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogInboxOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogInboxOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ReadHealth(TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Theory]
@@ -40,15 +39,14 @@ public sealed class CatalogInboxOperationsApiClientTests
         var body = FormattableString.Invariant($$"""
             {"entriesWithDuplicates":{{entries}},"duplicateCount":{{duplicates}},"lastObservedAt":{{observation}},"consumerName":"Catalog"}
             """);
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogInboxOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogInboxOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ReadHealth(TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var health = outcome.Value.ShouldNotBeNull();
+        var health = outcome.ShouldSucceed();
         health.EntriesWithDuplicates.ShouldBe(entries);
         health.DuplicateCount.ShouldBe(duplicates);
         health.ConsumerName.ShouldBe("Catalog");
@@ -65,15 +63,14 @@ public sealed class CatalogInboxOperationsApiClientTests
     public async Task ReadPage_rejects_missing_rows_null_entries_and_invalid_cursor_pairs(string body)
     {
         // Arrange
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogInboxOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogInboxOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ReadPage(new CatalogInboxDuplicateFilters(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 
     [Fact]
@@ -86,8 +83,8 @@ public sealed class CatalogInboxOperationsApiClientTests
              "nextObservedAt":"2026-11-25T10:30:00Z","nextEventId":"11111111-1111-1111-1111-111111111111"}
             """;
         var response = empty;
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(response));
-        var sut = new CatalogInboxOperationsApiClient(client);
+        using var api = RecordedApi.Replying(() => ContractHttpClientTestHelper.JsonResponse(response));
+        var sut = new CatalogInboxOperationsApiClient(api.Client);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -96,10 +93,8 @@ public sealed class CatalogInboxOperationsApiClientTests
         var populatedResult = await sut.ReadPage(new CatalogInboxDuplicateFilters(), ct);
 
         // Assert
-        emptyResult.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        emptyResult.Value.ShouldNotBeNull().Rows.ShouldBeEmpty();
-        populatedResult.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var actualPage = populatedResult.Value.ShouldNotBeNull();
+        emptyResult.ShouldSucceed().Rows.ShouldBeEmpty();
+        var actualPage = populatedResult.ShouldSucceed();
         var row = actualPage.Rows.ShouldHaveSingleItem();
         actualPage.NextObservedAt.ShouldBe(row.LastObservedAt);
         actualPage.NextEventId.ShouldBe(row.EventId);
@@ -159,16 +154,14 @@ public sealed class CatalogInboxOperationsApiClientTests
         var body = $$"""
             {"rows":{{(hasRows ? rows : "[]")}},"nextObservedAt":"{{nextObservedAt}}","nextEventId":"{{nextEventId}}"}
             """;
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogInboxOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogInboxOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ReadPage(new CatalogInboxDuplicateFilters(), TestContext.Current.CancellationToken);
-        var hasValue = outcome.Value is not null;
 
         // Assert
-        outcome.Kind.ShouldBe(expected);
-        hasValue.ShouldBe(expected == HttpOutcomeKind.Succeeded);
+        outcome.ShouldHaveKindAndValueOnlyWhenSucceeded(expected);
     }
 
     [Theory]
@@ -183,16 +176,14 @@ public sealed class CatalogInboxOperationsApiClientTests
             """;
         var previousTime = new DateTimeOffset(2026, 11, 25, 14, 30, 0, TimeSpan.FromHours(4));
         var filters = new CatalogInboxDuplicateFilters(AfterObservedAt: previousTime, AfterEventId: Guid.Parse(previousEventId), Limit: 1);
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogInboxOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogInboxOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ReadPage(filters, TestContext.Current.CancellationToken);
-        var hasValue = outcome.Value is not null;
 
         // Assert
-        outcome.Kind.ShouldBe(expected);
-        hasValue.ShouldBe(expected == HttpOutcomeKind.Succeeded);
+        outcome.ShouldHaveKindAndValueOnlyWhenSucceeded(expected);
     }
 
     [Theory]
@@ -213,17 +204,15 @@ public sealed class CatalogInboxOperationsApiClientTests
         var previousTime = new DateTimeOffset(2026, 11, 25, 14, 30, 0, TimeSpan.FromHours(4));
         var previousId = Guid.Parse("80000000-0000-0000-0000-000000000000");
         var filters = new CatalogInboxDuplicateFilters(AfterObservedAt: previousTime, AfterEventId: previousId);
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogInboxOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogInboxOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ReadPage(filters, TestContext.Current.CancellationToken);
-        var hasValue = outcome.Value is not null;
 
         // Assert
-        outcome.Kind.ShouldBe(expected);
+        outcome.ShouldHaveKindAndValueOnlyWhenSucceeded(expected);
         outcome.StatusCode.ShouldBe(HttpStatusCode.OK);
-        hasValue.ShouldBe(expected == HttpOutcomeKind.Succeeded);
     }
 
     [Theory]
@@ -240,16 +229,14 @@ public sealed class CatalogInboxOperationsApiClientTests
             """;
         var filters = new CatalogInboxDuplicateFilters(EventId: Guid.Parse("11111111-1111-1111-1111-111111111111"),
             ObservedSince: new DateTimeOffset(2026, 11, 25, 14, 30, 0, TimeSpan.FromHours(4)));
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogInboxOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogInboxOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ReadPage(filters, TestContext.Current.CancellationToken);
-        var hasValue = outcome.Value is not null;
 
         // Assert
-        outcome.Kind.ShouldBe(expected);
-        hasValue.ShouldBe(expected == HttpOutcomeKind.Succeeded);
+        outcome.ShouldHaveKindAndValueOnlyWhenSucceeded(expected);
     }
 
     [Fact]
@@ -261,14 +248,13 @@ public sealed class CatalogInboxOperationsApiClientTests
                      {"eventId":"11111111-1111-1111-1111-111111111111","duplicateCount":1,"lastObservedAt":"2026-11-25T10:29:00Z"}],
              "nextObservedAt":null,"nextEventId":null}
             """;
-        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
-        var sut = new CatalogInboxOperationsApiClient(client);
+        using var api = RecordedApi.Replying(body);
+        var sut = new CatalogInboxOperationsApiClient(api.Client);
 
         // Act
         var outcome = await sut.ReadPage(new CatalogInboxDuplicateFilters(Limit: 1), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
-        outcome.Value.ShouldBeNull();
+        outcome.ShouldHaveNoValue(HttpOutcomeKind.MalformedBody);
     }
 }

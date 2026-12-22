@@ -63,7 +63,7 @@ public sealed class AddressPageTests : BunitContext
         await cut.InvokeAsync(async () => await cut.Find("form").SubmitAsync());
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/physical", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/physical");
         _state.Address.ShouldNotBeNull();
         _state.Address.Street.ShouldBe("Rua das Flores, 123");
         _state.Address.Complement.ShouldBe("Apt 45");
@@ -83,11 +83,10 @@ public sealed class AddressPageTests : BunitContext
         var cut = Render<Address>();
 
         // Act
-        var backButton = cut.FindAll("button").First(button => button.TextContent.Contains("Back", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => backButton.Click());
+        await cut.ClickButton("Back");
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigationManager.Uri.ShouldEndWith("/customers/create/contact", StringComparison.Ordinal));
+        await cut.ShouldNavigateTo(navigationManager, "/customers/create/contact");
         _state.CurrentStep.ShouldBe(3);
     }
 }

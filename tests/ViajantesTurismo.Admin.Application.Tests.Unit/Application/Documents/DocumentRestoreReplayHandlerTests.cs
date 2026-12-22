@@ -17,9 +17,7 @@ public sealed class DocumentRestoreReplayHandlerTests
     public async Task Replay_applies_the_missing_entries_in_order_and_copies_them_with_the_watermark()
     {
         // Arrange
-        var restored = new FakeDocumentDispositionHistoryStore();
-        var target = new RecordingDocumentReplayTarget();
-        var unitOfWork = new FakeUnitOfWork();
+        var scenario = new DocumentReplayScenario();
         var holdId = Guid.CreateVersion7();
         var placed = DocumentDispositionEntry.HoldPlaced(DocumentDispositionTestData.Placement(holdId, LineageId, BackupPoint.AddMinutes(5))).Value;
         var purged = DocumentDispositionTestData.Removal(LineageId, BackupPoint.AddMinutes(1));
@@ -27,127 +25,116 @@ public sealed class DocumentRestoreReplayHandlerTests
         var watermark = DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1));
         var command = new ReplayDocumentDispositionHistoryCommand(
             BackupPoint, DocumentDispositionTestData.Snapshot(BackupPoint, watermark, placed, beyond, purged));
-        var handler = new ReplayDocumentDispositionHistoryCommandHandler(restored, target, unitOfWork);
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldBe(new DocumentRestoreReplayReport(2, 0, 0, 1, watermark.CompleteThrough));
-        target.Calls.ShouldBe([$"remove-audit {purged.TargetId:N}", $"restore-hold {holdId:N}"]);
-        restored.Entries.ShouldBe([purged, placed]);
-        restored.Watermarks.ShouldBe([watermark]);
-        target.DocumentSaves.ShouldBe(1);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        scenario.Target.Calls.ShouldBe([$"remove-audit {purged.TargetId:N}", $"restore-hold {holdId:N}"]);
+        scenario.Restored.Entries.ShouldBe([purged, placed]);
+        scenario.Restored.Watermarks.ShouldBe([watermark]);
+        scenario.Target.DocumentSaves.ShouldBe(1);
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 
     [Fact]
     public async Task A_repeated_replay_applies_nothing_and_records_nothing_new()
     {
         // Arrange
-        var restored = new FakeDocumentDispositionHistoryStore();
-        var target = new RecordingDocumentReplayTarget();
+        var scenario = new DocumentReplayScenario();
         var purged = DocumentDispositionTestData.Removal(LineageId, BackupPoint.AddMinutes(1));
         var watermark = DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1));
         var command = new ReplayDocumentDispositionHistoryCommand(BackupPoint, DocumentDispositionTestData.Snapshot(BackupPoint, watermark, purged));
-        var handler = new ReplayDocumentDispositionHistoryCommandHandler(restored, target, new FakeUnitOfWork());
-        _ = await handler.Handle(command, TestContext.Current.CancellationToken);
-        target.Calls.Clear();
+        _ = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
+        scenario.Target.Calls.Clear();
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Value.ShouldBe(new DocumentRestoreReplayReport(0, 0, 1, 0, watermark.CompleteThrough));
-        target.Calls.ShouldBeEmpty();
-        restored.Entries.ShouldBe([purged]);
-        restored.Watermarks.ShouldBe([watermark]);
+        scenario.Target.Calls.ShouldBeEmpty();
+        scenario.Restored.Entries.ShouldBe([purged]);
+        scenario.Restored.Watermarks.ShouldBe([watermark]);
     }
 
     [Fact]
     public async Task Replay_refuses_a_snapshot_that_starts_after_the_newest_entry_the_restore_holds()
     {
         // Arrange
-        var restored = new FakeDocumentDispositionHistoryStore();
+        var scenario = new DocumentReplayScenario();
         var older = DocumentDispositionTestData.Removal(LineageId, BackupPoint.AddHours(-2));
-        restored.Add(older);
-        var target = new RecordingDocumentReplayTarget();
+        scenario.Restored.Add(older);
         var watermark = DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1));
         var command = new ReplayDocumentDispositionHistoryCommand(BackupPoint, DocumentDispositionTestData.Snapshot(BackupPoint, watermark));
-        var handler = new ReplayDocumentDispositionHistoryCommandHandler(restored, target, new FakeUnitOfWork());
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(DocumentDispositionHistoryErrors.SnapshotStartsTooLate().ConvertError<DocumentRestoreReplayReport>());
-        target.Calls.ShouldBeEmpty();
-        restored.Entries.ShouldBe([older]);
+        scenario.Target.Calls.ShouldBeEmpty();
+        scenario.Restored.Entries.ShouldBe([older]);
     }
 
     [Fact]
     public async Task Replay_refuses_an_uncovered_backup_point_without_touching_the_restore()
     {
         // Arrange
-        var restored = new FakeDocumentDispositionHistoryStore();
-        var target = new RecordingDocumentReplayTarget();
-        var unitOfWork = new FakeUnitOfWork();
+        var scenario = new DocumentReplayScenario();
         var purged = DocumentDispositionTestData.Removal(LineageId, BackupPoint.AddMinutes(-20));
         var watermark = DocumentDispositionTestData.Watermark(BackupPoint.AddMinutes(-10));
         var command = new ReplayDocumentDispositionHistoryCommand(BackupPoint, DocumentDispositionTestData.Snapshot(BackupPoint, watermark, purged));
-        var handler = new ReplayDocumentDispositionHistoryCommandHandler(restored, target, unitOfWork);
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(DocumentDispositionHistoryErrors.WatermarkDoesNotCoverBackupPoint().ConvertError<DocumentRestoreReplayReport>());
-        target.Calls.ShouldBeEmpty();
-        restored.Entries.ShouldBeEmpty();
-        restored.Watermarks.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.Target.Calls.ShouldBeEmpty();
+        scenario.Restored.Entries.ShouldBeEmpty();
+        scenario.Restored.Watermarks.ShouldBeEmpty();
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Replay_stops_and_saves_nothing_when_the_restore_lacks_a_released_hold()
     {
         // Arrange
-        var restored = new FakeDocumentDispositionHistoryStore();
-        var target = new RecordingDocumentReplayTarget { Outcome = DocumentReplayOutcome.Missing };
-        var unitOfWork = new FakeUnitOfWork();
+        var scenario = new DocumentReplayScenario();
+        scenario.Target.Outcome = DocumentReplayOutcome.Missing;
         var released = DocumentDispositionEntry.HoldReleased(Guid.CreateVersion7(), LineageId, "actor-0002", "reason.case-closed", BackupPoint.AddMinutes(1)).Value;
         var watermark = DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1));
         var command = new ReplayDocumentDispositionHistoryCommand(BackupPoint, DocumentDispositionTestData.Snapshot(BackupPoint, watermark, released));
-        var handler = new ReplayDocumentDispositionHistoryCommandHandler(restored, target, unitOfWork);
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(DocumentDispositionHistoryErrors.ReplayInconsistent().ConvertError<DocumentRestoreReplayReport>());
-        restored.Entries.ShouldBeEmpty();
-        target.DocumentSaves.ShouldBe(0);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.Restored.Entries.ShouldBeEmpty();
+        scenario.Target.DocumentSaves.ShouldBe(0);
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Replay_counts_changes_the_restore_already_had()
     {
         // Arrange
-        var restored = new FakeDocumentDispositionHistoryStore();
-        var target = new RecordingDocumentReplayTarget { Outcome = DocumentReplayOutcome.AlreadyApplied };
+        var scenario = new DocumentReplayScenario();
+        scenario.Target.Outcome = DocumentReplayOutcome.AlreadyApplied;
         var purged = DocumentDispositionTestData.Removal(LineageId, BackupPoint.AddMinutes(1));
         var watermark = DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1));
         var command = new ReplayDocumentDispositionHistoryCommand(BackupPoint, DocumentDispositionTestData.Snapshot(BackupPoint, watermark, purged));
-        var handler = new ReplayDocumentDispositionHistoryCommandHandler(restored, target, new FakeUnitOfWork());
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         result.Value.ShouldBe(new DocumentRestoreReplayReport(0, 1, 0, 0, watermark.CompleteThrough));
-        restored.Entries.ShouldBe([purged]);
+        scenario.Restored.Entries.ShouldBe([purged]);
     }
 
     [Fact]

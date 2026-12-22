@@ -24,9 +24,7 @@ public sealed class DocumentMaintenanceControlEndpointTests
     {
         // Arrange
         var store = new RecordingMaintenanceControlStore(Result.Ok());
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, ControllerRole);
+        await using var api = AdminApiScenario.Serving<IDocumentMaintenanceControlStore>(store, ControllerRole);
         var input = new CreateDocumentMaintenanceControlDto
         {
             RequestId = Guid.CreateVersion7(),
@@ -35,7 +33,7 @@ public sealed class DocumentMaintenanceControlEndpointTests
         };
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await api.Client.PostAsJsonAsync(
             new Uri($"{Endpoint}/{job}/{action}", UriKind.Relative), input, TestContext.Current.CancellationToken);
 
         // Assert
@@ -59,9 +57,7 @@ public sealed class DocumentMaintenanceControlEndpointTests
             _ => Result.Ok(),
         };
         var store = new RecordingMaintenanceControlStore(result);
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, ControllerRole);
+        await using var api = AdminApiScenario.Serving<IDocumentMaintenanceControlStore>(store, ControllerRole);
         var input = new CreateDocumentMaintenanceControlDto
         {
             RequestId = Guid.CreateVersion7(),
@@ -71,7 +67,7 @@ public sealed class DocumentMaintenanceControlEndpointTests
         };
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await api.Client.PostAsJsonAsync(
             new Uri($"{Endpoint}/{job}/{action}", UriKind.Relative), input, TestContext.Current.CancellationToken);
 
         // Assert
@@ -90,9 +86,7 @@ public sealed class DocumentMaintenanceControlEndpointTests
     {
         // Arrange
         var store = new RecordingMaintenanceControlStore(Result.Ok());
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, ControllerRole);
+        await using var api = AdminApiScenario.Serving<IDocumentMaintenanceControlStore>(store, ControllerRole);
         var input = new CreateDocumentMaintenanceControlDto
         {
             RequestId = Guid.CreateVersion7(),
@@ -110,10 +104,10 @@ public sealed class DocumentMaintenanceControlEndpointTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var missingTarget = await client.PostAsJsonAsync(new Uri(Endpoint + "/drafts/retry", UriKind.Relative), input, ct);
-        using var emptyTarget = await client.PostAsJsonAsync(
+        using var missingTarget = await api.Client.PostAsJsonAsync(new Uri(Endpoint + "/drafts/retry", UriKind.Relative), input, ct);
+        using var emptyTarget = await api.Client.PostAsJsonAsync(
             new Uri(Endpoint + "/drafts/retry", UriKind.Relative), emptyExecution, ct);
-        using var strayTarget = await client.PostAsJsonAsync(
+        using var strayTarget = await api.Client.PostAsJsonAsync(
             new Uri(Endpoint + "/drafts/trigger", UriKind.Relative), unexpectedExecution, ct);
 
         // Assert
@@ -137,9 +131,7 @@ public sealed class DocumentMaintenanceControlEndpointTests
     {
         // Arrange
         var store = new RecordingMaintenanceControlStore(Result.Ok());
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceControlStore>(store));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        await using var api = AdminApiScenario.Serving<IDocumentMaintenanceControlStore>(store, role);
         var input = new CreateDocumentMaintenanceControlDto
         {
             RequestId = Guid.CreateVersion7(),
@@ -147,7 +139,7 @@ public sealed class DocumentMaintenanceControlEndpointTests
             Reason = Reason,
             FailedRunId = kind == DocumentMaintenanceControlKind.Retry ? Guid.CreateVersion7() : null,
         };
-        var controls = new DocumentMaintenanceControlApiClient(client);
+        var controls = new DocumentMaintenanceControlApiClient(api.Client);
 
         // Act
         var outcome = await controls.Apply(job, kind, input, TestContext.Current.CancellationToken);

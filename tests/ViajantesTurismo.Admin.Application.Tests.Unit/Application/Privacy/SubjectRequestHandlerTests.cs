@@ -6,6 +6,7 @@ using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Testing;
+using ViajantesTurismo.Admin.Application.Tests.Unit.Domain.Privacy;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Privacy;
 
@@ -122,8 +123,7 @@ public sealed class SubjectRequestHandlerTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         var subjectCase = harness.Cases.Cases.ShouldHaveSingleItem();
-        subjectCase.Status.ShouldBe(SubjectRequestStatus.Refused);
-        subjectCase.RefusalReason.ShouldBe(SubjectRequestRefusalReason.DispositionHold);
+        subjectCase.ShouldBeRefusedForHold();
         harness.Records.ErasedDocumentIds.ShouldBeEmpty();
     }
 
@@ -237,9 +237,8 @@ public sealed class SubjectRequestHandlerTests
     public async Task A_rejected_case_cannot_be_fulfilled()
     {
         // Arrange
-        var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
-        var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Erasure", ct);
+        var (harness, caseId) = await SubjectRequestHarness.WithVerifiedCase("Erasure", ct);
 
         // Act
         var rejected = await harness.Reject.Handle(new RejectSubjectRequestCommand(caseId, new RejectSubjectRequestDto { ReasonCode = "withdrawn" }, AdminId), ct);

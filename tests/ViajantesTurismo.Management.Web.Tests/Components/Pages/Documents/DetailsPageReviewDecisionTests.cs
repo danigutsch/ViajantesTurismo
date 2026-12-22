@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using SharedKernel.Blazor;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
-using ViajantesTurismo.Management.Web.Components.Pages.Documents;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Documents;
 
@@ -17,11 +15,7 @@ public sealed class DetailsPageReviewDecisionTests : BunitContext
     public DetailsPageReviewDecisionTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddUiFailureReporting();
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
-        authorization.SetRoles("Admin");
-        Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        this.AddAdminDocumentServices(documentsApiClient);
         SetRendererInfo(new RendererInfo("Server", true));
     }
 
@@ -125,8 +119,7 @@ public sealed class DetailsPageReviewDecisionTests : BunitContext
         documentsApiClient.AddDocument(document);
 
         // Act
-        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
-        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+        var cut = await this.OpenDocument(document.Id);
 
         // Assert
         cut.FindAll("a").Count(link => link.TextContent.StartsWith("Back to", StringComparison.Ordinal)).ShouldBe(0);

@@ -1,14 +1,11 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 public sealed class DocumentHoldReleaseWithdrawalRuleTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
-    private static readonly ActiveStaff Sole = ActiveStaff.Of(["admin-0001"]);
-    private static readonly ActiveStaff TwoStaff = ActiveStaff.Of(["admin-0001", "admin-0002"]);
 
     [Theory]
     [InlineData("admin-0001")]
@@ -16,7 +13,7 @@ public sealed class DocumentHoldReleaseWithdrawalRuleTests
     public void A_pending_release_is_withdrawn_by_its_requester_or_by_another_actor(string actorId)
     {
         // Arrange
-        var release = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", Now, TwoStaff).Value;
+        var release = DocumentHoldReleaseRequestTestData.Pending(Now);
 
         // Act
         var result = release.Withdraw(actorId, Now.AddMinutes(1));
@@ -30,7 +27,7 @@ public sealed class DocumentHoldReleaseWithdrawalRuleTests
     public void A_decided_release_cannot_be_withdrawn()
     {
         // Arrange
-        var release = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", Now, Sole).Value;
+        var release = DocumentHoldReleaseRequestTestData.ApprovedBySoleAdmin(Now);
 
         // Act
         var result = release.Withdraw("admin-0001", Now.AddMinutes(1));
@@ -44,7 +41,7 @@ public sealed class DocumentHoldReleaseWithdrawalRuleTests
     public void A_withdrawal_must_name_a_valid_actor_at_a_UTC_instant_not_before_the_request()
     {
         // Arrange
-        var release = DocumentHoldReleaseRequest.Request(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "admin-0001", "reason.closed", Now, TwoStaff).Value;
+        var release = DocumentHoldReleaseRequestTestData.Pending(Now);
 
         // Act
         var blank = release.Withdraw(" ", Now.AddMinutes(1));

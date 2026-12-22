@@ -1,4 +1,3 @@
-using SharedKernel.Mediator;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Tours.Settings;
 using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Concurrency;
@@ -48,8 +47,7 @@ public sealed class TourSettingsPostgreSqlTests(AppHostPostgreSqlFixture fixture
         var stored = await scenario.Session.ReadDefaultTourCurrency(ct);
 
         // Assert
-        raced.Where(error => error is null).ShouldHaveSingleItem();
-        raced.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        raced.ShouldHaveOneWinnerAndOneStaleConflict();
         stored.ShouldBe(raced[0] is null ? "BRL" : "USD");
     }
 }

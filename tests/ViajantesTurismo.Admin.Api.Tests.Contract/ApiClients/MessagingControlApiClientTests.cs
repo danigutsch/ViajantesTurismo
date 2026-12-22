@@ -25,22 +25,15 @@ public sealed class MessagingControlApiClientTests
     public async Task Each_control_posts_the_confirmed_request_to_its_escaped_event_route()
     {
         // Arrange
-        List<(HttpMethod Method, string? Path, string Body)> sent = [];
         const string body = $$"""{"eventId":"{{EventId}}","eventType":"Tours.Created+V1","dataContentType":"application/json","payloadEncoding":"Json","payload":"{}"}""";
         const string export = $$"""{"eventId":"{{EventId}}","exportedAtUtc":"2026-11-25T10:30:00Z","outbox":null,"catalogDeliveries":[]}""";
-        using var client = ContractHttpClientTestHelper.CreateClient(async (message, ct) =>
+        using var api = RecordedApi.ReplyingTo(request => request.PathAndQuery switch
         {
-            var content = await message.Content!.ReadAsStringAsync(ct);
-            var path = message.RequestUri?.GetComponents(UriComponents.Path | UriComponents.KeepDelimiter, UriFormat.UriEscaped);
-            sent.Add((message.Method, path, content));
-            return path switch
-            {
-                not null when path.EndsWith("/requeue", StringComparison.Ordinal) => new HttpResponseMessage(HttpStatusCode.NoContent),
-                not null when path.EndsWith("/export", StringComparison.Ordinal) => ContractHttpClientTestHelper.JsonResponse(export, HttpStatusCode.OK),
-                _ => ContractHttpClientTestHelper.JsonResponse(body, HttpStatusCode.OK),
-            };
+            var path when path.EndsWith("/requeue", StringComparison.Ordinal) => new HttpResponseMessage(HttpStatusCode.NoContent),
+            var path when path.EndsWith("/export", StringComparison.Ordinal) => ContractHttpClientTestHelper.JsonResponse(export, HttpStatusCode.OK),
+            _ => ContractHttpClientTestHelper.JsonResponse(body, HttpStatusCode.OK),
         });
-        var sut = new MessagingControlApiClient(client);
+        var sut = new MessagingControlApiClient(api.Client);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -51,14 +44,15 @@ public sealed class MessagingControlApiClientTests
 
         // Assert
         new[] { outboxBody.Kind, deliveryBody.Kind, requeue.Kind, exported.Kind }.ShouldAllSatisfy(kind => kind.ShouldBe(HttpOutcomeKind.Succeeded));
-        sent.Select(static request => request.Path).ShouldBe([
+        api.Requests.Select(static request => request.PathAndQuery).ShouldBe([
             $"/api/v1/operations/messaging/outbox/{EscapedEventId}/body",
             $"/api/v1/operations/messaging/catalog-delivery/{EscapedEventId}/body",
             $"/api/v1/operations/messaging/catalog-delivery/{EscapedEventId}/requeue",
             $"/api/v1/operations/messaging/events/{EscapedEventId}/export",
         ]);
-        sent.ShouldAllSatisfy(request => request.Method.ShouldBe(HttpMethod.Post));
-        var payload = JsonElement.Parse(sent[0].Body);
+        api.Requests.ShouldAllSatisfy(request => request.Method.ShouldBe(HttpMethod.Post.Method));
+        api.Requests.ShouldAllSatisfy(request => request.Body.ShouldNotBeNull());
+        var payload = JsonElement.Parse(api.Requests[0].Body.ShouldNotBeNull());
         var requestId = payload.GetProperty("requestId").GetGuid();
         requestId.ShouldBe(Request.RequestId);
         var confirmed = payload.GetProperty("confirmed").GetBoolean();
@@ -141,8 +135,7 @@ public sealed class MessagingControlApiClientTests
         var outcome = await sut.ExportDiagnostics(EventId, Request, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var exported = outcome.Value.ShouldNotBeNull();
+        var exported = outcome.ShouldSucceed();
         exported.Outbox.ShouldNotBeNull().EventId.ShouldBe(EventId);
         exported.CatalogDeliveries.ShouldHaveSingleItem().EventId.ShouldBe(EventId);
     }
@@ -159,8 +152,7 @@ public sealed class MessagingControlApiClientTests
         var outcome = await sut.ExportDiagnostics(EventId, Request, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var exported = outcome.Value.ShouldNotBeNull();
+        var exported = outcome.ShouldSucceed();
         exported.EventId.ShouldBe(EventId);
         exported.Outbox.ShouldBeNull();
         exported.CatalogDeliveries.ShouldBeEmpty();

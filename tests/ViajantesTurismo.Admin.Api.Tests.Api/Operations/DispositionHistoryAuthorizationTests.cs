@@ -30,8 +30,7 @@ public sealed class DispositionHistoryAuthorizationTests
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create();
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
+        using var client = factory.CreateClientAs(role);
         using var request = AdminApiMutationRequestFactory.Create("POST", $"{DispositionHistoryApiScenario.Route}{segment}");
 
         // Act
@@ -78,8 +77,7 @@ public sealed class DispositionHistoryAuthorizationTests
                     identity.AddClaim(new Claim(ApiAuthenticationDefaults.PermissionClaimType, "operations.disposition-history"));
                 };
             }));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Reader");
+        using var client = factory.CreateClientAs("Reader");
         using var request = AdminApiMutationRequestFactory.Create("POST", $"{DispositionHistoryApiScenario.Route}{segment}");
 
         // Act

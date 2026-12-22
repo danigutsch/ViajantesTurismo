@@ -51,8 +51,7 @@ public sealed class BrandingTests : BunitContext
     public void Saves_branding_values()
     {
         // Arrange
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("#branding-brand-name").Change("Camino Riders");
@@ -79,8 +78,7 @@ public sealed class BrandingTests : BunitContext
     {
         // Arrange
         var loadedTag = BrandingEntityTags.Format(brandingApi.SourceEpoch, 1);
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("#branding-brand-name").Change("First edit");
@@ -104,8 +102,7 @@ public sealed class BrandingTests : BunitContext
     {
         // Arrange
         brandingApi.SaveFailureStatus = refusal;
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("#branding-brand-name").Change("Stale edit");
@@ -123,8 +120,7 @@ public sealed class BrandingTests : BunitContext
     public void Renders_accessible_labels_for_branding_inputs()
     {
         // Act
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        using var cut = this.OpenBranding();
 
         // Assert
         string[] inputIds =
@@ -182,8 +178,7 @@ public sealed class BrandingTests : BunitContext
     {
         // Arrange
         brandingApi.ReturnEmptySaveResponse = true;
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("form").Submit();
@@ -197,10 +192,9 @@ public sealed class BrandingTests : BunitContext
     public void Shows_fixed_copy_instead_of_server_validation_text_when_branding_is_rejected()
     {
         // Arrange
-        var hostile = "<script>alert(1)</script> at Server.Internal.Handler() in /src/Secret.cs:line 42 " + new string('x', 5000);
+        var hostile = HostileServerText.Create();
         brandingApi.ValidationErrors = new Dictionary<string, string[]> { ["UnmappedField"] = [hostile] };
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("form").Submit();
@@ -208,8 +202,7 @@ public sealed class BrandingTests : BunitContext
 
         // Assert
         cut.Find(".alert-danger").TextContent.ShouldContain("couldn't save branding", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
+        cut.ShouldNotShowHostileServerText();
         brandingApi.SavedBranding.ShouldBeNull();
     }
 
@@ -218,8 +211,7 @@ public sealed class BrandingTests : BunitContext
     {
         // Arrange
         brandingApi.ValidationErrors = new Dictionary<string, string[]> { ["primaryColor"] = ["Use a safe color."] };
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("form").Submit();
@@ -235,10 +227,9 @@ public sealed class BrandingTests : BunitContext
     public void Truncates_hostile_server_field_text_and_never_renders_it_as_markup()
     {
         // Arrange
-        var hostile = "<script>alert(1)</script> at Server.Internal.Handler() in /src/Secret.cs:line 42 " + new string('x', 5000);
+        var hostile = HostileServerText.Create();
         brandingApi.ValidationErrors = new Dictionary<string, string[]> { ["PrimaryColor"] = [hostile] };
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("form").Submit();
@@ -259,8 +250,7 @@ public sealed class BrandingTests : BunitContext
         {
             ["PrimaryColor"] = ["System.NullReferenceException: Object reference not set\n   at Server.Internal.Handler() in /src/Secret.cs:line 42"]
         };
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("form").Submit();
@@ -278,8 +268,7 @@ public sealed class BrandingTests : BunitContext
     {
         // Arrange
         brandingApi.ValidationErrors = new Dictionary<string, string[]> { ["notAField"] = ["Secret rule text."] };
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("form").Submit();
@@ -295,8 +284,7 @@ public sealed class BrandingTests : BunitContext
     {
         // Arrange
         brandingApi.ValidationErrors = new Dictionary<string, string[]> { ["PrimaryColor"] = ["Use a safe color."] };
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("form").Submit();
@@ -319,8 +307,7 @@ public sealed class BrandingTests : BunitContext
     {
         // Arrange
         brandingApi.ReturnMalformedValidationProblem = true;
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("form").Submit();
@@ -334,8 +321,7 @@ public sealed class BrandingTests : BunitContext
     public void Invalid_submit_shows_a_focused_error_summary_linking_to_the_field_without_saving()
     {
         // Arrange
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
         cut.Find("#branding-brand-name").Change(string.Empty);
 
         // Act
@@ -356,8 +342,7 @@ public sealed class BrandingTests : BunitContext
     {
         // Arrange
         brandingApi.ReturnEmptyGetResponseAfterSave = true;
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
         cut.Find("#branding-brand-name").Change("Camino Riders");
 
         // Act
@@ -373,8 +358,7 @@ public sealed class BrandingTests : BunitContext
     public void Offers_an_accessible_image_upload_with_hints_and_a_live_status()
     {
         // Act
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Assert
         var input = cut.Find("#branding-logo-file");
@@ -390,12 +374,11 @@ public sealed class BrandingTests : BunitContext
     public void Uploads_the_chosen_image_with_the_loaded_entity_tag()
     {
         // Arrange
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
         byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary(png, "logo.png", contentType: "image/png"));
+        cut.UploadLogo(png);
 
         // Assert
         cut.WaitForState(() => brandingApi.UploadedContent is not null);
@@ -411,11 +394,10 @@ public sealed class BrandingTests : BunitContext
     {
         // Arrange
         brandingApi.UploadFailureStatus = HttpStatusCode.BadRequest;
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "logo.png", contentType: "image/png"));
+        cut.UploadLogo([1, 2, 3]);
 
         // Assert
         cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
@@ -430,8 +412,7 @@ public sealed class BrandingTests : BunitContext
     public void Shows_fixed_error_copy_when_the_declared_type_is_empty_or_malformed(string declaredType)
     {
         // Arrange
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "logo.png", contentType: declaredType));
@@ -446,9 +427,8 @@ public sealed class BrandingTests : BunitContext
     public void Cancels_the_upload_token_when_the_page_is_disposed()
     {
         // Arrange
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "logo.png", contentType: "image/png"));
+        var cut = this.OpenBranding();
+        cut.UploadLogo([1, 2, 3]);
         cut.WaitForState(() => brandingApi.UploadedContent is not null);
         var token = brandingApi.UploadedToken;
         token.CanBeCanceled.ShouldBeTrue();
@@ -467,11 +447,10 @@ public sealed class BrandingTests : BunitContext
     {
         // Arrange
         brandingApi.UploadFailureStatus = refusal;
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1], "logo.png", contentType: "image/png"));
+        cut.UploadLogo([1]);
 
         // Assert
         cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
@@ -502,13 +481,12 @@ public sealed class BrandingTests : BunitContext
     public void Uploading_a_logo_keeps_unsaved_edits_to_other_fields()
     {
         // Arrange
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
         cut.Find("#branding-brand-name").Change("Unsaved name");
         cut.Find("#branding-primary-color").Change("#123456");
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2], "logo.png", contentType: "image/png"));
+        cut.UploadLogo([1, 2]);
 
         // Assert
         cut.WaitForState(() => cut.Find("#branding-logo-status").TextContent == "A logo is set.");
@@ -520,8 +498,7 @@ public sealed class BrandingTests : BunitContext
     public async Task A_file_dialog_change_without_a_file_does_nothing()
     {
         // Arrange
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         var input = cut.FindComponent<InputFile>().Instance;
@@ -538,12 +515,11 @@ public sealed class BrandingTests : BunitContext
     {
         // Arrange
         brandingApi.UploadFailureStatus = HttpStatusCode.BadRequest;
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
         cut.Find("#branding-logo-file").GetAttribute("aria-invalid").ShouldBeNull();
 
         // Act
-        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1], "logo.png", contentType: "image/png"));
+        cut.UploadLogo([1]);
 
         // Assert
         cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
@@ -582,8 +558,7 @@ public sealed class BrandingTests : BunitContext
     public void Preview_follows_a_colour_and_a_font_change_before_saving()
     {
         // Arrange
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("#branding-primary-color").Change("#1D4ED8");
@@ -600,8 +575,7 @@ public sealed class BrandingTests : BunitContext
     public void Preview_keeps_the_last_readable_theme_and_lists_an_unreadable_colour()
     {
         // Arrange
-        var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
+        var cut = this.OpenBranding();
 
         // Act
         cut.Find("#branding-primary-color").Change("teal");

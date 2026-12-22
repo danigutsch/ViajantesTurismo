@@ -27,8 +27,7 @@ public sealed class AdminApiPrivacyTests
             services.Replace(ServiceDescriptor.Scoped<ICustomerStore>(_ => new FakeCustomerStore([email])));
             services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var request = DtoBuilders.BuildCreateCustomerDto(email: email);
 
         // Act
@@ -61,8 +60,7 @@ public sealed class AdminApiPrivacyTests
             services.Replace(ServiceDescriptor.Scoped<ICustomerStore>(_ => customerStore));
             services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var request = DtoBuilders.BuildUpdateCustomerDto(email: duplicateEmail);
 
         // Act
@@ -94,8 +92,7 @@ public sealed class AdminApiPrivacyTests
             services.Replace(ServiceDescriptor.Scoped<ITourStore>(_ => tourStore));
             services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.PostAsJsonAsync(
@@ -123,8 +120,7 @@ public sealed class AdminApiPrivacyTests
             services.Replace(ServiceDescriptor.Scoped<ITourStore>(_ => tourStore));
             services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
         });
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
 
         // Act
         using var response = await client.PutIfMatch(
@@ -147,8 +143,7 @@ public sealed class AdminApiPrivacyTests
         await using var factory = AdminApiTestHost.Create(
             services => services.RemoveAll<CreateTourCommandHandler>(),
             environment: Environments.Production);
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var client = factory.CreateClientAs("Admin");
         var request = DtoBuilders.BuildCreateTourDto(identifier: sensitiveIdentifier);
 
         // Act

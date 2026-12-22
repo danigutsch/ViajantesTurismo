@@ -1,5 +1,4 @@
 using ViajantesTurismo.Admin.Application.Customers.UpdateCustomer;
-using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using SharedKernel.Results;
@@ -25,46 +24,7 @@ public sealed class UpdateCustomerCommandHandlerTests
         var existing = EntityBuilders.BuildCustomer(new CustomerOptions(Email: "original@example.com"));
         _store.Seed(existing);
 
-        var command = new UpdateCustomerCommand(
-            existing.Id,
-            static _ => true,
-            new PersonalInfoDto
-            {
-                FirstName = "John",
-                LastName = "Smith",
-                BirthDate = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddYears(-30)),
-                Gender = "Male",
-                Nationality = "USA",
-                Occupation = "Engineer"
-            },
-            new IdentificationInfoDto { NationalId = "ID123", IdNationality = "USA" },
-            new ContactInfoDto
-            {
-                Email = "updated@example.com",
-                Mobile = "+1000000000",
-                Instagram = null,
-                Facebook = null
-            },
-            new AddressDto
-            {
-                Street = "Street",
-                Complement = "Comp",
-                Neighborhood = "Neighborhood",
-                PostalCode = "12345",
-                City = "City",
-                State = "State",
-                Country = "BR"
-            },
-            new PhysicalInfoDto { WeightKg = 70m, HeightCentimeters = 180, BikeType = BikeTypeDto.Regular },
-            new AccommodationPreferencesDto
-            {
-                RoomType = RoomTypeDto.DoubleOccupancy,
-                BedType = BedTypeDto.SingleBed,
-                CompanionId = null
-            },
-            new EmergencyContactDto { Name = "Jane Doe", Mobile = "+1000000001" },
-            new MedicalInfoDto { Allergies = "None", AdditionalInfo = null }
-        );
+        var command = CustomerCommands.Update(existing.Id, DtoBuilders.BuildUpdateCustomerDto(lastName: "Smith", email: "updated@example.com"));
 
         // Act
         var result = await _sut.Handle(command, CancellationToken.None);
@@ -81,46 +41,7 @@ public sealed class UpdateCustomerCommandHandlerTests
     public async Task Handle_returns_notfound_for_missing_customer()
     {
         // Arrange
-        var command = new UpdateCustomerCommand(
-            Guid.NewGuid(),
-            static _ => true,
-            new PersonalInfoDto
-            {
-                FirstName = "John",
-                LastName = "Doe",
-                BirthDate = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddYears(-30)),
-                Gender = "Male",
-                Nationality = "USA",
-                Occupation = "Engineer"
-            },
-            new IdentificationInfoDto { NationalId = "ID123", IdNationality = "USA" },
-            new ContactInfoDto
-            {
-                Email = "nonexistent@example.com",
-                Mobile = "+1000000000",
-                Instagram = null,
-                Facebook = null
-            },
-            new AddressDto
-            {
-                Street = "Street",
-                Complement = "Comp",
-                Neighborhood = "Neighborhood",
-                PostalCode = "12345",
-                City = "City",
-                State = "State",
-                Country = "BR"
-            },
-            new PhysicalInfoDto { WeightKg = 70m, HeightCentimeters = 180, BikeType = BikeTypeDto.Regular },
-            new AccommodationPreferencesDto
-            {
-                RoomType = RoomTypeDto.DoubleOccupancy,
-                BedType = BedTypeDto.SingleBed,
-                CompanionId = null
-            },
-            new EmergencyContactDto { Name = "Jane Doe", Mobile = "+1000000001" },
-            new MedicalInfoDto { Allergies = "None", AdditionalInfo = null }
-        );
+        var command = CustomerCommands.Update(Guid.NewGuid(), DtoBuilders.BuildUpdateCustomerDto(email: "nonexistent@example.com"));
 
         // Act
         var result = await _sut.Handle(command, CancellationToken.None);
@@ -139,63 +60,7 @@ public sealed class UpdateCustomerCommandHandlerTests
         _store.Seed(existing1);
         _store.Seed(existing2);
 
-        var command = new UpdateCustomerCommand(
-            existing1.Id,
-            static _ => true,
-            new PersonalInfoDto
-            {
-                FirstName = existing1.PersonalInfo.FirstName,
-                LastName = existing1.PersonalInfo.LastName,
-                BirthDate = existing1.PersonalInfo.BirthDate.Value,
-                Gender = existing1.PersonalInfo.Gender,
-                Nationality = existing1.PersonalInfo.Nationality,
-                Occupation = existing1.PersonalInfo.Occupation
-            },
-            new IdentificationInfoDto
-            {
-                NationalId = existing1.IdentificationInfo.NationalId,
-                IdNationality = existing1.IdentificationInfo.IdNationality
-            },
-            new ContactInfoDto
-            {
-                Email = "dup@example.com",
-                Mobile = existing1.ContactInfo.Mobile.Value,
-                Instagram = null,
-                Facebook = null
-            },
-            new AddressDto
-            {
-                Street = "Street",
-                Complement = "Comp",
-                Neighborhood = "Neighborhood",
-                PostalCode = "12345",
-                City = "City",
-                State = "State",
-                Country = "BR"
-            },
-            new PhysicalInfoDto
-            {
-                WeightKg = existing1.PhysicalInfo.WeightKg,
-                HeightCentimeters = existing1.PhysicalInfo.HeightCentimeters,
-                BikeType = BikeTypeDto.Regular
-            },
-            new AccommodationPreferencesDto
-            {
-                RoomType = RoomTypeDto.DoubleOccupancy,
-                BedType = BedTypeDto.SingleBed,
-                CompanionId = null
-            },
-            new EmergencyContactDto
-            {
-                Name = existing1.EmergencyContact.Name,
-                Mobile = existing1.EmergencyContact.Mobile.Value
-            },
-            new MedicalInfoDto
-            {
-                Allergies = existing1.MedicalInfo.Allergies,
-                AdditionalInfo = existing1.MedicalInfo.AdditionalInfo
-            }
-        );
+        var command = CustomerCommands.Update(existing1.Id, DtoBuilders.BuildUpdateCustomerDto(email: "dup@example.com"));
 
         // Act
         var result = await _sut.Handle(command, CancellationToken.None);
@@ -212,24 +77,18 @@ public sealed class UpdateCustomerCommandHandlerTests
         var existing = EntityBuilders.BuildCustomer(new CustomerOptions(Email: "address@example.com"));
         _store.Seed(existing);
         var originalStreet = existing.Address.Street;
-        var dto = DtoBuilders.BuildCreateCustomerDto(email: "address@example.com");
-        var command = new UpdateCustomerCommand(
-            existing.Id,
-            static _ => true,
-            dto.PersonalInfo,
-            dto.IdentificationInfo,
-            dto.ContactInfo,
-            dto.Address with
+        var valid = CustomerCommands.Update(existing.Id, DtoBuilders.BuildUpdateCustomerDto(email: "address@example.com"));
+        var command = valid with
+        {
+            Address = valid.Address with
             {
                 Street = ""
             },
-            dto.PhysicalInfo,
-            dto.AccommodationPreferences,
-            dto.EmergencyContact,
-            dto.MedicalInfo with
+            MedicalInfo = valid.MedicalInfo with
             {
                 Allergies = new string('A', 501)
-            });
+            }
+        };
 
         // Act
         var result = await _sut.Handle(command, CancellationToken.None);

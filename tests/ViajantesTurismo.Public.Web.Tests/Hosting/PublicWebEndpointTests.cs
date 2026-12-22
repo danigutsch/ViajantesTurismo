@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Mvc.Testing;
-
 namespace ViajantesTurismo.Public.Web.Tests.Hosting;
 
 [Trait(TestTraitNames.CategoryName, TestTraitValues.EndpointCategory)]
@@ -13,17 +11,15 @@ public sealed class PublicWebEndpointTests
     public async Task Public_ssr_routes_return_expected_content(string path, string expectedHeading)
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start();
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("text/html");
-        content.ShouldContain($"<h1 class=\"site-section__title\">{expectedHeading}</h1>", StringComparison.Ordinal);
+        response.Text.ShouldContain($"<h1 class=\"site-section__title\">{expectedHeading}</h1>", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -37,21 +33,14 @@ public sealed class PublicWebEndpointTests
         {
             ThrowOperationCanceledExceptionOnListRequests = true
         };
-        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start(catalogApi);
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
-        cacheControl.NoStore.ShouldBeTrue();
-        response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
-        var expires = response.Headers.NonValidated.TryGetValues("Expires", out var values)
-            ? values
-            : response.Content.Headers.NonValidated["Expires"];
-        expires.ShouldHaveSingleItem().ShouldBe("Thu, 01 Jan 1970 00:00:00 GMT");
+        response.ShouldForbidEveryCache();
     }
 
     [Theory]
@@ -60,11 +49,10 @@ public sealed class PublicWebEndpointTests
     public async Task Default_health_endpoint_returns_success(string path)
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient();
+        await using var site = PublicSite.Start();
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -74,14 +62,11 @@ public sealed class PublicWebEndpointTests
     public async Task Error_endpoint_returns_problem_response()
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false
-        });
+        await using var site = PublicSite.Start();
+        site.WithoutFollowingRedirects();
 
         // Act
-        using var response = await client.GetAsync(new Uri("/Error", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await site.Get("/Error");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
@@ -94,21 +79,15 @@ public sealed class PublicWebEndpointTests
     public async Task Production_default_health_endpoint_returns_safe_status_text(string path)
     {
         // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory(
-            environment: "Production",
-            canonicalOrigin: "https://public.example.test");
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false
-        });
+        await using var site = PublicSite.InProduction();
+        site.WithoutFollowingRedirects();
 
         // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
-        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var response = await site.Get(path);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("text/plain");
-        body.ShouldBe("Healthy");
+        response.Text.ShouldBe("Healthy");
     }
 }

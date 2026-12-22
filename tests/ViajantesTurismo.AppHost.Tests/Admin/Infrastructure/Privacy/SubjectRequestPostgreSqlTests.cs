@@ -4,7 +4,6 @@ using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
-using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Privacy;
 
@@ -17,14 +16,9 @@ public sealed class SubjectRequestPostgreSqlTests(AppHostPostgreSqlFixture fixtu
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
-        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId);
-        await session.Seed(document, ct);
-        var finalizedId = document.Lineage.Revisions.Where(revision => revision.IsFinalized).ShouldHaveSingleItem().Id;
-        var draftId = document.Lineage.Revisions.Where(revision => !revision.IsFinalized).ShouldHaveSingleItem().Id;
+        await using var trip = await SubjectBookingScenario.ConfirmedDoubleBooking(fixture, ct);
+        var (bookingId, principalId, companionId, session) = trip;
+        var document = await trip.SeedFinalizedDocumentWithDraft(null, ct);
         await session.CompleteWithNotes(bookingId, ct);
         var companionInventory = await session.Locate(companionId, ct);
         var caseId = await session.OpenVerified("Erasure", principalId, ct);
@@ -41,7 +35,7 @@ public sealed class SubjectRequestPostgreSqlTests(AppHostPostgreSqlFixture fixtu
         // Assert
         companionInventory.Documents.Count.ShouldBe(2);
         erased.IsSuccess.ShouldBeTrue();
-        after.Documents.ShouldHaveSingleItem().DocumentId.ShouldBe(finalizedId);
+        after.Documents.ShouldHaveSingleItem().DocumentId.ShouldBe(document.FinalizedId);
         var subjectCase = read.ShouldNotBeNull();
         subjectCase.Status.ShouldBe(nameof(SubjectRequestStatus.Completed));
         subjectCase.ErasedDraftRevisionCount.ShouldBe(1);
@@ -63,7 +57,7 @@ public sealed class SubjectRequestPostgreSqlTests(AppHostPostgreSqlFixture fixtu
         ]);
         dispositions.OrderBy(entry => entry.Kind).ToArray().ShouldBe(
         [
-            (DocumentDispositionKind.DraftRevisionErased, draftId, document.Id),
+            (DocumentDispositionKind.DraftRevisionErased, document.DraftId, document.DocumentId),
             (DocumentDispositionKind.CustomerAnonymized, principalId, null),
             (DocumentDispositionKind.BookingStaffTextErased, bookingId, null),
             (DocumentDispositionKind.SubjectRequestOpened, caseId, null),
@@ -78,13 +72,10 @@ public sealed class SubjectRequestPostgreSqlTests(AppHostPostgreSqlFixture fixtu
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, principalId, _) = await scenario.SeedConfirmedDoubleBooking(now, ct);
-        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId);
-        await session.Seed(document, ct);
-        await session.PlaceHold(document.Id, ct);
+        await using var trip = await SubjectBookingScenario.ConfirmedDoubleBooking(fixture, ct);
+        var (bookingId, principalId, _, session) = trip;
+        var document = await trip.SeedFinalizedDocumentWithDraft(null, ct);
+        await session.PlaceHold(document.DocumentId, ct);
         var caseId = await session.OpenVerified("Erasure", principalId, ct);
 
         // Act
@@ -104,10 +95,8 @@ public sealed class SubjectRequestPostgreSqlTests(AppHostPostgreSqlFixture fixtu
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, principalId, _) = await scenario.SeedConfirmedDoubleBooking(now, ct);
-        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
+        await using var trip = await SubjectBookingScenario.ConfirmedDoubleBooking(fixture, ct);
+        var (bookingId, principalId, _, session) = trip;
         await session.CompleteWithDiscountReason(bookingId, ct);
         var before = await session.Locate(principalId, ct);
         var caseId = await session.OpenVerified("Erasure", principalId, ct);
@@ -132,11 +121,9 @@ public sealed class SubjectRequestPostgreSqlTests(AppHostPostgreSqlFixture fixtu
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
-        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]), ct);
+        await using var trip = await SubjectBookingScenario.ConfirmedDoubleBooking(fixture, ct);
+        var (bookingId, principalId, companionId, session) = trip;
+        await trip.SeedFinalizedDocumentWithDraft([principalId, companionId], ct);
         var before = await session.Locate(companionId, ct);
 
         // Act
@@ -155,11 +142,9 @@ public sealed class SubjectRequestPostgreSqlTests(AppHostPostgreSqlFixture fixtu
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, principalId, _) = await scenario.SeedConfirmedDoubleBooking(now, ct);
-        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId), ct);
+        await using var trip = await SubjectBookingScenario.ConfirmedDoubleBooking(fixture, ct);
+        var (bookingId, principalId, _, session) = trip;
+        await trip.SeedFinalizedDocumentWithDraft(null, ct);
         var caseId = await session.OpenVerified("Access", principalId, ct);
 
         // Act
@@ -178,10 +163,8 @@ public sealed class SubjectRequestPostgreSqlTests(AppHostPostgreSqlFixture fixtu
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, _, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
-        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
+        await using var trip = await SubjectBookingScenario.ConfirmedDoubleBooking(fixture, ct);
+        var (bookingId, _, companionId, session) = trip;
         var caseId = await session.OpenVerified("Erasure", companionId, ct);
 
         // Act

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text.Json;
-using Microsoft.AspNetCore.Components;
 using SharedKernel.AspNetCore.Authentication.Bff;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Http;
@@ -31,7 +30,7 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
         };
 
         // Act
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, DocumentMaintenanceScheduleScenario.Schedule()));
+        var panel = scenario.OpenPanel();
 
         // Assert
         panel.Find("section[aria-label='Durable schedule']").TextContent.ShouldContain("Scheduled", StringComparison.Ordinal);
@@ -49,7 +48,7 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
         using var scenario = new DocumentMaintenanceScheduleScenario(this, ControllerRole);
 
         // Act
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, DocumentMaintenanceScheduleScenario.Schedule(null)));
+        var panel = scenario.OpenPanel(DocumentMaintenanceScheduleScenario.Schedule(null));
 
         // Assert
         panel.Find("section[aria-label='Durable schedule']").TextContent.ShouldContain("Registration pending", StringComparison.Ordinal);
@@ -71,7 +70,7 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
         };
 
         // Act
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, schedule));
+        var panel = scenario.OpenPanel(schedule);
 
         // Assert
         var state = panel.Find("section[aria-label='Durable schedule']").TextContent;
@@ -89,13 +88,13 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
     {
         // Arrange
         using var scenario = new DocumentMaintenanceScheduleScenario(this, role);
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, DocumentMaintenanceScheduleScenario.Schedule(paused)));
+        var panel = scenario.OpenPanel(paused);
 
         // Act
-        await panel.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == label).ClickAsync();
+        await panel.Click(label);
         var requestsBeforeConfirmation = scenario.Controls.Count;
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "  Planned maintenance  " });
-        await panel.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
+        await panel.EnterReason("  Planned maintenance  ");
+        await panel.ConfirmControl();
 
         // Assert
         requestsBeforeConfirmation.ShouldBe(0);
@@ -114,20 +113,20 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
     {
         // Arrange
         using var scenario = new DocumentMaintenanceScheduleScenario(this, ControllerRole);
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, DocumentMaintenanceScheduleScenario.Schedule()));
+        var panel = scenario.OpenPanel();
 
         // Act
-        await panel.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Queue a run").ClickAsync();
+        await panel.Click("Queue a run");
         var limit = panel.Find(ReasonSelector).GetAttribute("maxlength");
-        await panel.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
+        await panel.ConfirmControl();
         var rejectedBlank = panel.Find("[role='alert']").TextContent;
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = new string('x', ContractConstants.MaxDocumentMaintenanceControlReasonLength + 1) });
-        await panel.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
+        await panel.EnterReason(new string('x', ContractConstants.MaxDocumentMaintenanceControlReasonLength + 1));
+        await panel.ConfirmControl();
         var rejectedLong = panel.Find("[role='alert']").TextContent;
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Check\0retention" });
-        await panel.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
+        await panel.EnterReason("Check\0retention");
+        await panel.ConfirmControl();
         var rejectedNullCharacter = panel.Find("[role='alert']").TextContent;
-        await panel.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Cancel").ClickAsync();
+        await panel.ClickInConfirmation("Cancel");
 
         // Assert
         limit.ShouldBe("500");
@@ -154,15 +153,15 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
         {
             ActiveRun = active,
         };
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, schedule));
+        var panel = scenario.OpenPanel(schedule);
 
         // Act
-        await panel.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Queue a run").ClickAsync();
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Check the retention drain" });
-        await panel.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
+        await panel.Click("Queue a run");
+        await panel.EnterReason("Check the retention drain");
+        await panel.ConfirmControl();
         var failedMessage = panel.Find("[role='alert']").TextContent;
         var failedMarkup = panel.Markup;
-        await panel.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Resend same request").ClickAsync();
+        await panel.ClickInConfirmation("Resend same request");
 
         // Assert
         failedMessage.ShouldBe("The request outcome is unknown. You can resend the same confirmed request.");
@@ -184,17 +183,16 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
     {
         // Arrange
         using var scenario = new DocumentMaintenanceScheduleScenario(this, ControllerRole) { ControlStatus = status };
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, DocumentMaintenanceScheduleScenario.Schedule()));
+        var panel = scenario.OpenPanel();
 
         // Act
-        await panel.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Pause schedule").ClickAsync();
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Private audit reason" });
-        await panel.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
+        await panel.Click("Pause schedule");
+        await panel.EnterReason("Private audit reason");
+        await panel.ConfirmControl();
 
         // Assert
         scenario.Controls.ShouldHaveSingleItem();
-        panel.Find("[role='alert']").TextContent.ShouldBe("Schedule control is unavailable for this session.");
-        panel.FindAll("section[aria-label='Durable schedule'] button").ShouldBeEmpty();
+        panel.ShouldHaveWithdrawnControls();
         panel.Markup.ShouldNotContain("Private audit reason", StringComparison.Ordinal);
         panel.Markup.ShouldNotContain("synthetic-private-control-detail", StringComparison.Ordinal);
     }
@@ -207,16 +205,15 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
         {
             NextControlFailure = new UserTokenUnavailableException("synthetic-private-control-token"),
         };
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, DocumentMaintenanceScheduleScenario.Schedule()));
+        var panel = scenario.OpenPanel();
 
         // Act
-        await panel.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Pause schedule").ClickAsync();
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Document retention review" });
-        await panel.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
+        await panel.Click("Pause schedule");
+        await panel.EnterReason("Document retention review");
+        await panel.ConfirmControl();
 
         // Assert
-        panel.Find("[role='alert']").TextContent.ShouldBe("Schedule control is unavailable for this session.");
-        panel.FindAll("section[aria-label='Durable schedule'] button").ShouldBeEmpty();
+        panel.ShouldHaveWithdrawnControls();
         panel.Markup.ShouldNotContain("Document retention review", StringComparison.Ordinal);
         panel.Markup.ShouldNotContain("synthetic-private-control-token", StringComparison.Ordinal);
         scenario.Reads.ShouldHaveSingleItem();
@@ -235,7 +232,7 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
                  "next":{"startedAtUtc":"2026-11-25T15:00:00Z","runId":"11111111-1111-1111-1111-111111111111"}}
                 """,
         };
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, DocumentMaintenanceScheduleScenario.Schedule()));
+        var panel = scenario.OpenPanel();
         scenario.ExecutionStatus = tokenUnavailable ? HttpStatusCode.OK : HttpStatusCode.ServiceUnavailable;
         scenario.NextExecutionFailure = tokenUnavailable ? new UserTokenUnavailableException("synthetic-private-execution-token") : null;
 
@@ -266,15 +263,15 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
         using var gate = new GatedHttpMessageHandler(handler);
         using var http = new HttpClient(gate, disposeHandler: false) { BaseAddress = new Uri("https://admin.example.test") };
         Services.AddSingleton<IDocumentMaintenanceExecutionsApiClient>(new DocumentMaintenanceApiClient(http));
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, DocumentMaintenanceScheduleScenario.Schedule()));
+        var panel = scenario.OpenPanel();
         await gate.WaitForRequests(1, Xunit.TestContext.Current.CancellationToken);
 
         // Act
         var loadingMessage = panel.Find("section[aria-label='Scheduler executions'] [role='status']").TextContent;
         var pagerDisabled = panel.FindAll("nav button").All(button => button.HasAttribute("disabled"));
-        await panel.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Queue a run").ClickAsync();
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Check the retention drain" });
-        await panel.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
+        await panel.Click("Queue a run");
+        await panel.EnterReason("Check the retention drain");
+        await panel.ConfirmControl();
         gate.Release();
 
         // Assert
@@ -302,16 +299,16 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
         var timeline = Render<DocumentMaintenanceTimeline>(parameters => parameters.Add(item => item.Job, "drafts"));
 
         // Act
-        await timeline.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Pause schedule").ClickAsync();
-        await timeline.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "First confirmed reason" });
-        await timeline.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
+        await timeline.Click("Pause schedule");
+        await timeline.EnterReason("First confirmed reason");
+        await timeline.ConfirmControl();
         var rejection = timeline.Find("[role='alert']").TextContent;
         var rejectedMarkup = timeline.Markup;
         scenario.ControlStatus = HttpStatusCode.NoContent;
-        await timeline.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Resume schedule").ClickAsync();
+        await timeline.Click("Resume schedule");
         var keptReason = timeline.Find(ReasonSelector).GetAttribute("value");
-        await timeline.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Confirm current state" });
-        await timeline.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
+        await timeline.EnterReason("Confirm current state");
+        await timeline.ConfirmControl();
 
         // Assert
         rejection.ShouldBe("The schedule changed, or it could not accept this action. Review the current state, then choose the action again if it still applies. Your reason is kept.");
@@ -346,8 +343,8 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
         using var timelineHttp = new HttpClient(timelineHandler) { BaseAddress = new Uri("https://admin.example.test") };
         Services.AddSingleton<IDocumentMaintenanceTimelineApiClient>(new DocumentMaintenanceApiClient(timelineHttp));
         var timeline = Render<DocumentMaintenanceTimeline>(parameters => parameters.Add(item => item.Job, "drafts"));
-        await timeline.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Pause schedule").ClickAsync();
-        await timeline.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Review draft retention" });
+        await timeline.Click("Pause schedule");
+        await timeline.EnterReason("Review draft retention");
 
         // Act
         var confirmation = timeline.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
@@ -385,16 +382,16 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
                 {"executions":[{"runId":"{{{failedId}}}","startedAtUtc":"2026-11-24T15:00:00Z","status":"Failed"}],"next":null}
                 """,
         };
-        var panel = Render<DocumentMaintenanceSchedulePanel>(parameters => parameters.Add(item => item.Schedule, DocumentMaintenanceScheduleScenario.Schedule()));
+        var panel = scenario.OpenPanel();
 
         // Act
         var initiallyAvailableRetries = panel.FindAll("table button").Count;
-        await panel.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Earlier executions").ClickAsync();
+        await panel.Click("Earlier executions");
         var cursorRequest = scenario.Reads.ShouldHaveSingleItem(request => !string.IsNullOrEmpty(request.Message.RequestUri?.Query));
         await panel.FindAll("table button").ShouldHaveSingleItem().ClickAsync();
         var confirmationTarget = panel.Find("fieldset code").TextContent;
-        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Retry the failed batch" });
-        await panel.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
+        await panel.EnterReason("Retry the failed batch");
+        await panel.ConfirmControl();
 
         // Assert
         initiallyAvailableRetries.ShouldBe(0);

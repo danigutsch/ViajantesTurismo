@@ -30,4 +30,44 @@ internal static class PublicContentActions
         await cut.Find("#en-us-title").ChangeAsync(title);
         await cut.Find("form").SubmitAsync();
     }
+
+    /// <summary>Renders the editor over an API with no entries, ready for a new one.</summary>
+    public static IRenderedComponent<PublicContent> RenderEmptyEditor(this BunitContext context)
+    {
+        var cut = context.Render<PublicContent>();
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        return cut;
+    }
+
+    /// <summary>Renders the editor with the only listed entry, <paramref name="key" />, loaded into the form.</summary>
+    public static IRenderedComponent<PublicContent> RenderEditorWithEntry(this BunitContext context, string key)
+    {
+        var cut = context.Render<PublicContent>();
+        cut.WaitForState(() => cut.Markup.Contains(key, StringComparison.Ordinal));
+        cut.Find("button.list-group-item").Click();
+        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == key);
+        return cut;
+    }
+
+    /// <summary>Types the English title and body.</summary>
+    public static void EnterEnglish(this IRenderedComponent<PublicContent> cut, string title = "Welcome")
+    {
+        cut.Find("#en-us-title").Change(title);
+        cut.Find("#en-us-body").Change("Ride with us");
+    }
+
+    /// <summary>Types the Portuguese title and body.</summary>
+    public static void EnterPortuguese(this IRenderedComponent<PublicContent> cut)
+    {
+        cut.Find("#pt-br-title").Change("Bem-vindo");
+        cut.Find("#pt-br-body").Change("Pedale conosco");
+    }
+
+    /// <summary>Types the key and both languages of a new entry.</summary>
+    public static void EnterCompleteEntry(this IRenderedComponent<PublicContent> cut, string englishTitle = "Welcome")
+    {
+        cut.Find("#content-key").Change("home.hero");
+        cut.EnterEnglish(englishTitle);
+        cut.EnterPortuguese();
+    }
 }

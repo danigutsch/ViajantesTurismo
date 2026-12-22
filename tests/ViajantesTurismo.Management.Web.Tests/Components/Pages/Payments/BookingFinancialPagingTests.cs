@@ -13,23 +13,11 @@ public sealed class BookingFinancialPagingTests : BunitContext
     private readonly Guid _bookingId;
     public BookingFinancialPagingTests()
     {
-        var booking = BuildBookingDto() with
-        {
-            Currency = "EUR"
-        };
         var bookings = new FakeBookingsApiClient();
-        bookings.AddBooking(booking);
+        var booking = bookings.AddEuroBooking();
         _bookingId = booking.Id;
-        Services.AddSingleton<IBookingsApiClient>(bookings);
-        Services.AddSingleton<BookingFinancialPagingScenario>();
-        Services.AddSingleton(services => new HttpClient(services.GetRequiredService<BookingFinancialPagingScenario>().Transport, disposeHandler: false) { BaseAddress = new Uri("https://payments.example.test") });
-        Services.AddSingleton<IBookingPaymentsApiClient>(services => new BookingPaymentsApiClient(services.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<StaffDirectoryStub>();
-        Services.AddSingleton(services => services.GetRequiredService<StaffDirectoryStub>().Client);
-        Services.AddSingleton(TimeProvider.System);
-        var authorization = AddAuthorization();
-        authorization.SetAuthorized("owner");
-        authorization.SetRoles("Admin");
+        this.AddBookingFinancialPaging(bookings);
+        this.SignInAsPaymentAdmin();
     }
 
     [Theory]
@@ -130,8 +118,7 @@ public sealed class BookingFinancialPagingTests : BunitContext
     public void Each_sensitive_evidence_button_reveals_only_its_selected_section(string label, BookingFinancialSection section)
     {
         // Arrange
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, _bookingId));
-        page.WaitForAssertion(() => page.Find("nav[aria-label='Receipt history pages']"));
+        var page = this.OpenFinances(_bookingId, "nav[aria-label='Receipt history pages']");
 
         // Act
         page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == label).Click();

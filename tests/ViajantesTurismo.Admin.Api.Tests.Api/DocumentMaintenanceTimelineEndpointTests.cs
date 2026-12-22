@@ -20,15 +20,10 @@ public sealed class DocumentMaintenanceTimelineEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var query = new StubDocumentMaintenanceTimelineQuery(new GetDocumentMaintenanceTimelineDto { Runs = [] });
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceTimelineQuery>(query));
-        using var client = factory.CreateClient();
-        if (role is not null)
-        {
-            AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
-        }
+        await using var api = AdminApiScenario.Serving<IDocumentMaintenanceTimelineQuery>(query, role);
 
         // Act
-        using var response = await client.GetAsync(new Uri(Path, UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri(Path, UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(expected);
@@ -47,13 +42,11 @@ public sealed class DocumentMaintenanceTimelineEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var query = new StubDocumentMaintenanceTimelineQuery(new GetDocumentMaintenanceTimelineDto { Runs = [] });
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceTimelineQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminApiScenario.Serving<IDocumentMaintenanceTimelineQuery>(query);
 
         // Act
         var path = suffix is null ? "/api/v1/operations/document-maintenance/unknown" : Path + suffix;
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), ct);
+        using var response = await api.Client.GetAsync(new Uri(path, UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(expected);
@@ -75,13 +68,11 @@ public sealed class DocumentMaintenanceTimelineEndpointTests
             Runs = [new DocumentMaintenanceRunDto(next.OccurredAtUtc.UtcDateTime, 2, 1, "Refused")],
             Next = next,
         });
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceTimelineQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminApiScenario.Serving<IDocumentMaintenanceTimelineQuery>(query);
         var route = new Uri($"{Path}?limit=1&beforeOccurredAt=2026-11-24T08%3A00%3A00Z&beforeRunId={runId:D}", UriKind.Relative);
 
         // Act
-        using var response = await client.GetAsync(route, ct);
+        using var response = await api.Client.GetAsync(route, ct);
         var json = await response.Content.ReadAsStringAsync(ct);
         using var document = JsonDocument.Parse(json);
         var row = document.RootElement.GetProperty("runs").EnumerateArray().ShouldHaveSingleItem();
@@ -102,13 +93,11 @@ public sealed class DocumentMaintenanceTimelineEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var query = new StubDocumentMaintenanceTimelineQuery(new GetDocumentMaintenanceTimelineDto { Runs = [] });
-        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IDocumentMaintenanceTimelineQuery>(query));
-        using var client = factory.CreateClient();
-        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        await using var api = AdminApiScenario.Serving<IDocumentMaintenanceTimelineQuery>(query);
         var route = new Uri("/api/v1/operations/document-maintenance/idempotency", UriKind.Relative);
 
         // Act
-        using var response = await client.GetAsync(route, ct);
+        using var response = await api.Client.GetAsync(route, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);

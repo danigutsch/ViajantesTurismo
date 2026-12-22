@@ -16,7 +16,7 @@ public sealed class CatalogPublicContentEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -31,7 +31,7 @@ public sealed class CatalogPublicContentEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
 
         // Act
@@ -49,7 +49,7 @@ public sealed class CatalogPublicContentEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         using var client = scenario.CreateClient();
         using var saved = await client.PutAsJsonAsync(
             new Uri(ManagementPath + "/home.hero", UriKind.Relative), PublicContentEndpointTestData.CreateWelcomeRequest(), ct);
@@ -70,7 +70,7 @@ public sealed class CatalogPublicContentEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var cache = new FailingEvictionOutputCacheStore();
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
+        await using var scenario = await CatalogTourEndpointScenario.Draft(ct);
         scenario.Replace<IOutputCacheStore>(cache);
         using var client = scenario.CreateClient();
 
