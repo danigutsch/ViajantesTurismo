@@ -22,6 +22,14 @@ internal static class DocumentRejectionAuditAssertions
         recorded.DocumentLineageId.ShouldBeNull();
     }
 
+    /// <summary>Asserts evidence for the reason that identifies the document.</summary>
+    public static void ShouldRecordForDocument(this DocumentRejectionAudit? audit, DocumentAuditReasonCode reason, Guid documentId)
+    {
+        var recorded = audit.ShouldNotBeNull();
+        recorded.ReasonCode.ShouldBe(reason);
+        recorded.DocumentId.ShouldBe(documentId);
+    }
+
     /// <summary>Asserts evidence that identifies only the booking.</summary>
     public static void ShouldRecordForBooking(this DocumentRejectionAudit? audit, DocumentAuditReasonCode reason, Guid bookingId)
     {

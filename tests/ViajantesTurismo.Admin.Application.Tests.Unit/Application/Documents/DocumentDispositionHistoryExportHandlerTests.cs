@@ -114,8 +114,7 @@ public sealed class DocumentDispositionHistoryExportHandlerTests
     {
         // Arrange
         var scenario = new DocumentDispositionExportScenario(Now);
-        scenario.Source.Add(DocumentDispositionTestData.Removal(LineageId, BackupPoint.AddMinutes(1)));
-        scenario.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
+        scenario.AddAuditPurgeAndWatermark(LineageId, BackupPoint);
         var file = (await scenario.Export(null, TestContext.Current.CancellationToken)).Value;
         _ = await scenario.Replay(BackupPoint, file, TestContext.Current.CancellationToken);
         scenario.Target.Calls.Clear();
@@ -137,8 +136,7 @@ public sealed class DocumentDispositionHistoryExportHandlerTests
     {
         // Arrange
         var scenario = new DocumentDispositionExportScenario(Now);
-        scenario.Source.Add(DocumentDispositionTestData.Removal(LineageId, BackupPoint.AddMinutes(1)));
-        scenario.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
+        scenario.AddAuditPurgeAndWatermark(LineageId, BackupPoint);
         var file = (await scenario.Export(null, TestContext.Current.CancellationToken)).Value;
         var exportAudits = scenario.Audits.Records.Count;
         var tampered = new ReplayDocumentDispositionHistoryExportCommand(
@@ -238,8 +236,7 @@ public sealed class DocumentDispositionHistoryExportHandlerTests
     {
         // Arrange
         var scenario = new DocumentDispositionExportScenario(Now);
-        scenario.Source.Add(DocumentDispositionTestData.Removal(LineageId, BackupPoint.AddMinutes(1)));
-        scenario.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
+        scenario.AddAuditPurgeAndWatermark(LineageId, BackupPoint);
 
         // Act
         var file = (await scenario.Export(null, TestContext.Current.CancellationToken)).Value;
@@ -255,8 +252,7 @@ public sealed class DocumentDispositionHistoryExportHandlerTests
     {
         // Arrange
         var signed = new DocumentDispositionExportScenario(Now);
-        signed.Source.Add(DocumentDispositionTestData.Removal(LineageId, BackupPoint.AddMinutes(1)));
-        signed.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
+        signed.AddAuditPurgeAndWatermark(LineageId, BackupPoint);
         var file = (await signed.Export(null, TestContext.Current.CancellationToken)).Value;
         var unconfigured = new DocumentDispositionExportScenario(Now, null);
         unconfigured.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
@@ -283,8 +279,7 @@ public sealed class DocumentDispositionHistoryExportHandlerTests
     {
         // Arrange
         var scenario = new DocumentDispositionExportScenario(Now);
-        scenario.Source.Add(DocumentDispositionTestData.Removal(LineageId, BackupPoint.AddMinutes(1)));
-        scenario.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
+        scenario.AddAuditPurgeAndWatermark(LineageId, BackupPoint);
         var file = (await scenario.Export(null, TestContext.Current.CancellationToken)).Value;
         var export = DocumentDispositionHistoryExportMapper.MapToExport(file).ShouldNotBeNull();
         var forged = DocumentDispositionExportTestData.Rehash(export with
@@ -311,8 +306,7 @@ public sealed class DocumentDispositionHistoryExportHandlerTests
     {
         // Arrange
         var earlier = new DocumentDispositionExportScenario(Now);
-        earlier.Source.Add(DocumentDispositionTestData.Removal(LineageId, BackupPoint.AddMinutes(1)));
-        earlier.Source.Add(DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1)));
+        earlier.AddAuditPurgeAndWatermark(LineageId, BackupPoint);
         var file = (await earlier.Export(null, TestContext.Current.CancellationToken)).Value;
         var listing = new DocumentDispositionExportScenario(
             Now, DocumentDispositionExportTestData.Ring(DocumentDispositionExportTestData.OtherKey, DocumentDispositionExportTestData.Key));

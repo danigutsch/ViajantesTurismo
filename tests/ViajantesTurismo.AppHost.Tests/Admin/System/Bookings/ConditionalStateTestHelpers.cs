@@ -7,17 +7,16 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.System.Bookings;
 
 public static class ConditionalStateTestHelpers
 {
-    public static async Task ExpectTerminalBookingEditState(
+    /// <summary>Expects the open booking edit page to show a terminal booking: warned, notes editable, discount locked and not deletable.</summary>
+    /// <param name="page">The page showing the booking edit form.</param>
+    /// <param name="terminalStateText">The text the warning contains.</param>
+    /// <param name="statusBadgeText">The text the status badge contains.</param>
+    public static async Task ShouldShowTerminalBookingEditState(
         IPage page,
-        Func<Guid, Task> navigateToEdit,
-        Guid bookingId,
         string terminalStateText,
         string statusBadgeText)
     {
         ArgumentNullException.ThrowIfNull(page);
-        ArgumentNullException.ThrowIfNull(navigateToEdit);
-
-        await navigateToEdit(bookingId);
 
         await Expect(page.Locator(".alert-warning")).ToContainTextAsync(terminalStateText);
         await Expect(page.Locator(".booking-status-badge")).ToContainTextAsync(statusBadgeText);

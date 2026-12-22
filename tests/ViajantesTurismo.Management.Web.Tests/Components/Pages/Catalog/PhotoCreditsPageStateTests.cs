@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
@@ -58,8 +57,7 @@ public sealed class PhotoCreditsPageStateTests : BunitContext
         // Arrange
         catalogApi.Images = [new CatalogMediaImageDto { Id = Guid.CreateVersion7(), AltText = "Riders on the ridge", ResponsiveVariants = [] }];
         creditsApi.FailChangesWith = failure;
-        var cut = await this.OpenFirstPhotoCredit();
-        await cut.Find("#creatorName").ChangeAsync(new ChangeEventArgs { Value = "Ana Silva" });
+        var cut = await this.OpenFirstPhotoCreditWithCreator("Ana Silva");
 
         // Act
         await cut.Find("#record-credit").ClickAsync(new MouseEventArgs());

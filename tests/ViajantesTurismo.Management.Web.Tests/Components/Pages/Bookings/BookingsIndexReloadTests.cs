@@ -31,12 +31,9 @@ public sealed class BookingsIndexReloadTests : BunitContext
         var cut = Render<Index>();
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Total: 1", StringComparison.Ordinal));
         bookingsApi.AddBooking(BuildBookingDto());
-        var grid = cut.FindComponent<QuickGrid<GetBookingDto>>().Instance;
-        var column = cut.FindComponents<TemplateColumn<GetBookingDto>>()
-            .ShouldHaveSingleItem(candidate => candidate.Instance.Title == "Tour").Instance;
 
         // Act
-        await cut.InvokeAsync(() => grid.SortByColumnAsync(column, SortDirection.Descending));
+        await cut.SortByTour(SortDirection.Descending);
 
         // Assert
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Total: 2", StringComparison.Ordinal));
@@ -52,12 +49,9 @@ public sealed class BookingsIndexReloadTests : BunitContext
         var cut = Render<Index>();
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Confirmed: 0", StringComparison.Ordinal));
         await bookingsApi.ConfirmBooking(booking.Id, Xunit.TestContext.Current.CancellationToken);
-        var grid = cut.FindComponent<QuickGrid<GetBookingDto>>().Instance;
-        var column = cut.FindComponents<TemplateColumn<GetBookingDto>>()
-            .ShouldHaveSingleItem(candidate => candidate.Instance.Title == "Tour").Instance;
 
         // Act
-        await cut.InvokeAsync(() => grid.SortByColumnAsync(column, SortDirection.Descending));
+        await cut.SortByTour(SortDirection.Descending);
 
         // Assert
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Confirmed: 1", StringComparison.Ordinal));
@@ -71,13 +65,10 @@ public sealed class BookingsIndexReloadTests : BunitContext
         bookingsApi.AddBooking(BuildBookingDto());
         var cut = Render<Index>();
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Total: 1", StringComparison.Ordinal));
-        var grid = cut.FindComponent<QuickGrid<GetBookingDto>>().Instance;
-        var column = cut.FindComponents<TemplateColumn<GetBookingDto>>()
-            .ShouldHaveSingleItem(candidate => candidate.Instance.Title == "Tour").Instance;
         bookingsApi.SetGetBookingPageOutcome(HttpOutcomeMapper.Status<GetBookingPageDto>(HttpOutcomeKind.Forbidden, HttpStatusCode.Forbidden));
 
         // Act
-        await cut.InvokeAsync(() => grid.SortByColumnAsync(column, SortDirection.Ascending));
+        await cut.SortByTour(SortDirection.Ascending);
 
         // Assert
         cut.WaitForAssertion(() => cut.Find("[role='alert']"));

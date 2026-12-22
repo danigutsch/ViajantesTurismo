@@ -14,7 +14,7 @@ public sealed class CustomerPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         await using var api = AdminHypermediaScenario.Create();
         var queries = api.Queries;
-        using var client = api.ClientAs("Admin");
+        var client = api.ClientAs("Admin");
 
         // Act
         using var response = await client.GetAsync(
@@ -61,7 +61,7 @@ public sealed class CustomerPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         await using var api = AdminHypermediaScenario.Create();
         var queries = api.Queries;
-        using var client = api.ClientAs("Operator");
+        var client = api.ClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/page", UriKind.Relative), ct);
@@ -85,7 +85,7 @@ public sealed class CustomerPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         await using var api = AdminHypermediaScenario.Create();
         var queries = api.Queries;
-        using var client = api.ClientAs(role);
+        var client = api.ClientAs(role);
 
         // Act
         using var response = await client.GetAsync(new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/page", UriKind.Relative), ct);
@@ -107,7 +107,7 @@ public sealed class CustomerPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         await using var api = AdminHypermediaScenario.Create();
         var queries = api.Queries;
-        using var client = api.ClientAs("Operator");
+        var client = api.ClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/page?sort={sort}", UriKind.Relative), ct);
@@ -125,7 +125,7 @@ public sealed class CustomerPageEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var api = AdminHypermediaScenario.Create();
-        using var client = api.ClientAs("Operator");
+        var client = api.ClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(new Uri($"{AdminHypermediaPathBase.Prefix}/api/v1/customers/page?sort={sort}&descending=true", UriKind.Relative), ct);
@@ -141,7 +141,7 @@ public sealed class CustomerPageEndpointTests
         var ct = TestContext.Current.CancellationToken;
         await using var api = AdminHypermediaScenario.Create();
         var queries = api.Queries;
-        using var client = api.ClientAs("Operator");
+        var client = api.ClientAs("Operator");
 
         // Act
         using var response = await client.GetAsync(

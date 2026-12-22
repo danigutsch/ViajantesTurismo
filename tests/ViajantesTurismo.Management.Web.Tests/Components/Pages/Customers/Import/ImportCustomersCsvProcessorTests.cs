@@ -13,14 +13,11 @@ public sealed class ImportCustomersCsvProcessorTests
     {
         // Arrange
         var result = new ImportResultDto(3, 2);
-        var keepState = new ImportCustomerConflictState("keep@example.com", null, null);
-        keepState.SetDecision("keep", CustomerImportHeaderMatcher.Fields);
+        var keepState = ImportConflictStates.Keeping("keep@example.com");
 
-        var overwriteState = new ImportCustomerConflictState("overwrite@example.com", null, null);
-        overwriteState.SetDecision("overwrite", CustomerImportHeaderMatcher.Fields);
+        var overwriteState = ImportConflictStates.Overwriting("overwrite@example.com");
 
-        var mixedState = new ImportCustomerConflictState("mixed@example.com", null, null);
-        mixedState.SetDecision("mixed", CustomerImportHeaderMatcher.Fields);
+        var mixedState = ImportConflictStates.Mixing("mixed@example.com");
 
         var conflictStates = new[] { keepState, overwriteState, mixedState };
 
@@ -109,12 +106,12 @@ public sealed class ImportCustomersCsvProcessorTests
     public void ApplyMixedFieldSelections_when_existing_source_is_selected_uses_existing_field_value()
     {
         // Arrange
-        var mappedCsv = Encoding.UTF8.GetBytes(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.BuildCsvRow(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        var mappedCsv = CustomerImportCsvTestData.BuildCsvBytes(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["FirstName"] = "IncomingFirst",
             ["LastName"] = "IncomingLast",
             ["Email"] = "mixed@example.com",
-        }));
+        });
 
         var mixedState = new ImportCustomerConflictState(
             "mixed@example.com",

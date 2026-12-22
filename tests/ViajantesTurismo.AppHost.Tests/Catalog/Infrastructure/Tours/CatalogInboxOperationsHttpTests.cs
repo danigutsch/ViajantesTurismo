@@ -53,7 +53,7 @@ public sealed class CatalogInboxOperationsHttpTests(HostedTestFixture shared)
 
         // Assert
         empty.StatusCode.ShouldBe(HttpStatusCode.OK);
-        empty.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        empty.ShouldForbidCaching();
         using var emptyBody = JsonDocument.Parse(await empty.Content.ReadAsStringAsync(ct));
         var emptyHealth = emptyBody.RootElement;
         emptyHealth.GetProperty("consumerName").GetString().ShouldBe(IntegrationEventConsumerNames.Catalog);
@@ -62,8 +62,8 @@ public sealed class CatalogInboxOperationsHttpTests(HostedTestFixture shared)
         emptyHealth.GetProperty("lastObservedAt").ValueKind.ShouldBe(JsonValueKind.Null);
         summary.StatusCode.ShouldBe(HttpStatusCode.OK);
         newest.StatusCode.ShouldBe(HttpStatusCode.OK);
-        summary.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        newest.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        summary.ShouldForbidCaching();
+        newest.ShouldForbidCaching();
         using var summaryBody = JsonDocument.Parse(await summary.Content.ReadAsStringAsync(ct));
         using var newestBody = JsonDocument.Parse(await newest.Content.ReadAsStringAsync(ct));
         var health = summaryBody.RootElement;
@@ -102,7 +102,7 @@ public sealed class CatalogInboxOperationsHttpTests(HostedTestFixture shared)
         using var recentBody = JsonDocument.Parse(await recent.Content.ReadAsStringAsync(ct));
         using var excludedBody = JsonDocument.Parse(await excluded.Content.ReadAsStringAsync(ct));
         recent.StatusCode.ShouldBe(HttpStatusCode.OK);
-        recent.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        recent.ShouldForbidCaching();
         var boundaryRow = recentBody.RootElement.GetProperty("rows").EnumerateArray().ShouldHaveSingleItem();
         boundaryRow.GetProperty("eventId").GetGuid().ShouldBe(second.EventId);
         boundaryRow.GetProperty("lastObservedAt").GetDateTimeOffset().ShouldBe(latestTime);
@@ -148,9 +148,9 @@ public sealed class CatalogInboxOperationsHttpTests(HostedTestFixture shared)
         unauthenticated.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         deniedHealth.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         denied.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        unauthenticated.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        deniedHealth.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
-        denied.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        unauthenticated.ShouldForbidCaching();
+        deniedHealth.ShouldForbidCaching();
+        denied.ShouldForbidCaching();
         results.ToArray().ShouldBe(Enumerable.Repeat((HttpStatusCode.BadRequest, true), invalidFilters.Length).ToArray());
     }
 }

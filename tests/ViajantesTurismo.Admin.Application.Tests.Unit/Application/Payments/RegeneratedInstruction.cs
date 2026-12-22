@@ -1,4 +1,3 @@
-using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
 
@@ -30,8 +29,7 @@ internal sealed record RegeneratedInstruction(PaymentApplicationScenario Scenari
     /// <summary>Regenerates the revision as <c>owner</c> and returns the new revision.</summary>
     public async Task<Guid> Regenerate(Guid replaces, CancellationToken ct)
     {
-        var command = new GeneratePaymentInstructionsCommand(Scenario.BookingId, replaces,
-            Scenario.GenerateInput(Account, [Installment.Id], quoteId: null, Scenario.DocumentVersion(replaces)), "owner", PaymentApplicationInputs.Key());
+        var command = Scenario.RegenerateCommand(Account, Installment, replaces);
         var regenerated = await Scenario.GenerateHandler().Handle(command, ct);
         return regenerated.IsSuccess ? regenerated.Value : throw new InvalidOperationException("The instruction could not be regenerated.");
     }

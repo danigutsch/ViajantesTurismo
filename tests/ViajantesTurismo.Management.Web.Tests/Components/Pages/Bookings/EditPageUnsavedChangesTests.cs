@@ -28,7 +28,7 @@ public sealed class EditPageUnsavedChangesTests : BunitContext
         // Act
         await cut.ClickButton(action);
         await cut.WaitForAssertionAsync(() => cut.Find(DialogSelector).TextContent.ShouldContain("changes that are not saved", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => cut.FindAll($"{DialogSelector} button").First(button => button.TextContent.Trim() == "Keep editing").Click());
+        await cut.ChooseInUnsavedChangesDialog("Keep editing");
 
         // Assert
         cut.Find("#notes").GetAttribute("value").ShouldBe("Typed but not saved");
@@ -46,7 +46,7 @@ public sealed class EditPageUnsavedChangesTests : BunitContext
         // Act
         await cut.ClickButton("Confirm Booking");
         await cut.WaitForAssertionAsync(() => cut.Find(DialogSelector));
-        await cut.InvokeAsync(() => cut.FindAll($"{DialogSelector} button").First(button => button.TextContent.Trim() == "Discard changes").Click());
+        await cut.ChooseInUnsavedChangesDialog("Discard changes");
 
         // Assert
         await cut.WaitForAssertionAsync(() =>

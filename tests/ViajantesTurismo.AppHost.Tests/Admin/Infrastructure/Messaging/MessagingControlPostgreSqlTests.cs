@@ -54,10 +54,8 @@ public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fix
         deliveryBody.Payload.ShouldBe(deliveryPayload);
         deliveryReplay.Value.Body.ShouldNotBeNull().Payload.ShouldBe(deliveryPayload);
         processed.Status.ShouldBe(ResultStatus.NotFound);
-        outboxAudits.ShouldHaveSingleItem().ShouldBe((outboxRequest, nameof(MessagingControlAction.ReadOutboxBody),
-            MessagingControlPostgreSqlScenario.ActorId, MessagingControlPostgreSqlScenario.Reason));
-        deliveryAudits.ShouldHaveSingleItem().ShouldBe((deliveryRequest, nameof(MessagingControlAction.ReadCatalogDeliveryBody),
-            MessagingControlPostgreSqlScenario.ActorId, MessagingControlPostgreSqlScenario.Reason));
+        outboxAudits.ShouldHaveSingleAudit(outboxRequest, MessagingControlAction.ReadOutboxBody);
+        deliveryAudits.ShouldHaveSingleAudit(deliveryRequest, MessagingControlAction.ReadCatalogDeliveryBody);
         processedAudits.ShouldBeEmpty();
     }
 
@@ -68,7 +66,7 @@ public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fix
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await MessagingControlPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var eventId = Guid.CreateVersion7().ToString();
-        await scenario.SeedCatalogDelivery(eventId, """{"note":"requeue"}""", null, poisoned: true, processed: false, ct);
+        await scenario.SeedPoisonedCatalogDelivery(eventId, ct);
         var request = new CatalogDeliveryRequest(eventId, null, null, null, null, 10);
         var terminal = await scenario.ReadCatalogDelivery(request, ct);
         var requestId = Guid.CreateVersion7();
@@ -96,8 +94,7 @@ public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fix
         replay.IsSuccess.ShouldBeTrue(replay.ErrorDetails?.Detail);
         replayPoisonedAt.ShouldNotBeNull();
         replayAttempts.ShouldBe(5);
-        audits.ShouldHaveSingleItem().ShouldBe((requestId, nameof(MessagingControlAction.RequeueCatalogDelivery),
-            MessagingControlPostgreSqlScenario.ActorId, MessagingControlPostgreSqlScenario.Reason));
+        audits.ShouldHaveSingleAudit(requestId, MessagingControlAction.RequeueCatalogDelivery);
     }
 
     [Fact]
@@ -202,8 +199,7 @@ public sealed class MessagingControlPostgreSqlTests(AppHostPostgreSqlFixture fix
         replay.IsSuccess.ShouldBeTrue(replay.ErrorDetails?.Detail);
         replay.Value.Export.ShouldNotBeNull().CatalogDeliveries.ShouldHaveSingleItem().EventId.ShouldBe(eventId);
         unknown.Status.ShouldBe(ResultStatus.NotFound);
-        audits.ShouldHaveSingleItem().ShouldBe((requestId, nameof(MessagingControlAction.ExportDiagnostics),
-            MessagingControlPostgreSqlScenario.ActorId, MessagingControlPostgreSqlScenario.Reason));
+        audits.ShouldHaveSingleAudit(requestId, MessagingControlAction.ExportDiagnostics);
         columns.ShouldBe(["RequestId", "Action", "EventId", "ActorId", "Reason", "OccurredAtUtc", "ReleasedFailureAt"]);
     }
 }

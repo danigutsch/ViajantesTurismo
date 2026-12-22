@@ -8,8 +8,8 @@ namespace ViajantesTurismo.AppHost.Tests.Catalog.Infrastructure.Tours;
 /// <summary>Measures the event filtering of the actual Gallery status SQL.</summary>
 internal static class CatalogGalleryProcessStatusQueryPlan
 {
-    /// <summary>Counts filtered PostgreSQL event rows and checks the two expected index choices.</summary>
-    internal static async Task<long> CountFilteredEventRows(
+    /// <summary>Runs the actual Gallery status SQL under EXPLAIN ANALYZE and counts the event rows that its plan filtered out.</summary>
+    internal static async Task<CatalogGalleryProcessStatusPlan> Explain(
         NpgsqlDataSource dataSource, Guid catalogTourId, Guid adminTourId, long sequence, StreamId stream, CancellationToken ct)
     {
         await using var command = dataSource.CreateCommand(
@@ -20,10 +20,8 @@ internal static class CatalogGalleryProcessStatusQueryPlan
         command.Parameters.AddWithValue("owner", adminTourId);
         var json = (string?)await command.ExecuteScalarAsync(ct)
             ?? throw new InvalidDataException("PostgreSQL returned no plan for the Gallery status query.");
-        json.ShouldContain(CatalogGalleryProcessStatusIndexFixture.OutcomeIndexName, StringComparison.Ordinal);
-        json.ShouldContain(CatalogGalleryProcessStatusIndexFixture.RetirementIndexName, StringComparison.Ordinal);
         using var plan = JsonDocument.Parse(json);
-        return CountEventFilters(plan.RootElement[0].GetProperty("Plan"));
+        return new CatalogGalleryProcessStatusPlan(json, CountEventFilters(plan.RootElement[0].GetProperty("Plan")));
     }
 
     private static long CountEventFilters(JsonElement node)

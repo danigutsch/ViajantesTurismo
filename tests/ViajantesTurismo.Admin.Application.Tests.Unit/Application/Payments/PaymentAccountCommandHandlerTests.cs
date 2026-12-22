@@ -226,14 +226,7 @@ public sealed class PaymentAccountCommandHandlerTests
         // Arrange
         var (scenario, account) = PaymentApplicationScenario.WithDraftAccount();
         var handler = new VerifyPaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock, scenario.Staffing);
-        var input = new VerifyPaymentAccountDto
-        {
-            ExpectedVersion = account.Version,
-            Method = PaymentAccountVerificationMethodDto.BankStatement,
-            CheckedAt = PaymentScenario.Now,
-            IndependentCheckAttested = true,
-            Confirmed = true
-        };
+        var input = PaymentApplicationInputs.Verification(account.Version);
         var command = new VerifyPaymentAccountCommand(account.Id, input, "owner", PaymentApplicationInputs.Key());
 
         // Act
@@ -256,14 +249,7 @@ public sealed class PaymentAccountCommandHandlerTests
         var scenario = new PaymentApplicationScenario(PendingApprovalStaffingTestData.TwoMembers(PaymentScenario.Now.AddDays(-1)));
         var account = scenario.AddDraftAccount();
         var handler = new VerifyPaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock, scenario.Staffing);
-        var input = new VerifyPaymentAccountDto
-        {
-            ExpectedVersion = account.Version,
-            Method = PaymentAccountVerificationMethodDto.BankStatement,
-            CheckedAt = PaymentScenario.Now,
-            IndependentCheckAttested = true,
-            Confirmed = true
-        };
+        var input = PaymentApplicationInputs.Verification(account.Version);
         var command = new VerifyPaymentAccountCommand(account.Id, input, "owner", PaymentApplicationInputs.Key());
 
         // Act
@@ -281,14 +267,7 @@ public sealed class PaymentAccountCommandHandlerTests
         // Arrange
         var (scenario, account) = PaymentApplicationScenario.WithDraftAccount();
         var handler = new VerifyPaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock, scenario.Staffing);
-        var input = new VerifyPaymentAccountDto
-        {
-            ExpectedVersion = account.Version,
-            Method = (PaymentAccountVerificationMethodDto)999,
-            CheckedAt = PaymentScenario.Now,
-            IndependentCheckAttested = true,
-            Confirmed = true
-        };
+        var input = PaymentApplicationInputs.Verification(account.Version, (PaymentAccountVerificationMethodDto)999);
         var command = new VerifyPaymentAccountCommand(account.Id, input, "owner", PaymentApplicationInputs.Key());
 
         // Act

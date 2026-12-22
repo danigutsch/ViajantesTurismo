@@ -44,6 +44,23 @@ internal static class BookingFormShouldExtensions
         labels.ShouldNotContain(label => label.TextContent.Contains("Discount Reason", StringComparison.Ordinal));
     }
 
+    /// <summary>The form shows the percentage discount fields: its label, the amount, the 0-100 hint and the reason.</summary>
+    public static void ShouldShowPercentageDiscount<T>(this IRenderedComponent<T> cut, string amount, string reason)
+        where T : IComponent
+    {
+        var percentageLabel = cut.Find("label:contains('Discount Percentage')");
+        _ = percentageLabel.ShouldNotBeNull();
+
+        var discountAmountInput = cut.Find("input#discountAmount");
+        discountAmountInput.GetAttribute("value").ShouldBe(amount);
+
+        var helpText = cut.Find(".form-text:contains('Enter a value between 0 and 100')");
+        _ = helpText.ShouldNotBeNull();
+
+        var reasonTextArea = cut.Find("textarea#discountReason");
+        reasonTextArea.GetAttribute("value").ShouldBe(reason);
+    }
+
     /// <summary>The discount reason box explains what to write and how long it must be.</summary>
     public static void ShouldShowDiscountReasonGuidance<T>(this IRenderedComponent<T> cut)
         where T : IComponent

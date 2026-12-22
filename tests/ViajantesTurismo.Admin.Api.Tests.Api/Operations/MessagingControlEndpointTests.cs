@@ -144,8 +144,7 @@ public sealed class MessagingControlEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var fields = document.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-        fields.ShouldBe(["catalogDeliveries", "eventId", "exportedAtUtc", "outbox"]);
+        document.ShouldHaveExactlyTheFields(["catalogDeliveries", "eventId", "exportedAtUtc", "outbox"]);
         var text = document.GetRawText();
         text.ShouldNotContain("payload", StringComparison.OrdinalIgnoreCase);
         text.ShouldNotContain("error", StringComparison.OrdinalIgnoreCase);

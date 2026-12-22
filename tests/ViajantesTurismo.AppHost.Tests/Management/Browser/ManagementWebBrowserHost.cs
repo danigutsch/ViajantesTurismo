@@ -124,6 +124,10 @@ internal sealed class ManagementWebBrowserHost : IAsyncDisposable
         return new ManagementWebBrowserHost(app, new Uri(address));
     }
 
+    /// <summary>Creates a client that requests the hosted pages as a browser does before its circuit starts.</summary>
+    /// <param name="timeout">How long a request may take.</param>
+    public HttpClient CreateBrowserClient(TimeSpan timeout) => new() { BaseAddress = BaseUri, Timeout = timeout };
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {

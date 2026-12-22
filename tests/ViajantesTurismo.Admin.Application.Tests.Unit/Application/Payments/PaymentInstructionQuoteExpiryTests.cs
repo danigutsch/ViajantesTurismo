@@ -117,7 +117,7 @@ public sealed class PaymentInstructionQuoteExpiryTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
         scenario.DispositionHistory.Entries.ShouldBeEmpty();
-        scenario.Instructions.Audits.Count(audit => audit.Operation == PaymentInstructionAuditOperation.Finalized).ShouldBe(0);
+        scenario.ShouldHaveNeverAudited(PaymentInstructionAuditOperation.Finalized);
         scenario.IdempotencyStore.CompletedCount.ShouldBe(completedBefore);
     }
 

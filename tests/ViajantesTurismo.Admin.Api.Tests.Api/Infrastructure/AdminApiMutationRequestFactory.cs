@@ -12,16 +12,22 @@ internal static class AdminApiMutationRequestFactory
         var request = new HttpRequestMessage(new HttpMethod(method), new Uri(path, UriKind.Relative));
         if (path.StartsWith("/api/v1/customers/import", StringComparison.Ordinal))
         {
-            var content = new MultipartFormDataContent();
-            var file = new ByteArrayContent([]);
-            file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
-                ContractConstants.CustomerImportTextCsvContentType);
-            content.Add(file, "file", "customers.csv");
-            request.Content = content;
+            request.Content = EmptyCsvUpload();
             return request;
         }
 
         request.Content = new StringContent("{}", Encoding.UTF8, "application/json");
         return request;
+    }
+
+    /// <summary>Creates a multipart customer import upload whose CSV file is empty.</summary>
+    public static MultipartFormDataContent EmptyCsvUpload()
+    {
+        var content = new MultipartFormDataContent();
+        var file = new ByteArrayContent([]);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+            ContractConstants.CustomerImportTextCsvContentType);
+        content.Add(file, "file", "customers.csv");
+        return content;
     }
 }

@@ -22,49 +22,29 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(AppHostPostgr
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
+        var backupPoint = DocumentReplayInstants.BackupPointFiveMinutesAgo();
         var purgedAt = backupPoint.AddMinutes(1);
         var laterHoldAt = purgedAt.AddMinutes(1);
-        var recoveryAt = laterHoldAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
-        var expired = backupPoint.UtcDateTime.AddMonths(-DocumentAuditLimits.RetentionMonths - 1);
-        var first = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddMonths(-DocumentAuditLimits.RetentionMonths - 1).AddDays(-1));
-        var second = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddMonths(-DocumentAuditLimits.RetentionMonths - 1).AddDays(-1));
-        var third = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddMonths(-DocumentAuditLimits.RetentionMonths - 1).AddDays(-1));
-        var firstDocument = first.Revisions.ShouldHaveSingleItem().Id;
-        var secondDocument = second.Revisions.ShouldHaveSingleItem().Id;
-        var thirdDocument = third.Revisions.ShouldHaveSingleItem().Id;
-        var firstAudit = DocumentAuditInfrastructureTestData.CreateRecord(expired, firstDocument, first.BookingId);
-        var secondAudit = DocumentAuditInfrastructureTestData.CreateRecord(expired, secondDocument, second.BookingId);
-        var thirdAudit = DocumentAuditInfrastructureTestData.CreateRecord(expired, thirdDocument, third.BookingId);
-        var freshAudit = DocumentAuditInfrastructureTestData.CreateRecord(backupPoint.UtcDateTime.AddDays(-1), secondDocument, second.BookingId);
-        await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        await source.Seed(first, second, third);
-        var sourceClock = new FakeTimeProvider(backupPoint);
-        await using var sourceHarness = DocumentHoldPostgreSqlHarness.Create(source.ConnectionString, timeProvider: sourceClock);
-        foreach (var audit in new[] { firstAudit, secondAudit, thirdAudit, freshAudit })
-        {
-            await sourceHarness.SaveAudit(audit, ct);
-        }
-
-        var firstHold = await sourceHarness.Place(firstDocument, ct);
-        await using var stale = await source.CaptureBackup(fixture, ct);
-        await using var restored = await source.CaptureBackup(fixture, ct);
-        sourceClock.CurrentInstant = purgedAt;
-        await sourceHarness.Release(firstDocument, firstHold, ct);
-        _ = await sourceHarness.Place(secondDocument, ct);
-        var sourceCounts = await sourceHarness.PurgeAudits(ct);
-        sourceClock.CurrentInstant = laterHoldAt;
-        _ = await sourceHarness.Place(thirdDocument, ct);
-        sourceClock.CurrentInstant = recoveryAt;
-        var beforeWatermark = await sourceHarness.ExportFile(null, Guid.CreateVersion7().ToString("N"), ct);
-        var watermark = await sourceHarness.RecordWatermark(laterHoldAt, ct);
+        var recoveryAt = DocumentReplayInstants.RecoveryAfter(laterHoldAt);
+        await using var source = await ExpiredAuditsSourceScenario.WithFirstDocumentHeld(fixture, backupPoint, ct);
+        await using var stale = await source.Database.CaptureBackup(fixture, ct);
+        await using var restored = await source.Database.CaptureBackup(fixture, ct);
+        source.Clock.CurrentInstant = purgedAt;
+        await source.Harness.Release(source.FirstDocument, source.FirstHold, ct);
+        _ = await source.Harness.Place(source.SecondDocument, ct);
+        var sourceCounts = await source.Harness.PurgeAudits(ct);
+        source.Clock.CurrentInstant = laterHoldAt;
+        _ = await source.Harness.Place(source.ThirdDocument, ct);
+        source.Clock.CurrentInstant = recoveryAt;
+        var beforeWatermark = await source.Harness.ExportFile(null, Guid.CreateVersion7().ToString("N"), ct);
+        var watermark = await source.Harness.RecordWatermark(laterHoldAt, ct);
         var exportCorrelation = Guid.CreateVersion7().ToString("N");
-        var exported = await sourceHarness.ExportFile(DocumentDispositionHistorySnapshot.StartFor(backupPoint), exportCorrelation, ct);
+        var exported = await source.Harness.ExportFile(DocumentDispositionHistorySnapshot.StartFor(backupPoint), exportCorrelation, ct);
         var file = exported.Value;
-        var purgedAuditId = firstAudit.Id.ToString();
+        var purgedAuditId = source.FirstAudit.Id.ToString();
         var changedFile = Encoding.UTF8.GetBytes(
             Encoding.UTF8.GetString(file).Replace(purgedAuditId, Guid.CreateVersion7().ToString(), StringComparison.Ordinal));
-        var forgedFile = DocumentHoldPostgreSqlHarness.ForgeFile(file, firstAudit.Id, secondAudit.Id);
+        var forgedFile = DocumentHoldPostgreSqlHarness.ForgeFile(file, source.FirstAudit.Id, source.SecondAudit.Id);
         await using var staleHarness = DocumentHoldPostgreSqlHarness.Create(stale.ConnectionString, timeProvider: new FakeTimeProvider(purgedAt));
         var restoreClock = new FakeTimeProvider(recoveryAt);
         await using var restoreHarness = DocumentHoldPostgreSqlHarness.Create(restored.ConnectionString, timeProvider: restoreClock);
@@ -72,8 +52,8 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(AppHostPostgr
         var forgedCorrelation = Guid.CreateVersion7().ToString("N");
         var replayCorrelation = Guid.CreateVersion7().ToString("N");
         var olderCorrelation = Guid.CreateVersion7().ToString("N");
-        Guid[] expectedSourceSurvivors = [.. new[] { secondAudit.Id, freshAudit.Id }.Order()];
-        Guid[] expectedStaleSurvivors = [.. new[] { firstAudit.Id, freshAudit.Id }.Order()];
+        Guid[] expectedSourceSurvivors = [.. new[] { source.SecondAudit.Id, source.FreshAudit.Id }.Order()];
+        Guid[] expectedStaleSurvivors = [.. new[] { source.FirstAudit.Id, source.FreshAudit.Id }.Order()];
 
         // Act
         var staleCounts = await staleHarness.PurgeAudits(ct);
@@ -90,11 +70,11 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(AppHostPostgr
         restoreClock.CurrentInstant = recoveryAt.AddHours(1);
         var laterWatermark = await restoreHarness.RecordWatermark(laterHoldAt.AddMinutes(30), ct);
         var older = await restoreHarness.ReplayFile(backupPoint, file, olderCorrelation, ct);
-        var sourceSurvivors = await source.GetSeededAuditIds(ct);
+        var sourceSurvivors = await source.Database.GetSeededAuditIds(ct);
         var staleSurvivors = await stale.GetSeededAuditIds(ct);
-        var sourceHolds = await sourceHarness.ReadHolds(ct);
-        var sourceEntries = await source.GetDispositionEntries(ct);
-        var exportAudit = await source.GetDocumentAuditsForCorrelation(exportCorrelation, ct);
+        var sourceHolds = await source.Harness.ReadHolds(ct);
+        var sourceEntries = await source.Database.GetDispositionEntries(ct);
+        var exportAudit = await source.Database.GetDocumentAuditsForCorrelation(exportCorrelation, ct);
         var changedAudit = await restored.GetDocumentAuditsForCorrelation(changedCorrelation, ct);
         var forgedAudit = await restored.GetDocumentAuditsForCorrelation(forgedCorrelation, ct);
         var replayAudit = await restored.GetDocumentAuditsForCorrelation(replayCorrelation, ct);
@@ -115,16 +95,14 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(AppHostPostgr
 
         changed.ShouldBe(DocumentDispositionHistoryErrors.ExportIntegrityFailed().ConvertError<GetDocumentDispositionReplayDto>());
         entriesAfterRefusal.ShouldHaveSingleItem().Kind.ShouldBe(DocumentDispositionKind.HoldPlaced);
-        holdsAfterRefusal.ShouldBe([(firstHold, false)]);
+        holdsAfterRefusal.ShouldBe([(source.FirstHold, false)]);
         var changedRecord = changedAudit.ShouldHaveSingleItem();
-        (changedRecord.Operation, changedRecord.Outcome, changedRecord.ReasonCode)
-            .ShouldBe((DocumentAuditOperation.ReplayDispositionHistory, DocumentAuditOutcome.Rejected, DocumentAuditReasonCode.ValidationRejected));
+        changedRecord.ShouldRecordRejection(DocumentAuditOperation.ReplayDispositionHistory, DocumentAuditReasonCode.ValidationRejected);
 
         // WHY: the forged file restates its hash but the forger has no key, so its tag is refused.
         forged.ShouldBe(DocumentDispositionHistoryErrors.ExportAuthenticationFailed().ConvertError<GetDocumentDispositionReplayDto>());
         var forgedRecord = forgedAudit.ShouldHaveSingleItem();
-        (forgedRecord.Operation, forgedRecord.Outcome, forgedRecord.ReasonCode)
-            .ShouldBe((DocumentAuditOperation.ReplayDispositionHistory, DocumentAuditOutcome.Rejected, DocumentAuditReasonCode.ValidationRejected));
+        forgedRecord.ShouldRecordRejection(DocumentAuditOperation.ReplayDispositionHistory, DocumentAuditReasonCode.ValidationRejected);
 
         replay.IsSuccess.ShouldBeTrue();
         var summary = replay.Value;
@@ -152,7 +130,6 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(AppHostPostgr
         laterWatermark.IsSuccess.ShouldBeTrue();
         older.ShouldBe(DocumentDispositionHistoryErrors.AuthoritativeHistoryOlderThanRestore().ConvertError<GetDocumentDispositionReplayDto>());
         var olderRecord = olderAudit.ShouldHaveSingleItem();
-        (olderRecord.Operation, olderRecord.Outcome, olderRecord.ReasonCode)
-            .ShouldBe((DocumentAuditOperation.ReplayDispositionHistory, DocumentAuditOutcome.Rejected, DocumentAuditReasonCode.StateConflict));
+        olderRecord.ShouldRecordRejection(DocumentAuditOperation.ReplayDispositionHistory, DocumentAuditReasonCode.StateConflict);
     }
 }

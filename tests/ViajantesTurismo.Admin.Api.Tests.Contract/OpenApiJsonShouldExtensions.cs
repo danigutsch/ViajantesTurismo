@@ -20,6 +20,18 @@ internal static class OpenApiJsonShouldExtensions
         schema["items"].ShouldNotBeNull().ShouldReferenceSchema(schemaName);
     }
 
+    /// <summary>Expects a resource schema whose optional <c>links</c> array holds hypermedia links, so typed consumers can receive it.</summary>
+    /// <param name="schema">The resource schema.</param>
+    public static void ShouldDeclareOptionalLinks(this JsonNode schema)
+    {
+        schema["required"].ShouldNotBeNull().AsArray().Select(field => field.ShouldNotBeNull().GetValue<string>())
+            .ShouldNotContain("links");
+        var links = schema["properties"].ShouldNotBeNull()["links"].ShouldNotBeNull();
+        links["type"].ShouldNotBeNull().AsArray()
+            .Select(type => type.ShouldNotBeNull().GetValue<string>()).ShouldContain("array");
+        links["items"].ShouldNotBeNull().ShouldReferenceSchema("HypermediaLink");
+    }
+
     /// <summary>Expects a parameter that is declared in the location and required.</summary>
     /// <param name="parameter">The parameter.</param>
     /// <param name="location">The location, for example <c>path</c> or <c>header</c>.</param>

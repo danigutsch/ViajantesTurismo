@@ -2,7 +2,7 @@ using SharedKernel.Testing;
 using System.Net;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.AppHost.Tests.Admin.Api.Infrastructure;
-using ViajantesTurismo.Admin.Testing.Builders;
+using ViajantesTurismo.AppHost.Tests.Admin.Api.Infrastructure.Bookings;
 using ViajantesTurismo.Admin.Testing.Integration.Helpers;
 namespace ViajantesTurismo.AppHost.Tests.Admin.Api.Bookings;
 
@@ -16,13 +16,7 @@ public sealed class BookingCapacityConcurrencyTests(ApiFixture fixture) : IClass
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var createTourRequest = DtoBuilders.BuildCreateTourDto(minCustomers: 1, maxCustomers: 1);
-        using var createTourResponse = await fixture.Client.CreateTour(createTourRequest, ct);
-        createTourResponse.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var tourLocation = createTourResponse.Headers.Location.ShouldNotBeNull();
-        using var getCreatedTourResponse = await fixture.Client.GetAsync(tourLocation, ct);
-        var tour = await getCreatedTourResponse.Content.ReadFromJsonAsync<GetTourDto>(ct);
-        tour.ShouldNotBeNull();
+        var tour = await CapacityTourSetup.CreateTour(fixture.Client, minCustomers: 1, maxCustomers: 1, ct);
 
         var firstCustomer = await fixture.Client.CreateTestCustomer("Capacity", "First", ct);
         var secondCustomer = await fixture.Client.CreateTestCustomer("Capacity", "Second", ct);
@@ -59,13 +53,7 @@ public sealed class BookingCapacityConcurrencyTests(ApiFixture fixture) : IClass
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var createTourRequest = DtoBuilders.BuildCreateTourDto(minCustomers: 1, maxCustomers: 2);
-        using var createTourResponse = await fixture.Client.CreateTour(createTourRequest, ct);
-        createTourResponse.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var tourLocation = createTourResponse.Headers.Location.ShouldNotBeNull();
-        using var getCreatedTourResponse = await fixture.Client.GetAsync(tourLocation, ct);
-        var tour = await getCreatedTourResponse.Content.ReadFromJsonAsync<GetTourDto>(ct);
-        tour.ShouldNotBeNull();
+        var tour = await CapacityTourSetup.CreateTour(fixture.Client, minCustomers: 1, maxCustomers: 2, ct);
 
         var firstCustomer = await fixture.Client.CreateTestCustomer("Delete race", "First", ct);
         var secondCustomer = await fixture.Client.CreateTestCustomer("Delete race", "Second", ct);

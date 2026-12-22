@@ -1,5 +1,4 @@
 using SharedKernel.Results;
-using SharedKernel.Results.AspNet;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Outcomes;
@@ -62,12 +61,7 @@ public sealed class DocumentDownloadOutcomeTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var audit = auditStore.Records.ShouldHaveSingleItem();
-        audit.Operation.ShouldBe(DocumentAuditOperation.Download);
-        audit.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.ArtifactUnavailable);
-        audit.DocumentId.ShouldBe(readModel.Id);
-        audit.BookingId.ShouldBe(readModel.BookingId);
-        audit.DocumentRevision.ShouldBe(4);
+        audit.ShouldBeRejected(DocumentAuditOperation.Download, DocumentAuditReasonCode.ArtifactUnavailable, readModel.Id, readModel.BookingId, 4);
     }
 
     [Fact]
@@ -85,9 +79,7 @@ public sealed class DocumentDownloadOutcomeTests
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        body.Contains(ResultHttpExtensions.ServiceUnavailableDetail, StringComparison.Ordinal).ShouldBeTrue();
-        body.Contains("The document revision is invalid.", StringComparison.Ordinal).ShouldBeFalse();
+        response.ShouldBeUnavailableWithoutDisclosure(body);
         auditStore.Records.ShouldBeEmpty();
     }
 }

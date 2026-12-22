@@ -10,13 +10,16 @@ internal static class BrandingManagementRequests
     {
         ArgumentNullException.ThrowIfNull(client);
 
-        var message = new HttpRequestMessage(HttpMethod.Put, new Uri(ManagementSettingsPath, UriKind.Relative))
+        using var message = new HttpRequestMessage(HttpMethod.Put, new Uri(ManagementSettingsPath, UriKind.Relative))
         {
             Content = JsonContent.Create(request)
         };
         if (ifMatch.Length > 0)
         {
-            message.Headers.TryAddWithoutValidation("If-Match", ifMatch).ShouldBeTrue();
+            if (!message.Headers.TryAddWithoutValidation("If-Match", ifMatch))
+            {
+                throw new InvalidOperationException("The request could not carry the If-Match header.");
+            }
         }
 
         return await client.SendAsync(message, TestContext.Current.CancellationToken);

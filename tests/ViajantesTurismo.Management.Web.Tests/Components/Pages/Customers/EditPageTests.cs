@@ -25,8 +25,7 @@ public class EditPageTests : BunitContext
     public void Customer_edit_does_not_load_the_customer_collection_for_companion_selection()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
         foreach (var index in Enumerable.Range(0, 800))
         {
             _fakeCustomersApi.AddCustomer(BuildCustomerDto(firstName: $"Fixture{index:D3}"));
@@ -161,8 +160,7 @@ public class EditPageTests : BunitContext
     public async Task HandleSubmit_when_transport_fails_shows_a_safe_error_message()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
         _fakeCustomersApi.SetUpdateCustomerOutcome(FakeApiClientOutcomes.TransportFailure());
 
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -183,8 +181,7 @@ public class EditPageTests : BunitContext
     public async Task Loads_and_displays_customer_data()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         // Act
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -207,8 +204,7 @@ public class EditPageTests : BunitContext
     public async Task Renders_personal_information_card()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         // Act
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -224,8 +220,7 @@ public class EditPageTests : BunitContext
     public async Task Renders_contact_information_card()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         // Act
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -241,8 +236,7 @@ public class EditPageTests : BunitContext
     public async Task Renders_identification_card()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         // Act
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -258,8 +252,7 @@ public class EditPageTests : BunitContext
     public async Task Renders_address_card_with_all_fields()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         // Act
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -275,8 +268,7 @@ public class EditPageTests : BunitContext
     public async Task Renders_physical_information_card()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         // Act
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -303,8 +295,7 @@ public class EditPageTests : BunitContext
     public async Task BikeType_dropdown_has_all_options()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         // Act
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -320,8 +311,7 @@ public class EditPageTests : BunitContext
     public async Task Renders_accommodation_preferences_card()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         // Act
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -338,8 +328,7 @@ public class EditPageTests : BunitContext
     public async Task RoomType_dropdown_has_all_options()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         // Act
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -355,8 +344,7 @@ public class EditPageTests : BunitContext
     public async Task BedType_dropdown_has_all_options()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         // Act
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -372,8 +360,7 @@ public class EditPageTests : BunitContext
     public async Task Renders_emergency_contact_card()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         // Act
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -389,8 +376,7 @@ public class EditPageTests : BunitContext
     public async Task Renders_medical_information_card()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         // Act
         var cut = await EditPageActions.Show(this, customer.Id);
@@ -414,8 +400,7 @@ public class EditPageTests : BunitContext
     public async Task Can_cancel_redirect_after_update()
     {
         // Arrange
-        var customer = BuildCustomerDetailsDto();
-        _fakeCustomersApi.AddCustomerDetails(customer);
+        var customer = _fakeCustomersApi.StoreCustomer();
 
         var cut = await EditPageActions.Show(this, customer.Id);
         var submitButton = cut.Find("button[type='submit']");

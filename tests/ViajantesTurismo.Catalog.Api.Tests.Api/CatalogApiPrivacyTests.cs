@@ -87,8 +87,7 @@ public sealed class CatalogApiPrivacyTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        propertyNames.ShouldNotBeEmpty();
-        AdminOnlyPiiFieldNames.Matching(propertyNames).ShouldBeEmpty();
+        propertyNames.ShouldExposeNoAdminOnlyFields();
     }
 
     [Fact]
@@ -108,8 +107,7 @@ public sealed class CatalogApiPrivacyTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        propertyNames.ShouldNotBeEmpty();
-        AdminOnlyPiiFieldNames.Matching(propertyNames).ShouldBeEmpty();
+        propertyNames.ShouldExposeNoAdminOnlyFields();
     }
 
     [Fact]
@@ -128,7 +126,6 @@ public sealed class CatalogApiPrivacyTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        propertyNames.ShouldNotBeEmpty();
-        AdminOnlyPiiFieldNames.Matching(propertyNames).ShouldBeEmpty();
+        propertyNames.ShouldExposeNoAdminOnlyFields();
     }
 }

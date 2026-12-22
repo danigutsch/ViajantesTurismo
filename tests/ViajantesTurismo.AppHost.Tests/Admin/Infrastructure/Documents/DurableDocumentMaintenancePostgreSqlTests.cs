@@ -261,33 +261,20 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(AppHostPostgreSqlF
             TimeProvider.System.GetUtcNow().AddDays(-DocumentLimits.DraftRetentionDays - 1));
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(expired);
-        await using var pool = scenario.CreateMaintenanceDataSource();
-        var scheduler = new PostgreSqlJobScheduler(pool, "document_maintenance");
-        var auditRegistered = await scheduler.Register(DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Audit), null, null, ct);
-        var idempotencyRegistered = await scheduler.Register(DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Idempotency), null, null, ct);
-        auditRegistered.ShouldBeTrue();
-        idempotencyRegistered.ShouldBeTrue();
-        await using var blocker = await pool.OpenConnectionAsync(ct);
-        await using var held = await blocker.BeginTransactionAsync(ct);
-        await using var holdDrafts = new NpgsqlCommand("""LOCK TABLE document_workflow.revisions IN ACCESS EXCLUSIVE MODE""", blocker, held);
-        _ = await holdDrafts.ExecuteNonQueryAsync(ct);
-        await using var host = scenario.CreateDurableMaintenanceHost();
-        await host.Start(ct);
-        var original = await PostgreSqlDocumentStoreScenario.WaitForMaintenanceRun(scheduler, job, PostgreSqlScheduleRunStatus.Running, ct);
-        await scenario.WaitForBlockedSession(ct);
+        await using var drain = await BlockedDraftDrainScenario.Start(scenario, ct);
 
         // Act
-        var expiredLeases = await PostgreSqlDocumentStoreScenario.ExpireMaintenanceLease(pool, original.RunId, ct);
-        var replacement = await scheduler.Acquire(TimeSpan.FromMinutes(2), ct);
+        var expiredLeases = await PostgreSqlDocumentStoreScenario.ExpireMaintenanceLease(drain.Pool, drain.Original.RunId, ct);
+        var replacement = await drain.Scheduler.Acquire(TimeSpan.FromMinutes(2), ct);
         await scenario.WaitForUnblockedSessions(ct);
-        await held.RollbackAsync(ct);
-        var current = await scheduler.ReadActive(jobName, null, 1, ct);
-        var finalized = await scheduler.Complete(replacement.ShouldNotBeNull(), PostgreSqlScheduleRunStatus.Cancelled, null, ct);
+        await drain.Held.RollbackAsync(ct);
+        var current = await drain.Scheduler.ReadActive(jobName, null, 1, ct);
+        var finalized = await drain.Scheduler.Complete(replacement.ShouldNotBeNull(), PostgreSqlScheduleRunStatus.Cancelled, null, ct);
         var documents = await scenario.GetRevisions(ct);
 
         // Assert
         expiredLeases.ShouldBe(1);
-        replacement.RunId.ShouldBe(original.RunId);
+        replacement.RunId.ShouldBe(drain.Original.RunId);
         var active = current.Runs.ShouldHaveSingleItem();
         active.RunId.ShouldBe(replacement.RunId);
         active.FinishedAt.ShouldBeNull();

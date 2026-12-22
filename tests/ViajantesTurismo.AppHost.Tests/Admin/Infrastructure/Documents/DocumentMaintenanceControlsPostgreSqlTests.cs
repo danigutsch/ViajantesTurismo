@@ -21,18 +21,9 @@ public sealed class DocumentMaintenanceControlsPostgreSqlTests(AppHostPostgreSql
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        await scenario.MigrateTo(null, ct);
-        await scenario.RegisterMaintenanceSchedule(DocumentMaintenanceJob.Drafts, ct);
+        await using var scenario = await PostgreSqlDocumentStoreScenario.CreateWithDraftScheduleRegistered(fixture, ct);
         await scenario.SetMaintenanceControlAuditRejected(reject: true, ct);
-        var pause = new ControlDocumentMaintenanceCommand(DocumentMaintenanceJob.Drafts, DocumentMaintenanceControlAction.Pause,
-            new CreateDocumentMaintenanceControlDto
-            {
-                RequestId = Guid.CreateVersion7(),
-                Confirmed = true,
-                Reason = "Synthetic operator pause."
-            },
-            "test-scheduler-actor");
+        var pause = DocumentMaintenanceControlCommands.OperatorPause();
 
         // Act
         Func<Task> apply = () => scenario.ControlMaintenance(pause, ct);
@@ -44,8 +35,7 @@ public sealed class DocumentMaintenanceControlsPostgreSqlTests(AppHostPostgreSql
 
         // Assert
         var postgres = error.InnerException.ShouldBeOfType<PostgresException>();
-        postgres.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
-        postgres.ConstraintName.ShouldBe("reject_test_control");
+        postgres.ShouldBeCheckViolation("reject_test_control");
         rolledBack.IsPaused.ShouldBeFalse();
         rolledBackAudit.ShouldBeEmpty();
         appliedRetry.IsSuccess.ShouldBeTrue();
@@ -62,17 +52,8 @@ public sealed class DocumentMaintenanceControlsPostgreSqlTests(AppHostPostgreSql
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        await scenario.MigrateTo(null, ct);
-        await scenario.RegisterMaintenanceSchedule(DocumentMaintenanceJob.Drafts, ct);
-        var pause = new ControlDocumentMaintenanceCommand(DocumentMaintenanceJob.Drafts, DocumentMaintenanceControlAction.Pause,
-            new CreateDocumentMaintenanceControlDto
-            {
-                RequestId = Guid.CreateVersion7(),
-                Confirmed = true,
-                Reason = "Synthetic operator pause."
-            },
-            "test-scheduler-actor");
+        await using var scenario = await PostgreSqlDocumentStoreScenario.CreateWithDraftScheduleRegistered(fixture, ct);
+        var pause = DocumentMaintenanceControlCommands.OperatorPause();
         var resume = pause with
         {
             Action = DocumentMaintenanceControlAction.Resume,

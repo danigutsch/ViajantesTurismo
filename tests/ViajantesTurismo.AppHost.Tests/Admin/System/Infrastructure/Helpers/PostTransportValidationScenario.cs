@@ -26,6 +26,15 @@ internal sealed class PostTransportValidationScenario(
         });
     }
 
+    /// <summary>Creates an admin tour, waits for its Catalog projection and publishes it with the given presentation.</summary>
+    public async Task<PublishedCatalogTour> CreatePublishedTour(string identifier, string title, string slug, CancellationToken ct)
+    {
+        var adminTour = await CreateAdminTour(identifier, title);
+        var catalogTour = await WaitForCatalogTour(adminTour.Id, identifier, ct);
+        var published = await PublishCatalogTour(catalogTour, title, slug, ct);
+        return new PublishedCatalogTour(adminTour, catalogTour, published);
+    }
+
     /// <summary>Waits until the admin tour is projected into the Catalog, tolerating transient server errors.</summary>
     public async Task<CatalogTourDto> WaitForCatalogTour(Guid adminTourId, string identifier, CancellationToken ct)
     {

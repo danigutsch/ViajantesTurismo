@@ -86,7 +86,7 @@ public sealed class ReviewPageTests : BunitContext
         var cut = Render<Review>();
 
         // Assert
-        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("Please complete all steps before submitting.", StringComparison.Ordinal));
+        await cut.WaitForAssertionAsync(() => cut.ShouldWarnThatStepsAreIncomplete());
 
         // Act
         await cut.ClickButton("Go to Step 1");
@@ -114,7 +114,7 @@ public sealed class ReviewPageTests : BunitContext
         var cut = Render<Review>();
 
         // Assert
-        cut.Markup.ShouldContain("Please complete all steps before submitting.", StringComparison.Ordinal);
+        cut.ShouldWarnThatStepsAreIncomplete();
         cut.FindAll("button.btn-success").ShouldBeEmpty();
     }
 

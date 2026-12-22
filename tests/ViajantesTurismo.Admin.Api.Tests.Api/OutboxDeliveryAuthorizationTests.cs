@@ -1,5 +1,6 @@
 using System.Text.Json;
 using SharedKernel.Testing;
+using ViajantesTurismo.Admin.Api.Tests.Api.Operations;
 using ViajantesTurismo.Admin.Application.Operations;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -20,12 +21,7 @@ public sealed class OutboxDeliveryAuthorizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var query = new StubOutboxDeliveryQuery(new GetOutboxDeliveryPageDto
-        {
-            Rows = [],
-            NextRecordedAt = null,
-            NextStorageId = null,
-        });
+        var query = new StubOutboxDeliveryQuery(MessagingOperationsFixtures.EmptyOutboxPage());
         await using var api = AdminApiScenario.Serving<IOutboxDeliveryQuery>(query, role);
 
         // Act
@@ -48,12 +44,7 @@ public sealed class OutboxDeliveryAuthorizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var query = new StubOutboxDeliveryQuery(new GetOutboxDeliveryPageDto
-        {
-            Rows = [],
-            NextRecordedAt = null,
-            NextStorageId = null,
-        });
+        var query = new StubOutboxDeliveryQuery(MessagingOperationsFixtures.EmptyOutboxPage());
         await using var api = AdminApiScenario.Serving<IOutboxDeliveryQuery>(query);
 
         // Act
@@ -100,8 +91,6 @@ public sealed class OutboxDeliveryAuthorizationTests
         response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
         query.Request.ShouldBe(new OutboxDeliveryRequest("envelope-1", "catalog.test", null, null, null, 1));
         document.GetProperty("nextStorageId").GetGuid().ShouldBe(id);
-        var fields = document.GetProperty("rows")[0].EnumerateObject()
-            .Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-        fields.ShouldBe(["attempts", "eventId", "eventType", "lastAttemptAt", "nextAttemptAt", "recordedAt", "storageId"]);
+        document.GetProperty("rows")[0].ShouldHaveExactlyTheFields(["attempts", "eventId", "eventType", "lastAttemptAt", "nextAttemptAt", "recordedAt", "storageId"]);
     }
 }

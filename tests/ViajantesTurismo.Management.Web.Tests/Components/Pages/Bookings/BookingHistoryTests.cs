@@ -93,8 +93,7 @@ public sealed class BookingHistoryTests : BunitContext
         await cut.InvokeAsync(() => pagination.SetCurrentPageIndexAsync(1));
 
         // Assert
-        cut.WaitForAssertion(() => cut.Find("[role='alert']").TextContent.ShouldBe(
-            "We couldn't load bookings right now. Please try again."));
+        cut.WaitForAssertion(() => cut.ShouldSayBookingsCouldNotBeLoaded());
         cut.FindAll("tbody tr").ShouldBeEmpty();
     }
 

@@ -2,10 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Tours.CreateTour;
-using ViajantesTurismo.Admin.Domain.Customers;
-using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -22,16 +19,11 @@ public sealed class AdminApiPrivacyTests
     {
         // Arrange
         const string email = "duplicate.traveler@example.com";
-        await using var factory = AdminApiTestHost.Create(services =>
-        {
-            services.Replace(ServiceDescriptor.Scoped<ICustomerStore>(_ => new FakeCustomerStore([email])));
-            services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
-        });
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.StoringCustomers(new FakeCustomerStore([email]));
         var request = DtoBuilders.BuildCreateCustomerDto(email: email);
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await api.Client.PostAsJsonAsync(
             new Uri("/api/v1/customers/", UriKind.Relative),
             request,
             TestContext.Current.CancellationToken);
@@ -55,16 +47,11 @@ public sealed class AdminApiPrivacyTests
         var targetCustomer = EntityBuilders.BuildCustomer(new CustomerOptions(Email: originalEmail));
         customerStore.AddExistingCustomer(targetCustomer);
         customerStore.AddExistingCustomer(EntityBuilders.BuildCustomer(new CustomerOptions(Email: duplicateEmail)));
-        await using var factory = AdminApiTestHost.Create(services =>
-        {
-            services.Replace(ServiceDescriptor.Scoped<ICustomerStore>(_ => customerStore));
-            services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
-        });
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.StoringCustomers(customerStore);
         var request = DtoBuilders.BuildUpdateCustomerDto(email: duplicateEmail);
 
         // Act
-        using var response = await client.PutIfMatch(
+        using var response = await api.Client.PutIfMatch(
             new Uri($"/api/v1/customers/{targetCustomer.Id}", UriKind.Relative),
             request,
             ConditionalRequests.FirstVersion,
@@ -87,15 +74,10 @@ public sealed class AdminApiPrivacyTests
         const string identifier = "private-customer-123-tour";
         var tourStore = new FakeTourStore();
         tourStore.AddExistingTour(AdminApiPrivacyTestData.CreateTour(identifier));
-        await using var factory = AdminApiTestHost.Create(services =>
-        {
-            services.Replace(ServiceDescriptor.Scoped<ITourStore>(_ => tourStore));
-            services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
-        });
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.StoringTours(tourStore);
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await api.Client.PostAsJsonAsync(
             new Uri("/api/v1/tours/", UriKind.Relative),
             DtoBuilders.BuildCreateTourDto(identifier: identifier),
             TestContext.Current.CancellationToken);
@@ -115,15 +97,10 @@ public sealed class AdminApiPrivacyTests
         var targetTour = AdminApiPrivacyTestData.CreateTour("target-tour");
         tourStore.AddExistingTour(targetTour);
         tourStore.AddExistingTour(AdminApiPrivacyTestData.CreateTour(identifier));
-        await using var factory = AdminApiTestHost.Create(services =>
-        {
-            services.Replace(ServiceDescriptor.Scoped<ITourStore>(_ => tourStore));
-            services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
-        });
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.StoringTours(tourStore);
 
         // Act
-        using var response = await client.PutIfMatch(
+        using var response = await api.Client.PutIfMatch(
             new Uri($"/api/v1/tours/{targetTour.Id}", UriKind.Relative),
             DtoBuilders.BuildUpdateTourDto(identifier: identifier),
             ConditionalRequests.FirstVersion,

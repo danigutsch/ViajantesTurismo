@@ -28,7 +28,7 @@ public sealed class EditPageConcurrencyTests : BunitContext
         link.GetAttribute("href").ShouldBe($"/tours/{api.OnlyRecord()["id"]}");
         link.GetAttribute("target").ShouldBe("_blank");
         cut.Find("#name").GetAttribute("value").ShouldBe("Cuba by bicycle");
-        EditPageActions.StoredName(api).ShouldBe("Cuba Adventure");
+        api.ShouldHaveStoredTourNamed("Cuba Adventure");
         cut.Markup.ShouldNotContain("Tour updated successfully!", StringComparison.Ordinal);
     }
 
@@ -46,7 +46,7 @@ public sealed class EditPageConcurrencyTests : BunitContext
 
         // Assert
         cut.FindAll("[role='alert']").ShouldHaveSingleItem().TextContent.ShouldContain("Your changes are not saved.", StringComparison.Ordinal);
-        EditPageActions.StoredName(api).ShouldBe("Cuba Adventure");
+        api.ShouldHaveStoredTourNamed("Cuba Adventure");
     }
 
     [Fact]
@@ -60,14 +60,14 @@ public sealed class EditPageConcurrencyTests : BunitContext
         // Act
         await cut.Find("#name").ChangeAsync("Cuba by bicycle");
         var submit = cut.Find("form").SubmitAsync();
-        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("Tour updated successfully!", StringComparison.Ordinal));
+        await cut.ShouldEventuallyShowTheTourUpdated();
         var updates = api.Writes.Count(write => write.StartsWith("PUT", StringComparison.Ordinal));
         await cut.Find("button:contains('Cancel')").ClickAsync();
         await submit;
 
         // Assert
         updates.ShouldBe(2);
-        EditPageActions.StoredName(api).ShouldBe("Cuba by bicycle");
+        api.ShouldHaveStoredTourNamed("Cuba by bicycle");
         cut.Markup.ShouldNotContain("Your changes are not saved", StringComparison.Ordinal);
     }
 
@@ -86,7 +86,7 @@ public sealed class EditPageConcurrencyTests : BunitContext
         // Assert
         cut.Find("[role='alert']").TextContent.ShouldContain("Your changes are not saved.", StringComparison.Ordinal);
         api.Writes.Count(write => write.StartsWith("PUT", StringComparison.Ordinal)).ShouldBe(2);
-        EditPageActions.StoredName(api).ShouldBe("Cuba Adventure");
+        api.ShouldHaveStoredTourNamed("Cuba Adventure");
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class EditPageConcurrencyTests : BunitContext
         var cut = await EditPageActions.Open(this, Xunit.TestContext.Current.CancellationToken);
         await cut.Find("#name").ChangeAsync("Cuba by bicycle");
         var submit = cut.Find("form").SubmitAsync();
-        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("Tour updated successfully!", StringComparison.Ordinal));
+        await cut.ShouldEventuallyShowTheTourUpdated();
         await cut.Find("button:contains('Cancel')").ClickAsync();
         await submit;
         api.OnlyRecord()["name"] = "Cuba Adventure";
@@ -125,7 +125,7 @@ public sealed class EditPageConcurrencyTests : BunitContext
 
         // Assert
         cut.Markup.ShouldContain("This tour was changed after you opened it. Your changes are not saved.", StringComparison.Ordinal);
-        EditPageActions.StoredName(api).ShouldBe("Cuba Adventure");
+        api.ShouldHaveStoredTourNamed("Cuba Adventure");
     }
 
     [Fact]
@@ -141,12 +141,12 @@ public sealed class EditPageConcurrencyTests : BunitContext
         // Act
         await cut.Find("#name").ChangeAsync("Cuba by e-bike");
         var submit = cut.Find("form").SubmitAsync();
-        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("Tour updated successfully!", StringComparison.Ordinal));
+        await cut.ShouldEventuallyShowTheTourUpdated();
         await cut.Find("button:contains('Cancel')").ClickAsync();
         await submit;
 
         // Assert
         afterLostReply.ShouldBe("We couldn't update the tour right now. Please try again.");
-        EditPageActions.StoredName(api).ShouldBe("Cuba by e-bike");
+        api.ShouldHaveStoredTourNamed("Cuba by e-bike");
     }
 }

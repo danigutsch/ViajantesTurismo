@@ -43,17 +43,18 @@ public static class CapacityIndicatorTestHelpers
         await Expect(capacitySection.GetByText(expectedText)).ToBeVisibleAsync();
     }
 
-    public static async Task ExpectCapacityStateOnDetails(
+    /// <summary>Expects the open tour details page to show the tour name with the expected capacity badge and count.</summary>
+    /// <param name="page">The page showing the tour details.</param>
+    /// <param name="tourName">The tour name the heading shows.</param>
+    /// <param name="expectation">The badge and capacity text the capacity section shows.</param>
+    public static async Task ShouldShowCapacityState(
         IPage page,
-        Func<Task> navigateToDetails,
         string tourName,
         CapacityStateExpectation expectation)
     {
         ArgumentNullException.ThrowIfNull(page);
-        ArgumentNullException.ThrowIfNull(navigateToDetails);
         ArgumentNullException.ThrowIfNull(expectation);
 
-        await navigateToDetails();
         await Expect(page.GetHeading(tourName)).ToBeVisibleAsync();
         var capacitySection = page.Locator("h5:has-text('Capacity') + dl");
         await Expect(capacitySection.GetByText(

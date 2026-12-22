@@ -258,17 +258,10 @@ public sealed class CatalogApiAuthorizationTests
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
         using var client = factory.CreateClientAs(role);
-
-        using var content = new MultipartFormDataContent();
-        content.Add(new ByteArrayContent([0x89, 0x50, 0x4E, 0x47]), "file", "tour.png");
-        content.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
-        content.Add(new StringContent("Tour image"), "altText");
+        using var request = CatalogApiMutationRequestFactory.Create("POST", "/api/v1/catalog/tours/1d02ec44-41b5-4d3a-878b-89f53261a803/images");
 
         // Act
-        using var response = await client.PostAsync(
-            new Uri("/api/v1/catalog/tours/1d02ec44-41b5-4d3a-878b-89f53261a803/images", UriKind.Relative),
-            content,
-            TestContext.Current.CancellationToken);
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(expectedStatusCode);
@@ -282,16 +275,10 @@ public sealed class CatalogApiAuthorizationTests
         // Arrange
         await using var factory = CatalogApiTestHost.CreateAnonymous();
         using var client = factory.CreateClientAs(role);
-        using var content = new MultipartFormDataContent();
-        content.Add(new ByteArrayContent([0x89, 0x50, 0x4E, 0x47]), "file", "tour.png");
-        content.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
-        content.Add(new StringContent("Tour image"), "altText");
+        using var request = CatalogApiMutationRequestFactory.Create("POST", "/api/v1/catalog/tours/1d02ec44-41b5-4d3a-878b-89f53261a803/images");
 
         // Act
-        using var response = await client.PostAsync(
-            new Uri("/api/v1/catalog/tours/1d02ec44-41b5-4d3a-878b-89f53261a803/images", UriKind.Relative),
-            content,
-            TestContext.Current.CancellationToken);
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);

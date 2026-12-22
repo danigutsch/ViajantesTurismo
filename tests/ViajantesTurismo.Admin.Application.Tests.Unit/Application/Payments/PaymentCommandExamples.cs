@@ -64,14 +64,7 @@ internal static class PaymentCommandExamples
                 new CreateReceiptReconciliationDto { ExpectedVersion = 1, Credit = 100m, Allocations = [] }, "actor", key),
             nameof(UpdatePaymentAccountCommand) => new UpdatePaymentAccountCommand(resourceId,
                 new UpdatePaymentAccountDto { ExpectedVersion = 1, Label = "label", Recipient = recipient }, "actor", key),
-            nameof(VerifyPaymentAccountCommand) => new VerifyPaymentAccountCommand(resourceId, new VerifyPaymentAccountDto
-            {
-                ExpectedVersion = 1,
-                Method = PaymentAccountVerificationMethodDto.BankStatement,
-                CheckedAt = PaymentScenario.Now,
-                IndependentCheckAttested = true,
-                Confirmed = true
-            }, "actor", key),
+            nameof(VerifyPaymentAccountCommand) => new VerifyPaymentAccountCommand(resourceId, PaymentApplicationInputs.Verification(1), "actor", key),
             nameof(RetirePaymentAccountCommand) => new RetirePaymentAccountCommand(resourceId,
                 new RetirePaymentAccountDto { ExpectedVersion = 1, Reason = PaymentAccountReasonDto.NoLongerUsed, Confirmed = true }, "actor", key),
             nameof(ReviewPaymentAccountCommand) => new ReviewPaymentAccountCommand(resourceId,

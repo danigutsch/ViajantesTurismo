@@ -28,12 +28,7 @@ public sealed class UploadImageSelectionGuardTests : BunitContext
         // Act
         await cut.InvokeAsync(() => picker.OnChange.InvokeAsync(new InputFileChangeEventArgs([])));
         var statusesAfter = cut.FindAll("[data-upload-status]").Select(status => status.TextContent).ToArray();
-        upload.Reply.TrySetResult(new CatalogMediaImageDto
-        {
-            Id = Guid.CreateVersion7(),
-            AltText = "Cyclists on a mountain pass.",
-            ResponsiveVariants = []
-        });
+        upload.Reply.TrySetResult(UploadReplies.Accepted("Cyclists on a mountain pass."));
         await uploadTask;
 
         // Assert

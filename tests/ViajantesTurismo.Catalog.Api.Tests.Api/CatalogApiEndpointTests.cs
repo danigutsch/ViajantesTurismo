@@ -318,10 +318,7 @@ public sealed class CatalogApiEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        _ = variant.ShouldNotBeNull();
-        variant.Language.ShouldBe(PublicContentLanguageTags.PortugueseBrazil);
-        variant.Title.ShouldBe("Bem-vindo");
-        variant.RequiresHumanReview.ShouldBeFalse();
+        variant.ShouldBeApprovedPortugueseWelcome();
     }
 
     [Fact]
@@ -370,10 +367,7 @@ public sealed class CatalogApiEndpointTests
         // Assert
         writeResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        _ = variant.ShouldNotBeNull();
-        variant.Language.ShouldBe(PublicContentLanguageTags.PortugueseBrazil);
-        variant.Title.ShouldBe("Bem-vindo");
-        variant.RequiresHumanReview.ShouldBeFalse();
+        variant.ShouldBeApprovedPortugueseWelcome();
     }
 
     [Fact]
@@ -876,7 +870,7 @@ public sealed class CatalogApiEndpointTests
         presentationResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         publishResponse.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("code").GetString().ShouldBe("tour_published");
+        problem.ShouldHaveProblemCode("tour_published");
     }
 
     [Fact]
@@ -936,7 +930,7 @@ public sealed class CatalogApiEndpointTests
         // Assert
         firstResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         staleResponse.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
+        problem.ShouldHaveProblemCode("concurrency_conflict");
     }
 
     [Fact]
@@ -986,7 +980,7 @@ public sealed class CatalogApiEndpointTests
         // Assert
         firstResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         duplicateResponse.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("code").GetString().ShouldBe("tour_slug_in_use");
+        problem.ShouldHaveProblemCode("tour_slug_in_use");
         retryResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
@@ -1273,11 +1267,9 @@ public sealed class CatalogApiEndpointTests
         var jpegResponseContent = await jpegResponse.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        avifResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        avifResponse.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("image/avif");
+        avifResponse.ShouldBeServedAs("image/avif");
         avifResponseContent.ShouldBe(avifContent);
-        jpegResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        jpegResponse.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("image/jpeg");
+        jpegResponse.ShouldBeServedAs("image/jpeg");
         jpegResponseContent.ShouldBe(jpegContent);
     }
 
@@ -1450,9 +1442,7 @@ public sealed class CatalogApiEndpointTests
     {
         // Arrange
         await using var scenario = await CatalogMediaScenario.PublishedTour();
-        var image = scenario.NewReadyImage("source.jpg", "review-640.jpg", "sha256:review", "Initial image");
-        image.SetAiDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, "AI draft", null).IsSuccess.ShouldBeTrue();
-        await scenario.Add(image);
+        var image = await scenario.AddImageAwaitingReview("source.jpg", "review-640.jpg", "sha256:review", "Initial image", "AI draft");
         await scenario.PlaceInGallery(image);
         var expectedContent = "reviewed-media"u8.ToArray();
         scenario.Objects.Seed("review-640.jpg", expectedContent, "image/jpeg", "sha256:review");
@@ -1489,9 +1479,7 @@ public sealed class CatalogApiEndpointTests
     {
         // Arrange
         await using var scenario = await CatalogMediaScenario.PublishedTour();
-        var image = scenario.NewReadyImage("source.jpg", "review-640.jpg", "sha256:review", "Initial image");
-        image.SetAiDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, "AI draft", null).IsSuccess.ShouldBeTrue();
-        await scenario.Add(image);
+        var image = await scenario.AddImageAwaitingReview("source.jpg", "review-640.jpg", "sha256:review", "Initial image", "AI draft");
         scenario.Objects.Seed("review-640.jpg", "reviewed-media"u8.ToArray(), "image/jpeg", "sha256:review");
         using var client = scenario.CreateClient();
 
@@ -1563,11 +1551,9 @@ public sealed class CatalogApiEndpointTests
         var jpegResponseContent = await jpegResponse.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        avifResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        avifResponse.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("image/avif");
+        avifResponse.ShouldBeServedAs("image/avif");
         avifResponseContent.ShouldBe(avifContent);
-        jpegResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        jpegResponse.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("image/jpeg");
+        jpegResponse.ShouldBeServedAs("image/jpeg");
         jpegResponseContent.ShouldBe(smallContent);
     }
 

@@ -25,9 +25,7 @@ public sealed class BrowserAccessibilitySmokeTests(AspireSystemTestFixture fixtu
         var unique = Guid.CreateVersion7().ToString("N")[..12];
         var title = $"Accessibility tour {unique}";
         var identifier = $"A11Y-{unique}";
-        var adminTour = await scenario.CreateAdminTour(identifier, title);
-        var catalogTour = await scenario.WaitForCatalogTour(adminTour.Id, identifier, cancellationToken);
-        await scenario.PublishCatalogTour(catalogTour, title, $"accessibility-tour-{unique}", cancellationToken);
+        _ = await scenario.CreatePublishedTour(identifier, title, $"accessibility-tour-{unique}", cancellationToken);
 
         // Act
         await NavigateTo(new Uri(Fixture.PublicWebAppUrl, route));

@@ -42,11 +42,7 @@ public sealed class DispositionHistoryExportEndpointTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.ShouldNotBeStored();
-        response.Headers.GetValues("X-Content-Type-Options").ShouldContain("nosniff");
-        response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/json");
-        var attachment = response.Content.Headers.ContentDisposition.ShouldNotBeNull();
-        attachment.DispositionType.ShouldBe("attachment");
-        attachment.FileNameStar.ShouldBe("document-disposition-history-20261130T090000Z.json");
+        response.ShouldBeAJsonAttachment("document-disposition-history-20261130T090000Z.json");
         content.ShouldBe(Export);
         var upstream = transport.Requests.ShouldHaveSingleItem();
         upstream.Method.ShouldBe(HttpMethod.Post);

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Operations;
@@ -32,7 +31,7 @@ public sealed class DispositionHistoryGuardTests : BunitContext
         var page = Render<DispositionHistory>();
         var record = page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Record watermark");
         var replay = page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm replay");
-        await page.Find("#disposition-replay-point").InputAsync(new ChangeEventArgs { Value = DispositionHistoryPageDriver.Point });
+        await page.EnterReplayPoint(DispositionHistoryPageDriver.Point);
         page.SelectFile(DispositionHistoryScenario.File);
         var recording = page.RecordWatermark(DispositionHistoryPageDriver.Point);
         await started.Task.WaitAsync(testCancellation);

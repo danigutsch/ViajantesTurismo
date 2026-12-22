@@ -71,7 +71,7 @@ public sealed class PaymentInstructionDownloadTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        scenario.Instructions.Audits.Count(audit => audit.Operation == PaymentInstructionAuditOperation.Downloaded).ShouldBe(0);
+        scenario.ShouldHaveNeverAudited(PaymentInstructionAuditOperation.Downloaded);
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public sealed class PaymentInstructionDownloadTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Instructions.Audits.Count(audit => audit.Operation == PaymentInstructionAuditOperation.Downloaded).ShouldBe(0);
+        scenario.ShouldHaveNeverAudited(PaymentInstructionAuditOperation.Downloaded);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public sealed class PaymentInstructionDownloadTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Instructions.Audits.Count(audit => audit.Operation == PaymentInstructionAuditOperation.Downloaded).ShouldBe(0);
+        scenario.ShouldHaveNeverAudited(PaymentInstructionAuditOperation.Downloaded);
         scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(savesBefore);
     }
 
@@ -152,6 +152,6 @@ public sealed class PaymentInstructionDownloadTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Instructions.Audits.Count(audit => audit.Operation == PaymentInstructionAuditOperation.Downloaded).ShouldBe(0);
+        scenario.ShouldHaveNeverAudited(PaymentInstructionAuditOperation.Downloaded);
     }
 }

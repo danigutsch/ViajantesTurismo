@@ -24,9 +24,8 @@ public sealed class PublicContentKeyPostgreSqlTests(HostedTestFixture shared)
         await using var dbContext = new CatalogDbContextDesignTimeFactory().CreateDbContext([]);
         dbContext.Database.SetConnectionString(database.ConnectionString);
         await dbContext.Database.MigrateAsync(ct);
-        var enUs = PublicContentVariant.Create(PublicContentCultures.EnglishUnitedStates, "Welcome", "Tour information", null, null, null, false).Value;
-        var ptBr = PublicContentVariant.Create(PublicContentCultures.PortugueseBrazil, "Welcome", "Tour information", null, null, null, false).Value;
-        var content = EditablePublicContent.Create(Guid.CreateVersion7(), input, PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
+        var variants = PublicContentKeyTestData.WelcomeVariants();
+        var content = EditablePublicContent.Create(Guid.CreateVersion7(), input, PublicContentCultures.EnglishUnitedStates, variants).Value;
         var store = new EfPublicContentStore(dbContext);
         await store.AddContent(content, ct);
         dbContext.ChangeTracker.Clear();
@@ -55,10 +54,9 @@ public sealed class PublicContentKeyPostgreSqlTests(HostedTestFixture shared)
         secondContext.Database.SetConnectionString(database.ConnectionString);
         await firstContext.Database.MigrateAsync(ct);
         var id = Guid.CreateVersion7();
-        var enUs = PublicContentVariant.Create(PublicContentCultures.EnglishUnitedStates, "Welcome", "Tour information", null, null, null, false).Value;
-        var ptBr = PublicContentVariant.Create(PublicContentCultures.PortugueseBrazil, "Welcome", "Tour information", null, null, null, false).Value;
-        var first = EditablePublicContent.Create(id, "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
-        var second = EditablePublicContent.Create(id, "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
+        var variants = PublicContentKeyTestData.WelcomeVariants();
+        var first = EditablePublicContent.Create(id, "home.hero", PublicContentCultures.EnglishUnitedStates, variants).Value;
+        var second = EditablePublicContent.Create(id, "home.hero", PublicContentCultures.EnglishUnitedStates, variants).Value;
         await using var inserts = await TableInsertLock.Take(database.DataSource, ["PublicContent"], ct);
 
         // Act
@@ -83,10 +81,9 @@ public sealed class PublicContentKeyPostgreSqlTests(HostedTestFixture shared)
         firstContext.Database.SetConnectionString(database.ConnectionString);
         secondContext.Database.SetConnectionString(database.ConnectionString);
         await firstContext.Database.MigrateAsync(ct);
-        var enUs = PublicContentVariant.Create(PublicContentCultures.EnglishUnitedStates, "Welcome", "Tour information", null, null, null, false).Value;
-        var ptBr = PublicContentVariant.Create(PublicContentCultures.PortugueseBrazil, "Welcome", "Tour information", null, null, null, false).Value;
-        var first = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
-        var second = EditablePublicContent.Create(Guid.CreateVersion7(), "Home.Hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
+        var variants = PublicContentKeyTestData.WelcomeVariants();
+        var first = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, variants).Value;
+        var second = EditablePublicContent.Create(Guid.CreateVersion7(), "Home.Hero", PublicContentCultures.EnglishUnitedStates, variants).Value;
         await using var inserts = await TableInsertLock.Take(database.DataSource, ["PublicContent"], ct);
 
         // Act

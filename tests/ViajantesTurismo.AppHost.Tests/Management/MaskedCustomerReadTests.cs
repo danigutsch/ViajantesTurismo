@@ -1,7 +1,5 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Contracts.Http;
 
 namespace ViajantesTurismo.AppHost.Tests.Management;
 
@@ -22,7 +20,7 @@ public sealed class MaskedCustomerReadTests(HostedTestFixture fixture)
         var probe = new CustomerOptionQueryProbe();
         await using var adminApi = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, probe);
         using var adminHttp = adminApi.CreateClientAs(role);
-        var client = new CustomersApiClient(adminHttp, NullLogger<CustomersApiClient>.Instance);
+        var client = adminHttp.CreateCustomersClient();
 
         // Act
         var page = await client.GetCustomerPage(1, CustomerPageSort.Name, descending: false, ct);

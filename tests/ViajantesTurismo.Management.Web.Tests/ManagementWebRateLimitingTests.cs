@@ -31,7 +31,7 @@ public sealed class ManagementWebRateLimitingTests
         admitted.ShouldNotContain(HttpStatusCode.TooManyRequests);
         rejected.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
         rejected.Headers.RetryAfter.ShouldNotBeNull();
-        rejected.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        rejected.ShouldNotBeStored();
     }
 
     [Fact]

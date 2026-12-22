@@ -4,6 +4,7 @@ using SharedKernel.BuildingBlocks;
 using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
+using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -16,12 +17,6 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
 {
     private static readonly DateTimeOffset CurrentTime = new(2026, 7, 20, 12, 0, 0, TimeSpan.Zero);
-    private static readonly string[] ExpectedTourIdentifiers = ["CITY001", "CULT001", "FOWI003", "HIST002", "NATR001"];
-    private static readonly BookingStatus[] CityBookingStatuses = [BookingStatus.Confirmed, BookingStatus.Confirmed, BookingStatus.Cancelled];
-    private static readonly BookingStatus[] CultureBookingStatuses = [BookingStatus.Confirmed, BookingStatus.Confirmed];
-    private static readonly BookingStatus[] FoodAndWineBookingStatuses = [BookingStatus.Pending];
-    private static readonly BookingStatus[] HistoryBookingStatuses = [BookingStatus.Pending, BookingStatus.Confirmed];
-    private static readonly BookingStatus[] NatureBookingStatuses = [BookingStatus.Confirmed, BookingStatus.Completed];
     private readonly DevelopmentDataInitializer initializer;
     private readonly ServiceProvider provider;
 
@@ -91,63 +86,30 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
         DbContext.ChangeTracker.Clear();
     }
 
-    /// <summary>Asserts the full development seed: 5 tours, 15 customers, 10 bookings and no documents.</summary>
-    public async Task ShouldContainDevelopmentData(CancellationToken ct)
+    /// <summary>Counts the stored tours, customers and bookings.</summary>
+    public async Task<(int Tours, int Customers, int Bookings)> CountSeed(CancellationToken ct)
     {
         var tourCount = await DbContext.Tours.CountAsync(ct);
         var customerCount = await DbContext.Customers.CountAsync(ct);
         var bookingCount = await DbContext.Tours.SelectMany(tour => tour.Bookings).CountAsync(ct);
+        return (tourCount, customerCount, bookingCount);
+    }
+
+    /// <summary>Counts the stored travel documents, their revisions and the document audit records.</summary>
+    public async Task<(int Documents, int Revisions, int Audits)> CountDocuments(CancellationToken ct)
+    {
         var documentCount = await DbContext.TravelDocuments.CountAsync(ct);
         var documentRevisionCount = await DbContext.TravelDocumentRevisions.CountAsync(ct);
         var documentAuditCount = await DbContext.DocumentAuditRecords.CountAsync(ct);
-
-        tourCount.ShouldBe(5);
-        customerCount.ShouldBe(15);
-        bookingCount.ShouldBe(10);
-        documentCount.ShouldBe(0);
-        documentRevisionCount.ShouldBe(0);
-        documentAuditCount.ShouldBe(0);
+        return (documentCount, documentRevisionCount, documentAuditCount);
     }
 
-    /// <summary>Asserts the seeded tour identifiers and the booking statuses of each tour.</summary>
-    public async Task ShouldContainExpectedBookingStatuses(CancellationToken ct)
-    {
-        var tours = await DbContext.Tours
+    /// <summary>Reads every tour with its bookings, ordered by tour identifier.</summary>
+    public async Task<Tour[]> ReadToursWithBookings(CancellationToken ct) =>
+        await DbContext.Tours
             .Include(static tour => tour.Bookings)
             .OrderBy(static tour => tour.Identifier)
             .ToArrayAsync(ct);
-
-        tours.Select(static tour => tour.Identifier).ShouldBe(ExpectedTourIdentifiers);
-        tours[0].Bookings.Select(static booking => booking.Status).Order().ToArray().ShouldBe(CityBookingStatuses);
-        tours[1].Bookings.Select(static booking => booking.Status).Order().ToArray().ShouldBe(CultureBookingStatuses);
-        tours[2].Bookings.Select(static booking => booking.Status).ToArray().ShouldBe(FoodAndWineBookingStatuses);
-        tours[3].Bookings.Select(static booking => booking.Status).Order().ToArray().ShouldBe(HistoryBookingStatuses);
-        tours[4].Bookings.Select(static booking => booking.Status).Order().ToArray().ShouldBe(NatureBookingStatuses);
-    }
-
-    /// <summary>Asserts the expected tour count with no customers or bookings.</summary>
-    public async Task ShouldContainOnlyTours(int expectedTourCount, CancellationToken ct)
-    {
-        var tourCount = await DbContext.Tours.CountAsync(ct);
-        var customerCount = await DbContext.Customers.CountAsync(ct);
-        var bookingCount = await DbContext.Tours.SelectMany(tour => tour.Bookings).CountAsync(ct);
-
-        tourCount.ShouldBe(expectedTourCount);
-        customerCount.ShouldBe(0);
-        bookingCount.ShouldBe(0);
-    }
-
-    /// <summary>Asserts there are no tours, customers or bookings.</summary>
-    public async Task ShouldNotContainDevelopmentData(CancellationToken ct)
-    {
-        var tourCount = await DbContext.Tours.CountAsync(ct);
-        var customerCount = await DbContext.Customers.CountAsync(ct);
-        var bookingCount = await DbContext.Tours.SelectMany(tour => tour.Bookings).CountAsync(ct);
-
-        tourCount.ShouldBe(0);
-        customerCount.ShouldBe(0);
-        bookingCount.ShouldBe(0);
-    }
 
     /// <summary>Removes all bookings and customers, leaving only tours.</summary>
     public async Task KeepOnlyBaselineTours(CancellationToken ct)
@@ -258,54 +220,23 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
         DbContext.ChangeTracker.Clear();
     }
 
-    /// <summary>Asserts that all 10 bookings are pending.</summary>
-    public async Task ShouldContainPendingBookingCheckpoint(CancellationToken ct)
+    /// <summary>Reads every booking without tracking, from a cleared change tracker.</summary>
+    public async Task<Booking[]> ReadBookingsWithoutTracking(CancellationToken ct)
     {
         DbContext.ChangeTracker.Clear();
-        var bookings = await DbContext.Set<Booking>()
+        return await DbContext.Set<Booking>()
             .AsNoTracking()
             .ToArrayAsync(ct);
-
-        bookings.Length.ShouldBe(10);
-        bookings.Count(static booking => booking.Status == BookingStatus.Pending).ShouldBe(10);
     }
 
-    /// <summary>Asserts the status, payment status and paid ratio of each seeded booking by customer.</summary>
-    public async Task ShouldContainExpectedDevelopmentBookingStates(CancellationToken ct)
+    /// <summary>Reads every customer without tracking, ordered by id, from a cleared change tracker.</summary>
+    public async Task<Customer[]> ReadCustomersWithoutTracking(CancellationToken ct)
     {
         DbContext.ChangeTracker.Clear();
-        var customers = await DbContext.Customers
+        return await DbContext.Customers
             .AsNoTracking()
             .OrderBy(static customer => customer.Id)
             .ToArrayAsync(ct);
-        var bookings = await DbContext.Set<Booking>()
-            .AsNoTracking()
-            .ToArrayAsync(ct);
-        var bookingsByCustomer = bookings.ToDictionary(
-            static booking => booking.PrincipalCustomer.CustomerId);
-        var expected = new (Guid CustomerId, BookingStatus Status, PaymentStatus PaymentStatus, decimal PaidRatio)[]
-        {
-            (customers[0].Id, BookingStatus.Confirmed, PaymentStatus.Unpaid, 0m),
-            (customers[1].Id, BookingStatus.Confirmed, PaymentStatus.Unpaid, 0m),
-            (customers[2].Id, BookingStatus.Pending, PaymentStatus.Unpaid, 0m),
-            (customers[3].Id, BookingStatus.Confirmed, PaymentStatus.Unpaid, 0m),
-            (customers[5].Id, BookingStatus.Completed, PaymentStatus.Unpaid, 0m),
-            (customers[6].Id, BookingStatus.Cancelled, PaymentStatus.Unpaid, 0m),
-            (customers[7].Id, BookingStatus.Confirmed, PaymentStatus.Unpaid, 0m),
-            (customers[9].Id, BookingStatus.Pending, PaymentStatus.Unpaid, 0m),
-            (customers[4].Id, BookingStatus.Confirmed, PaymentStatus.Unpaid, 0m),
-            (customers[8].Id, BookingStatus.Confirmed, PaymentStatus.Unpaid, 0m)
-        };
-        var actual = expected
-            .Select(item =>
-            {
-                var booking = bookingsByCustomer[item.CustomerId];
-                var paidRatio = booking.AmountPaid / booking.TotalPrice;
-                return (item.CustomerId, booking.Status, booking.PaymentStatus, paidRatio);
-            })
-            .ToArray();
-
-        actual.ShouldBe(expected);
     }
 
     /// <summary>Returns the status, payment and discount state of every booking ordered by id.</summary>

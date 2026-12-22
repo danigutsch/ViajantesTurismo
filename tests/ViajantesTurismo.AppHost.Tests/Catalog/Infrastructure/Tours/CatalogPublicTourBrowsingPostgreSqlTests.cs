@@ -70,7 +70,7 @@ public sealed class CatalogPublicTourBrowsingPostgreSqlTests(HostedTestFixture s
         // Assert
         shrink.RetiredRows.ShouldBe(1);
         emptiedPage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        emptiedPage.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        emptiedPage.ShouldForbidCaching();
         remaining.Value.ShouldNotBeNull().Tours.ShouldHaveSingleItem().Slug.ShouldBe(firstTour.Slug);
     }
 
@@ -144,7 +144,7 @@ public sealed class CatalogPublicTourBrowsingPostgreSqlTests(HostedTestFixture s
         // Assert
         var firstPage = first.Value.ShouldNotBeNull();
         defaultPage.StatusCode.ShouldBe(HttpStatusCode.OK);
-        defaultPage.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        defaultPage.ShouldForbidCaching();
         firstPage.Total.ShouldBe(visibleCount);
         firstPage.Tours.Select(tour => tour.Slug).ShouldBe(rows.Take(12).Select(tour => tour.Slug));
         firstPage.Tours[0].Images.ShouldHaveSingleItem().Id.ShouldBe(authoredCover.Id);
@@ -175,7 +175,7 @@ public sealed class CatalogPublicTourBrowsingPostgreSqlTests(HostedTestFixture s
         entries.Select(tour => (tour.Slug, tour.UpdatedAt)).ShouldBe(rows.Take(visibleCount).Select(tour => (tour.Slug, tour.UpdatedAt)));
         zeroLimit.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         excessiveLimit.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        rawSitemap.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        rawSitemap.ShouldForbidCaching();
         metadata.RootElement.EnumerateArray().ShouldHaveSingleItem().EnumerateObject().Select(property => property.Name)
             .ShouldBe(["slug", "updatedAt"]);
     }

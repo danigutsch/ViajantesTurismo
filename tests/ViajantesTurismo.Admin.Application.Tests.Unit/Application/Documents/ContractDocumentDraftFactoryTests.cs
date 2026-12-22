@@ -113,8 +113,7 @@ public sealed class ContractDocumentDraftFactoryTests
         var result = ContractDraftSourceTestData.CreateDraft(booking, tour);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        result.ShouldBeInvalid(expectedField);
     }
 
     [Theory]
@@ -138,8 +137,7 @@ public sealed class ContractDocumentDraftFactoryTests
         var result = ContractDraftSourceTestData.CreateDraft(booking, DtoBuilders.BuildTourDto());
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+        result.ShouldBeInvalid(expectedField);
     }
 
     [Theory]
@@ -169,8 +167,7 @@ public sealed class ContractDocumentDraftFactoryTests
         }
         else
         {
-            result.Status.ShouldBe(ResultStatus.Invalid);
-            result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
+            result.ShouldBeInvalid(expectedField);
         }
     }
 

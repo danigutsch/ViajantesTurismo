@@ -9,9 +9,11 @@ public sealed class BookingsOpenApiCanonicalArtifactTests
     public async Task Reads_the_bookings_OpenApi_document_through_the_canonical_artifact()
     {
         // Act
-        var contract = await BookingsOpenApiDocumentClient.GetContract(TestContext.Current.CancellationToken);
+        var document = await BookingsOpenApiDocumentClient.GetDocument(TestContext.Current.CancellationToken);
+        var contract = document.ToContract();
 
         // Assert
-        BookingsOpenApiAssertions.MatchesCanonicalConsumerSlice(contract);
+        document.ShouldNotDefineSupersededOperations();
+        contract.ShouldMatchCanonicalConsumerSlice();
     }
 }

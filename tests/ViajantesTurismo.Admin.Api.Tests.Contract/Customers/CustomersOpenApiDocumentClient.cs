@@ -5,107 +5,68 @@ using ViajantesTurismo.Admin.Api.Tests.Contract.Infrastructure;
 namespace ViajantesTurismo.Admin.Api.Tests.Contract.Customers;
 
 /// <summary>
-/// Reads the canonical customers OpenAPI artifact and maps the consumer-owned slice.
+/// Reads the customers OpenAPI artifacts and maps the consumer-owned slice.
 /// </summary>
 internal static class CustomersOpenApiDocumentClient
 {
-    private const string RoutePrefix = "/api/v1/customers";
+    /// <summary>The route of the customers collection.</summary>
+    public const string RoutePrefix = "/api/v1/customers";
+
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// Retrieves the subset of the canonical customers OpenAPI contract that this consumer relies on.
+    /// Reads the canonical customers OpenAPI document.
     /// </summary>
     /// <param name="ct">The cancellation token for the file read.</param>
-    /// <returns>The mapped customers OpenAPI contract slice.</returns>
-    public static async Task<CustomersOpenApiContractDto> GetContract(CancellationToken ct)
-        => await GetContract(GetCanonicalDocumentPath(), ct);
+    /// <returns>The document as the consumer reads it.</returns>
+    public static async Task<CustomersOpenApiDocumentDto> GetDocument(CancellationToken ct)
+        => await ReadDocument(GetCanonicalDocumentPath(), ct);
 
     /// <summary>
-    /// Retrieves the subset of the build-time generated customers OpenAPI contract used for
+    /// Reads the build-time generated customers OpenAPI document used for
     /// generated-vs-canonical compatibility validation.
     /// </summary>
     /// <param name="ct">The cancellation token for the file read.</param>
-    /// <returns>The mapped customers OpenAPI contract slice from the generated artifact.</returns>
-    public static async Task<CustomersOpenApiContractDto> GetGeneratedContract(CancellationToken ct)
-        => await GetContract(GetGeneratedDocumentPath(), ct);
+    /// <returns>The generated document as the consumer reads it.</returns>
+    public static async Task<CustomersOpenApiDocumentDto> GetGeneratedDocument(CancellationToken ct)
+        => await ReadDocument(GetGeneratedDocumentPath(), ct);
 
-    private static async Task<CustomersOpenApiContractDto> GetContract(string documentPath, CancellationToken ct)
+    /// <summary>
+    /// Maps the subset of the document that this consumer relies on; whatever the document lacks maps to null.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <returns>The mapped customers OpenAPI contract slice.</returns>
+    public static CustomersOpenApiContractDto ToContract(this CustomersOpenApiDocumentDto document)
     {
-        var document = await ReadDocument(documentPath, ct);
-
-        if (document?.Info is null || document.Paths is null)
-        {
-            throw new InvalidOperationException("The customers OpenAPI document is incomplete.");
-        }
-
-        if (!document.Paths.TryGetValue(RoutePrefix, out var customersPath) ||
-            customersPath.Get is not null ||
-            customersPath.Post is null)
-        {
-            throw new InvalidOperationException("The customers collection path must define POST without the superseded GET operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/page", out var customerPagePath) || customerPagePath.Get is null)
-        {
-            throw new InvalidOperationException("The bounded customer page path is missing the required operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/options/search", out var optionsSearchPath) ||
-            optionsSearchPath.Post is null)
-        {
-            throw new InvalidOperationException("The customer option search path is missing the required operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/{{id}}", out var customerByIdPath) ||
-            customerByIdPath.Get is null ||
-            customerByIdPath.Put is null)
-        {
-            throw new InvalidOperationException("The customers item path is missing required operations.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/import", out var importPath) ||
-            importPath.Post is null)
-        {
-            throw new InvalidOperationException("The customers import path is missing the required operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/import/commit", out var commitImportPath) ||
-            commitImportPath.Post is null)
-        {
-            throw new InvalidOperationException("The customers import commit path is missing the required operation.");
-        }
-
-        var createCustomerSchemaReference = customersPath.Post.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
-        var optionSearchSchemaReference = optionsSearchPath.Post.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
-        var updateCustomerSchemaReference = customerByIdPath.Put.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
-        var importCustomersSchemaReference = ExtractImportCustomersSchemaReference(importPath.Post.RequestBody?.Content?.MultipartFormData?.Schema);
-        var commitImportSchemaToken = ExtractCommitImportSchemaToken(commitImportPath.Post.RequestBody?.Content?.MultipartFormData?.Schema);
-
-        if (string.IsNullOrWhiteSpace(createCustomerSchemaReference) ||
-            string.IsNullOrWhiteSpace(optionSearchSchemaReference) ||
-            string.IsNullOrWhiteSpace(updateCustomerSchemaReference) ||
-            string.IsNullOrWhiteSpace(importCustomersSchemaReference) ||
-            string.IsNullOrWhiteSpace(commitImportSchemaToken))
-        {
-            throw new InvalidOperationException("The customers contract is missing request schema references.");
-        }
+        var customers = PathOf(document, RoutePrefix);
+        var customerPage = PathOf(document, $"{RoutePrefix}/page");
+        var optionsSearch = PathOf(document, $"{RoutePrefix}/options/search");
+        var customerById = PathOf(document, $"{RoutePrefix}/{{id}}");
+        var import = PathOf(document, $"{RoutePrefix}/import");
+        var commitImport = PathOf(document, $"{RoutePrefix}/import/commit");
 
         return new CustomersOpenApiContractDto(
             document.OpenApi,
-            document.Info.Title,
-            customerPagePath.Get.OperationId,
-            optionsSearchPath.Post.OperationId,
-            optionSearchSchemaReference,
-            customerByIdPath.Get.OperationId,
-            customersPath.Post.OperationId,
-            createCustomerSchemaReference,
-            customerByIdPath.Put.OperationId,
-            updateCustomerSchemaReference,
-            importPath.Post.OperationId,
-            importCustomersSchemaReference,
-            commitImportPath.Post.OperationId,
-            commitImportSchemaToken);
+            document.Info?.Title,
+            customerPage?.Get?.OperationId,
+            optionsSearch?.Post?.OperationId,
+            JsonSchemaReferenceOf(optionsSearch?.Post),
+            customerById?.Get?.OperationId,
+            customers?.Post?.OperationId,
+            JsonSchemaReferenceOf(customers?.Post),
+            customerById?.Put?.OperationId,
+            JsonSchemaReferenceOf(customerById?.Put),
+            import?.Post?.OperationId,
+            ExtractImportCustomersSchemaReference(import?.Post?.RequestBody?.Content?.MultipartFormData?.Schema),
+            commitImport?.Post?.OperationId,
+            ExtractCommitImportSchemaToken(commitImport?.Post?.RequestBody?.Content?.MultipartFormData?.Schema));
     }
+
+    private static CustomersOpenApiPathDto? PathOf(CustomersOpenApiDocumentDto document, string route) =>
+        document.Paths?.GetValueOrDefault(route);
+
+    private static string? JsonSchemaReferenceOf(CustomersOpenApiOperationDto? operation) =>
+        operation?.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
 
     private static string? ExtractImportCustomersSchemaReference(CustomersOpenApiSchemaDto? schema)
     {
@@ -139,10 +100,11 @@ internal static class CustomersOpenApiDocumentClient
             : null;
     }
 
-    private static async Task<CustomersOpenApiDocumentDto?> ReadDocument(string documentPath, CancellationToken ct)
+    private static async Task<CustomersOpenApiDocumentDto> ReadDocument(string documentPath, CancellationToken ct)
     {
         await using var stream = File.OpenRead(documentPath);
-        return await JsonSerializer.DeserializeAsync<CustomersOpenApiDocumentDto>(stream, SerializerOptions, ct);
+        return await JsonSerializer.DeserializeAsync<CustomersOpenApiDocumentDto>(stream, SerializerOptions, ct)
+            ?? throw new InvalidOperationException($"The customers OpenAPI document '{documentPath}' is empty.");
     }
 
     private static string GetCanonicalDocumentPath()

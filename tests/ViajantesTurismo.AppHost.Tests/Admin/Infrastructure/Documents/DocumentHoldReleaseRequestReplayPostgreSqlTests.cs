@@ -23,9 +23,9 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(AppHostPostg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
+        var backupPoint = DocumentReplayInstants.BackupPointFiveMinutesAgo();
         var proposedAt = backupPoint.AddMinutes(1);
-        var recoveryAt = proposedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
+        var recoveryAt = DocumentReplayInstants.RecoveryAfter(proposedAt);
         var lineage = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
         var documentId = lineage.Latest().Id;
         await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
@@ -73,10 +73,10 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(AppHostPostg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
+        var backupPoint = DocumentReplayInstants.BackupPointFiveMinutesAgo();
         var placedAt = backupPoint.AddMinutes(-1);
         var withdrawnAt = backupPoint.AddMinutes(1);
-        var recoveryAt = withdrawnAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
+        var recoveryAt = DocumentReplayInstants.RecoveryAfter(withdrawnAt);
         var lineage = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
         var documentId = lineage.Latest().Id;
         await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
@@ -124,12 +124,12 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(AppHostPostg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
+        var backupPoint = DocumentReplayInstants.BackupPointFiveMinutesAgo();
         var placedAt = backupPoint.AddMinutes(-1);
         var withdrawnAt = backupPoint.AddMinutes(1);
         var proposedAgainAt = withdrawnAt.AddMinutes(1);
         var approvedAt = proposedAgainAt.AddMinutes(1);
-        var recoveryAt = approvedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
+        var recoveryAt = DocumentReplayInstants.RecoveryAfter(approvedAt);
         var held = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
         var soleReleased = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
         var heldDocument = held.Revisions.ShouldHaveSingleItem().Id;
@@ -204,11 +204,11 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(AppHostPostg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
+        var backupPoint = DocumentReplayInstants.BackupPointFiveMinutesAgo();
         var placedAt = backupPoint.AddMinutes(1);
         var proposedAt = placedAt.AddMinutes(1);
         var approvedAt = proposedAt.AddMinutes(1);
-        var recoveryAt = approvedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
+        var recoveryAt = DocumentReplayInstants.RecoveryAfter(approvedAt);
         var released = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
         var pending = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
         var releasedDocument = released.Revisions.ShouldHaveSingleItem().Id;

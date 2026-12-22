@@ -14,6 +14,29 @@ internal static class PaymentApplicationAssertions
         scenario.Instructions.Audits.ShouldHaveSingleItem().Operation.ShouldBe(PaymentInstructionAuditOperation.Generated);
     }
 
+    /// <summary>Asserts that the revision has the status and the unit of work has the saves of the baseline.</summary>
+    public static void ShouldBeUnchangedFrom(this PaymentApplicationScenario scenario, Guid documentId, PaymentInstructionLifecycleBaseline baseline)
+    {
+        scenario.Revision(documentId).Status.ShouldBe(baseline.Status);
+        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(baseline.Saves);
+    }
+
+    /// <summary>Asserts that exactly the scenario booking had its financial history saved.</summary>
+    public static void ShouldHaveSavedTheBookingHistory(this PaymentApplicationScenario scenario) =>
+        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+
+    /// <summary>Asserts that no booking had its financial history saved.</summary>
+    public static void ShouldHaveSavedNoBookingHistory(this PaymentApplicationScenario scenario) =>
+        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+
+    /// <summary>Asserts that no instruction audit record has the operation.</summary>
+    public static void ShouldHaveNeverAudited(this PaymentApplicationScenario scenario, PaymentInstructionAuditOperation operation) =>
+        scenario.Instructions.Audits.Count(audit => audit.Operation == operation).ShouldBe(0);
+
+    /// <summary>Asserts that exactly one instruction audit record has the operation.</summary>
+    public static void ShouldHaveAuditedOnce(this PaymentApplicationScenario scenario, PaymentInstructionAuditOperation operation) =>
+        scenario.Instructions.Audits.Count(audit => audit.Operation == operation).ShouldBe(1);
+
     /// <summary>Asserts that no instruction document was stored and nothing was audited.</summary>
     public static void ShouldHaveGeneratedNothing(this PaymentApplicationScenario scenario)
     {

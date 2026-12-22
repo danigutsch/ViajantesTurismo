@@ -3,17 +3,15 @@ using SharedKernel.Testing.Contracts;
 namespace ViajantesTurismo.Admin.Api.Tests.Contract.Tours;
 
 /// <summary>
-/// Shared assertions for the tours OpenAPI contract slice.
+/// Expectations on the tours OpenAPI contract slice.
 /// </summary>
 internal static class ToursOpenApiAssertions
 {
     /// <summary>
-    /// Verifies the canonical tours contract slice values that consumers rely on.
+    /// Expects the canonical tours contract slice values that consumers rely on.
     /// </summary>
-    public static void MatchesCanonicalConsumerSlice(ToursOpenApiContractDto contract)
+    public static void ShouldMatchCanonicalConsumerSlice(this ToursOpenApiContractDto contract)
     {
-        ArgumentNullException.ThrowIfNull(contract);
-
         contract.OpenApiVersion.ShouldBe("3.2.0");
         contract.Title.ShouldBe("ViajantesTurismo.Admin.Api | tours");
         contract.GetTourByIdOperationId.ShouldBe("GetTourById");
@@ -25,15 +23,22 @@ internal static class ToursOpenApiAssertions
     }
 
     /// <summary>
-    /// Verifies that the generated tours artifact stays compatible with the canonical artifact.
+    /// Expects the generated tours contract slice to stay compatible with the canonical one.
     /// </summary>
-    public static void MatchesGeneratedArtifact(
-        ToursOpenApiContractDto canonicalContract,
-        ToursOpenApiContractDto generatedContract)
+    public static void ShouldMatchCanonicalArtifact(
+        this ToursOpenApiContractDto generatedContract,
+        ToursOpenApiContractDto canonicalContract)
     {
-        ArgumentNullException.ThrowIfNull(canonicalContract);
-        ArgumentNullException.ThrowIfNull(generatedContract);
-
         ContractArtifactAssertions.MatchesGeneratedArtifact(canonicalContract, generatedContract);
+    }
+
+    /// <summary>
+    /// Expects a document without the superseded tours operation: no GET on the collection.
+    /// </summary>
+    public static void ShouldNotDefineSupersededOperations(this ToursOpenApiDocumentDto document)
+    {
+        var collection = document.Paths.ShouldNotBeNull().GetValueOrDefault(ToursOpenApiDocumentClient.RoutePrefix).ShouldNotBeNull();
+
+        collection.Get.ShouldBeNull();
     }
 }

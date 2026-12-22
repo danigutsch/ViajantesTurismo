@@ -18,12 +18,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         // Arrange
         var scenario = new PaymentApplicationScenario();
         var handler = new DraftBookingPaymentScheduleCommandHandler(scenario.BookingOperations, scenario.Clock);
-        var input = new CreatePaymentScheduleDto
-        {
-            ExpectedVersion = 0,
-            Obligation = 100m,
-            Installments = [new PaymentInstallmentDto { Amount = 100m, DueDate = PaymentScenario.DueDate }]
-        };
+        var input = PaymentApplicationInputs.SingleInstallmentSchedule(100m);
         var command = new DraftBookingPaymentScheduleCommand(scenario.BookingId, input, "owner", PaymentApplicationInputs.Key());
 
         // Act
@@ -36,7 +31,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         schedule.CreatedBy.ShouldBe("owner");
         scenario.Payments.History.ApprovedSchedule.ShouldBeNull();
         scenario.Payments.Booking.RemainingBalance.ShouldBe(0m);
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
     }
 
     [Fact]
@@ -45,12 +40,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         // Arrange
         var scenario = new PaymentApplicationScenario();
         var handler = new DraftBookingPaymentScheduleCommandHandler(scenario.BookingOperations, scenario.Clock);
-        var input = new CreatePaymentScheduleDto
-        {
-            ExpectedVersion = 0,
-            Obligation = 100m,
-            Installments = [new PaymentInstallmentDto { Amount = 0m, DueDate = PaymentScenario.DueDate }]
-        };
+        var input = PaymentApplicationInputs.SingleInstallmentSchedule(0m);
         var command = new DraftBookingPaymentScheduleCommand(scenario.BookingId, input, "owner", PaymentApplicationInputs.Key());
 
         // Act
@@ -59,7 +49,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         // Assert
         result.ShouldBeInvalidFor("installment");
         scenario.Payments.Booking.FinancialHistory.ShouldBeNull();
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 
     [Fact]
@@ -69,17 +59,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var scenario = new PaymentApplicationScenario();
         scenario.Payments.ApproveSchedule();
         var handler = new DraftBookingPaymentQuoteCommandHandler(scenario.BookingOperations, scenario.Clock);
-        var input = new CreatePaymentQuoteDto
-        {
-            SettlementCurrency = "BRL",
-            ExpectedVersion = scenario.HistoryVersion,
-            Rate = 6m,
-            Source = "bank",
-            Reference = "quote-1",
-            AgreedAt = PaymentScenario.Now,
-            ExpiresAt = PaymentScenario.Now.AddDays(1),
-            ForRefund = false
-        };
+        var input = PaymentApplicationInputs.BrlQuote(scenario.HistoryVersion, PaymentScenario.Now);
         var command = new DraftBookingPaymentQuoteCommand(scenario.BookingId, input, "owner", PaymentApplicationInputs.Key());
 
         // Act
@@ -91,7 +71,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         quote.Id.ShouldBe(result.Value);
         quote.ForRefund.ShouldBeFalse();
         scenario.Payments.History.ApprovedQuote(result.Value).ShouldBeNull();
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
     }
 
     [Fact]
@@ -101,17 +81,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var scenario = new PaymentApplicationScenario();
         scenario.Payments.ApproveSchedule();
         var handler = new DraftBookingPaymentQuoteCommandHandler(scenario.BookingOperations, scenario.Clock);
-        var input = new CreatePaymentQuoteDto
-        {
-            SettlementCurrency = "BRL",
-            ExpectedVersion = scenario.HistoryVersion,
-            Rate = 6m,
-            Source = "bank",
-            Reference = "quote-1",
-            AgreedAt = PaymentScenario.Now.AddMinutes(1),
-            ExpiresAt = PaymentScenario.Now.AddDays(1),
-            ForRefund = false
-        };
+        var input = PaymentApplicationInputs.BrlQuote(scenario.HistoryVersion, PaymentScenario.Now.AddMinutes(1));
         var command = new DraftBookingPaymentQuoteCommand(scenario.BookingId, input, "owner", PaymentApplicationInputs.Key());
 
         // Act
@@ -120,7 +90,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         // Assert
         result.ShouldBeInvalidFor("quote");
         scenario.Payments.History.ExportState().Quotes.ShouldBeEmpty();
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 
     [Fact]
@@ -141,7 +111,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         scenario.Payments.History.IsReceiptPending(result.Value).ShouldBeTrue();
         scenario.Payments.History.GetReceiptRefundableCash(result.Value).ShouldBe(100m);
         scenario.Payments.Booking.AmountPaid.ShouldBe(0m);
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
     }
 
     [Fact]
@@ -164,7 +134,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         // Assert
         result.IsFailure.ShouldBeTrue();
         scenario.Payments.History.ExportState().Receipts.ShouldBeEmpty();
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 
     [Theory]
@@ -192,7 +162,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         // Assert
         result.ShouldBeInvalidFor(expectedField);
         scenario.Payments.History.ExportState().Receipts.ShouldBeEmpty();
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 
     [Fact]
@@ -222,7 +192,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         reconciliation.Credit.ShouldBe(120m);
         scenario.Payments.Booking.AmountPaid.ShouldBe(0m);
         scenario.Payments.Booking.RemainingBalance.ShouldBe(100m);
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
     }
 
     [Fact]
@@ -247,7 +217,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         // Assert
         result.ShouldBeInvalidFor("allocation");
         scenario.Payments.History.ExportState().Reconciliations.ShouldBeEmpty();
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 
     [Fact]
@@ -278,7 +248,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         refund.Id.ShouldBe(result.Value);
         refund.ReceiptId.ShouldBe(receipt);
         scenario.Payments.History.GetReceiptRefundableCash(receipt).ShouldBe(100m);
-        scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
+        scenario.ShouldHaveSavedTheBookingHistory();
     }
 
     [Fact]
@@ -339,6 +309,6 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         // Assert
         result.ShouldBeInvalidFor("allocation");
         scenario.Payments.History.ExportState().Refunds.ShouldBeEmpty();
-        scenario.Histories.SavedBookingIds.ShouldBeEmpty();
+        scenario.ShouldHaveSavedNoBookingHistory();
     }
 }

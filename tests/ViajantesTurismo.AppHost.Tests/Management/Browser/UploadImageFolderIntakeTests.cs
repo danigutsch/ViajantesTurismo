@@ -32,9 +32,9 @@ public sealed class UploadImageFolderIntakeTests : ManagementWebBrowserTestBase
         var ct = TestContext.Current.CancellationToken;
         await File.WriteAllTextAsync(Path.Combine(album.FullName, "cover.png"), "cover", ct);
         await File.WriteAllTextAsync(Path.Combine(nested.FullName, "trail.webp"), "trail", ct);
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
+        await NavigateTo(catalog.UploadPage);
         var folder = Page.Locator("input[type=file][webkitdirectory]");
-        var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
+        var selected = Page.SelectedImages();
 
         // Act
         await Expect(folder).ToBeVisibleAsync();
@@ -59,7 +59,7 @@ public sealed class UploadImageFolderIntakeTests : ManagementWebBrowserTestBase
     {
         // Arrange
         await Page.AddInitScriptAsync("delete HTMLInputElement.prototype.webkitdirectory;");
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
+        await NavigateTo(catalog.UploadPage);
         var first = new FilePayload { Name = "cover.png", MimeType = "image/png", Buffer = [0x01] };
         var second = new FilePayload { Name = "trail.webp", MimeType = "image/webp", Buffer = [0x02] };
 
@@ -68,19 +68,19 @@ public sealed class UploadImageFolderIntakeTests : ManagementWebBrowserTestBase
 
         // Assert
         var folder = Page.Locator("input[type=file][webkitdirectory]");
-        var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
+        var selected = Page.SelectedImages();
         await Expect(folder).ToBeHiddenAsync();
         await Expect(selected.GetByRole(AriaRole.Listitem)).ToHaveCountAsync(2);
-        catalog.UploadStarted.IsCompleted.ShouldBeFalse();
+        catalog.ShouldNotHaveStartedAnUpload();
     }
 
     [Fact]
     public async Task A_dropped_directory_reads_each_page_through_the_empty_page()
     {
         // Arrange
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
+        await NavigateTo(catalog.UploadPage);
         var zone = Page.Locator("[data-catalog-image-drop-zone]");
-        var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
+        var selected = Page.SelectedImages();
 
         // Act
         await BrowserDirectoryDrop.Dispatch(zone, [["first.png"], ["second.png"]]);
@@ -91,17 +91,17 @@ public sealed class UploadImageFolderIntakeTests : ManagementWebBrowserTestBase
         await Expect(selected.GetByText("first.png", new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
         await Expect(selected.GetByText("second.png", new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
         await Expect(zone.GetByText(AnimationNotice, new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
-        catalog.UploadStarted.IsCompleted.ShouldBeFalse();
+        catalog.ShouldNotHaveStartedAnUpload();
     }
 
     [Fact]
     public async Task A_dropped_directory_stops_traversal_when_the_queue_would_exceed_its_file_count()
     {
         // Arrange
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
+        await NavigateTo(catalog.UploadPage);
         var zone = Page.Locator("[data-catalog-image-drop-zone]");
         var firstPage = Enumerable.Range(1, 10).Select(index => $"image-{index}.png").ToArray();
-        var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
+        var selected = Page.SelectedImages();
 
         // Act
         await BrowserDirectoryDrop.Dispatch(zone, [firstPage, ["extra.png"], ["unvisited.png"]]);
@@ -111,16 +111,16 @@ public sealed class UploadImageFolderIntakeTests : ManagementWebBrowserTestBase
             .And(Page.GetByRole(AriaRole.Alert))).ToBeVisibleAsync();
         await Expect(zone).ToHaveAttributeAsync("data-test-directory-reads", "2");
         await Expect(selected).ToHaveCountAsync(0);
-        catalog.UploadStarted.IsCompleted.ShouldBeFalse();
+        catalog.ShouldNotHaveStartedAnUpload();
     }
 
     [Fact]
     public async Task A_dropped_directory_stops_traversal_at_an_oversized_file()
     {
         // Arrange
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
+        await NavigateTo(catalog.UploadPage);
         var zone = Page.Locator("[data-catalog-image-drop-zone]");
-        var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
+        var selected = Page.SelectedImages();
         var oversized = checked((int)ContractConstants.MaxMediaUploadBytes + 1);
 
         // Act
@@ -133,16 +133,16 @@ public sealed class UploadImageFolderIntakeTests : ManagementWebBrowserTestBase
         })).ToBeVisibleAsync();
         await Expect(zone).ToHaveAttributeAsync("data-test-directory-reads", "1");
         await Expect(selected).ToHaveCountAsync(0);
-        catalog.UploadStarted.IsCompleted.ShouldBeFalse();
+        catalog.ShouldNotHaveStartedAnUpload();
     }
 
     [Fact]
     public async Task A_dropped_directory_checks_accumulated_bytes_before_handing_files_to_the_queue()
     {
         // Arrange
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
+        await NavigateTo(catalog.UploadPage);
         var zone = Page.Locator("[data-catalog-image-drop-zone]");
-        var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
+        var selected = Page.SelectedImages();
         // WHY: lowering the browser aggregate bound isolates it from the production count and per-file bounds.
         await zone.EvaluateAsync("element => element.dataset.maximumTotalBytes = '6'");
 
@@ -156,7 +156,7 @@ public sealed class UploadImageFolderIntakeTests : ManagementWebBrowserTestBase
         })).ToBeVisibleAsync();
         await Expect(zone).ToHaveAttributeAsync("data-test-directory-reads", "2");
         await Expect(selected).ToHaveCountAsync(0);
-        catalog.UploadStarted.IsCompleted.ShouldBeFalse();
+        catalog.ShouldNotHaveStartedAnUpload();
     }
 
     [Fact]
@@ -168,8 +168,8 @@ public sealed class UploadImageFolderIntakeTests : ManagementWebBrowserTestBase
             delete DataTransferItem.prototype.webkitGetAsEntry;
             delete DataTransferItem.prototype.getAsFileSystemHandle;
             """);
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
-        var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
+        await NavigateTo(catalog.UploadPage);
+        var selected = Page.SelectedImages();
 
         // Act
         var dropCanceled = await BrowserFileSelection.DispatchFileDrag(Page, "label[for='imageFile']", "drop",
@@ -178,16 +178,16 @@ public sealed class UploadImageFolderIntakeTests : ManagementWebBrowserTestBase
         // Assert
         dropCanceled.ShouldBeTrue();
         await Expect(selected.GetByRole(AriaRole.Listitem)).ToHaveCountAsync(2);
-        catalog.UploadStarted.IsCompleted.ShouldBeFalse();
+        catalog.ShouldNotHaveStartedAnUpload();
     }
 
     [Fact]
     public async Task A_directory_read_cannot_replace_a_newer_native_file_selection()
     {
         // Arrange
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
+        await NavigateTo(catalog.UploadPage);
         var zone = Page.Locator("[data-catalog-image-drop-zone]");
-        var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
+        var selected = Page.SelectedImages();
         await BrowserDirectoryDrop.Dispatch(zone, [["stale.png"]], deferFirstPage: true);
         await Expect(zone).ToHaveAttributeAsync("data-test-directory-reads", "1");
 

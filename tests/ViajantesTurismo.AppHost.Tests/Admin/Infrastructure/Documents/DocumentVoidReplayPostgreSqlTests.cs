@@ -78,8 +78,7 @@ public sealed class DocumentVoidReplayPostgreSqlTests(AppHostPostgreSqlFixture f
         replay.IsSuccess.ShouldBeTrue();
         replay.Value.Applied.ShouldBe(1);
         afterReplay.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Voided);
-        (afterReplay.VoidReason, afterReplay.UpdatedAt, afterReplay.FinalizedAt, afterReplay.Artifact)
-            .ShouldBe((sourceRevision.VoidReason, sourceRevision.UpdatedAt, sourceRevision.FinalizedAt, sourceRevision.Artifact));
+        afterReplay.ShouldBeVoidedAsRecordedBy(sourceRevision);
         afterReplayDownload.ShouldBeNull();
         rerun.IsSuccess.ShouldBeTrue();
         rerun.Value.Applied.ShouldBe(0);
@@ -125,8 +124,7 @@ public sealed class DocumentVoidReplayPostgreSqlTests(AppHostPostgreSqlFixture f
         (replay.Value.Applied, replay.Value.RegenerationRequired).ShouldBe((2, 0));
         sourceRevision.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Voided);
         afterReplay.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Voided);
-        (afterReplay.VoidReason, afterReplay.UpdatedAt, afterReplay.FinalizedAt, afterReplay.Artifact)
-            .ShouldBe((sourceRevision.VoidReason, sourceRevision.UpdatedAt, sourceRevision.FinalizedAt, sourceRevision.Artifact));
+        afterReplay.ShouldBeVoidedAsRecordedBy(sourceRevision);
         reloaded.ShouldNotBeNull().Lineage.RequiresRegeneration.ShouldBeFalse();
     }
 }

@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using SharedKernel.Idempotency;
 using SharedKernel.Mediator;
+using SharedKernel.Testing.Logging;
 using SharedKernel.Testing.Metrics;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Application;
@@ -40,6 +42,23 @@ internal sealed class DocumentApiScenario : IAsyncDisposable
         var factory = AdminApiTestHost.Create(configure, environment, configureConfiguration);
         return new DocumentApiScenario(factory, factory.CreateClientAs(role));
     }
+
+    /// <summary>Creates a host that records its audits in <paramref name="auditStore" />, saves through <paramref name="unitOfWork" /> and logs to <paramref name="loggerProvider" />, for a session holding only <paramref name="role" />.</summary>
+    public static DocumentApiScenario RecordingAuditsAndLogs(
+        CapturingDocumentAuditStore auditStore,
+        FakeUnitOfWork unitOfWork,
+        RecordingLoggerProvider loggerProvider,
+        string? role = "Admin") =>
+        Create(
+            services =>
+            {
+                services.RemoveAll<IDocumentAuditStore>();
+                services.AddSingleton<IDocumentAuditStore>(auditStore);
+                services.RemoveAll<IUnitOfWork>();
+                services.AddSingleton<IUnitOfWork>(unitOfWork);
+                services.AddLogging(logging => logging.AddProvider(loggerProvider));
+            },
+            role);
 
     /// <summary>
     /// Creates a host that reads only <paramref name="document" />, captures audits in <paramref name="audits" /> and

@@ -10,12 +10,18 @@ internal static class HttpResponseMediaShouldExtensions
         response.ShouldNotBeStored();
     }
 
+    /// <summary>Verifies that the response succeeded with the media type.</summary>
+    public static void ShouldBeServedAs(this HttpResponseMessage response, string mediaType)
+    {
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe(mediaType);
+    }
+
     /// <summary>Verifies that the response serves the bytes with the media type, uncached and with sniffing disabled.</summary>
     public static async Task ShouldServeMedia(this HttpResponseMessage response, string mediaType, byte[] expectedContent)
     {
         var content = await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe(mediaType);
+        response.ShouldBeServedAs(mediaType);
         response.ShouldNotBeStored();
         response.Headers.GetValues("X-Content-Type-Options").ShouldHaveSingleItem().ShouldBe("nosniff");
         content.ShouldBe(expectedContent);

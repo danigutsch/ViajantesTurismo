@@ -16,17 +16,7 @@ public class CsvDocumentTests
 
         // Assert
         documentResult.IsSuccess.ShouldBeTrue();
-
-        var document = documentResult.Value;
-        document.Headers.Count.ShouldBe(3);
-        document.Headers[0].ShouldBe("FirstName");
-        document.Headers[1].ShouldBe("LastName");
-        document.Headers[2].ShouldBe("Email");
-
-        var row = document.Rows.ShouldHaveSingleItem();
-        row[0].ShouldBe("John");
-        row[1].ShouldBe("Doe");
-        row[2].ShouldBe("john.doe@example.com");
+        documentResult.Value.ShouldHoldOnlyJohnDoe();
     }
 
     [Fact]
@@ -40,17 +30,7 @@ public class CsvDocumentTests
 
         // Assert
         documentResult.IsSuccess.ShouldBeTrue();
-
-        var document = documentResult.Value;
-        document.Headers.Count.ShouldBe(3);
-        document.Headers[0].ShouldBe("FirstName");
-        document.Headers[1].ShouldBe("LastName");
-        document.Headers[2].ShouldBe("Email");
-
-        var row = document.Rows.ShouldHaveSingleItem();
-        row[0].ShouldBe("John");
-        row[1].ShouldBe("Doe");
-        row[2].ShouldBe("john.doe@example.com");
+        documentResult.Value.ShouldHoldOnlyJohnDoe();
     }
 
     [Fact]
@@ -100,9 +80,7 @@ public class CsvDocumentTests
         var documentResult = CsvDocument.Create(["FirstName", "LastName", "Email"], rows);
 
         // Assert
-        documentResult.IsSuccess.ShouldBeFalse();
-        documentResult.ErrorDetails.ShouldNotBeNull();
-        documentResult.ErrorDetails.Detail.ShouldContain("All rows must have the same number of columns", StringComparison.Ordinal);
+        documentResult.ShouldBeRefusedWith("All rows must have the same number of columns");
     }
 
     [Fact]
@@ -116,9 +94,7 @@ public class CsvDocumentTests
         var documentResult = CsvDocument.Create(headers, rows);
 
         // Assert
-        documentResult.IsSuccess.ShouldBeFalse();
-        documentResult.ErrorDetails.ShouldNotBeNull();
-        documentResult.ErrorDetails.Detail.ShouldContain("Headers must contain at least one column", StringComparison.Ordinal);
+        documentResult.ShouldBeRefusedWith("Headers must contain at least one column");
     }
 
     [Fact]
@@ -132,9 +108,7 @@ public class CsvDocumentTests
         var documentResult = CsvDocument.Create(headers, rows);
 
         // Assert
-        documentResult.IsSuccess.ShouldBeFalse();
-        documentResult.ErrorDetails.ShouldNotBeNull();
-        documentResult.ErrorDetails.Detail.ShouldContain("Header count must match row column count", StringComparison.Ordinal);
+        documentResult.ShouldBeRefusedWith("Header count must match row column count");
     }
 
     [Fact]
@@ -148,9 +122,7 @@ public class CsvDocumentTests
         var documentResult = CsvDocument.Parse(csvContent, requiredHeaders);
 
         // Assert
-        documentResult.IsSuccess.ShouldBeFalse();
-        documentResult.ErrorDetails.ShouldNotBeNull();
-        documentResult.ErrorDetails.Detail.ShouldContain("Required header 'CustomerCode' is missing", StringComparison.Ordinal);
+        documentResult.ShouldBeRefusedWith("Required header 'CustomerCode' is missing");
     }
 
     [Fact]
@@ -163,9 +135,7 @@ public class CsvDocumentTests
         var documentResult = CsvDocument.Parse(csvContent);
 
         // Assert
-        documentResult.IsSuccess.ShouldBeFalse();
-        documentResult.ErrorDetails.ShouldNotBeNull();
-        documentResult.ErrorDetails.Detail.ShouldContain("Headers must contain at least one column", StringComparison.Ordinal);
+        documentResult.ShouldBeRefusedWith("Headers must contain at least one column");
     }
 
     [Fact]
@@ -192,9 +162,7 @@ public class CsvDocumentTests
         var documentResult = CsvDocument.Parse(csvContent);
 
         // Assert
-        documentResult.IsSuccess.ShouldBeFalse();
-        documentResult.ErrorDetails.ShouldNotBeNull();
-        documentResult.ErrorDetails.Detail.ShouldContain("All rows must have the same number of columns", StringComparison.Ordinal);
+        documentResult.ShouldBeRefusedWith("All rows must have the same number of columns");
     }
 
     [Fact]
@@ -225,9 +193,7 @@ public class CsvDocumentTests
         var documentResult = CsvDocument.Create(["FirstName", "LastName", "Email"], rows);
 
         // Assert
-        documentResult.IsSuccess.ShouldBeFalse();
-        documentResult.ErrorDetails.ShouldNotBeNull();
-        documentResult.ErrorDetails.Detail.ShouldContain("line 3", StringComparison.Ordinal);
+        documentResult.ShouldBeRefusedWith("line 3");
     }
 
     [Fact]

@@ -60,8 +60,8 @@ public sealed class AdminOpenApiDocumentRegistrationTests
         // Act
         var document = await AdminOpenApiDocumentFactory.CreateDocument(
             "customers", TestContext.Current.CancellationToken, endpointGroups);
-        var importSchema = AdminOpenApiDocumentRegistrationTestHelpers.GetMultipartSchema(document, commitImportPath);
-        var commitImport = AdminOpenApiDocumentRegistrationTestHelpers.GetPostOperation(document, commitImportPath);
+        var importSchema = document.ShouldHaveMultipartSchema(commitImportPath);
+        var commitImport = document.ShouldHavePostOperation(commitImportPath);
         var commitImportRequestBody = commitImport.RequestBody.ShouldNotBeNull();
         var commitImportContent = commitImportRequestBody.Content.ShouldNotBeNull();
         var commitImportPathParameters = AdminOpenApiDocumentRegistrationTestHelpers.GetParametersIn(commitImport, ParameterLocation.Path);

@@ -46,6 +46,22 @@ internal sealed class RedisQuotaReplicas : IDisposable
         }
     }
 
+    /// <summary>Registers both replicas' stores on the given Redis connection string and waits until both answer from Redis.</summary>
+    public static async Task<RedisQuotaReplicas> Connected(string connectionString, CancellationToken ct)
+    {
+        var replicas = Connect(connectionString);
+        try
+        {
+            await replicas.WaitUntilConnected(ct);
+            return replicas;
+        }
+        catch
+        {
+            replicas.Dispose();
+            throw;
+        }
+    }
+
     /// <summary>
     /// Waits until both stores answer from Redis. Each store connects on its first decision and counts that connection in its
     /// 250 millisecond budget, so a slow first connection would report the store as unavailable.

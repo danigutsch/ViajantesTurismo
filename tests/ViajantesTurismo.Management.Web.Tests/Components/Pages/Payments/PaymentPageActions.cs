@@ -21,6 +21,22 @@ internal static class PaymentPageActions
         return page;
     }
 
+    /// <summary>Renders the finances page and waits until the loaded history offers to approve its terms.</summary>
+    public static IRenderedComponent<Finances> OpenFinancesAwaitingApproval(this BunitContext context, Guid bookingId)
+    {
+        var page = context.Render<Finances>(parameters => parameters.Add(value => value.BookingId, bookingId));
+        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve terms").ShouldNotBeEmpty());
+        return page;
+    }
+
+    /// <summary>Renders the instructions page and waits until the loaded revision offers to approve its summary.</summary>
+    public static IRenderedComponent<Instructions> OpenInstructionsAwaitingApproval(this BunitContext context, Guid bookingId)
+    {
+        var page = context.Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
+        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve summary").ShouldNotBeEmpty());
+        return page;
+    }
+
     /// <summary>Renders the instructions page and waits until it shows the element.</summary>
     public static IRenderedComponent<Instructions> OpenInstructions(this BunitContext context, Guid bookingId, string selector)
     {

@@ -63,19 +63,14 @@ public sealed class CatalogGalleryPublicationBoundaryTests
     public async Task Generating_a_draft_cannot_replace_live_metadata_without_a_publisher(string language)
     {
         // Arrange
-        var tourId = Guid.CreateVersion7();
-        var tours = new TestCatalogTourReadModelStore();
-        await tours.SeedPublished(tourId, "TOUR-DRAFT", "Draft Tour", "draft-tour");
-        var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, "source.jpg", "public.jpg", "sha256:draft", "Existing text");
-        var images = new TestPublicMediaImageStore();
-        await images.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
-        await using var factory = CatalogApiTestHost.Create(tours, images, MediaObjectStoreTestFactory.Create());
-        using var client = factory.CreateClientAs("Operator");
+        await using var scenario = await CatalogMediaScenario.PublishedTour();
+        var image = await scenario.AddReadyImage("source.jpg", "public.jpg", "sha256:draft", "Existing text");
+        using var client = scenario.CreateClientAs("Operator");
 
         // Act
         using var response = await client.PostIfMatch(CatalogMediaRoutes.AccessibilityDraft(image.Id),
             new PublicMediaImageAccessibilityDraftRequest { Language = language }, ConditionalRequests.FirstVersion, TestContext.Current.CancellationToken);
-        var saved = await images.GetImage(image.Id, TestContext.Current.CancellationToken);
+        var saved = await scenario.Media.GetImage(image.Id, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);

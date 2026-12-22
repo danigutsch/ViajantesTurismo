@@ -1,4 +1,3 @@
-using ViajantesTurismo.Admin.Domain.Shared;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -21,19 +20,14 @@ public class TourUpdateBookingDiscountTests
             "Seasonal sale");
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.NotFound);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("not found in this tour", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.NotFound, "not found in this tour");
     }
 
     [Fact]
     public void UpdateBookingDiscount_when_discount_type_is_invalid_returns_invalid()
     {
         // Arrange
-        var (tour, _) = BookingDomainTestDataFactory.CreateTourWithSingleBooking(
-            new SingleBookingOptions(BikeType: BikeType.Regular, RoomType: RoomType.DoubleOccupancy),
-            "Failed to create booking for discount test setup.");
+        var (tour, _) = TourDiscountStartingStates.TourWithPendingDoubleRoomBooking();
         var booking = tour.Bookings.ShouldHaveSingleItem();
 
         // Act
@@ -44,19 +38,14 @@ public class TourUpdateBookingDiscountTests
             "Seasonal sale");
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("Invalid discount type", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "Invalid discount type");
     }
 
     [Fact]
     public void UpdateBookingDiscount_when_percentage_exceeds_maximum_returns_invalid()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking(
-            new SingleBookingOptions(BikeType: BikeType.Regular, RoomType: RoomType.DoubleOccupancy),
-            "Failed to create booking for discount test setup.");
+        var (tour, booking) = TourDiscountStartingStates.TourWithPendingDoubleRoomBooking();
 
         // Act
         var result = tour.UpdateBookingDiscount(
@@ -66,19 +55,14 @@ public class TourUpdateBookingDiscountTests
             "Seasonal sale");
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("cannot exceed", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "cannot exceed");
     }
 
     [Fact]
     public void UpdateBookingDiscount_when_reason_is_too_short_returns_invalid()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking(
-            new SingleBookingOptions(BikeType: BikeType.Regular, RoomType: RoomType.DoubleOccupancy),
-            "Failed to create booking for discount test setup.");
+        var (tour, booking) = TourDiscountStartingStates.TourWithPendingDoubleRoomBooking();
 
         // Act
         var result = tour.UpdateBookingDiscount(
@@ -88,19 +72,14 @@ public class TourUpdateBookingDiscountTests
             "short");
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("at least", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "at least");
     }
 
     [Fact]
     public void UpdateBookingDiscount_when_absolute_discount_exceeds_subtotal_returns_invalid()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking(
-            new SingleBookingOptions(BikeType: BikeType.Regular, RoomType: RoomType.DoubleOccupancy),
-            "Failed to create booking for discount test setup.");
+        var (tour, booking) = TourDiscountStartingStates.TourWithPendingDoubleRoomBooking();
 
         // Act
         var result = tour.UpdateBookingDiscount(
@@ -110,19 +89,14 @@ public class TourUpdateBookingDiscountTests
             "Large manual discount");
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("cannot exceed subtotal", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "cannot exceed subtotal");
     }
 
     [Fact]
     public void UpdateBookingDiscount_when_booking_is_cancelled_returns_conflict()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking(
-            new SingleBookingOptions(BikeType: BikeType.Regular, RoomType: RoomType.DoubleOccupancy),
-            "Failed to create booking for discount test setup.");
+        var (tour, booking) = TourDiscountStartingStates.TourWithPendingDoubleRoomBooking();
         booking.Cancel().IsSuccess.ShouldBeTrue();
 
         // Act
@@ -133,19 +107,14 @@ public class TourUpdateBookingDiscountTests
             "Seasonal sale");
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("cannot be modified", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Conflict, "cannot be modified");
     }
 
     [Fact]
     public void UpdateBookingDiscount_when_request_is_valid_updates_discount()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking(
-            new SingleBookingOptions(BikeType: BikeType.Regular, RoomType: RoomType.DoubleOccupancy),
-            "Failed to create booking for discount test setup.");
+        var (tour, booking) = TourDiscountStartingStates.TourWithPendingDoubleRoomBooking();
 
         // Act
         var result = tour.UpdateBookingDiscount(

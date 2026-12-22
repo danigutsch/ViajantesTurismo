@@ -48,13 +48,13 @@ public sealed class EditPageSaveFailureTests : BunitContext
 
         // Assert
         cut.Find(".alert.alert-danger").TextContent.Trim().ShouldBe(UpdateFailedMessage);
-        cut.Markup.ShouldNotContain("HTTP transport failed.", StringComparison.Ordinal);
+        cut.ShouldNotLeakTheTransportFailure();
         _page.Bookings.UpdateBookingDetailsCallCount.ShouldBe(1);
         _page.Bookings.UpdateBookingDiscountCallCount.ShouldBe(0);
         _page.Bookings.UpdateBookingNotesCallCount.ShouldBe(0);
         _page.Bookings.GetBookingByIdCallCount.ShouldBe(2);
         cut.Find("#notes").GetAttribute("value").ShouldBe("Attempted notes");
-        cut.Find("button[type='submit']").HasAttribute("disabled").ShouldBeFalse();
+        cut.ShouldAllowSubmitting();
         _page.Failures.Reports.ShouldBeEmpty();
     }
 
@@ -75,7 +75,7 @@ public sealed class EditPageSaveFailureTests : BunitContext
         // Assert
         cut.Find(".alert.alert-danger").TextContent.Trim().ShouldBe(expected);
         cut.Find("#notes").GetAttribute("value").ShouldBe("Attempted notes");
-        cut.Find("button[type='submit']").HasAttribute("disabled").ShouldBeFalse();
+        cut.ShouldAllowSubmitting();
         _page.Failures.Reports.ShouldBeEmpty();
     }
 
@@ -119,7 +119,7 @@ public sealed class EditPageSaveFailureTests : BunitContext
 
         // Assert
         cut.Find(".alert.alert-danger").TextContent.Trim().ShouldBe(UpdateFailedMessage);
-        cut.Markup.ShouldNotContain("HTTP transport failed.", StringComparison.Ordinal);
+        cut.ShouldNotLeakTheTransportFailure();
         _page.Bookings.UpdateBookingDiscountCallCount.ShouldBe(1);
         _page.Bookings.UpdateBookingNotesCallCount.ShouldBe(0);
         _page.Bookings.GetBookingByIdCallCount.ShouldBe(2);

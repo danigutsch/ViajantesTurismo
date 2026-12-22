@@ -10,10 +10,9 @@ public class BookingUpdateCompanionTests
     public void UpdateCompanion_when_booking_is_cancelled_returns_conflict_and_does_not_add_companion()
     {
         // Arrange
-        var booking = BookingDomainTestDataFactory.CreateSingleBooking();
+        var booking = BookingDomainTestDataFactory.CreateCancelledBooking();
         var companionCustomer = BookingDomainTestDataFactory.CreateValidCompanionCustomer();
-        var cancelResult = booking.Cancel();
-        cancelResult.IsSuccess.ShouldBeTrue();
+
 
         // Act
         var result = booking.UpdateCompanion(companionCustomer);
@@ -30,10 +29,9 @@ public class BookingUpdateCompanionTests
     public void UpdateCompanion_when_booking_is_completed_returns_conflict_and_does_not_add_companion()
     {
         // Arrange
-        var booking = BookingDomainTestDataFactory.CreateSingleBooking();
+        var booking = BookingDomainTestDataFactory.CreateCompletedBooking();
         var companionCustomer = BookingDomainTestDataFactory.CreateValidCompanionCustomer();
-        booking.Confirm().IsSuccess.ShouldBeTrue();
-        booking.Complete().IsSuccess.ShouldBeTrue();
+
 
         // Act
         var result = booking.UpdateCompanion(companionCustomer);

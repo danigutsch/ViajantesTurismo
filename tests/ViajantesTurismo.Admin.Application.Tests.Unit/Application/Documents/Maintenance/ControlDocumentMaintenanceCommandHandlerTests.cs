@@ -112,8 +112,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
         var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        scenario.Store.Applied.ShouldBeEmpty();
+        result.ShouldBeInvalidWithoutApplying(scenario.Store);
     }
 
     [Theory]
@@ -135,8 +134,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
         var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.IsSuccess.ShouldBe(accepted);
-        scenario.Store.Applied.Count.ShouldBe(accepted ? 1 : 0);
+        result.ShouldBeAppliedOnlyWhenAccepted(scenario.Store, accepted);
     }
 
     [Fact]
@@ -155,8 +153,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
         var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        scenario.Store.Applied.ShouldBeEmpty();
+        result.ShouldBeInvalidWithoutApplying(scenario.Store);
     }
 
     [Fact]
@@ -175,8 +172,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
         var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        scenario.Store.Applied.ShouldBeEmpty();
+        result.ShouldBeInvalidWithoutApplying(scenario.Store);
     }
 
     [Theory]
@@ -195,8 +191,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
         var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        scenario.Store.Applied.ShouldBeEmpty();
+        result.ShouldBeInvalidWithoutApplying(scenario.Store);
     }
 
     [Theory]
@@ -215,8 +210,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
         var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.IsSuccess.ShouldBe(accepted);
-        scenario.Store.Applied.Count.ShouldBe(accepted ? 1 : 0);
+        result.ShouldBeAppliedOnlyWhenAccepted(scenario.Store, accepted);
     }
 
     [Theory]
@@ -242,8 +236,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
         var result = await scenario.Handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        scenario.Store.Applied.ShouldBeEmpty();
+        result.ShouldBeInvalidWithoutApplying(scenario.Store);
     }
 
     [Fact]

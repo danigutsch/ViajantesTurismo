@@ -41,7 +41,7 @@ public sealed class BrandingTests : BunitContext
 
         // Assert
         cut.Find("#branding-brand-name").GetAttribute("value").ShouldBe("Camino Riders");
-        cut.Find("#branding-logo-status").TextContent.ShouldBe("A logo is set.");
+        cut.ShouldShowLogoStatus("A logo is set.");
         cut.FindAll("#branding-logo-uri").ShouldBeEmpty();
         cut.Find("#branding-primary-color").GetAttribute("value").ShouldBe("#112233");
         cut.Find("#branding-heading-font").GetAttribute("value").ShouldBe("Inter");
@@ -201,7 +201,7 @@ public sealed class BrandingTests : BunitContext
         cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
 
         // Assert
-        cut.Find(".alert-danger").TextContent.ShouldContain("couldn't save branding", StringComparison.Ordinal);
+        cut.ShouldSayBrandingCouldNotBeSaved();
         cut.ShouldNotShowHostileServerText();
         brandingApi.SavedBranding.ShouldBeNull();
     }
@@ -275,7 +275,7 @@ public sealed class BrandingTests : BunitContext
         cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
 
         // Assert
-        cut.Find(".alert-danger").TextContent.ShouldContain("couldn't save branding", StringComparison.Ordinal);
+        cut.ShouldSayBrandingCouldNotBeSaved();
         cut.Markup.ShouldNotContain("Secret rule text.", StringComparison.Ordinal);
     }
 
@@ -299,7 +299,7 @@ public sealed class BrandingTests : BunitContext
         var link = cut.Find("#error-summary a");
         link.GetAttribute("href").ShouldNotBeNull().ShouldEndWith("#branding-primary-color", StringComparison.Ordinal);
         link.TextContent.ShouldBe("Use a safe color.");
-        JSInterop.Invocations.ShouldContain(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus");
+        JSInterop.ShouldHaveMovedFocus();
     }
 
     [Fact]
@@ -314,7 +314,7 @@ public sealed class BrandingTests : BunitContext
         cut.WaitForState(() => cut.Markup.Contains("couldn't save branding", StringComparison.Ordinal));
 
         // Assert
-        cut.Find(".alert-danger").TextContent.ShouldContain("couldn't save branding", StringComparison.Ordinal);
+        cut.ShouldSayBrandingCouldNotBeSaved();
     }
 
     [Fact]
@@ -334,7 +334,7 @@ public sealed class BrandingTests : BunitContext
         link.GetAttribute("href").ShouldNotBeNull().ShouldEndWith("#branding-brand-name", StringComparison.Ordinal);
         brandingApi.SavedEntityTag.ShouldBeNull();
         brandingApi.SavedBranding.ShouldBeNull();
-        JSInterop.Invocations.ShouldContain(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus");
+        JSInterop.ShouldHaveMovedFocus();
     }
 
     [Fact]
@@ -366,7 +366,7 @@ public sealed class BrandingTests : BunitContext
         input.GetAttribute("aria-describedby").ShouldBe("branding-logo-help branding-logo-status");
         cut.Find("#branding-logo-help").TextContent.ShouldContain("1 MiB", StringComparison.Ordinal);
         cut.Find("#branding-logo-status").GetAttribute("aria-live").ShouldBe("polite");
-        cut.Find("#branding-logo-status").TextContent.ShouldBe("No logo is set.");
+        cut.ShouldShowLogoStatus("No logo is set.");
         cut.FindAll("button:contains('Remove logo')").ShouldBeEmpty();
     }
 
@@ -386,7 +386,7 @@ public sealed class BrandingTests : BunitContext
         brandingApi.UploadedContent.ShouldBe(png);
         brandingApi.UploadedEntityTag.ShouldBe(BrandingEntityTags.Format(brandingApi.SourceEpoch, 1));
         cut.WaitForState(() => cut.Markup.Contains("Logo uploaded.", StringComparison.Ordinal));
-        cut.Find("#branding-logo-status").TextContent.ShouldBe("A logo is set.");
+        cut.ShouldShowLogoStatus("A logo is set.");
     }
 
     [Fact]
@@ -419,7 +419,7 @@ public sealed class BrandingTests : BunitContext
 
         // Assert
         cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
-        cut.Find("#branding-logo-error").TextContent.ShouldBe(UserFacingErrorMessage.ForOperation("upload the logo"));
+        cut.ShouldShowLogoError(UserFacingErrorMessage.ForOperation("upload the logo"));
         brandingApi.UploadedContent.ShouldBeNull();
     }
 

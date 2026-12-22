@@ -1,5 +1,6 @@
 using System.Text.Json;
 using SharedKernel.Testing;
+using ViajantesTurismo.Admin.Api.Tests.Api.Operations;
 using ViajantesTurismo.Admin.Application.Operations;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -20,12 +21,7 @@ public sealed class CatalogDeliveryAuthorizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var query = new StubCatalogDeliveryQuery(new GetCatalogDeliveryPageDto
-        {
-            Rows = [],
-            NextRecordedAt = null,
-            NextStorageId = null,
-        });
+        var query = new StubCatalogDeliveryQuery(MessagingOperationsFixtures.EmptyCatalogPage());
         await using var api = AdminApiScenario.Serving<ICatalogDeliveryQuery>(query, role);
 
         // Act
@@ -45,12 +41,7 @@ public sealed class CatalogDeliveryAuthorizationTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var query = new StubCatalogDeliveryQuery(new GetCatalogDeliveryPageDto
-        {
-            Rows = [],
-            NextRecordedAt = null,
-            NextStorageId = null,
-        });
+        var query = new StubCatalogDeliveryQuery(MessagingOperationsFixtures.EmptyCatalogPage());
         await using var api = AdminApiScenario.Serving<ICatalogDeliveryQuery>(query);
 
         // Act
@@ -98,8 +89,6 @@ public sealed class CatalogDeliveryAuthorizationTests
         response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
         query.Request.ShouldBe(new CatalogDeliveryRequest("envelope-1", "catalog.test", null, null, null, 1));
         document.GetProperty("nextStorageId").GetGuid().ShouldBe(id);
-        var fields = document.GetProperty("rows")[0].EnumerateObject()
-            .Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-        fields.ShouldBe(["attempts", "eventId", "eventType", "lastAttemptAt", "nextAttemptAt", "recordedAt", "storageId", "terminalAt"]);
+        document.GetProperty("rows")[0].ShouldHaveExactlyTheFields(["attempts", "eventId", "eventType", "lastAttemptAt", "nextAttemptAt", "recordedAt", "storageId", "terminalAt"]);
     }
 }

@@ -39,7 +39,7 @@ public sealed class PostgreSqlIndexHealthCollectorTests(PostgreSqlIndexHealthCol
         var exception = await createTable.ShouldThrow<PostgresException>();
 
         // Assert
-        exception.SqlState.ShouldBe("42501");
+        exception.ShouldBeDeniedForLackOfPrivilege();
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class PostgreSqlIndexHealthCollectorTests(PostgreSqlIndexHealthCol
         var exception = await createTemporaryTable.ShouldThrow<PostgresException>();
 
         // Assert
-        exception.SqlState.ShouldBe("42501");
+        exception.ShouldBeDeniedForLackOfPrivilege();
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public sealed class PostgreSqlIndexHealthCollectorTests(PostgreSqlIndexHealthCol
             var exception = await execute.ShouldThrow<PostgresException>();
 
             // Assert
-            exception.SqlState.ShouldBe("42501");
+            exception.ShouldBeDeniedForLackOfPrivilege();
         }
 
         var payload = await scenario.GetSamplePayload(TestContext.Current.CancellationToken);

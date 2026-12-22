@@ -13,10 +13,10 @@ namespace ViajantesTurismo.Admin.Api.Tests.Contract.Tours;
 /// <param name="GetTourPageOperationId">The operation id of the active tour page read.</param>
 internal sealed record ToursOpenApiContractDto(
     string OpenApiVersion,
-    string Title,
-    string GetTourByIdOperationId,
-    string CreateTourSchemaReference,
-    string UpdateTourSchemaReference,
-    string SearchTourOptionsOperationId,
-    string SearchTourOptionsSchemaReference,
-    string GetTourPageOperationId);
+    string? Title,
+    string? GetTourByIdOperationId,
+    string? CreateTourSchemaReference,
+    string? UpdateTourSchemaReference,
+    string? SearchTourOptionsOperationId,
+    string? SearchTourOptionsSchemaReference,
+    string? GetTourPageOperationId);

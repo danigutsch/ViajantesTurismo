@@ -53,22 +53,17 @@ public sealed class DetailsPageReviewDecisionTests : BunitContext
         var ct = Xunit.TestContext.Current.CancellationToken;
         var document = DocumentDetailsTestData.Create(DocumentStatusDto.InReview, requiresManualReview: true);
         documentsApiClient.AddDocument(document);
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome<GetDocumentDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        documentsApiClient.AcknowledgeHandler = _ =>
-        {
-            started.TrySetResult();
-            return response.Task;
-        };
+        var slowApi = new PendingDocumentsReply<GetDocumentDto>();
+        documentsApiClient.AcknowledgeHandler = slowApi.Receive;
         var cut = HoldPageActions.Render(this, document.Id);
 
         // Act
         var pending = ManualReviewPageActions.AcknowledgeButton(cut).ClickAsync();
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {
-            await started.Task.WaitAsync(ct);
+            await slowApi.WaitUntilRequested(ct);
             await ManualReviewPageActions.AcknowledgeButton(cut).TriggerEventAsync("onclick", new MouseEventArgs());
-        }, () => response.TrySetResult(HttpOutcomeMapper.Succeeded(System.Net.HttpStatusCode.OK, document with { RequiresManualReview = false })));
+        }, () => slowApi.Reply(HttpOutcomeMapper.Succeeded(System.Net.HttpStatusCode.OK, document with { RequiresManualReview = false })));
         await pending;
 
         // Assert
@@ -83,13 +78,8 @@ public sealed class DetailsPageReviewDecisionTests : BunitContext
         var ct = Xunit.TestContext.Current.CancellationToken;
         var document = DocumentDetailsTestData.Create(DocumentStatusDto.Finalized);
         documentsApiClient.AddDocument(document);
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome<GetDocumentDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        documentsApiClient.RegenerateHandler = _ =>
-        {
-            started.TrySetResult();
-            return response.Task;
-        };
+        var slowApi = new PendingDocumentsReply<GetDocumentDto>();
+        documentsApiClient.RegenerateHandler = slowApi.Receive;
         var cut = HoldPageActions.Render(this, document.Id);
         var regenerate = cut.FindAll("[aria-label='Document actions'] button").ShouldHaveSingleItem(candidate => candidate.TextContent.Trim() == "Regenerate");
 
@@ -97,10 +87,10 @@ public sealed class DetailsPageReviewDecisionTests : BunitContext
         var pending = regenerate.ClickAsync();
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {
-            await started.Task.WaitAsync(ct);
+            await slowApi.WaitUntilRequested(ct);
             var repeated = cut.FindAll("[aria-label='Document actions'] button").ShouldHaveSingleItem(candidate => candidate.TextContent.Trim() == "Regenerate");
             await repeated.TriggerEventAsync("onclick", new MouseEventArgs());
-        }, () => response.TrySetResult(HttpOutcomeMapper.Succeeded(System.Net.HttpStatusCode.OK, document)));
+        }, () => slowApi.Reply(HttpOutcomeMapper.Succeeded(System.Net.HttpStatusCode.OK, document)));
         await pending;
 
         // Assert

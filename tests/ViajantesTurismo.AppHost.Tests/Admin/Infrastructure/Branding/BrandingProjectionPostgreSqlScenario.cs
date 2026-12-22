@@ -55,6 +55,38 @@ internal sealed class BrandingProjectionPostgreSqlScenario : IAsyncDisposable
         }
     }
 
+    /// <summary>Starting state: a new database whose projection applied revision 1 under the brand name "First".</summary>
+    public static async ValueTask<BrandingProjectionPostgreSqlScenario> AtFirstRevision(AppHostPostgreSqlFixture fixture, CancellationToken ct)
+    {
+        var scenario = await OnNewDatabase(fixture, ct);
+        try
+        {
+            await scenario.Apply(BrandingProjectionTestEvents.Create(revision: 1, brandName: "First"), ct);
+            return scenario;
+        }
+        catch
+        {
+            await scenario.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>Stages the change of the projection and the inbox entry that records <paramref name="integrationEvent"/> as applied, without saving.</summary>
+    public static void StageApplied(IBrandingProjectionStore store, BrandingSettingsChangedIntegrationEvent integrationEvent)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(integrationEvent);
+
+        store.Replace(BrandingProjectionState.From(integrationEvent));
+        store.Record(new BrandingInboxEntry(
+            integrationEvent.EventId,
+            integrationEvent.SourceEpoch,
+            integrationEvent.SourceRevision,
+            BrandingInboxOutcome.Applied,
+            null,
+            integrationEvent.OccurredAt));
+    }
+
     /// <summary>Creates a projection store with its own unit of work, like one worker delivery.</summary>
     public IBrandingProjectionStore CreateStore()
     {

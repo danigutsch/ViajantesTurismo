@@ -32,19 +32,17 @@ public sealed class AdminHypermediaOpenApiContractTests
 
         // Assert
         paths[collectionPath].ShouldNotBeNull()["get"].ShouldBeNull();
-        GetJsonSchema(list)["$ref"].ShouldNotBeNull().GetValue<string>().ShouldBe($"#/components/schemas/{pageType}");
-        itemArray["type"].ShouldNotBeNull().GetValue<string>().ShouldBe("array");
-        itemArray["items"].ShouldNotBeNull()["$ref"].ShouldNotBeNull().GetValue<string>()
-            .ShouldBe($"#/components/schemas/{summaryType}");
-        GetJsonSchema(detail)["$ref"].ShouldNotBeNull().GetValue<string>().ShouldBe($"#/components/schemas/{detailType}");
-        GetJsonSchema(created)["$ref"].ShouldNotBeNull().GetValue<string>().ShouldBe($"#/components/schemas/{createType}");
+        GetJsonSchema(list).ShouldReferenceSchema(pageType);
+        itemArray.ShouldBeArrayOf(summaryType);
+        GetJsonSchema(detail).ShouldReferenceSchema(detailType);
+        GetJsonSchema(created).ShouldReferenceSchema(createType);
         var location = created["headers"].ShouldNotBeNull()["Location"].ShouldNotBeNull();
         location["required"].ShouldNotBeNull().GetValue<bool>().ShouldBeTrue();
         location["schema"].ShouldNotBeNull()["format"].ShouldNotBeNull().GetValue<string>().ShouldBe("uri-reference");
 
-        AssertLinkProperty(schemas[summaryType].ShouldNotBeNull());
-        AssertLinkProperty(schemas[createType].ShouldNotBeNull());
-        AssertLinkProperty(schemas[detailType].ShouldNotBeNull());
+        schemas[summaryType].ShouldNotBeNull().ShouldDeclareOptionalLinks();
+        schemas[createType].ShouldNotBeNull().ShouldDeclareOptionalLinks();
+        schemas[detailType].ShouldNotBeNull().ShouldDeclareOptionalLinks();
         var linkFields = schemas["HypermediaLink"].ShouldNotBeNull()["properties"].ShouldNotBeNull().AsObject();
         var linkNames = linkFields.Select(field => field.Key).Order(StringComparer.Ordinal).ToArray();
         string[] expectedLinkNames = ["href", "method", "rel"];
@@ -74,9 +72,7 @@ public sealed class AdminHypermediaOpenApiContractTests
 
         // Assert
         paths.ContainsKey(historyPath).ShouldBeFalse();
-        schema["$ref"].ShouldNotBeNull().GetValue<string>().ShouldBe("#/components/schemas/GetBookingHistoryPageDto");
-        itemArray["type"].ShouldNotBeNull().GetValue<string>().ShouldBe("array");
-        itemArray["items"].ShouldNotBeNull()["$ref"].ShouldNotBeNull().GetValue<string>()
-            .ShouldBe("#/components/schemas/GetBookingDto");
+        schema.ShouldReferenceSchema("GetBookingHistoryPageDto");
+        itemArray.ShouldBeArrayOf("GetBookingDto");
     }
 }

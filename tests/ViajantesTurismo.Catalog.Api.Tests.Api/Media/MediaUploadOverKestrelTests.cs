@@ -102,8 +102,7 @@ public sealed class MediaUploadOverKestrelTests
     {
         // Arrange
         await using var scenario = await MediaUploadKestrelScenario.Start();
-        var image = new byte[262_144];
-        MediaUploadKestrelScenario.Png.CopyTo(image, 0);
+        var image = MediaUploadKestrelScenario.PngPaddedTo(262_144);
         var payload = await MediaUploadKestrelScenario.Form(image, TestContext.Current.CancellationToken);
         var partialLength = payload.Body.Length / 2;
         using var upload = new RawHttpUpload();
@@ -154,8 +153,7 @@ public sealed class MediaUploadOverKestrelTests
     {
         // Arrange
         await using var scenario = await MediaUploadKestrelScenario.Start();
-        var image = new byte[MediaUploadValidationOptions.DefaultMaxLengthBytes + 16_384 + 4_096];
-        MediaUploadKestrelScenario.Png.CopyTo(image, 0);
+        var image = MediaUploadKestrelScenario.PngPaddedTo(MediaUploadValidationOptions.DefaultMaxLengthBytes + 16_384 + 4_096);
         var payload = await MediaUploadKestrelScenario.Form(image, TestContext.Current.CancellationToken);
         using var upload = new RawHttpUpload();
 
@@ -173,8 +171,7 @@ public sealed class MediaUploadOverKestrelTests
     {
         // Arrange
         await using var scenario = await MediaUploadKestrelScenario.Start();
-        var image = new byte[MediaUploadValidationOptions.DefaultMaxLengthBytes + 4_096];
-        MediaUploadKestrelScenario.Png.CopyTo(image, 0);
+        var image = MediaUploadKestrelScenario.PngPaddedTo(MediaUploadValidationOptions.DefaultMaxLengthBytes + 4_096);
         var payload = await MediaUploadKestrelScenario.Form(image, TestContext.Current.CancellationToken);
         using var content = new ReadOnlyMemoryContent(payload.Body);
         content.Headers.TryAddWithoutValidation("Content-Type", payload.ContentType);
@@ -192,8 +189,7 @@ public sealed class MediaUploadOverKestrelTests
     {
         // Arrange
         await using var scenario = await MediaUploadKestrelScenario.Start();
-        var image = new byte[16_384];
-        MediaUploadKestrelScenario.Png.CopyTo(image, 0);
+        var image = MediaUploadKestrelScenario.PngPaddedTo(16_384);
         var payload = await MediaUploadKestrelScenario.Form(image, TestContext.Current.CancellationToken);
         using var upload = new RawHttpUpload();
         const int prefixLength = 8_192;

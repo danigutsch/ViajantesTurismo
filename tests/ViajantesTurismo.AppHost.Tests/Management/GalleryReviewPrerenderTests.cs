@@ -80,7 +80,7 @@ public sealed class GalleryReviewPrerenderTests(HostedTestFixture fixture)
         CatalogApiTestHost.ConfigureAuthenticatedClient(catalogHttp, "Operator");
         var catalog = new CatalogToursApiClient(catalogHttp);
         await using var management = await ManagementWebBrowserHost.StartWithClients(ct, catalog: catalog);
-        using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(15) };
+        using var browser = management.CreateBrowserClient(TimeSpan.FromSeconds(15));
 
         // Act
         var html = await browser.GetStringAsync(new Uri($"/catalog/tours/{tourId}/images/review", UriKind.Relative), ct);

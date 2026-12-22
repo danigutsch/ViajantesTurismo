@@ -33,8 +33,7 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     {
         // Arrange
         credits.StoreRecorded(imageId, "First name");
-        var cut = await this.OpenFirstPhotoCredit();
-        await cut.Find("#creatorName").ChangeAsync("My name");
+        var cut = await this.OpenFirstPhotoCreditWithCreator("My name");
         credits.Store(imageId, CatalogPhotoCreditStatus.Recorded, new CatalogPhotoCreditDto
         {
             CreatorName = "Their name",
@@ -64,8 +63,7 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     {
         // Arrange
         credits.StoreRecorded(imageId, "First name");
-        var cut = await this.OpenFirstPhotoCredit();
-        await cut.Find("#creatorName").ChangeAsync("My name");
+        var cut = await this.OpenFirstPhotoCreditWithCreator("My name");
         credits.StoreRecorded(imageId, "Their name");
         await cut.Find(Record).ClickAsync();
 
@@ -83,8 +81,7 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     {
         // Arrange
         credits.StoreRecorded(imageId, "First name");
-        var cut = await this.OpenFirstPhotoCredit();
-        await cut.Find("#creatorName").ChangeAsync("My name");
+        var cut = await this.OpenFirstPhotoCreditWithCreator("My name");
         credits.Store(imageId, CatalogPhotoCreditStatus.Approved, new CatalogPhotoCreditDto { CreatorName = "Their name" });
         await cut.Find(Record).ClickAsync();
 
@@ -101,8 +98,7 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     public async Task A_first_credit_that_someone_else_recorded_meanwhile_is_shown_and_not_overwritten()
     {
         // Arrange
-        var cut = await this.OpenFirstPhotoCredit();
-        await cut.Find("#creatorName").ChangeAsync("My name");
+        var cut = await this.OpenFirstPhotoCreditWithCreator("My name");
         credits.StoreRecorded(imageId, "Their name");
 
         // Act
@@ -121,8 +117,7 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     public async Task A_first_credit_sent_again_after_a_lost_reply_is_saved(string secondName)
     {
         // Arrange
-        var cut = await this.OpenFirstPhotoCredit();
-        await cut.Find("#creatorName").ChangeAsync("My name");
+        var cut = await this.OpenFirstPhotoCreditWithCreator("My name");
         credits.LoseNextReply = true;
         await cut.Find(Record).ClickAsync();
         var lost = cut.FindAll("[role='alert']").Count;
@@ -163,8 +158,7 @@ public sealed class PhotoCreditsConcurrencyTests : BunitContext
     {
         // Arrange
         credits.StoreRecorded(imageId, "First name");
-        var cut = await this.OpenFirstPhotoCredit();
-        await cut.Find("#creatorName").ChangeAsync("My name");
+        var cut = await this.OpenFirstPhotoCreditWithCreator("My name");
 
         // Act
         await cut.Find(Approve).ClickAsync();

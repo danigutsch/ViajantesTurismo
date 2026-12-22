@@ -55,8 +55,7 @@ public sealed class BookingPriceStabilityTests
     public void Adding_a_companion_keeps_the_sold_room_and_bike_prices()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking();
-        BookingDomainTestDataFactory.RaisePrices(tour);
+        var (tour, booking) = BookingDomainTestDataFactory.CreateTourRepricedAfterSingleBooking();
 
         // Act
         var result = tour.UpdateBookingDetails(
@@ -72,9 +71,8 @@ public sealed class BookingPriceStabilityTests
     public void Changing_only_the_principal_bike_keeps_the_sold_single_room_cost()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking(
+        var (tour, booking) = BookingDomainTestDataFactory.CreateTourRepricedAfterSingleBooking(
             new SingleBookingOptions(RoomType: RoomType.SingleOccupancy));
-        BookingDomainTestDataFactory.RaisePrices(tour);
 
         // Act
         var result = tour.UpdateBookingDetails(booking.Id, RoomType.SingleOccupancy, BikeType.EBike, null, null);
@@ -107,9 +105,8 @@ public sealed class BookingPriceStabilityTests
     public void Changed_room_bike_and_companion_take_the_current_tour_prices()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithDoubleBooking(
+        var (tour, booking) = BookingDomainTestDataFactory.CreateTourRepricedAfterDoubleBooking(
             new DoubleBookingOptions(PrincipalBikeType: BikeType.Regular, CompanionBikeType: BikeType.EBike));
-        BookingDomainTestDataFactory.RaisePrices(tour);
 
         // Act
         var replaced = tour.UpdateBookingDetails(

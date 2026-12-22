@@ -161,10 +161,7 @@ public sealed class DevelopmentDataResumptionPostgreSqlTests(AppHostPostgreSqlFi
         // Assert
         interceptor.Attempts.ShouldBe(2);
         var counts = await Scenario.CountData(ct);
-        counts.Tours.ShouldBe(5);
-        counts.Customers.ShouldBe(15);
-        counts.Bookings.ShouldBe(10);
-        counts.Outbox.ShouldBe(5);
+        counts.ShouldHaveStoredTheDevelopmentData();
     }
 
     [Fact]
@@ -181,9 +178,6 @@ public sealed class DevelopmentDataResumptionPostgreSqlTests(AppHostPostgreSqlFi
         _ = await initialize.ShouldThrow<DbUpdateException>();
         interceptor.Attempts.ShouldBe(2);
         var counts = await Scenario.CountData(ct);
-        counts.Tours.ShouldBe(0);
-        counts.Customers.ShouldBe(0);
-        counts.Bookings.ShouldBe(0);
-        counts.Outbox.ShouldBe(0);
+        counts.ShouldHaveStoredNothing();
     }
 }

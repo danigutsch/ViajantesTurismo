@@ -19,6 +19,19 @@ public static partial class ListInteractionTestHelpers
             int.Parse(match.Groups["total"].Value, CultureInfo.InvariantCulture));
     }
 
+    /// <summary>Expects the paginator to show the given page of at least two pages.</summary>
+    /// <param name="paginationText">The paginator text locator in "Page N of M" format.</param>
+    /// <param name="expectedPage">The page number the paginator shows.</param>
+    public static async Task ShouldShowPage(ILocator paginationText, int expectedPage)
+    {
+        ArgumentNullException.ThrowIfNull(paginationText);
+
+        var (currentPage, totalPages) = await ReadPaginationState(paginationText);
+        currentPage.ShouldBe(expectedPage);
+        var hasSeveralPages = totalPages >= 2;
+        hasSeveralPages.ShouldBeTrue($"Expected at least 2 pages, but found {totalPages}.");
+    }
+
     public static async Task AssertVisibleCellTextsAreSorted(ILocator cells, bool descending)
     {
         ArgumentNullException.ThrowIfNull(cells);

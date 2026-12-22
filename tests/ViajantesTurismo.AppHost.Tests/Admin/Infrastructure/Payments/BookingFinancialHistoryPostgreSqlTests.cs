@@ -31,9 +31,8 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(AppHostPostgreSqlFixt
         var summary = masked.ShouldNotBeNull();
         var details = sensitive.ShouldNotBeNull();
         summary.Receipts.Count.ShouldBe(53);
-        summary.Receipts.Select(receipt => receipt.Id).ShouldBe(receipts.Select(receipt => receipt.Id));
-        summary.Receipts.Select(receipt => receipt.Reference).ShouldBe(receipts.Select(receipt => "…" + receipt.Reference[^4..]));
-        details.Receipts.Select(receipt => receipt.Reference).ShouldBe(receipts.Select(receipt => receipt.Reference));
+        summary.Receipts.ShouldBeMaskedReceiptsOf(receipts);
+        details.Receipts.ShouldRevealReferencesOf(receipts);
         details.Version.ShouldBe(summary.Version);
         details.Outstanding.ShouldBe(summary.Outstanding);
         other.ShouldNotBeNull().Receipts.ShouldHaveSingleItem().Id.ShouldBe(otherReceiptId);
@@ -84,8 +83,7 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(AppHostPostgreSqlFixt
         windows.Select(window => (window.Page, window.PageSize, window.TotalCount, window.PageCount))
             .ShouldBe([(1, 25, 53, 3), (2, 25, 53, 3), (3, 25, 53, 3)]);
         var visible = pages.SelectMany(page => page.History.Receipts).ToArray();
-        visible.Select(receipt => receipt.Id).ShouldBe(receipts.Select(receipt => receipt.Id));
-        visible.Select(receipt => receipt.Reference).ShouldBe(receipts.Select(receipt => "…" + receipt.Reference[^4..]));
+        visible.ShouldBeMaskedReceiptsOf(receipts);
         pages.All(page => page.History.Version == summary.Version
             && page.History.ApprovedObligation == summary.ApprovedObligation
             && page.History.Outstanding == summary.Outstanding
@@ -93,8 +91,7 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(AppHostPostgreSqlFixt
         var choicePage = choices.ShouldNotBeNull();
         choicePage.Windows.ShouldHaveSingleItem(window => window.Section == BookingFinancialSection.ReceiptChoices).Page.ShouldBe(2);
         var expectedChoices = receipts.Skip(25).Take(25).ToArray();
-        choicePage.ReceiptChoices.Select(receipt => receipt.Id).ShouldBe(expectedChoices.Select(receipt => receipt.Id));
-        choicePage.ReceiptChoices.Select(receipt => receipt.Reference).ShouldBe(expectedChoices.Select(receipt => "…" + receipt.Reference[^4..]));
+        choicePage.ReceiptChoices.ShouldBeMaskedReceiptsOf(expectedChoices);
         var otherPage = other.ShouldNotBeNull();
         otherPage.History.Receipts.ShouldHaveSingleItem().Id.ShouldBe(otherReceiptId);
         otherPage.Windows.ShouldHaveSingleItem(window => window.Section == BookingFinancialSection.Receipts).TotalCount.ShouldBe(1);
@@ -132,7 +129,7 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(AppHostPostgreSqlFixt
         var sensitiveHistory = revealed.ShouldNotBeNull().History;
         var expected = receipts.Skip(25).Take(25).ToArray();
         sensitiveHistory.Receipts.Select(receipt => receipt.Id).ShouldBe(expected.Select(receipt => receipt.Id));
-        sensitiveHistory.Receipts.Select(receipt => receipt.Reference).ShouldBe(expected.Select(receipt => receipt.Reference));
+        sensitiveHistory.Receipts.ShouldRevealReferencesOf(expected);
         maskedHistory.Receipts.Select(receipt => receipt.Reference).ShouldBe(expected.Select(receipt => "…" + receipt.Reference[^4..]));
         sensitiveHistory.Version.ShouldBe(maskedHistory.Version);
         missing.ShouldBeNull();

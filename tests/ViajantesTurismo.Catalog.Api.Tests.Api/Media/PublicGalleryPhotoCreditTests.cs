@@ -23,6 +23,7 @@ public sealed class PublicGalleryPhotoCreditTests
         var gallery = await PublicGalleryPages.Read(catalog, visitor, Slug, ct);
 
         // Assert
+        gallery.ShouldHaveBeenServedUncached();
         gallery.AlbumPhoto.GetProperty("id").GetGuid().ShouldBe(imageId);
         gallery.HasCredit.ShouldBeFalse();
         gallery.Html.ShouldContain("alt=\"Reviewed gallery photo\"", StringComparison.Ordinal);
@@ -47,6 +48,7 @@ public sealed class PublicGalleryPhotoCreditTests
         var gallery = await PublicGalleryPages.Read(catalog, visitor, Slug, ct);
 
         // Assert
+        gallery.ShouldHaveBeenServedUncached();
         var credit = gallery.AlbumPhoto.GetProperty("credit");
         credit.GetProperty("creatorName").GetString().ShouldBe("Ana Silva");
         credit.GetProperty("workTitle").GetString().ShouldBe("Por do sol na Serra");
@@ -86,6 +88,7 @@ public sealed class PublicGalleryPhotoCreditTests
         var gallery = await PublicGalleryPages.Read(catalog, visitor, Slug, ct);
 
         // Assert
+        gallery.ShouldHaveBeenServedUncached();
         gallery.HasCredit.ShouldBeFalse();
         gallery.ImageMetadata.ShouldBeEmpty();
         gallery.Bodies.ShouldAllSatisfy(body =>
@@ -113,6 +116,8 @@ public sealed class PublicGalleryPhotoCreditTests
         var after = await PublicGalleryPages.Read(catalog, visitor, Slug, ct);
 
         // Assert
+        before.ShouldHaveBeenServedUncached();
+        after.ShouldHaveBeenServedUncached();
         withdrawn.StatusCode.ShouldBe(HttpStatusCode.OK);
         before.HasCredit.ShouldBeTrue();
         after.HasCredit.ShouldBeFalse();

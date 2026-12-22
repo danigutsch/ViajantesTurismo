@@ -254,10 +254,8 @@ public sealed class PaymentInstructionRuleTests
     public void A_frozen_instruction_is_delivered_only_for_its_own_account_at_a_UTC_instant(string change)
     {
         // Arrange
-        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
+        var (scenario, _, account, instruction) = FrozenInstructionStartingStates.FrozenForVerifiedEuroAccount();
         var now = PaymentScenario.Now;
-        var account = FinancialHistoryTestData.VerifiedEuroAccount();
-        var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], null, "reference", now).Value;
         var presented = change == "another-account" ? FinancialHistoryTestData.VerifiedEuroAccount() : account;
         var clock = change == "local-clock" ? now.ToOffset(TimeSpan.FromHours(1)) : now;
 
@@ -273,10 +271,8 @@ public sealed class PaymentInstructionRuleTests
     public void A_frozen_instruction_is_not_delivered_after_its_account_was_revised_even_when_verified_again()
     {
         // Arrange
-        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
+        var (scenario, _, account, instruction) = FrozenInstructionStartingStates.FrozenForVerifiedEuroAccount();
         var now = PaymentScenario.Now;
-        var account = FinancialHistoryTestData.VerifiedEuroAccount();
-        var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], null, "reference", now).Value;
         account.Revise(account.Version, "EUR", account.Current.Recipient, "owner", now).IsSuccess.ShouldBeTrue();
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
 
@@ -291,10 +287,8 @@ public sealed class PaymentInstructionRuleTests
     public void A_frozen_instruction_is_not_delivered_after_a_payment_changed_the_balance_it_froze()
     {
         // Arrange
-        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
+        var (scenario, installment, account, instruction) = FrozenInstructionStartingStates.FrozenForVerifiedEuroAccount();
         var now = PaymentScenario.Now;
-        var account = FinancialHistoryTestData.VerifiedEuroAccount();
-        var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], null, "reference", now).Value;
         var receipt = scenario.RecordReceipt(10m, 0m, installment);
         FinancialHistoryTestData.Reconcile(scenario, receipt, 10m, null, FinancialHistoryTestData.Select(installment.Id, 10m));
 
@@ -309,10 +303,8 @@ public sealed class PaymentInstructionRuleTests
     public void A_frozen_instruction_is_not_delivered_after_its_terms_were_replaced()
     {
         // Arrange
-        var (scenario, installment) = PaymentScenario.WithApprovedSchedule();
+        var (scenario, _, account, instruction) = FrozenInstructionStartingStates.FrozenForVerifiedEuroAccount();
         var now = PaymentScenario.Now;
-        var account = FinancialHistoryTestData.VerifiedEuroAccount();
-        var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], null, "reference", now).Value;
         var replacement = scenario.Tour.DraftBookingPaymentSchedule(scenario.Booking.Id, scenario.History.Version, 100m,
             [PaymentInstallment.Create(100m, PaymentScenario.DueDate).Value], "owner", now).Value;
         scenario.Tour.ApproveBookingPaymentSchedule(scenario.Booking.Id, scenario.History.Version, replacement,

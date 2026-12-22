@@ -65,10 +65,7 @@ public sealed class DocumentStaffMutationTransactionPostgreSqlTests(AppHostPostg
         persisted.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var rejection = audits.ShouldHaveSingleItem();
-        rejection.ShouldRecordRejection(operation, expectedReasonCode);
-        rejection.DocumentId.ShouldBe(document.Latest().Id);
-        rejection.BookingId.ShouldBe(document.BookingId);
-        rejection.DocumentRevision.ShouldBe(1);
+        rejection.ShouldRecordRejectionOfFirstRevision(operation, expectedReasonCode, document.Latest().Id, document.BookingId);
         JsonSerializer.Serialize(rejection).ShouldNotContain(PostgreSqlDocumentStoreScenario.StaffOverride, StringComparison.Ordinal);
     }
 

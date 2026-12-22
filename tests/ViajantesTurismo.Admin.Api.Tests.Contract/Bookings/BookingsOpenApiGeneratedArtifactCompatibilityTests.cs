@@ -9,11 +9,15 @@ public sealed class BookingsOpenApiGeneratedArtifactCompatibilityTests
     public async Task Generated_bookings_artifact_matches_the_canonical_artifact_contract_slice()
     {
         // Arrange
-        var generatedContract = await BookingsOpenApiDocumentClient.GetGeneratedContract(TestContext.Current.CancellationToken);
-        var canonicalContract = await BookingsOpenApiDocumentClient.GetContract(TestContext.Current.CancellationToken);
+        var generatedDocument = await BookingsOpenApiDocumentClient.GetGeneratedDocument(TestContext.Current.CancellationToken);
+        var canonicalDocument = await BookingsOpenApiDocumentClient.GetDocument(TestContext.Current.CancellationToken);
+        var generatedContract = generatedDocument.ToContract();
+        var canonicalContract = canonicalDocument.ToContract();
 
         // Assert
-        var nonNullGeneratedContract = generatedContract.ShouldNotBeNull();
-        BookingsOpenApiAssertions.MatchesGeneratedArtifact(canonicalContract, nonNullGeneratedContract);
+        generatedDocument.ShouldNotDefineSupersededOperations();
+        canonicalDocument.ShouldNotDefineSupersededOperations();
+        generatedContract.ShouldMatchCanonicalConsumerSlice();
+        generatedContract.ShouldMatchCanonicalArtifact(canonicalContract);
     }
 }

@@ -16,9 +16,7 @@ public sealed class TravelDocumentVoidRestoreTests
     public void A_restored_finalized_revision_is_voided_with_the_recorded_reason_and_time_and_without_an_audit_event()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
-        DocumentFinalizationTestData.Finalize(document, revision.Id, DocumentFinalizationTestData.Artifact);
+        var (document, revision) = FirstRevisionScenario.Finalized(DocumentFinalizationTestData.Artifact);
         var finalizedAt = revision.FinalizedAt;
         var recorded = new DocumentVoidRecord(revision.Id, document.Id, DocumentVoidReason.ApprovalWithdrawn, VoidedAt);
 
@@ -74,8 +72,7 @@ public sealed class TravelDocumentVoidRestoreTests
     public void A_void_of_a_revision_whose_finalization_the_restore_could_not_reproduce_keeps_the_lineage_marked_for_regeneration()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, revision) = FirstRevisionScenario.Draft();
         DocumentFinalizationTestData.LoseFinalization(document, revision.Id);
         var recorded = new DocumentVoidRecord(revision.Id, document.Id, DocumentVoidReason.AdministrativeVoid, VoidedAt);
 
@@ -93,8 +90,7 @@ public sealed class TravelDocumentVoidRestoreTests
     public void A_void_of_a_revision_the_restore_never_finalized_contradicts_the_history()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
+        var (document, revision) = FirstRevisionScenario.Draft();
         var recorded = new DocumentVoidRecord(revision.Id, document.Id, DocumentVoidReason.AdministrativeVoid, VoidedAt);
 
         // Act
@@ -109,9 +105,7 @@ public sealed class TravelDocumentVoidRestoreTests
     public void A_void_with_a_reason_this_build_does_not_know_is_refused()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
-        DocumentFinalizationTestData.Finalize(document, revision.Id, DocumentFinalizationTestData.Artifact);
+        var (document, revision) = FirstRevisionScenario.Finalized(DocumentFinalizationTestData.Artifact);
         var recorded = new DocumentVoidRecord(revision.Id, document.Id, (DocumentVoidReason)99, VoidedAt);
 
         // Act
@@ -126,9 +120,7 @@ public sealed class TravelDocumentVoidRestoreTests
     public void DescribeVoid_names_the_voided_revision_its_lineage_the_reason_and_the_time_of_the_void()
     {
         // Arrange
-        var document = TravelDocumentBuilder.Create();
-        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
-        DocumentFinalizationTestData.Finalize(document, revision.Id, DocumentFinalizationTestData.Artifact);
+        var (document, revision) = FirstRevisionScenario.Finalized(DocumentFinalizationTestData.Artifact);
         var beforeVoid = document.DescribeVoid(revision.Id);
         document.Void(revision.Id, DocumentVoidReason.AdministrativeVoid, VoidedAt, DocumentAuditTestData.CreateContext()).IsSuccess.ShouldBeTrue();
 

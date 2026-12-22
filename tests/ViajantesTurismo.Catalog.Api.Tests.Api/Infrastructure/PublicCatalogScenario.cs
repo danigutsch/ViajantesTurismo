@@ -7,6 +7,7 @@ namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
 internal sealed class PublicCatalogScenario : IAsyncDisposable
 {
     private WebApplicationFactory<CatalogApiMarker>? factory;
+    private readonly List<HttpClient> clients = [];
 
     private PublicCatalogScenario()
     {
@@ -48,13 +49,19 @@ internal sealed class PublicCatalogScenario : IAsyncDisposable
     {
         factory ??= CatalogApiTestHost.Create(Tours, Content);
         var client = factory.CreateClient();
+        clients.Add(client);
         client.DefaultRequestHeaders.Authorization = null;
         return client;
     }
 
-    /// <summary>Disposes the host when it was started.</summary>
+    /// <summary>Disposes the clients it created and the host when it was started.</summary>
     public async ValueTask DisposeAsync()
     {
+        foreach (var client in clients)
+        {
+            client.Dispose();
+        }
+
         if (factory is not null)
         {
             await factory.DisposeAsync();

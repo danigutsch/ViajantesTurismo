@@ -80,6 +80,10 @@ internal sealed class DocumentSourceScenario
         new(Store, new FakeQueryService(Booking, Tour), TourStore, Branding, TimeProvider.System, Idempotency,
             templates: DocumentTemplateTestData.BumpedRegistry);
 
+    /// <summary>Creates the command that generates the contract draft of the booking from template version 1, under a new idempotency key.</summary>
+    public GenerateContractDraftCommand GenerateCommand() => new(
+        BookingId, DocumentTemplates.TourServiceContractId, "1", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
+
     /// <summary>Gets the review start handler over the document store.</summary>
     public BeginDocumentReviewCommandHandler BeginReviewHandler => new(Store, TimeProvider.System);
 

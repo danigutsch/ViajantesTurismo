@@ -181,8 +181,8 @@ public sealed class DocumentHoldPostgreSqlTests(AppHostPostgreSqlFixture fixture
         var documentId = lineage.Latest().Id;
         await Scenario.Seed(lineage);
         _ = await Harness.Place(documentId, ct);
-        await Scenario.SeedIdempotencyEntry($"admin.documents.regenerate-draft:{documentId:N}", "held-1", now.AddDays(-40), now.AddDays(-39), lineage.Id.ToString("N"), ct);
-        await Scenario.SeedIdempotencyEntry("admin.documents.generate-contract-draft:booking", "free-1", now.AddDays(-40), now.AddDays(-39), Guid.CreateVersion7().ToString("N"), ct);
+        await Scenario.SeedExpiredIdempotencyEntry($"admin.documents.regenerate-draft:{documentId:N}", "held-1", now, lineage.Id.ToString("N"), ct);
+        await Scenario.SeedExpiredIdempotencyEntry("admin.documents.generate-contract-draft:booking", "free-1", now, Guid.CreateVersion7().ToString("N"), ct);
 
         // Act
         var counts = await Harness.PurgeIdempotencyEntries(ct);
@@ -191,10 +191,7 @@ public sealed class DocumentHoldPostgreSqlTests(AppHostPostgreSqlFixture fixture
         counts.ShouldBe(new DocumentPurgeCounts(1, 1));
         var allEvidence = await Scenario.GetRetentionPurgeEvidence(ct);
         var record = allEvidence.ShouldHaveSingleItem();
-        record.Kind.ShouldBe(DocumentRetentionPurgeKind.IdempotencyEntries);
-        record.Outcome.ShouldBe(DocumentRetentionPurgeOutcome.Succeeded);
-        record.PurgedCount.ShouldBe(1);
-        record.HeldCount.ShouldBe(1);
+        record.ShouldRecord(DocumentRetentionPurgeKind.IdempotencyEntries, DocumentRetentionPurgeOutcome.Succeeded, 1, 1);
     }
 
     [Fact]
@@ -303,8 +300,7 @@ public sealed class DocumentHoldPostgreSqlTests(AppHostPostgreSqlFixture fixture
         _ = await Harness.PurgeDrafts(ct);
         _ = await Harness.Place(lineage.Revisions[1].Id, ct);
         var cutoff = TimeProvider.System.GetUtcNow();
-        await Scenario.SeedIdempotencyEntry(
-            $"admin.documents.regenerate-draft:{purgedRevision:N}", "held", cutoff.AddDays(-40), cutoff.AddDays(-39), lineage.Id.ToString("N"), ct);
+        await Scenario.SeedExpiredIdempotencyEntry($"admin.documents.regenerate-draft:{purgedRevision:N}", "held", cutoff, lineage.Id.ToString("N"), ct);
 
         // Act
         var counts = await Harness.PurgeIdempotency(cutoff, ct);
@@ -321,8 +317,8 @@ public sealed class DocumentHoldPostgreSqlTests(AppHostPostgreSqlFixture fixture
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var cutoff = TimeProvider.System.GetUtcNow();
-        await Scenario.SeedIdempotencyEntry("admin.documents.generate-contract-draft:booking", "unowned", cutoff.AddDays(-40), cutoff.AddDays(-39), ct);
-        await Scenario.SeedIdempotencyEntry("admin.documents.generate-contract-draft:booking", "owned", cutoff.AddDays(-40), cutoff.AddDays(-39), Guid.CreateVersion7().ToString("N"), ct);
+        await Scenario.SeedExpiredIdempotencyEntry("admin.documents.generate-contract-draft:booking", "unowned", cutoff, null, ct);
+        await Scenario.SeedExpiredIdempotencyEntry("admin.documents.generate-contract-draft:booking", "owned", cutoff, Guid.CreateVersion7().ToString("N"), ct);
 
         // Act
         var counts = await Harness.PurgeIdempotency(cutoff, ct);
@@ -341,7 +337,7 @@ public sealed class DocumentHoldPostgreSqlTests(AppHostPostgreSqlFixture fixture
         var cutoff = TimeProvider.System.GetUtcNow();
         var lineage = DocumentInfrastructureTestData.CreateDocument(cutoff);
         await Scenario.Seed(lineage);
-        await Scenario.SeedIdempotencyEntry("admin.documents.regenerate-draft:gone", "clear", cutoff.AddDays(-40), cutoff.AddDays(-39), lineage.Id.ToString("N"), ct);
+        await Scenario.SeedExpiredIdempotencyEntry("admin.documents.regenerate-draft:gone", "clear", cutoff, lineage.Id.ToString("N"), ct);
         await Scenario.SeedIdempotencyEntry("admin.payments.record:booking", "payment", cutoff.AddDays(-400), cutoff.AddDays(-399), ct);
 
         // Act
@@ -360,8 +356,8 @@ public sealed class DocumentHoldPostgreSqlTests(AppHostPostgreSqlFixture fixture
         var ct = TestContext.Current.CancellationToken;
         var cutoff = TimeProvider.System.GetUtcNow();
         var lineageId = Guid.CreateVersion7();
-        await Scenario.SeedIdempotencyEntry("admin.documents.generate-contract-draft:booking", "late-hold", cutoff.AddDays(-40), cutoff.AddDays(-39), lineageId.ToString("N"), ct);
-        await Scenario.SeedIdempotencyEntry("admin.documents.generate-contract-draft:booking", "clear", cutoff.AddDays(-40), cutoff.AddDays(-39), Guid.CreateVersion7().ToString("N"), ct);
+        await Scenario.SeedExpiredIdempotencyEntry("admin.documents.generate-contract-draft:booking", "late-hold", cutoff, lineageId.ToString("N"), ct);
+        await Scenario.SeedExpiredIdempotencyEntry("admin.documents.generate-contract-draft:booking", "clear", cutoff, Guid.CreateVersion7().ToString("N"), ct);
         IReadOnlyCollection<Guid>? asked = null;
 
         // Act
@@ -387,7 +383,7 @@ public sealed class DocumentHoldPostgreSqlTests(AppHostPostgreSqlFixture fixture
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var cutoff = TimeProvider.System.GetUtcNow();
-        await Scenario.SeedIdempotencyEntry("admin.documents.generate-contract-draft:booking", "kept", cutoff.AddDays(-40), cutoff.AddDays(-39), Guid.CreateVersion7().ToString("N"), ct);
+        await Scenario.SeedExpiredIdempotencyEntry("admin.documents.generate-contract-draft:booking", "kept", cutoff, Guid.CreateVersion7().ToString("N"), ct);
 
         // Act
         Func<Task> purge = () => Scenario.PurgeExpiredIdempotencyEntries(

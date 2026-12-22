@@ -2,7 +2,6 @@ using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Privacy;
@@ -29,11 +28,11 @@ public sealed class SubjectErasureReplayPostgreSqlTests(AppHostPostgreSqlFixture
         var finalizedId = document.Lineage.Revisions.Where(revision => revision.IsFinalized).ShouldHaveSingleItem().Id;
         await sourceSession.CompleteWithStaffText(bookingId, ct);
         await using var replayed = await source.CaptureBackup(fixture, ct);
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
+        var backupPoint = RestoreTimes.Now();
         var caseId = await sourceSession.OpenVerified("Erasure", principalId, ct);
         var erased = await sourceSession.Send(new RequestSubjectErasureCommand(caseId, "admin-1"), ct);
-        var erasedBy = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds() + 1);
-        var recoveryClock = new FakeTimeProvider(erasedBy + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1));
+        var erasedBy = RestoreTimes.OneSecondFromNow();
+        var recoveryClock = RestoreTimes.SettledAfter(erasedBy);
         await using var sourceHarness = DocumentHoldPostgreSqlHarness.Create(source.ConnectionString, timeProvider: recoveryClock);
         var since = DocumentDispositionHistorySnapshot.StartFor(backupPoint);
         var earlyWatermark = await sourceHarness.RecordWatermark(backupPoint, ct);
@@ -109,12 +108,12 @@ public sealed class SubjectErasureReplayPostgreSqlTests(AppHostPostgreSqlFixture
         await using var sourceSession = SubjectRequestPostgreSqlSession.Create(source.ConnectionString);
         await sourceSession.CompleteWithNotes(bookingId, ct);
         await using var replayed = await source.CaptureBackup(fixture, ct);
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
+        var backupPoint = RestoreTimes.Now();
         await sourceSession.ClearNotes(bookingId, ct);
         var caseId = await sourceSession.OpenVerified("Erasure", principalId, ct);
         var erased = await sourceSession.Send(new RequestSubjectErasureCommand(caseId, "admin-1"), ct);
-        var erasedBy = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds() + 1);
-        var recoveryClock = new FakeTimeProvider(erasedBy + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1));
+        var erasedBy = RestoreTimes.OneSecondFromNow();
+        var recoveryClock = RestoreTimes.SettledAfter(erasedBy);
         await using var sourceHarness = DocumentHoldPostgreSqlHarness.Create(source.ConnectionString, timeProvider: recoveryClock);
         var watermark = await sourceHarness.RecordWatermark(erasedBy, ct);
         var authoritative = await sourceHarness.ReadHistory(DocumentDispositionHistorySnapshot.StartFor(backupPoint), ct);

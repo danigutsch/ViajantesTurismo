@@ -26,11 +26,13 @@ public sealed class PostgreSqlMetricPrivacyTests(AppHostPostgreSqlFixture server
         string[] allowedDimensions = [poolNameDimension, stateDimension, systemDimension];
 
         // Act
-        var measurements = await PostgreSqlMetricScenario.Query(database.ConnectionString, poolName, initialization, ct);
+        var run = await PostgreSqlMetricScenario.Query(database.ConnectionString, poolName, initialization, ct);
+        var measurements = run.Points;
         var poolMeasurements = measurements.Where(point => point.Tags.Any(tag => tag.Key == poolNameDimension
             && Equals(tag.Value, poolName))).ToArray();
 
         // Assert
+        run.ShouldHaveRunItsProbe(poolName);
         poolMeasurements.ShouldContain(static point => point.Instrument == "db.client.connection.count"
             && point.Tags.Any(static tag => tag.Key == stateDimension && Equals(tag.Value, "idle")));
         poolMeasurements.ShouldContain(static point => point.Instrument == "db.client.operation.duration"

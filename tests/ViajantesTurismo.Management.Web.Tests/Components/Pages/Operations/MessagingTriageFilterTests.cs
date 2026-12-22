@@ -119,7 +119,7 @@ public sealed class MessagingTriageFilterTests : BunitContext
         var page = Render<OutboxDelivery>();
         await page.Find("#outbox-correlation-id").ChangeAsync(new ChangeEventArgs { Value = Workflow });
         await page.Find("form").SubmitAsync();
-        await page.FindAll("tbody tr button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Load body").ClickAsync();
+        await page.ClickRowAction("Load body");
 
         // Assert
         var query = QueryHelpers.ParseQuery(scenario.Queries[^1]);

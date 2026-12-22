@@ -31,15 +31,10 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
         var current = DocumentDetailsTestData.Create(DocumentStatusDto.InReview, requiresManualReview: true);
         documentsApiClient.AddDocument(earlier);
         documentsApiClient.AddDocument(current);
-        var earlierParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Details.Id)] = earlier.Id });
-        var currentParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Details.Id)] = current.Id });
-        var started = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome<GetDocumentDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        documentsApiClient.AcknowledgeHandler = id =>
-        {
-            started.TrySetResult(id);
-            return response.Task;
-        };
+        var earlierParameters = DocumentDetailsPageActions.ParametersFor(earlier.Id);
+        var currentParameters = DocumentDetailsPageActions.ParametersFor(current.Id);
+        var slowApi = new PendingDocumentsReply<GetDocumentDto>();
+        documentsApiClient.AcknowledgeHandler = slowApi.Receive;
         var cut = Render<Details>(parameters => parameters.Add(page => page.Id, earlier.Id));
 
         // Act
@@ -47,7 +42,7 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
         var currentActionWasAvailable = false;
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {
-            var requestedId = await started.Task.WaitAsync(ct);
+            var requestedId = await slowApi.WaitUntilRequested(ct);
             requestedId.ShouldBe(earlier.Id);
             await cut.InvokeAsync(() => cut.Instance.SetParametersAsync(currentParameters));
             if (returnToEarlierDocument)
@@ -62,7 +57,7 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
                 RequiresManualReview = false,
                 TemplateVersion = "earlier-acknowledgement"
             };
-            response.TrySetResult(kind == HttpOutcomeKind.Succeeded
+            slowApi.Reply(kind == HttpOutcomeKind.Succeeded
                 ? HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, acknowledged)
                 : new HttpOutcome<GetDocumentDto> { Kind = kind });
         });
@@ -82,21 +77,16 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
         var ct = Xunit.TestContext.Current.CancellationToken;
         var document = DocumentDetailsTestData.Create(DocumentStatusDto.InReview, requiresManualReview: true);
         documentsApiClient.AddDocument(document);
-        var parameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Details.Id)] = document.Id });
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome<GetDocumentDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        documentsApiClient.AcknowledgeHandler = _ =>
-        {
-            started.TrySetResult();
-            return response.Task;
-        };
+        var parameters = DocumentDetailsPageActions.ParametersFor(document.Id);
+        var slowApi = new PendingDocumentsReply<GetDocumentDto>();
+        documentsApiClient.AcknowledgeHandler = slowApi.Receive;
         var cut = Render<Details>(builder => builder.Add(page => page.Id, document.Id));
 
         // Act
         var pending = ManualReviewPageActions.AcknowledgeButton(cut).ClickAsync();
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {
-            await started.Task.WaitAsync(ct);
+            await slowApi.WaitUntilRequested(ct);
             await cut.InvokeAsync(() => cut.Instance.SetParametersAsync(parameters));
         }, () =>
         {
@@ -105,7 +95,7 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
                 RequiresManualReview = false,
                 TemplateVersion = "confirmed-same-document"
             };
-            response.TrySetResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, acknowledged));
+            slowApi.Reply(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, acknowledged));
         });
         await pending;
 
@@ -127,14 +117,9 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
         };
         documentsApiClient.AddDocument(earlier);
         documentsApiClient.AddDocument(current);
-        var currentParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Details.Id)] = current.Id });
-        var started = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome<GetDocumentDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        documentsApiClient.RegenerateHandler = id =>
-        {
-            started.TrySetResult(id);
-            return response.Task;
-        };
+        var currentParameters = DocumentDetailsPageActions.ParametersFor(current.Id);
+        var slowApi = new PendingDocumentsReply<GetDocumentDto>();
+        documentsApiClient.RegenerateHandler = slowApi.Receive;
         var navigation = this.GetNavigationManager();
         var initialLocation = navigation.Uri;
         var cut = Render<Details>(parameters => parameters.Add(page => page.Id, earlier.Id));
@@ -143,12 +128,12 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
         var pending = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Regenerate").ClickAsync();
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {
-            var requestedId = await started.Task.WaitAsync(ct);
+            var requestedId = await slowApi.WaitUntilRequested(ct);
             requestedId.ShouldBe(earlier.Id);
             await cut.InvokeAsync(() => cut.Instance.SetParametersAsync(currentParameters));
         }, () =>
         {
-            response.TrySetResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.Created, replacement));
+            slowApi.Reply(HttpOutcomeMapper.Succeeded(HttpStatusCode.Created, replacement));
         });
         await pending;
 
@@ -166,14 +151,9 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
         var current = DocumentDetailsTestData.Create(DocumentStatusDto.Finalized);
         documentsApiClient.AddDocument(earlier);
         documentsApiClient.AddDocument(current);
-        var currentParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Details.Id)] = current.Id });
-        var started = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome<GetDocumentHoldDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        documentsApiClient.PlaceHoldHandler = id =>
-        {
-            started.TrySetResult(id);
-            return response.Task;
-        };
+        var currentParameters = DocumentDetailsPageActions.ParametersFor(current.Id);
+        var slowApi = new PendingDocumentsReply<GetDocumentHoldDto>();
+        documentsApiClient.PlaceHoldHandler = slowApi.Receive;
         var cut = HoldPageActions.Render(this, earlier.Id);
         await HoldPageActions.FillPlaceForm(cut);
         await HoldPageActions.SubmitPlaceForm(cut);
@@ -182,12 +162,12 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
         var pending = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Contains("Confirm placement", StringComparison.Ordinal)).ClickAsync();
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {
-            var requestedId = await started.Task.WaitAsync(ct);
+            var requestedId = await slowApi.WaitUntilRequested(ct);
             requestedId.ShouldBe(earlier.Id);
             await cut.InvokeAsync(() => cut.Instance.SetParametersAsync(currentParameters));
         }, () =>
         {
-            response.TrySetResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.Created, DocumentHoldTestData.Create()));
+            slowApi.Reply(HttpOutcomeMapper.Succeeded(HttpStatusCode.Created, DocumentHoldTestData.Create()));
         });
         await pending;
 
@@ -208,30 +188,25 @@ public sealed class DocumentDetailsActionNavigationTests : BunitContext
         documentsApiClient.AddDocument(earlier);
         documentsApiClient.AddDocument(current);
         documentsApiClient.Holds.Add(hold);
-        var currentParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Details.Id)] = current.Id });
-        var started = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome<GetDocumentHoldDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        documentsApiClient.ReleaseHoldHandler = id =>
-        {
-            started.TrySetResult(id);
-            return response.Task;
-        };
+        var currentParameters = DocumentDetailsPageActions.ParametersFor(current.Id);
+        var slowApi = new PendingDocumentsReply<GetDocumentHoldDto>();
+        documentsApiClient.ReleaseHoldHandler = slowApi.Receive;
         var cut = HoldPageActions.Render(this, earlier.Id);
         await HoldPageActions.OpenRelease(cut, hold.Id);
-        await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
+        await HoldPageActions.EnterReleaseReason(cut, "CLAIM-CLOSED");
 
         // Act
         var pending = HoldPageActions.SubmitRelease(cut);
         var showsDialogAfterNavigation = false;
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {
-            var requestedId = await started.Task.WaitAsync(ct);
+            var requestedId = await slowApi.WaitUntilRequested(ct);
             requestedId.ShouldBe(earlier.Id);
             await cut.InvokeAsync(() => cut.Instance.SetParametersAsync(currentParameters));
             showsDialogAfterNavigation = cut.FindAll("[role='dialog']").Count != 0;
         }, () =>
         {
-            response.TrySetResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, DocumentHoldTestData.Create(released: true)));
+            slowApi.Reply(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, DocumentHoldTestData.Create(released: true)));
         });
         await pending;
 

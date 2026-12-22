@@ -36,7 +36,7 @@ public sealed class InfrastructureDependencyInjectionTests
         using var scenario = CatalogInfrastructureTestServices.CreateScenario(services => services.AddSingleton<TimeProvider>(clock));
 
         // Assert
-        scenario.ShouldResolve<TimeProvider>().ShouldBeSameAs(clock);
+        scenario.Resolve<TimeProvider>().ShouldBeSameAs(clock);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class InfrastructureDependencyInjectionTests
         using var scenario = CatalogInfrastructureTestServices.CreateScenario(services => services.AddSingleton<ICatalogTourReadModelStore>(store));
 
         // Assert
-        scenario.ShouldResolve<ICatalogTourReadModelStore>().ShouldBeSameAs(store);
+        scenario.Resolve<ICatalogTourReadModelStore>().ShouldBeSameAs(store);
     }
 
     [Theory]
@@ -78,20 +78,20 @@ public sealed class InfrastructureDependencyInjectionTests
         // Act
 
         // Assert
-        scenario.ShouldResolve<CatalogDbContext>();
-        scenario.ShouldResolveSingleton<NpgsqlDataSource>();
-        scenario.ShouldResolveAs<IPublicContentStore, EfPublicContentStore>();
-        scenario.ShouldResolveAs<ICatalogTourReadModelStore, EfCatalogTourReadModelStore>();
-        scenario.ShouldResolveAs<IPublicMediaImageStore, EfPublicMediaImageStore>();
-        scenario.ShouldResolveAs<IObjectStore, FileSystemObjectStore>();
-        scenario.ShouldResolveAs<IMediaUploadValidator, MediaUploadValidator>();
-        scenario.ShouldResolve<MediaImageUploadIntake>();
-        scenario.ShouldResolve<MediaObjectReconciliationService>();
-        scenario.ShouldResolveAs<IEventSerializer, RegisteredEventSerializer>();
-        scenario.ShouldResolveAs<IEventStore, CatalogEventStore>();
-        scenario.ShouldResolveAs<IProjectionCheckpointStore, PostgreSqlProjectionCheckpointStore>();
-        scenario.ShouldResolveEnumerableItemAs<IProjection, CatalogTourReadModelProjection>();
-        scenario.ShouldResolve<ProjectionRunner>();
+        scenario.Resolve<CatalogDbContext>().ShouldBeRegistered();
+        scenario.ResolveInTwoScopes<NpgsqlDataSource>().ShouldBeShared();
+        scenario.Resolve<IPublicContentStore>().ShouldBeOfType<EfPublicContentStore>();
+        scenario.Resolve<ICatalogTourReadModelStore>().ShouldBeOfType<EfCatalogTourReadModelStore>();
+        scenario.Resolve<IPublicMediaImageStore>().ShouldBeOfType<EfPublicMediaImageStore>();
+        scenario.Resolve<IObjectStore>().ShouldBeOfType<FileSystemObjectStore>();
+        scenario.Resolve<IMediaUploadValidator>().ShouldBeOfType<MediaUploadValidator>();
+        scenario.Resolve<MediaImageUploadIntake>().ShouldBeRegistered();
+        scenario.Resolve<MediaObjectReconciliationService>().ShouldBeRegistered();
+        scenario.Resolve<IEventSerializer>().ShouldBeOfType<RegisteredEventSerializer>();
+        scenario.Resolve<IEventStore>().ShouldBeOfType<CatalogEventStore>();
+        scenario.Resolve<IProjectionCheckpointStore>().ShouldBeOfType<PostgreSqlProjectionCheckpointStore>();
+        scenario.ResolveAll<IProjection>().ShouldIncludeExactlyOne<IProjection, CatalogTourReadModelProjection>();
+        scenario.Resolve<ProjectionRunner>().ShouldBeRegistered();
     }
 
     [Fact]
@@ -118,8 +118,8 @@ public sealed class InfrastructureDependencyInjectionTests
         // Act
 
         // Assert
-        scenario.ShouldResolveDbContextOptions<CatalogDbContext>();
-        scenario.ShouldResolve<IMalwareScanner>();
+        scenario.Resolve<DbContextOptions<CatalogDbContext>>().ShouldBeRegistered();
+        scenario.Resolve<IMalwareScanner>().ShouldBeRegistered();
     }
 
     [Fact]
@@ -128,7 +128,12 @@ public sealed class InfrastructureDependencyInjectionTests
         // Arrange
         using var scenario = CatalogInfrastructureTestServices.CreateConfiguredDevelopmentScenario();
 
+        // Act
+        var scanner = scenario.Resolve<IMalwareScanner>();
+
         // Assert
+        // WHY: the scanner type is internal to the shared kernel, so the registered implementation is identified by name.
+        scanner.ShouldBeRegistered().GetType().Name.ShouldBe("ClamAvMalwareScanner");
     }
 
     [Fact]
@@ -140,8 +145,8 @@ public sealed class InfrastructureDependencyInjectionTests
         // Act
 
         // Assert
-        scenario.ShouldResolveAs<IObjectStore, S3ObjectStore>();
-        scenario.ShouldResolveSingleton<IObjectStore>();
+        scenario.Resolve<IObjectStore>().ShouldBeOfType<S3ObjectStore>();
+        scenario.ResolveInTwoScopes<IObjectStore>().ShouldBeShared();
     }
 
     [Fact]
@@ -150,8 +155,8 @@ public sealed class InfrastructureDependencyInjectionTests
     {
         // Arrange
         using var scenario = CatalogInfrastructureTestServices.CreateSeaweedFsScenario();
-        _ = scenario.ShouldResolve<TracerProvider>();
-        _ = scenario.ShouldResolve<MeterProvider>();
+        _ = scenario.Require<TracerProvider>();
+        _ = scenario.Require<MeterProvider>();
         using var activitySource = new ActivitySource(S3ObjectStoreTelemetry.Name);
 
         // Act
@@ -167,8 +172,8 @@ public sealed class InfrastructureDependencyInjectionTests
     {
         // Arrange
         using var scenario = CatalogInfrastructureTestServices.CreateScenario();
-        _ = scenario.ShouldResolve<TracerProvider>();
-        _ = scenario.ShouldResolve<MeterProvider>();
+        _ = scenario.Require<TracerProvider>();
+        _ = scenario.Require<MeterProvider>();
         using var activitySource = new ActivitySource("Npgsql");
 
         // Act
@@ -187,8 +192,8 @@ public sealed class InfrastructureDependencyInjectionTests
         // Act
 
         // Assert
-        var catalogDbContext = scenario.ShouldResolve<CatalogDbContext>();
-        scenario.ShouldResolveSingleton<NpgsqlDataSource>();
+        var catalogDbContext = scenario.Require<CatalogDbContext>();
+        scenario.ResolveInTwoScopes<NpgsqlDataSource>().ShouldBeShared();
         var designTimeModel = catalogDbContext.GetService<IDesignTimeModel>().Model;
         var outboxEntity = designTimeModel.GetEntityTypes().SingleOrDefault(
             entity => entity.FindAnnotation("Relational:TableName")?.Value?.Equals("outbox_messages") == true);

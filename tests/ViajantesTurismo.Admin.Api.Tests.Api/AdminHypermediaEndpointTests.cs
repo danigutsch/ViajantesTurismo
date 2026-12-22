@@ -18,7 +18,7 @@ public sealed class AdminHypermediaEndpointTests
         // Arrange
         await using var api = AdminHypermediaScenario.Create();
         var queries = api.Queries;
-        using var client = api.ClientAs("Admin");
+        var client = api.ClientAs("Admin");
         var ct = TestContext.Current.CancellationToken;
         var id = collection switch
         {
@@ -57,7 +57,7 @@ public sealed class AdminHypermediaEndpointTests
         // Arrange
         await using var api = AdminHypermediaScenario.Create();
         var queries = api.Queries;
-        using var client = api.ClientAs("Admin");
+        var client = api.ClientAs("Admin");
         var filterId = filter == "tour" ? queries.Booking.TourId : queries.Booking.CustomerId;
         var collection = $"{AdminHypermediaPathBase.Prefix}/api/v1/bookings";
 
@@ -82,7 +82,7 @@ public sealed class AdminHypermediaEndpointTests
     {
         // Arrange
         await using var api = AdminHypermediaScenario.Create();
-        using var client = api.ClientAs("Admin");
+        var client = api.ClientAs("Admin");
         var origin = $"{AdminHypermediaPathBase.Prefix}/api/v1";
         var ct = TestContext.Current.CancellationToken;
 

@@ -82,8 +82,7 @@ public sealed class InstructionsPageGuardTests : BunitContext
         Handler.Accounts = PaymentPageData.Accounts;
         Handler.FinancialHistory = PaymentPageData.History;
         Handler.Instructions = "[" + PaymentPageData.Instruction + "]";
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, Guid.CreateVersion7()));
-        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve summary").ShouldNotBeEmpty());
+        var page = this.OpenInstructionsAwaitingApproval(Guid.CreateVersion7());
         PaymentPageAuthentication.ReviewButtons(page, "Approve summary").ShouldHaveSingleItem().Click();
         page.Find(Confirmation).Change(true);
         var confirm = PaymentPageAuthentication.ReviewButtons(page, "Confirm approve").ShouldHaveSingleItem();
@@ -105,8 +104,7 @@ public sealed class InstructionsPageGuardTests : BunitContext
         Handler.Accounts = PaymentPageData.Accounts;
         Handler.FinancialHistory = PaymentPageData.History;
         Handler.Instructions = "[" + PaymentPageData.Instruction + "]";
-        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, Guid.CreateVersion7()));
-        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve summary").ShouldNotBeEmpty());
+        var page = this.OpenInstructionsAwaitingApproval(Guid.CreateVersion7());
         await PaymentPageAuthentication.ReviewButtons(page, "Approve summary").ShouldHaveSingleItem().ClickAsync(new MouseEventArgs());
         await page.Find(Confirmation).ChangeAsync(new ChangeEventArgs { Value = true });
         var confirm = PaymentPageAuthentication.ReviewButtons(page, "Confirm approve").ShouldHaveSingleItem();

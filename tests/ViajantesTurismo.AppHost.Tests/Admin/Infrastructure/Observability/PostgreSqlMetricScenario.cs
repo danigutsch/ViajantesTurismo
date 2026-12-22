@@ -16,8 +16,11 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Observability;
 /// <summary>Exercises native metrics through a registered application or initialization pool.</summary>
 internal static class PostgreSqlMetricScenario
 {
+    /// <summary>The parameter value the probe query selects back.</summary>
+    public const string Probe = "metric_private_parameter";
+
     /// <summary>Queries a real PostgreSQL database and collects the metrics exported by the host composition.</summary>
-    public static async Task<IReadOnlyList<(string Instrument, IReadOnlyList<KeyValuePair<string, object?>> Tags)>> Query(
+    public static async Task<PostgreSqlMetricRun> Query(
         string connectionString,
         string poolName,
         bool initialization,
@@ -64,21 +67,22 @@ internal static class PostgreSqlMetricScenario
             "catalog" => scope.ServiceProvider.GetRequiredService<CatalogDbContext>(),
             _ => scope.ServiceProvider.GetRequiredService<ManagementSecurityDbContext>(),
         };
+        string? probeResult = null;
+        byte[]? cachedValue = null;
         if (poolName == "management-ticket-cache")
         {
             await context.Database.MigrateAsync(ct);
             var cache = host.Services.GetRequiredService<IDistributedCache>();
-            (await cache.GetAsync("metric_private_cache_key", ct)).ShouldBeNull();
+            cachedValue = await cache.GetAsync("metric_private_cache_key", ct);
         }
         else
         {
-            const string probe = "metric_private_parameter";
-            var result = await context.Database.SqlQuery<string>($"""
-                SELECT {probe} AS "Value" /* metric_private_object */
+            probeResult = await context.Database.SqlQuery<string>($"""
+                SELECT {Probe} AS "Value" /* metric_private_object */
                 """).SingleAsync(ct);
-            result.ShouldBe(probe);
         }
-        meter.ForceFlush().ShouldBeTrue();
-        return exporter.Points;
+
+        var flushed = meter.ForceFlush();
+        return new PostgreSqlMetricRun(exporter.Points, probeResult, cachedValue, flushed);
     }
 }

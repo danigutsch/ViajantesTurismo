@@ -5,90 +5,66 @@ using ViajantesTurismo.Admin.Api.Tests.Contract.Infrastructure;
 namespace ViajantesTurismo.Admin.Api.Tests.Contract.Tours;
 
 /// <summary>
-/// Reads the canonical tours OpenAPI artifact and maps the consumer-owned slice.
+/// Reads the tours OpenAPI artifacts and maps the consumer-owned slice.
 /// </summary>
 internal static class ToursOpenApiDocumentClient
 {
-    private const string RoutePrefix = "/api/v1/tours";
+    /// <summary>The route of the tours collection.</summary>
+    public const string RoutePrefix = "/api/v1/tours";
+
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// Retrieves the subset of the canonical tours OpenAPI contract that this consumer relies on.
+    /// Reads the canonical tours OpenAPI document.
     /// </summary>
     /// <param name="ct">The cancellation token for the file read.</param>
-    /// <returns>The mapped tours OpenAPI contract slice.</returns>
-    /// <exception cref="InvalidOperationException">Thrown when the required tours contract shape is missing.</exception>
-    public static async Task<ToursOpenApiContractDto> GetContract(CancellationToken ct)
-        => await GetContract(GetCanonicalDocumentPath(), ct);
+    /// <returns>The document as the consumer reads it.</returns>
+    public static async Task<ToursOpenApiDocumentDto> GetDocument(CancellationToken ct)
+        => await ReadDocument(GetCanonicalDocumentPath(), ct);
 
     /// <summary>
-    /// Retrieves the subset of the build-time generated tours OpenAPI contract used for
+    /// Reads the build-time generated tours OpenAPI document used for
     /// generated-vs-canonical compatibility validation.
     /// </summary>
     /// <param name="ct">The cancellation token for the file read.</param>
-    /// <returns>The mapped tours OpenAPI contract slice from the generated artifact.</returns>
-    public static async Task<ToursOpenApiContractDto> GetGeneratedContract(CancellationToken ct)
-        => await GetContract(GetGeneratedDocumentPath(), ct);
+    /// <returns>The generated document as the consumer reads it.</returns>
+    public static async Task<ToursOpenApiDocumentDto> GetGeneratedDocument(CancellationToken ct)
+        => await ReadDocument(GetGeneratedDocumentPath(), ct);
 
-    private static async Task<ToursOpenApiContractDto> GetContract(string documentPath, CancellationToken ct)
+    /// <summary>
+    /// Maps the subset of the document that this consumer relies on; whatever the document lacks maps to null.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <returns>The mapped tours OpenAPI contract slice.</returns>
+    public static ToursOpenApiContractDto ToContract(this ToursOpenApiDocumentDto document)
     {
-        var document = await ReadDocument(documentPath, ct);
-
-        if (document?.Info is null || document.Paths is null)
-        {
-            throw new InvalidOperationException("The tours OpenAPI document is incomplete.");
-        }
-
-        if (!document.Paths.TryGetValue(RoutePrefix, out var toursPath) ||
-            toursPath.Get is not null ||
-            toursPath.Post is null)
-        {
-            throw new InvalidOperationException("The tours collection path must define POST without the superseded GET operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/{{id}}", out var tourByIdPath) ||
-            tourByIdPath.Get is null ||
-            tourByIdPath.Put is null)
-        {
-            throw new InvalidOperationException("The tours item path is missing required operations.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/options/search", out var optionsSearchPath) ||
-            optionsSearchPath.Post is null)
-        {
-            throw new InvalidOperationException("The tours option search path is missing a required POST operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/page", out var pagePath) || pagePath.Get is null)
-        {
-            throw new InvalidOperationException("The tours page path is missing a required GET operation.");
-        }
-
-        var createTourSchemaReference = toursPath.Post.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
-        var updateTourSchemaReference = tourByIdPath.Put.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
-        var searchTourOptionsSchemaReference = optionsSearchPath.Post.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
-
-        if (string.IsNullOrWhiteSpace(createTourSchemaReference) || string.IsNullOrWhiteSpace(updateTourSchemaReference) ||
-            string.IsNullOrWhiteSpace(searchTourOptionsSchemaReference))
-        {
-            throw new InvalidOperationException("The tours contract is missing request schema references.");
-        }
+        var tours = PathOf(document, RoutePrefix);
+        var tourById = PathOf(document, $"{RoutePrefix}/{{id}}");
+        var optionsSearch = PathOf(document, $"{RoutePrefix}/options/search");
+        var page = PathOf(document, $"{RoutePrefix}/page");
 
         return new ToursOpenApiContractDto(
             document.OpenApi,
-            document.Info.Title,
-            tourByIdPath.Get.OperationId,
-            createTourSchemaReference,
-            updateTourSchemaReference,
-            optionsSearchPath.Post.OperationId,
-            searchTourOptionsSchemaReference,
-            pagePath.Get.OperationId);
+            document.Info?.Title,
+            tourById?.Get?.OperationId,
+            SchemaReferenceOf(tours?.Post),
+            SchemaReferenceOf(tourById?.Put),
+            optionsSearch?.Post?.OperationId,
+            SchemaReferenceOf(optionsSearch?.Post),
+            page?.Get?.OperationId);
     }
 
-    private static async Task<ToursOpenApiDocumentDto?> ReadDocument(string documentPath, CancellationToken ct)
+    private static ToursOpenApiPathDto? PathOf(ToursOpenApiDocumentDto document, string route) =>
+        document.Paths?.GetValueOrDefault(route);
+
+    private static string? SchemaReferenceOf(ToursOpenApiOperationDto? operation) =>
+        operation?.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
+
+    private static async Task<ToursOpenApiDocumentDto> ReadDocument(string documentPath, CancellationToken ct)
     {
         await using var stream = File.OpenRead(documentPath);
-        return await JsonSerializer.DeserializeAsync<ToursOpenApiDocumentDto>(stream, SerializerOptions, ct);
+        return await JsonSerializer.DeserializeAsync<ToursOpenApiDocumentDto>(stream, SerializerOptions, ct)
+            ?? throw new InvalidOperationException($"The tours OpenAPI document '{documentPath}' is empty.");
     }
 
     private static string GetCanonicalDocumentPath()

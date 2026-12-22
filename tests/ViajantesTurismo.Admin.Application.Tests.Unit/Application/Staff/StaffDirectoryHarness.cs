@@ -32,6 +32,10 @@ internal sealed class StaffDirectoryHarness
         return harness;
     }
 
+    /// <summary>Builds the command by which the installing Admin registers the second staff member under a new member identifier.</summary>
+    public static RegisterStaffMemberCommand RegisterSecondMember(string displayName, StaffRole role, bool roleConfirmed) =>
+        new(Guid.CreateVersion7(), SecondStaffId, displayName, role, roleConfirmed, AdminId);
+
     /// <summary>The installing Admin plus Bruno, an Operator that Admin registered.</summary>
     public static async Task<(StaffDirectoryHarness Harness, Guid MemberId)> WithOperator(CancellationToken ct)
     {

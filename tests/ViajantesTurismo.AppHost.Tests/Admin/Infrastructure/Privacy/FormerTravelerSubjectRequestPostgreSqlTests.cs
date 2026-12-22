@@ -2,7 +2,6 @@ using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Privacy;
-using ViajantesTurismo.Admin.Domain.Privacy;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Privacy;
 
@@ -58,9 +57,7 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(AppHostPostgreSq
         removed.IsSuccess.ShouldBeTrue();
         erased.IsSuccess.ShouldBeTrue();
         var subjectCase = read.ShouldNotBeNull();
-        subjectCase.Status.ShouldBe(nameof(SubjectRequestStatus.Completed));
-        subjectCase.ErasedDraftRevisionCount.ShouldBe(1);
-        subjectCase.RetainedFinalizedRevisionCount.ShouldBe(1);
+        subjectCase.ShouldBeCompletedWithOneDraftErasedAndOneFinalizedKept();
         subjectCase.CustomerAnonymized.ShouldBe(true);
         firstName.ShouldBe(ViajantesTurismo.Admin.Domain.Customers.Customer.AnonymizedText);
         anonymizedAt.ShouldNotBeNull();
@@ -89,8 +86,7 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(AppHostPostgreSq
         removed.IsSuccess.ShouldBeTrue();
         result.IsSuccess.ShouldBeTrue();
         after.Documents.Count.ShouldBe(2);
-        read.ShouldNotBeNull().Status.ShouldBe(nameof(SubjectRequestStatus.Refused));
-        read.RefusalReason.ShouldBe(nameof(SubjectRequestRefusalReason.DispositionHold));
+        read.ShouldBeRefusedForDispositionHold();
     }
 
     [Fact]
@@ -131,8 +127,8 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(AppHostPostgreSq
 
         // Assert
         removed.IsSuccess.ShouldBeTrue();
-        companionInventory.Documents.Select(document => document.Revision).Order().ToArray().ShouldBe([1, 2]);
-        principalInventory.Documents.Select(document => document.Revision).Order().ToArray().ShouldBe([1, 2, 3]);
+        companionInventory.ShouldHaveDocumentRevisions([1, 2]);
+        principalInventory.ShouldHaveDocumentRevisions([1, 2, 3]);
     }
 
     [Fact]
@@ -150,7 +146,7 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(AppHostPostgreSq
         var unrelatedInventory = await session.Locate(Guid.CreateVersion7(), ct);
 
         // Assert
-        principalInventory.Documents.Select(document => document.Revision).Order().ToArray().ShouldBe([1, 2]);
+        principalInventory.ShouldHaveDocumentRevisions([1, 2]);
         companionInventory.Documents.Select(document => document.DocumentId).ShouldBe(
             principalInventory.Documents.Select(document => document.DocumentId));
         principalInventory.Documents.All(document => document.BookingId == bookingId).ShouldBeTrue();

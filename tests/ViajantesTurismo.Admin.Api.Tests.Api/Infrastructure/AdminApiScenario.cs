@@ -1,4 +1,8 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using ViajantesTurismo.Admin.Application;
+using ViajantesTurismo.Admin.Domain.Customers;
+using ViajantesTurismo.Admin.Domain.Tours;
+using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure;
 
@@ -33,6 +37,40 @@ internal sealed class AdminApiScenario : IAsyncDisposable
         var factory = AdminApiTestHost.Create(configure, environment, configureConfiguration);
         return new AdminApiScenario(factory, factory.CreateClientAs(role));
     }
+
+    /// <summary>Creates a host whose tokens also carry the raw <paramref name="permission" /> claim, for a session holding only <paramref name="role" />.</summary>
+    public static AdminApiScenario WithRawPermissionClaim(string permission, string? role) =>
+        Create(services => RawPermissionClaim.Add(services, permission), role);
+
+    /// <summary>Creates a host whose customer store is <paramref name="customers" /> and whose unit of work is a fake, for a session holding only <paramref name="role" />.</summary>
+    public static AdminApiScenario StoringCustomers(FakeCustomerStore customers, string? role = "Admin") =>
+        Create(
+            services =>
+            {
+                services.Replace(ServiceDescriptor.Scoped<ICustomerStore>(_ => customers));
+                services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
+            },
+            role);
+
+    /// <summary>Creates a host whose tour store is <paramref name="tours" /> and whose unit of work is a fake, for a session holding only <paramref name="role" />.</summary>
+    public static AdminApiScenario StoringTours(FakeTourStore tours, string? role = "Admin") =>
+        Create(
+            services =>
+            {
+                services.Replace(ServiceDescriptor.Scoped<ITourStore>(_ => tours));
+                services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
+            },
+            role);
+
+    /// <summary>Creates a host whose tour store is <paramref name="tours" /> and whose unit of work is <paramref name="unitOfWork" />, which counts its saves.</summary>
+    public static AdminApiScenario StoringTours(FakeTourStore tours, FakeUnitOfWork unitOfWork, string? role = "Admin") =>
+        Create(
+            services =>
+            {
+                services.Replace(ServiceDescriptor.Singleton<ITourStore>(tours));
+                services.Replace(ServiceDescriptor.Singleton<IUnitOfWork>(unitOfWork));
+            },
+            role);
 
     /// <summary>Creates a host that also registers <paramref name="service" /> as the <typeparamref name="TService" />.</summary>
     public static AdminApiScenario Serving<TService>(TService service, string? role = "Admin")

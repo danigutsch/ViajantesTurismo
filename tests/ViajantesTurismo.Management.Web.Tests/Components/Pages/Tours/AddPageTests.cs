@@ -238,7 +238,7 @@ public class AddPageTests : BunitContext
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count > 0);
 
         var errorAlert = cut.Find(".alert-danger");
-        errorAlert.TextContent.ShouldContain("We couldn't create the tour right now. Please try again.", StringComparison.Ordinal);
+        cut.ShouldShowTheCreateFailure();
         errorAlert.TextContent.ShouldNotContain("Failed to create tour", StringComparison.Ordinal);
     }
 
@@ -287,9 +287,8 @@ public class AddPageTests : BunitContext
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count == 1);
-        cut.Find(".alert-danger").TextContent.ShouldContain("We couldn't create the tour right now. Please try again.", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
+        cut.ShouldShowTheCreateFailure();
+        cut.ShouldNotShowTheHostileServerText();
     }
 
     [Fact]
@@ -305,7 +304,7 @@ public class AddPageTests : BunitContext
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count == 1);
-        cut.Find(".alert-danger").TextContent.ShouldContain("We couldn't create the tour right now. Please try again.", StringComparison.Ordinal);
+        cut.ShouldShowTheCreateFailure();
         cut.Markup.ShouldNotContain("secret connection string", StringComparison.Ordinal);
         _failures.Reports.ShouldBe([(nameof(InvalidOperationException), "tours.create")]);
     }

@@ -7,8 +7,6 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Customers.Impor
 [TestScope(TestScope.Component)]
 public sealed class ImportCustomersCancelRaceTests : BunitContext
 {
-    private const string CanceledStatus = "Canceled: customers.csv. Confirm the import to retry.";
-
     private static readonly string Csv = CustomerImportCsvTestData.CanonicalCsv;
 
     private readonly FakeCustomersApiClient fakeCustomersApi = new();
@@ -25,27 +23,18 @@ public sealed class ImportCustomersCancelRaceTests : BunitContext
     public async Task Cancel_followed_by_the_import_request_observing_cancellation_shows_only_the_canceled_status()
     {
         // Arrange
-        var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requestCompletion = new TaskCompletionSource<ImportResultDto>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requestToken = CancellationToken.None;
-        fakeCustomersApi.SetImportCustomersHandler((_, _, _, ct) =>
-        {
-            requestToken = ct;
-            requestStarted.TrySetResult();
-            return requestCompletion.Task;
-        });
+        var held = HeldImportRequest.OnImport(fakeCustomersApi);
         var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, Csv);
         var importTask = ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
-        await requestStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        await held.Started;
 
         // Act
         await cut.Find("button[aria-label='Cancel upload of customers.csv']").ClickAsync();
-        requestCompletion.TrySetCanceled(requestToken);
+        held.Reply.TrySetCanceled(held.RequestToken);
         await importTask;
 
         // Assert
-        cut.Find("[data-upload-status]").TextContent.ShouldBe(CanceledStatus);
-        cut.FindAll(".alert-danger").ShouldBeEmpty();
+        cut.ShouldShowOnlyTheCanceledStatus();
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Retry Import").HasAttribute("disabled").ShouldBeFalse();
         failures.Reports.ShouldBeEmpty();
     }
@@ -54,25 +43,18 @@ public sealed class ImportCustomersCancelRaceTests : BunitContext
     public async Task Cancel_followed_by_an_import_failure_reports_it_but_keeps_the_canceled_status()
     {
         // Arrange
-        var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requestCompletion = new TaskCompletionSource<ImportResultDto>(TaskCreationOptions.RunContinuationsAsynchronously);
-        fakeCustomersApi.SetImportCustomersHandler((_, _, _, _) =>
-        {
-            requestStarted.TrySetResult();
-            return requestCompletion.Task;
-        });
+        var held = HeldImportRequest.OnImport(fakeCustomersApi);
         var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, Csv);
         var importTask = ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
-        await requestStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        await held.Started;
 
         // Act
         await cut.Find("button[aria-label='Cancel upload of customers.csv']").ClickAsync();
-        requestCompletion.TrySetException(new InvalidOperationException("Connection refused by 10.0.0.7"));
+        held.Reply.TrySetException(new InvalidOperationException("Connection refused by 10.0.0.7"));
         await importTask;
 
         // Assert
-        cut.Find("[data-upload-status]").TextContent.ShouldBe(CanceledStatus);
-        cut.Markup.ShouldNotContain("10.0.0.7", StringComparison.Ordinal);
+        cut.ShouldShowTheCanceledStatusWithout("10.0.0.7");
         failures.Reports.ShouldBe([(nameof(InvalidOperationException), "customers.import.upload")]);
     }
 
@@ -80,30 +62,21 @@ public sealed class ImportCustomersCancelRaceTests : BunitContext
     public async Task Cancel_followed_by_the_commit_request_observing_cancellation_shows_only_the_canceled_status()
     {
         // Arrange
-        var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requestCompletion = new TaskCompletionSource<ImportResultDto>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requestToken = CancellationToken.None;
         fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
-        fakeCustomersApi.SetCommitImportHandler((_, _, _, _, ct) =>
-        {
-            requestToken = ct;
-            requestStarted.TrySetResult();
-            return requestCompletion.Task;
-        });
+        var held = HeldImportRequest.OnCommit(fakeCustomersApi);
         var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, Csv);
         await ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
         await cut.Find("button[data-action='keep']").ClickAsync();
         var commitTask = cut.Find("button[data-action='confirm-import']").ClickAsync();
-        await requestStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        await held.Started;
 
         // Act
         await cut.Find("button[aria-label='Cancel upload of customers.csv']").ClickAsync();
-        requestCompletion.TrySetCanceled(requestToken);
+        held.Reply.TrySetCanceled(held.RequestToken);
         await commitTask;
 
         // Assert
-        cut.Find("[data-upload-status]").TextContent.ShouldBe(CanceledStatus);
-        cut.FindAll(".alert-danger").ShouldBeEmpty();
+        cut.ShouldShowOnlyTheCanceledStatus();
         failures.Reports.ShouldBeEmpty();
     }
 
@@ -111,28 +84,21 @@ public sealed class ImportCustomersCancelRaceTests : BunitContext
     public async Task Cancel_followed_by_a_commit_failure_reports_it_but_keeps_the_canceled_status()
     {
         // Arrange
-        var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requestCompletion = new TaskCompletionSource<ImportResultDto>(TaskCreationOptions.RunContinuationsAsynchronously);
         fakeCustomersApi.SetImportCustomersResult(new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
-        fakeCustomersApi.SetCommitImportHandler((_, _, _, _, _) =>
-        {
-            requestStarted.TrySetResult();
-            return requestCompletion.Task;
-        });
+        var held = HeldImportRequest.OnCommit(fakeCustomersApi);
         var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, Csv);
         await ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
         await cut.Find("button[data-action='keep']").ClickAsync();
         var commitTask = cut.Find("button[data-action='confirm-import']").ClickAsync();
-        await requestStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        await held.Started;
 
         // Act
         await cut.Find("button[aria-label='Cancel upload of customers.csv']").ClickAsync();
-        requestCompletion.TrySetException(new InvalidOperationException("Connection refused by 10.0.0.7"));
+        held.Reply.TrySetException(new InvalidOperationException("Connection refused by 10.0.0.7"));
         await commitTask;
 
         // Assert
-        cut.Find("[data-upload-status]").TextContent.ShouldBe(CanceledStatus);
-        cut.Markup.ShouldNotContain("10.0.0.7", StringComparison.Ordinal);
+        cut.ShouldShowTheCanceledStatusWithout("10.0.0.7");
         failures.Reports.ShouldBe([(nameof(InvalidOperationException), "customers.import.complete")]);
     }
 
@@ -187,20 +153,14 @@ public sealed class ImportCustomersCancelRaceTests : BunitContext
     public async Task Leaving_the_page_during_an_import_cancels_the_request()
     {
         // Arrange
-        var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requestCompletion = new TaskCompletionSource<ImportResultDto>(TaskCreationOptions.RunContinuationsAsynchronously);
-        fakeCustomersApi.SetImportCustomersHandler((_, _, _, _) =>
-        {
-            requestStarted.TrySetResult();
-            return requestCompletion.Task;
-        });
+        var held = HeldImportRequest.OnImport(fakeCustomersApi);
         var cut = ImportCustomersPreviewTestHelper.GoToPreview(this, Csv);
         var importTask = ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
-        await requestStarted.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        await held.Started;
 
         // Act
         await DisposeComponentsAsync();
-        requestCompletion.TrySetResult(new ImportResultDto(1, 0));
+        held.Reply.TrySetResult(new ImportResultDto(1, 0));
         await importTask;
 
         // Assert

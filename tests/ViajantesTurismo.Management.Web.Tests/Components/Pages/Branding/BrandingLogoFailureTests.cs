@@ -33,7 +33,7 @@ public sealed class BrandingLogoFailureTests : BunitContext
         // Assert
         cut.WaitForAssertion(() => cut.Find(".alert-danger").TextContent.ShouldBe(UserFacingErrorMessage.ForOperation("upload the logo")));
         brandingApi.UploadedContent.ShouldBeNull();
-        cut.Find("#branding-logo-status").TextContent.ShouldBe("No logo is set.");
+        cut.ShouldShowLogoStatus("No logo is set.");
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class BrandingLogoFailureTests : BunitContext
 
         // Assert
         cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
-        cut.Find("#branding-logo-error").TextContent.ShouldBe("The logo is larger than 1 MiB. Choose a smaller image.");
+        cut.ShouldShowLogoError("The logo is larger than 1 MiB. Choose a smaller image.");
         brandingApi.UploadedContent.ShouldBeNull();
     }
 
@@ -66,8 +66,8 @@ public sealed class BrandingLogoFailureTests : BunitContext
 
         // Assert
         cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
-        cut.Find("#branding-logo-error").TextContent.ShouldBe(expected);
-        cut.Find("#branding-logo-status").TextContent.ShouldBe("No logo is set.");
+        cut.ShouldShowLogoError(expected);
+        cut.ShouldShowLogoStatus("No logo is set.");
     }
 
     [Fact]
@@ -100,8 +100,8 @@ public sealed class BrandingLogoFailureTests : BunitContext
 
         // Assert
         cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
-        cut.Find("#branding-logo-error").TextContent.ShouldBe("The logo scanner is unavailable. Try again later.");
-        cut.Find("#branding-logo-status").TextContent.ShouldBe("A logo is set.");
+        cut.ShouldShowLogoError("The logo scanner is unavailable. Try again later.");
+        cut.ShouldShowLogoStatus("A logo is set.");
         cut.Markup.ShouldNotContain("Logo removed.", StringComparison.Ordinal);
     }
 }

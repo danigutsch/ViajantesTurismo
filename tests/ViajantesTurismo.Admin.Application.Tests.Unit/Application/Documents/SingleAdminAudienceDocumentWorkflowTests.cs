@@ -24,13 +24,7 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
         var sources = new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), DtoBuilders.BuildTourDto(id: tourData.TourId));
         var store = new FakeDocumentStore();
         var soleAdmin = DocumentAuditTestData.CreateContext();
-        var generate = new GeneratePartnerBriefingCommandHandler(
-            sources,
-            tourData.TourStore,
-            store,
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create());
+        var generate = AudienceGenerationHandlers.PartnerBriefing(sources, tourData.TourStore, store);
 
         // Act
         var generated = await generate.Handle(
@@ -59,12 +53,7 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
         var sources = new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), tour);
         var store = new FakeDocumentStore();
         var soleAdmin = DocumentAuditTestData.CreateContext();
-        var generate = new GenerateTourPresentationCommandHandler(
-            sources,
-            store,
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create());
+        var generate = AudienceGenerationHandlers.TourPresentation(sources, store);
 
         // Act
         var generated = await generate.Handle(
@@ -89,12 +78,8 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var store = new FakeDocumentStore();
-        var handler = new GenerateTourPresentationCommandHandler(
-            new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), null),
-            store,
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create());
+        var handler = AudienceGenerationHandlers.TourPresentation(
+            new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), null), store);
         var command = new GenerateTourPresentationCommand(tourId, DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act
@@ -118,12 +103,8 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
         // Arrange
         var tour = DtoBuilders.BuildTourDto();
         var store = new FakeDocumentStore();
-        var handler = new GenerateTourPresentationCommandHandler(
-            new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), tour),
-            store,
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create());
+        var handler = AudienceGenerationHandlers.TourPresentation(
+            new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), tour), store);
         var command = new GenerateTourPresentationCommand(tour.Id, DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey())
         {
             Locale = locale,
@@ -148,13 +129,10 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
         var tourData = DocumentTourTestData.WithBooking(status);
         var booking = ContractDraftRequiredSourceTestData.CompanionBooking(tourData);
         var store = new FakeDocumentStore();
-        var handler = new GeneratePartnerBriefingCommandHandler(
+        var handler = AudienceGenerationHandlers.PartnerBriefing(
             new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), DtoBuilders.BuildTourDto(id: tourData.TourId)),
             tourData.TourStore,
-            store,
-            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
-            TimeProvider.System,
-            DocumentIdempotencyTestData.Create());
+            store);
         var command = new GeneratePartnerBriefingCommand(booking.Id, DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
 
         // Act

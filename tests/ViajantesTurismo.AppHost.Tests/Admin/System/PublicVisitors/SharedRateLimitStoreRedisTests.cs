@@ -20,8 +20,7 @@ public sealed class SharedRateLimitStoreRedisTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        using var replicas = RedisQuotaReplicas.Connect(await shared.GetTestCacheConnectionString(ct));
-        await replicas.WaitUntilConnected(ct);
+        using var replicas = await RedisQuotaReplicas.Connected(await shared.GetTestCacheConnectionString(ct), ct);
         var key = RedisQuotaReplicas.NewKey();
         var window = TimeSpan.FromMinutes(1);
 
@@ -41,8 +40,7 @@ public sealed class SharedRateLimitStoreRedisTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        using var replicas = RedisQuotaReplicas.Connect(await shared.GetTestCacheConnectionString(ct));
-        await replicas.WaitUntilConnected(ct);
+        using var replicas = await RedisQuotaReplicas.Connected(await shared.GetTestCacheConnectionString(ct), ct);
         var key = RedisQuotaReplicas.NewKey();
         var window = TimeSpan.FromMilliseconds(500);
         var first = await replicas.First.Increment(key, 1, window, ct);
@@ -70,8 +68,7 @@ public sealed class SharedRateLimitStoreRedisTests(HostedTestFixture shared)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var connectionString = await shared.GetTestCacheConnectionString(ct);
-        using var replicas = RedisQuotaReplicas.Connect(connectionString);
-        await replicas.WaitUntilConnected(ct);
+        using var replicas = await RedisQuotaReplicas.Connected(connectionString, ct);
         await using var redis = await ConnectionMultiplexer.ConnectAsync(connectionString);
         var key = RedisQuotaReplicas.NewKey();
         var window = TimeSpan.FromMinutes(1);

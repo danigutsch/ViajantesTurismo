@@ -96,7 +96,6 @@ public sealed class ImportCustomersPreviewTests : BunitContext
 
         ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
 
-        cut.WaitForAssertion(() =>
-            cut.Markup.ShouldContain("1 customer(s) imported successfully", StringComparison.Ordinal));
+        cut.ShouldShowImported(1);
     }
 }

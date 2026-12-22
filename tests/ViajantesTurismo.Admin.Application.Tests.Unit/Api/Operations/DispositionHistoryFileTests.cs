@@ -25,7 +25,7 @@ public sealed class DispositionHistoryFileTests
         var bytes = DispositionHistoryFileTestData.Bytes(export);
         using var body = new GatedChunkReadStream(bytes, 512);
         body.ReleaseAll();
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var scanner = DispositionHistoryFileTestData.CapturingScanner();
 
         // Act
         var result = await DispositionHistoryFile.Read(
@@ -90,7 +90,7 @@ public sealed class DispositionHistoryFileTests
     {
         // Arrange
         using var body = new GatedChunkReadStream(DispositionHistoryFileTestData.Bytes(DispositionHistoryFileTestData.Export()), 512);
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var scanner = DispositionHistoryFileTestData.CapturingScanner();
 
         // Act
         var result = await DispositionHistoryFile.Read(
@@ -107,7 +107,7 @@ public sealed class DispositionHistoryFileTests
     {
         // Arrange
         using var body = new MemoryStream();
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var scanner = DispositionHistoryFileTestData.CapturingScanner();
 
         // Act
         var result = await DispositionHistoryFile.Read(
@@ -145,7 +145,7 @@ public sealed class DispositionHistoryFileTests
         Array.Fill(content, (byte)' ');
         using var body = new GatedChunkReadStream(content, 64 * 1024);
         body.ReleaseAll();
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var scanner = DispositionHistoryFileTestData.CapturingScanner();
 
         // Act
         var result = await DispositionHistoryFile.Read(
@@ -167,7 +167,7 @@ public sealed class DispositionHistoryFileTests
     {
         // Arrange
         using var body = new MemoryStream(Encoding.UTF8.GetBytes(content));
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var scanner = DispositionHistoryFileTestData.CapturingScanner();
 
         // Act
         var result = await DispositionHistoryFile.Read(
@@ -231,7 +231,7 @@ public sealed class DispositionHistoryFileTests
         // Arrange
         using var body = new GatedChunkReadStream(DispositionHistoryFileTestData.Bytes(DispositionHistoryFileTestData.Export()), 512);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var scanner = new TestMalwareScanner { ContentHandling = MalwareScanContentHandling.Capture };
+        var scanner = DispositionHistoryFileTestData.CapturingScanner();
         await cancellation.CancelAsync();
 
         // Act

@@ -11,4 +11,13 @@ internal static class CreateIdentifierShouldExtensions
         ids[0].ShouldNotBe(Guid.Empty);
         ids[1].ShouldBe(ids[0]);
     }
+
+    /// <summary>Asserts the form was sent three times: again with the identifier of the first send, then once more with a new identifier; none is empty.</summary>
+    public static void ShouldRepeatThenRenewIdentifier(this IReadOnlyList<Guid> sentIds)
+    {
+        sentIds.ShouldHaveCount(3);
+        sentIds.ShouldNotContain(Guid.Empty);
+        sentIds[1].ShouldBe(sentIds[0]);
+        sentIds[2].ShouldNotBe(sentIds[0]);
+    }
 }

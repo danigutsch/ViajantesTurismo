@@ -23,12 +23,10 @@ public sealed class DetailsPageHoldReleaseApprovalTests : BunitContext
     public async Task With_two_active_members_a_release_request_stays_pending_and_keeps_the_hold()
     {
         // Arrange
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
-        documentsApiClient.ReleaseRequiresApproval = true;
+        var hold = documentsApiClient.AddHoldWhoseReleaseNeedsApproval();
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.OpenRelease(cut, hold.Id);
-        await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
+        await HoldPageActions.EnterReleaseReason(cut, "CLAIM-CLOSED");
 
         // Act
         await HoldPageActions.SubmitRelease(cut);
@@ -44,13 +42,9 @@ public sealed class DetailsPageHoldReleaseApprovalTests : BunitContext
     public async Task A_different_active_member_approves_a_pending_release()
     {
         // Arrange
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
-        documentsApiClient.ReleaseRequiresApproval = true;
+        var hold = documentsApiClient.AddHoldWhoseReleaseNeedsApproval();
         var cut = HoldPageActions.Render(this, document.Id);
-        await HoldPageActions.OpenRelease(cut, hold.Id);
-        await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
-        await HoldPageActions.SubmitRelease(cut);
+        await HoldPageActions.RequestRelease(cut, hold.Id);
 
         // Act
         await cut.Find($"button[aria-label='Approve release of hold {hold.Id}']").ClickAsync();
@@ -65,14 +59,10 @@ public sealed class DetailsPageHoldReleaseApprovalTests : BunitContext
     public async Task A_rejected_self_approval_explains_that_another_member_must_approve()
     {
         // Arrange
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
-        documentsApiClient.ReleaseRequiresApproval = true;
+        var hold = documentsApiClient.AddHoldWhoseReleaseNeedsApproval();
         documentsApiClient.ApproveReleaseFailure = HttpOutcomeKind.Conflict;
         var cut = HoldPageActions.Render(this, document.Id);
-        await HoldPageActions.OpenRelease(cut, hold.Id);
-        await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
-        await HoldPageActions.SubmitRelease(cut);
+        await HoldPageActions.RequestRelease(cut, hold.Id);
 
         // Act
         await cut.Find($"button[aria-label='Approve release of hold {hold.Id}']").ClickAsync();

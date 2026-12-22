@@ -14,19 +14,16 @@ public sealed class BrandingProjectionPostgreSqlTests(AppHostPostgreSqlFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await BrandingProjectionPostgreSqlScenario.OnNewDatabase(fixture, ct);
-        await scenario.Apply(BrandingProjectionTestEvents.Create(revision: 1, brandName: "First"), ct);
+        await using var scenario = await BrandingProjectionPostgreSqlScenario.AtFirstRevision(fixture, ct);
         var workerA = scenario.CreateStore();
         var workerB = scenario.CreateStore();
         _ = await workerA.GetCurrent(ct);
         _ = await workerB.GetCurrent(ct);
         var fromA = BrandingProjectionTestEvents.Create(revision: 2, brandName: "From A");
         var fromB = BrandingProjectionTestEvents.Create(revision: 3, brandName: "From B");
-        workerA.Replace(BrandingProjectionState.From(fromA));
-        workerA.Record(new BrandingInboxEntry(fromA.EventId, fromA.SourceEpoch, fromA.SourceRevision, BrandingInboxOutcome.Applied, null, fromA.OccurredAt));
+        BrandingProjectionPostgreSqlScenario.StageApplied(workerA, fromA);
         await workerA.Save(ct);
-        workerB.Replace(BrandingProjectionState.From(fromB));
-        workerB.Record(new BrandingInboxEntry(fromB.EventId, fromB.SourceEpoch, fromB.SourceRevision, BrandingInboxOutcome.Applied, null, fromB.OccurredAt));
+        BrandingProjectionPostgreSqlScenario.StageApplied(workerB, fromB);
 
         // Act
         var save = () => workerB.Save(ct);
@@ -60,8 +57,7 @@ public sealed class BrandingProjectionPostgreSqlTests(AppHostPostgreSqlFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await BrandingProjectionPostgreSqlScenario.OnNewDatabase(fixture, ct);
-        await scenario.Apply(BrandingProjectionTestEvents.Create(revision: 1, brandName: "First"), ct);
+        await using var scenario = await BrandingProjectionPostgreSqlScenario.AtFirstRevision(fixture, ct);
         await scenario.Apply(BrandingProjectionTestEvents.Create(revision: 2, brandName: "Second"), ct);
         var redelivered = BrandingProjectionTestEvents.Create(revision: 3, brandName: "Third");
 

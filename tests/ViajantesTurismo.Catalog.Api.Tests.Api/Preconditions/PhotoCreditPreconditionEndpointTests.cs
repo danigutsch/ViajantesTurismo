@@ -2,7 +2,6 @@ using System.Text.Json;
 using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Contracts.Application;
-using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Preconditions;
 
@@ -26,22 +25,20 @@ public sealed class PhotoCreditPreconditionEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("precondition", "Caption", ct);
-        using var admin = scope.CreateCatalogCaller("Admin");
-        using var recorded = await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit(), ifMatch: null, ct);
+        await using var scenario = await PhotoCreditScenario.UnrecordedPhoto("precondition", ct);
+        using var recorded = await PhotoCreditRequests.Record(scenario.Admin, scenario.ImageId, PhotoCreditRequests.Credit(), ifMatch: null, ct);
 
         // Act
         using var change = step is null
-            ? await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit("Bruno Costa"), ifMatch, ct)
-            : await PhotoCreditRequests.Transition(admin, imageId, step, ifMatch, ct);
+            ? await PhotoCreditRequests.Record(scenario.Admin, scenario.ImageId, PhotoCreditRequests.Credit("Bruno Costa"), ifMatch, ct)
+            : await PhotoCreditRequests.Transition(scenario.Admin, scenario.ImageId, step, ifMatch, ct);
         var problem = await change.Content.ReadFromJsonAsync<JsonElement>(ct);
-        using var read = await admin.GetAsync(PhotoCreditRequests.Address(imageId), ct);
+        using var read = await scenario.Admin.GetAsync(PhotoCreditRequests.Address(scenario.ImageId), ct);
         var stored = await read.Content.ReadFromJsonAsync<CatalogPhotoCreditReviewDto>(ct);
 
         // Assert
         change.StatusCode.ShouldBe(expectedStatus);
-        problem.GetProperty(ApiProblemCodes.ExtensionName).GetString().ShouldBe(expectedCode);
+        problem.ShouldHaveProblemCode(expectedCode);
         stored.ShouldNotBeNull().Credit.CreatorName.ShouldBe("Ana Silva");
         stored.Status.ShouldBe(CatalogPhotoCreditStatus.Recorded);
         stored.Audit.ShouldHaveSingleItem();
@@ -53,16 +50,14 @@ public sealed class PhotoCreditPreconditionEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("unrecorded-version", "Caption", ct);
-        using var admin = scope.CreateCatalogCaller("Admin");
+        await using var scenario = await PhotoCreditScenario.UnrecordedPhoto("unrecorded-version", ct);
 
         // Act
-        using var change = await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit(), ConditionalRequests.FirstVersion, ct);
+        using var change = await PhotoCreditRequests.Record(scenario.Admin, scenario.ImageId, PhotoCreditRequests.Credit(), ConditionalRequests.FirstVersion, ct);
 
         // Assert
         change.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
-        scope.PhotoCredits.AuditRecords.ShouldBeEmpty();
+        scenario.Credits.AuditRecords.ShouldBeEmpty();
     }
 
     [Fact]
@@ -70,15 +65,13 @@ public sealed class PhotoCreditPreconditionEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("entity-tags", "Caption", ct);
-        using var admin = scope.CreateCatalogCaller("Admin");
+        await using var scenario = await PhotoCreditScenario.UnrecordedPhoto("entity-tags", ct);
 
         // Act
-        using var recorded = await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit(), ifMatch: null, ct);
-        using var approved = await PhotoCreditRequests.Transition(admin, imageId, "approve", recorded.Headers.ETag?.ToString(), ct);
-        using var published = await PhotoCreditRequests.Transition(admin, imageId, "publish", approved.Headers.ETag?.ToString(), ct);
-        using var withdrawn = await PhotoCreditRequests.Transition(admin, imageId, "withdraw", published.Headers.ETag?.ToString(), ct);
+        using var recorded = await PhotoCreditRequests.Record(scenario.Admin, scenario.ImageId, PhotoCreditRequests.Credit(), ifMatch: null, ct);
+        using var approved = await PhotoCreditRequests.Transition(scenario.Admin, scenario.ImageId, "approve", recorded.Headers.ETag?.ToString(), ct);
+        using var published = await PhotoCreditRequests.Transition(scenario.Admin, scenario.ImageId, "publish", approved.Headers.ETag?.ToString(), ct);
+        using var withdrawn = await PhotoCreditRequests.Transition(scenario.Admin, scenario.ImageId, "withdraw", published.Headers.ETag?.ToString(), ct);
 
         // Assert
         new[] { recorded, approved, published, withdrawn }.Select(response => response.Headers.ETag?.ToString())

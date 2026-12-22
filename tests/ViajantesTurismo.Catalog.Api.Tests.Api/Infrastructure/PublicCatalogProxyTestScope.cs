@@ -20,6 +20,7 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
     private readonly WebApplicationFactory<CatalogApiMarker> catalog;
     private readonly List<WebApplicationFactory<App>> frontends = [];
     private readonly List<WebApplicationFactory<CatalogApiMarker>> catalogReplicas = [];
+    private readonly List<HttpClient> clients = [];
     private readonly bool sensitiveCircuitBreaker;
     private readonly IReadOnlyDictionary<string, string?>? frontendConfiguration;
     private readonly ISharedFixedWindowStore? sharedQuota;
@@ -87,11 +88,13 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
             frontends.Add(CreateFrontend());
         }
 
-        return new HttpClient(frontends[frontendReplica].Server.CreateHandler(
+        var visitor = new HttpClient(frontends[frontendReplica].Server.CreateHandler(
             context => context.Connection.RemoteIpAddress = address))
         {
             BaseAddress = new Uri("https://public.test")
         };
+        clients.Add(visitor);
+        return visitor;
     }
 
     /// <summary>Creates a client that calls the given Catalog replica directly from the given IP address.</summary>
@@ -105,10 +108,12 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
             catalogReplicas.Add(catalog.WithWebHostBuilder(static _ => { }));
         }
 
-        return new HttpClient(CreateCatalogHandler(address, catalogReplicas[catalogReplica]))
+        var caller = new HttpClient(CreateCatalogHandler(address, catalogReplicas[catalogReplica]))
         {
             BaseAddress = new Uri("http://catalog.test")
         };
+        clients.Add(caller);
+        return caller;
     }
 
     /// <summary>Seeds a published tour with the given number of ready images and returns their ids.</summary>
@@ -171,9 +176,14 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
         return image.Id;
     }
 
-    /// <summary>Disposes the frontends and the Catalog host.</summary>
+    /// <summary>Disposes the clients, the frontends and the Catalog host.</summary>
     public async ValueTask DisposeAsync()
     {
+        foreach (var client in clients)
+        {
+            client.Dispose();
+        }
+
         foreach (var frontend in frontends)
         {
             await frontend.DisposeAsync();

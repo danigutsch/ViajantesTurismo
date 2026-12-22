@@ -55,9 +55,7 @@ public sealed class PaymentStaffFirstUsePostgreSqlTests(AppHostPostgreSqlFixture
         var resent = results[0].IsFailure ? await first.Send(pausedCommand, ct) : await second.Send(racingCommand, ct);
 
         // Assert
-        results.Count(result => result.IsSuccess).ShouldBe(1);
-        var conflict = results.Where(result => result.IsFailure).ShouldHaveSingleItem();
-        conflict.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.ConcurrencyConflict);
+        results.ShouldHaveOneSuccessAndOneConcurrencyConflict();
         resent.IsSuccess.ShouldBeTrue();
         var members = await scenario.ReadStaffMemberSubjects(ct);
         members.ShouldHaveSingleItem().ShouldBeOneOf("alpha", secondActor);
@@ -87,9 +85,7 @@ public sealed class PaymentStaffFirstUsePostgreSqlTests(AppHostPostgreSqlFixture
         Result<Guid>[] results = [await paused, await racing];
 
         // Assert
-        results.Count(result => result.IsSuccess).ShouldBe(1);
-        var conflict = results.Where(result => result.IsFailure).ShouldHaveSingleItem();
-        conflict.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.ConcurrencyConflict);
+        results.ShouldHaveOneSuccessAndOneConcurrencyConflict();
     }
 
     [Fact]

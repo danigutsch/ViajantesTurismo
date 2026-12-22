@@ -26,8 +26,7 @@ public sealed class BookingStatusTransitionFactsTests
     public void Confirmed_booking_can_be_completed_or_cancelled_but_not_confirmed_again()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking();
-        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        var (_, booking) = BookingDomainTestDataFactory.CreateTourWithConfirmedBooking();
 
         // Act
         var canBeConfirmed = booking.CanBeConfirmed;
@@ -46,8 +45,7 @@ public sealed class BookingStatusTransitionFactsTests
     public void Cancelled_booking_has_no_status_transition_left()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking();
-        tour.CancelBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        var (_, booking) = BookingDomainTestDataFactory.CreateTourWithCancelledBooking();
 
         // Act
         var canBeConfirmed = booking.CanBeConfirmed;
@@ -66,9 +64,7 @@ public sealed class BookingStatusTransitionFactsTests
     public void Completed_booking_has_no_status_transition_left()
     {
         // Arrange
-        var (tour, booking) = BookingDomainTestDataFactory.CreateTourWithSingleBooking();
-        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
-        tour.CompleteBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        var (_, booking) = BookingDomainTestDataFactory.CreateTourWithCompletedBooking();
 
         // Act
         var canBeConfirmed = booking.CanBeConfirmed;

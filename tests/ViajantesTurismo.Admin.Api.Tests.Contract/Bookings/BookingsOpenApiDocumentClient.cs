@@ -5,144 +5,83 @@ using ViajantesTurismo.Admin.Api.Tests.Contract.Infrastructure;
 namespace ViajantesTurismo.Admin.Api.Tests.Contract.Bookings;
 
 /// <summary>
-/// Reads the canonical bookings OpenAPI artifact and maps the consumer-owned slice.
+/// Reads the bookings OpenAPI artifacts and maps the consumer-owned slice.
 /// </summary>
 internal static class BookingsOpenApiDocumentClient
 {
-    private const string RoutePrefix = "/api/v1/bookings";
+    /// <summary>The route of the bookings collection.</summary>
+    public const string RoutePrefix = "/api/v1/bookings";
+
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// Retrieves the subset of the canonical bookings OpenAPI contract that this consumer relies on.
+    /// Reads the canonical bookings OpenAPI document.
     /// </summary>
     /// <param name="ct">The cancellation token for the file read.</param>
-    /// <returns>The mapped bookings OpenAPI contract slice.</returns>
-    public static async Task<BookingsOpenApiContractDto> GetContract(CancellationToken ct)
-        => await GetContract(GetCanonicalDocumentPath(), ct);
+    /// <returns>The document as the consumer reads it.</returns>
+    public static async Task<BookingsOpenApiDocumentDto> GetDocument(CancellationToken ct)
+        => await ReadDocument(GetCanonicalDocumentPath(), ct);
 
     /// <summary>
-    /// Retrieves the subset of the build-time generated bookings OpenAPI contract used for
+    /// Reads the build-time generated bookings OpenAPI document used for
     /// generated-vs-canonical compatibility validation.
     /// </summary>
     /// <param name="ct">The cancellation token for the file read.</param>
-    /// <returns>The mapped bookings OpenAPI contract slice from the generated artifact.</returns>
-    public static async Task<BookingsOpenApiContractDto> GetGeneratedContract(CancellationToken ct)
-        => await GetContract(GetGeneratedDocumentPath(), ct);
+    /// <returns>The generated document as the consumer reads it.</returns>
+    public static async Task<BookingsOpenApiDocumentDto> GetGeneratedDocument(CancellationToken ct)
+        => await ReadDocument(GetGeneratedDocumentPath(), ct);
 
-    private static async Task<BookingsOpenApiContractDto> GetContract(string documentPath, CancellationToken ct)
+    /// <summary>
+    /// Maps the subset of the document that this consumer relies on; whatever the document lacks maps to null.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <returns>The mapped bookings OpenAPI contract slice.</returns>
+    public static BookingsOpenApiContractDto ToContract(this BookingsOpenApiDocumentDto document)
     {
-        var document = await ReadDocument(documentPath, ct);
-
-        if (document?.Info is null || document.Paths is null)
-        {
-            throw new InvalidOperationException("The bookings OpenAPI document is incomplete.");
-        }
-
-        if (!document.Paths.TryGetValue(RoutePrefix, out var bookingsPath) ||
-            bookingsPath.Get is not null ||
-            bookingsPath.Post is null)
-        {
-            throw new InvalidOperationException("The bookings collection path must define POST without the superseded GET operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/page", out var bookingPagePath) ||
-            bookingPagePath.Get is null)
-        {
-            throw new InvalidOperationException("The bounded booking page path is missing the required operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/{{id}}", out var bookingByIdPath) ||
-            bookingByIdPath.Get is null ||
-            bookingByIdPath.Delete is null)
-        {
-            throw new InvalidOperationException("The bookings item path is missing required operations.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/{{id}}/discount", out var discountPath) ||
-            discountPath.Put is null)
-        {
-            throw new InvalidOperationException("The booking discount path is missing the required operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/{{id}}/details", out var detailsPath) ||
-            detailsPath.Put is null)
-        {
-            throw new InvalidOperationException("The booking details path is missing the required operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/{{id}}/notes", out var notesPath) ||
-            notesPath.Patch is null)
-        {
-            throw new InvalidOperationException("The booking notes path is missing the required operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/{{id}}/confirm", out var confirmPath) ||
-            confirmPath.Post is null)
-        {
-            throw new InvalidOperationException("The booking confirm path is missing the required operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/{{id}}/cancel", out var cancelPath) ||
-            cancelPath.Post is null)
-        {
-            throw new InvalidOperationException("The booking cancel path is missing the required operation.");
-        }
-
-        if (!document.Paths.TryGetValue($"{RoutePrefix}/{{id}}/complete", out var completePath) ||
-            completePath.Post is null)
-        {
-            throw new InvalidOperationException("The booking complete path is missing the required operation.");
-        }
-
-        if (document.Paths.ContainsKey($"{RoutePrefix}/tour/{{tourId}}") ||
-            document.Paths.ContainsKey($"{RoutePrefix}/customer/{{customerId}}"))
-        {
-            throw new InvalidOperationException("The superseded booking history paths must be absent.");
-        }
-
-        var createBookingSchemaReference = bookingsPath.Post.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
-        var updateBookingDiscountSchemaReference = discountPath.Put.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
-        var updateBookingDetailsSchemaReference = detailsPath.Put.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
-        var updateBookingNotesSchemaReference = notesPath.Patch.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
-
-        if (string.IsNullOrWhiteSpace(createBookingSchemaReference) ||
-            string.IsNullOrWhiteSpace(updateBookingDiscountSchemaReference) ||
-            string.IsNullOrWhiteSpace(updateBookingDetailsSchemaReference) ||
-            string.IsNullOrWhiteSpace(updateBookingNotesSchemaReference))
-        {
-            throw new InvalidOperationException("The bookings contract is missing request schema references.");
-        }
+        var bookings = PathOf(document, RoutePrefix);
+        var bookingPage = PathOf(document, $"{RoutePrefix}/page");
+        var bookingById = PathOf(document, $"{RoutePrefix}/{{id}}");
+        var discount = PathOf(document, $"{RoutePrefix}/{{id}}/discount");
+        var details = PathOf(document, $"{RoutePrefix}/{{id}}/details");
+        var notes = PathOf(document, $"{RoutePrefix}/{{id}}/notes");
+        var confirm = PathOf(document, $"{RoutePrefix}/{{id}}/confirm");
+        var cancel = PathOf(document, $"{RoutePrefix}/{{id}}/cancel");
+        var complete = PathOf(document, $"{RoutePrefix}/{{id}}/complete");
+        var tourPage = PathOf(document, $"{RoutePrefix}/tour/{{tourId}}/page");
+        var customerPage = PathOf(document, $"{RoutePrefix}/customer/{{customerId}}/page");
 
         return new BookingsOpenApiContractDto(
             document.OpenApi,
-            document.Info.Title,
-            bookingPagePath.Get.OperationId,
-            bookingByIdPath.Get.OperationId,
-            bookingsPath.Post.OperationId,
-            createBookingSchemaReference,
-            bookingByIdPath.Delete.OperationId,
-            GetRequiredReadOperationId(document.Paths, $"{RoutePrefix}/tour/{{tourId}}/page"),
-            GetRequiredReadOperationId(document.Paths, $"{RoutePrefix}/customer/{{customerId}}/page"),
-            discountPath.Put.OperationId,
-            updateBookingDiscountSchemaReference,
-            detailsPath.Put.OperationId,
-            updateBookingDetailsSchemaReference,
-            notesPath.Patch.OperationId,
-            updateBookingNotesSchemaReference,
-            confirmPath.Post.OperationId,
-            cancelPath.Post.OperationId,
-            completePath.Post.OperationId);
+            document.Info?.Title,
+            bookingPage?.Get?.OperationId,
+            bookingById?.Get?.OperationId,
+            bookings?.Post?.OperationId,
+            RequestSchemaReferenceOf(bookings?.Post),
+            bookingById?.Delete?.OperationId,
+            tourPage?.Get?.OperationId,
+            customerPage?.Get?.OperationId,
+            discount?.Put?.OperationId,
+            RequestSchemaReferenceOf(discount?.Put),
+            details?.Put?.OperationId,
+            RequestSchemaReferenceOf(details?.Put),
+            notes?.Patch?.OperationId,
+            RequestSchemaReferenceOf(notes?.Patch),
+            confirm?.Post?.OperationId,
+            cancel?.Post?.OperationId,
+            complete?.Post?.OperationId);
     }
 
-    private static string GetRequiredReadOperationId(IReadOnlyDictionary<string, BookingsOpenApiPathDto> paths, string route) =>
-        paths.TryGetValue(route, out var path) && path.Get is not null
-            ? path.Get.OperationId
-            : throw new InvalidOperationException($"The bookings path '{route}' is missing the required GET operation.");
+    private static BookingsOpenApiPathDto? PathOf(BookingsOpenApiDocumentDto document, string route) =>
+        document.Paths?.GetValueOrDefault(route);
 
-    private static async Task<BookingsOpenApiDocumentDto?> ReadDocument(string documentPath, CancellationToken ct)
+    private static string? RequestSchemaReferenceOf(BookingsOpenApiOperationDto? operation) =>
+        operation?.RequestBody?.Content?.ApplicationJson?.Schema?.Reference;
+
+    private static async Task<BookingsOpenApiDocumentDto> ReadDocument(string documentPath, CancellationToken ct)
     {
         await using var stream = File.OpenRead(documentPath);
-        return await JsonSerializer.DeserializeAsync<BookingsOpenApiDocumentDto>(stream, SerializerOptions, ct);
+        return await JsonSerializer.DeserializeAsync<BookingsOpenApiDocumentDto>(stream, SerializerOptions, ct)
+            ?? throw new InvalidOperationException($"The bookings OpenAPI document '{documentPath}' is empty.");
     }
 
     private static string GetCanonicalDocumentPath()

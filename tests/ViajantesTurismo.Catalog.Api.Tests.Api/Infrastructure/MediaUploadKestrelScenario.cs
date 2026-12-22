@@ -41,6 +41,14 @@ internal sealed class MediaUploadKestrelScenario : IAsyncDisposable
         CatalogApiTestHost.ConfigureAuthenticatedClient(Client);
     }
 
+    /// <summary>Creates the valid PNG followed by zero bytes, so that the file has the length.</summary>
+    public static byte[] PngPaddedTo(long length)
+    {
+        var image = new byte[length];
+        Png.CopyTo(image, 0);
+        return image;
+    }
+
     /// <summary>The loopback address of the server.</summary>
     public Uri BaseUri
     {

@@ -97,7 +97,7 @@ public sealed class SubjectRequestHistoryEntryTests
         // Assert
         foreach (var result in results)
         {
-            result.ShouldBe(DocumentDispositionHistoryErrors.InvalidEntry().ConvertError<DocumentDispositionEntry>());
+            result.ShouldBeRefusedAsInvalidEntry();
         }
     }
 

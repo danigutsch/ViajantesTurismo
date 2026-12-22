@@ -269,8 +269,7 @@ public sealed class DetailsPageHoldTests : BunitContext
     public async Task Release_opens_an_accessible_modal_dialog_that_restates_document_and_hold_and_moves_focus_in()
     {
         // Arrange
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
+        var hold = documentsApiClient.AddRestrainingHold();
         var cut = HoldPageActions.Render(this, document.Id);
 
         // Act
@@ -296,8 +295,7 @@ public sealed class DetailsPageHoldTests : BunitContext
     public async Task Releasing_without_a_valid_reason_code_shows_a_linked_error_and_calls_nothing()
     {
         // Arrange
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
+        var hold = documentsApiClient.AddRestrainingHold();
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.OpenRelease(cut, hold.Id);
 
@@ -311,7 +309,7 @@ public sealed class DetailsPageHoldTests : BunitContext
         cut.Find("#release-reason-code").GetAttribute("aria-describedby").ShouldBe("release-reason-help release-reason-error");
 
         // Act
-        await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "free text with spaces" });
+        await HoldPageActions.EnterReleaseReason(cut, "free text with spaces");
         await HoldPageActions.SubmitRelease(cut);
 
         // Assert
@@ -323,11 +321,10 @@ public sealed class DetailsPageHoldTests : BunitContext
     public async Task Confirming_a_release_sends_the_reason_code_and_shows_the_audit_outcome()
     {
         // Arrange
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
+        var hold = documentsApiClient.AddRestrainingHold();
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.OpenRelease(cut, hold.Id);
-        await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "  CLAIM-CLOSED  " });
+        await HoldPageActions.EnterReleaseReason(cut, "  CLAIM-CLOSED  ");
 
         // Act
         await HoldPageActions.SubmitRelease(cut);
@@ -349,8 +346,7 @@ public sealed class DetailsPageHoldTests : BunitContext
     public async Task Escape_cancels_the_release_dialog_without_releasing_and_returns_focus_to_the_opener()
     {
         // Arrange
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
+        var hold = documentsApiClient.AddRestrainingHold();
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.OpenRelease(cut, hold.Id);
 
@@ -369,8 +365,7 @@ public sealed class DetailsPageHoldTests : BunitContext
     public async Task The_cancel_button_closes_the_release_dialog_without_releasing()
     {
         // Arrange
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
+        var hold = documentsApiClient.AddRestrainingHold();
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.OpenRelease(cut, hold.Id);
 
@@ -388,12 +383,11 @@ public sealed class DetailsPageHoldTests : BunitContext
     public async Task A_refused_release_keeps_the_dialog_open_with_a_visible_reason(HttpOutcomeKind failure)
     {
         // Arrange
-        var hold = DocumentHoldTestData.Create();
-        documentsApiClient.Holds.Add(hold);
+        var hold = documentsApiClient.AddRestrainingHold();
         documentsApiClient.ReleaseHoldFailure = failure;
         var cut = HoldPageActions.Render(this, document.Id);
         await HoldPageActions.OpenRelease(cut, hold.Id);
-        await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
+        await HoldPageActions.EnterReleaseReason(cut, "CLAIM-CLOSED");
 
         // Act
         await HoldPageActions.SubmitRelease(cut);

@@ -60,8 +60,7 @@ public sealed class ContractTemplateLegalTextTests
         // Assert
         approvedContracts.ShouldNotBeEmpty();
         approvedContracts.ShouldNotContain(template => template.LegalText == null || template.LegalText.Locale != "en");
-        portuguese.Status.ShouldBe(ResultStatus.Invalid);
-        portuguese.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["locale"]);
+        portuguese.ShouldBeInvalid("locale");
     }
 
     [Fact]
@@ -131,7 +130,7 @@ public sealed class ContractTemplateLegalTextTests
             "Title", "Heading", ["legal-clause-one"], DocumentTemplateApprovalState.Approved, colliding);
 
         // Assert
-        otherLocale.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["templateLegalText"]);
-        reusedField.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["templateLegalText"]);
+        otherLocale.ShouldBeRefusedFor("templateLegalText");
+        reusedField.ShouldBeRefusedFor("templateLegalText");
     }
 }

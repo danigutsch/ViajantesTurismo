@@ -69,8 +69,7 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
         cut.Find("button[data-action='keep']").Click();
         cut.Find("button[data-action='confirm-import']").Click();
 
-        cut.WaitForAssertion(() =>
-            cut.Markup.ShouldContain("1 customer(s) imported successfully", StringComparison.Ordinal));
+        cut.ShouldShowImported(1);
     }
 
     [Fact]
@@ -141,8 +140,7 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
         cut.Find("button[data-action='mixed']").Click();
         cut.Find("button[data-action='confirm-import']").Click();
 
-        cut.WaitForAssertion(() =>
-            cut.Markup.ShouldContain("1 customer(s) imported successfully", StringComparison.Ordinal));
+        cut.ShouldShowImported(1);
 
         _fakeCustomersApi.LastCommitConflictResolutions.ShouldNotBeNull();
         _fakeCustomersApi.LastCommitConflictResolutions["a@example.com"].ShouldBe("mixed");
@@ -152,27 +150,19 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
     public void DuplicateResolution_mixed_decision_applies_selected_field_sources_to_committed_file()
     {
         // Arrange
-        _fakeCustomersApi.SetImportCustomersResult(
-            new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
+        ImportCustomersDuplicateResolutionTestHelper.SeedConflictWithExistingCustomer(_fakeCustomersApi);
         _fakeCustomersApi.SetCommitImportResult(new ImportResultDto(1, 0));
-        ImportCustomersDuplicateResolutionTestHelper.SeedExistingCustomer(_fakeCustomersApi, "a@example.com", "ExistingFirst", "ExistingLast");
 
-        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithOverrides(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["FirstName"] = "IncomingFirst",
-            ["LastName"] = "IncomingLast",
-            ["Email"] = "a@example.com",
-        }));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithIncomingNames("a@example.com"));
 
         // Act
         cut.Find("button[data-action='mixed']").Click();
         cut.WaitForAssertion(() => cut.FindAll("button[data-action='field-incoming']").ShouldNotBeEmpty());
 
-        var firstNameRow = ImportCustomersTestDomHelper.FindRowContainingText(cut, "table.table.table-sm.mb-0 tbody tr", "First Name");
-        firstNameRow.QuerySelector("button[data-action='field-incoming']")!.Click();
+        ImportCustomersTestDomHelper.FindFieldSourceButton(cut, "First Name", "incoming").Click();
 
         cut.Find("button[data-action='confirm-import']").Click();
-        cut.WaitForAssertion(() => cut.Markup.ShouldContain("1 customer(s) imported successfully", StringComparison.Ordinal));
+        cut.ShouldShowImported(1);
 
         // Assert
         _fakeCustomersApi.LastCommitFileContent.IsEmpty.ShouldBeFalse();
@@ -180,8 +170,7 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
 
         var committedValues = ImportCustomersDuplicateResolutionTestHelper.ParseSingleDataRow(
             _fakeCustomersApi.LastCommitFileContent);
-        committedValues["FirstName"].ShouldBe("IncomingFirst");
-        committedValues["LastName"].ShouldBe("ExistingLast");
+        committedValues.ShouldKeepIncomingFirstNameAndExistingLastName();
         committedValues["Email"].ShouldBe("a@example.com");
     }
 
@@ -189,13 +178,7 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
     public async Task DuplicateResolution_commit_reports_progress_and_cancel_preserves_the_effective_mixed_file()
     {
         // Arrange
-        _fakeCustomersApi.SetImportCustomersResult(
-            new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
-        ImportCustomersDuplicateResolutionTestHelper.SeedExistingCustomer(
-            _fakeCustomersApi,
-            "a@example.com",
-            "ExistingFirst",
-            "ExistingLast");
+        ImportCustomersDuplicateResolutionTestHelper.SeedConflictWithExistingCustomer(_fakeCustomersApi);
         var requestStarted = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
         var requestCompletion = new TaskCompletionSource<ImportResultDto>(TaskCreationOptions.RunContinuationsAsynchronously);
         ReadOnlyMemory<byte> committedContent = default;
@@ -209,21 +192,11 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
         });
         var cut = ImportCustomersPreviewTestHelper.GoToPreview(
             this,
-            CustomerImportCsvTestData.BuildCsvWithOverrides(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["FirstName"] = "IncomingFirst",
-                ["LastName"] = "IncomingLast",
-                ["Email"] = "a@example.com",
-            }));
+            CustomerImportCsvTestData.BuildCsvWithIncomingNames("a@example.com"));
         await ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").ClickAsync();
         await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("Resolve Duplicates", StringComparison.Ordinal));
         await cut.Find("button[data-action='mixed']").ClickAsync();
-        var firstNameRow = ImportCustomersTestDomHelper.FindRowContainingText(
-            cut,
-            "table.table.table-sm.mb-0 tbody tr",
-            "First Name");
-        var incomingButton = firstNameRow.QuerySelector("button[data-action='field-incoming']").ShouldNotBeNull();
-        await incomingButton.ClickAsync();
+        await ImportCustomersTestDomHelper.FindFieldSourceButton(cut, "First Name", "incoming").ClickAsync();
 
         // Act
         var commitTask = cut.Find("button[data-action='confirm-import']").ClickAsync();
@@ -244,8 +217,7 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
         cut.Markup.ShouldNotContain("Import complete", StringComparison.Ordinal);
         committedContent.IsEmpty.ShouldBeFalse();
         var committedValues = ImportCustomersDuplicateResolutionTestHelper.ParseSingleDataRow(committedContent);
-        committedValues["FirstName"].ShouldBe("IncomingFirst");
-        committedValues["LastName"].ShouldBe("ExistingLast");
+        committedValues.ShouldKeepIncomingFirstNameAndExistingLastName();
     }
 
     [Fact]
@@ -301,28 +273,12 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
     public void DuplicateResolution_retry_uses_the_effective_mixed_file_displayed_after_a_conflict()
     {
         // Arrange
-        _fakeCustomersApi.SetImportCustomersResult(
-            new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
+        ImportCustomersDuplicateResolutionTestHelper.SeedConflictWithExistingCustomer(_fakeCustomersApi);
         _fakeCustomersApi.SetCommitImportResult(
             new ImportResultDto(0, 0, [new ImportConflictDto("a@example.com")]));
-        ImportCustomersDuplicateResolutionTestHelper.SeedExistingCustomer(
-            _fakeCustomersApi,
-            "a@example.com",
-            "ExistingFirst",
-            "ExistingLast");
-        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithOverrides(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["FirstName"] = "IncomingFirst",
-            ["LastName"] = "IncomingLast",
-            ["Email"] = "a@example.com",
-        }));
+        var cut = ImportCustomersPreviewTestHelper.GoToDuplicateResolution(this, CustomerImportCsvTestData.BuildCsvWithIncomingNames("a@example.com"));
         cut.Find("button[data-action='mixed']").Click();
-        var firstNameRow = ImportCustomersTestDomHelper.FindRowContainingText(
-            cut,
-            "table.table.table-sm.mb-0 tbody tr",
-            "First Name");
-        var incomingButton = firstNameRow.QuerySelector("button[data-action='field-incoming']").ShouldNotBeNull();
-        incomingButton.Click();
+        ImportCustomersTestDomHelper.FindFieldSourceButton(cut, "First Name", "incoming").Click();
         cut.Find("button[data-action='confirm-import']").Click();
         cut.WaitForAssertion(() => _fakeCustomersApi.LastCommitFileContent.IsEmpty.ShouldBeFalse());
         var firstCommitFileContent = _fakeCustomersApi.LastCommitFileContent;
@@ -333,16 +289,13 @@ public sealed class ImportCustomersDuplicateResolutionTests : BunitContext
         // Act
         cut.Find("button[data-action='overwrite']").Click();
         cut.Find("button[data-action='confirm-import']").Click();
-        cut.WaitForAssertion(() =>
-            cut.Markup.ShouldContain("1 customer(s) imported successfully", StringComparison.Ordinal));
+        cut.ShouldShowImported(1);
         var retryFileContent = _fakeCustomersApi.LastCommitFileContent;
         var retryValues = ImportCustomersDuplicateResolutionTestHelper.ParseSingleDataRow(
             retryFileContent);
 
         // Assert
-        firstCommitValues["FirstName"].ShouldBe("IncomingFirst");
-        firstCommitValues["LastName"].ShouldBe("ExistingLast");
-        retryValues["FirstName"].ShouldBe("IncomingFirst");
-        retryValues["LastName"].ShouldBe("ExistingLast");
+        firstCommitValues.ShouldKeepIncomingFirstNameAndExistingLastName();
+        retryValues.ShouldKeepIncomingFirstNameAndExistingLastName();
     }
 }

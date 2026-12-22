@@ -72,6 +72,9 @@ internal sealed class PaymentInstructionDraftScenario
         return new PaymentInstructionDraftScenario(tour, booking, account, installment);
     }
 
+    /// <summary>Adds a second booking to the same tour, with no payment schedule, and returns its identifier; call it before <see cref="Seed" />.</summary>
+    internal Guid AddUnscheduledBooking() => BookingTestHelpers.AddSingleCustomerBooking(_tour).Value.Id;
+
     /// <summary>Migrates the database and stores the booking and the recipient.</summary>
     internal async Task Seed(PaymentTestSession session, CancellationToken ct)
     {

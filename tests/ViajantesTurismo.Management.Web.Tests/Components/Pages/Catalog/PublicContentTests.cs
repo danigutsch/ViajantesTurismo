@@ -83,7 +83,7 @@ public sealed class PublicContentTests : BunitContext
 
         // Assert
         cut.Find("#pt-br-title").GetAttribute("value").ShouldBe("Welcome");
-        cut.Markup.ShouldContain("Starter draft copied from source content", StringComparison.Ordinal);
+        cut.ShouldShowStarterDraftNotice();
         cut.Markup.ShouldContain("Review-required text", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("AI-assisted", StringComparison.Ordinal);
     }
@@ -101,7 +101,7 @@ public sealed class PublicContentTests : BunitContext
 
         // Assert
         cut.Find("#en-us-title").GetAttribute("value").ShouldBe("Bem-vindo");
-        cut.Markup.ShouldContain("Starter draft copied from source content", StringComparison.Ordinal);
+        cut.ShouldShowStarterDraftNotice();
         cut.Find("#en-us-review").HasAttribute("checked").ShouldBeTrue();
     }
 
@@ -119,7 +119,7 @@ public sealed class PublicContentTests : BunitContext
 
         // Assert
         cut.Markup.ShouldContain("Select a supported source language before generating a draft.", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Starter draft copied from source content", StringComparison.Ordinal);
+        cut.ShouldNotShowStarterDraftNotice();
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public sealed class PublicContentTests : BunitContext
         publicContentApi.SavedRequest.ShouldNotBeNull();
         publicContentApi.SavedRequest.Variants.ShouldContain(variant => variant.Language == PublicContentLanguageTags.EnglishUnitedStates && variant.Title == "Welcome");
         publicContentApi.SavedRequest.Variants.ShouldContain(variant => variant.Language == PublicContentLanguageTags.PortugueseBrazil && variant.Body == "Pedale conosco");
-        cut.Markup.ShouldContain("Public content saved", StringComparison.Ordinal);
+        cut.ShouldShowSaveConfirmation();
         publicContentApi.PageRequests.Count.ShouldBe(2);
     }
 
@@ -206,7 +206,7 @@ public sealed class PublicContentTests : BunitContext
         var portugueseVariant = publicContentApi.ShouldHaveSavedPortugueseVariant();
         portugueseVariant.RequiresHumanReview.ShouldBeTrue();
         portugueseVariant.Title.ShouldBe("Welcome");
-        cut.Markup.ShouldContain("Public content saved", StringComparison.Ordinal);
+        cut.ShouldShowSaveConfirmation();
     }
 
     [Fact]
@@ -318,9 +318,7 @@ public sealed class PublicContentTests : BunitContext
         var fieldGroup = cut.Find("#content-key").ParentElement.ShouldNotBeNull();
         fieldGroup.QuerySelector(".validation-message").ShouldNotBeNull().TextContent.ShouldBe("Key is already used.");
         cut.FindAll(".alert-danger").ShouldBeEmpty();
-        var summary = cut.Find("#error-summary");
-        summary.GetAttribute("tabindex").ShouldBe("-1");
-        cut.Find("#error-summary a").GetAttribute("href").ShouldNotBeNull().ShouldEndWith("#content-key", StringComparison.Ordinal);
+        cut.ShouldSummarizeErrorsWithLinkTo("content-key");
         JSInterop.Invocations.ShouldContain(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus");
     }
 
@@ -392,9 +390,7 @@ public sealed class PublicContentTests : BunitContext
         cut.Find("form").Submit();
 
         // Assert
-        cut.Find("#error-summary").GetAttribute("tabindex").ShouldBe("-1");
-        var link = cut.Find("#error-summary a");
-        link.GetAttribute("href").ShouldNotBeNull().ShouldEndWith("#content-key", StringComparison.Ordinal);
+        cut.ShouldSummarizeErrorsWithLinkTo("content-key");
         publicContentApi.SavedRequest.ShouldBeNull();
         JSInterop.Invocations.ShouldContain(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus");
     }
@@ -448,7 +444,7 @@ public sealed class PublicContentTests : BunitContext
         cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
         cut.Find(".alert-danger").TextContent.ShouldBe("We couldn't save public content right now. Please try again.");
         cut.Markup.ShouldNotContain("HTTP transport failed", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Public content saved", StringComparison.Ordinal);
+        cut.ShouldNotShowSaveConfirmation();
         publicContentApi.SavedRequest.ShouldBeNull();
     }
 
@@ -529,6 +525,6 @@ public sealed class PublicContentTests : BunitContext
         cut.Find("#en-us-body").GetAttribute("value").ShouldBe("Ride with us");
         cut.Find("#pt-br-title").GetAttribute("value").ShouldBe("Bem-vindo");
         cut.Find(".list-group-item").TextContent.ShouldContain("HOME.HERO", StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Public content saved", StringComparison.Ordinal);
+        cut.ShouldNotShowSaveConfirmation();
     }
 }

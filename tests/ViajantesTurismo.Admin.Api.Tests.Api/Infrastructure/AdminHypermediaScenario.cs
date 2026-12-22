@@ -10,6 +10,7 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure;
 internal sealed class AdminHypermediaScenario : IAsyncDisposable
 {
     private readonly WebApplicationFactory<ApiMarker> _factory;
+    private readonly List<HttpClient> _clients = [];
 
     private AdminHypermediaScenario(WebApplicationFactory<ApiMarker> factory, AdminHypermediaQueryProbe queries)
     {
@@ -40,9 +41,22 @@ internal sealed class AdminHypermediaScenario : IAsyncDisposable
         return new AdminHypermediaScenario(factory, queries);
     }
 
-    /// <summary>Creates a client signed in with the role.</summary>
-    public HttpClient ClientAs(string role) => _factory.CreateClientAs(role);
+    /// <summary>Creates a client signed in with the role; the scenario disposes it.</summary>
+    public HttpClient ClientAs(string role)
+    {
+        var client = _factory.CreateClientAs(role);
+        _clients.Add(client);
+        return client;
+    }
 
     /// <inheritdoc />
-    public async ValueTask DisposeAsync() => await _factory.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var client in _clients)
+        {
+            client.Dispose();
+        }
+
+        await _factory.DisposeAsync();
+    }
 }

@@ -59,10 +59,7 @@ public class TourAddBookingTests
         var result = tour.AddBooking(Guid.CreateVersion7(), request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("Tour is fully booked", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Conflict, "Tour is fully booked");
         tour.Bookings.ShouldHaveSingleItem();
     }
 
@@ -81,10 +78,7 @@ public class TourAddBookingTests
         var result = tour.AddBooking(Guid.CreateVersion7(), request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("Invalid bike type", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "Invalid bike type");
         tour.Bookings.ShouldBeEmpty();
     }
 
@@ -103,10 +97,7 @@ public class TourAddBookingTests
         var result = tour.AddBooking(Guid.CreateVersion7(), request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("Bike type must be selected", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "Bike type must be selected");
         tour.Bookings.ShouldBeEmpty();
     }
 
@@ -127,10 +118,7 @@ public class TourAddBookingTests
         var result = tour.AddBooking(Guid.CreateVersion7(), request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("Invalid bike type", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "Invalid bike type");
         tour.Bookings.ShouldBeEmpty();
     }
 
@@ -151,10 +139,7 @@ public class TourAddBookingTests
         var result = tour.AddBooking(Guid.CreateVersion7(), request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("Bike type must be selected", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "Bike type must be selected");
         tour.Bookings.ShouldBeEmpty();
     }
 
@@ -173,10 +158,7 @@ public class TourAddBookingTests
         var result = tour.AddBooking(Guid.CreateVersion7(), request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("Invalid room type", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "Invalid room type");
         tour.Bookings.ShouldBeEmpty();
     }
 
@@ -191,10 +173,7 @@ public class TourAddBookingTests
         var result = tour.AddBooking(Guid.CreateVersion7(), request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("cannot have a companion", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "cannot have a companion");
         tour.Bookings.ShouldBeEmpty();
     }
 
@@ -212,10 +191,7 @@ public class TourAddBookingTests
         var result = tour.AddBooking(Guid.CreateVersion7(), request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("cannot be the same person", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "cannot be the same person");
         tour.Bookings.ShouldBeEmpty();
     }
 
@@ -234,10 +210,7 @@ public class TourAddBookingTests
         var result = tour.AddBooking(Guid.CreateVersion7(), request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("cannot exceed", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "cannot exceed");
         tour.Bookings.ShouldBeEmpty();
     }
 
@@ -256,10 +229,7 @@ public class TourAddBookingTests
         var result = tour.AddBooking(Guid.CreateVersion7(), request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("cannot exceed subtotal", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "cannot exceed subtotal");
         tour.Bookings.ShouldBeEmpty();
     }
 
@@ -280,10 +250,7 @@ public class TourAddBookingTests
         var result = tour.AddBooking(Guid.CreateVersion7(), request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.Detail.ShouldContain("Notes cannot exceed", StringComparison.Ordinal);
+        result.ShouldBeRefusedWithDetail(ResultStatus.Invalid, "Notes cannot exceed");
         tour.Bookings.ShouldBeEmpty();
     }
 

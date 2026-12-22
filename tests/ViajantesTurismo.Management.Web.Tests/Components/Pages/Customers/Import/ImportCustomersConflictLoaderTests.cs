@@ -1,6 +1,5 @@
 using ViajantesTurismo.Management.Web.Components.Pages.Customers.Import;
 using SharedKernel.Testing;
-using System.Text;
 using SharedKernel.HttpClients;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Customers.Import;
@@ -20,16 +19,7 @@ public sealed class ImportCustomersConflictLoaderTests
 
         var customersApi = new FakeCustomersApiClient();
         var customerId = Guid.NewGuid();
-        var existingCustomer = new GetCustomerDto
-        {
-            Id = customerId,
-            FirstName = "ExistingFirst",
-            LastName = existingLastName,
-            Email = conflictEmail,
-            Mobile = "+551111111111",
-            Nationality = "Brazilian",
-            BikeType = BikeTypeDto.Regular,
-        };
+        var existingCustomer = ImportCustomersConflictLoaderTestHelper.BuildExistingCustomer(customerId, conflictEmail, existingLastName);
         for (var index = 0; index < precedingCustomers; index++)
         {
             customersApi.AddCustomer(existingCustomer with
@@ -42,12 +32,12 @@ public sealed class ImportCustomersConflictLoaderTests
         customersApi.AddCustomer(existingCustomer);
         customersApi.AddCustomerDetails(ImportCustomersConflictLoaderTestHelper.BuildCustomerDetails(customerId, conflictEmail, existingLastName));
 
-        var mappedFileBytes = Encoding.UTF8.GetBytes(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.BuildCsvRow(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        var mappedFileBytes = CustomerImportCsvTestData.BuildCsvBytes(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             [CustomerImportFieldNames.FirstName] = incomingFirstName,
             [CustomerImportFieldNames.LastName] = "IncomingLast",
             [CustomerImportFieldNames.Email] = conflictEmail,
-        }));
+        });
 
         // Act
         var conflictStates = await ImportCustomersConflictLoader.LoadConflictStates(
@@ -75,23 +65,14 @@ public sealed class ImportCustomersConflictLoaderTests
         var customersApi = new FakeCustomersApiClient();
         if (customerExists)
         {
-            customersApi.AddCustomer(new GetCustomerDto
-            {
-                Id = Guid.NewGuid(),
-                FirstName = "ExistingFirst",
-                LastName = "ExistingLast",
-                Email = conflictEmail,
-                Mobile = "+551111111111",
-                Nationality = "Brazilian",
-                BikeType = BikeTypeDto.Regular,
-            });
+            customersApi.AddCustomer(ImportCustomersConflictLoaderTestHelper.BuildExistingCustomer(Guid.NewGuid(), conflictEmail));
         }
 
-        var mappedFileBytes = Encoding.UTF8.GetBytes(CustomerImportCsvTestData.AllCanonicalHeaders + "\n" + CustomerImportCsvTestData.BuildCsvRow(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        var mappedFileBytes = CustomerImportCsvTestData.BuildCsvBytes(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             [CustomerImportFieldNames.FirstName] = "IncomingFirst",
             [CustomerImportFieldNames.Email] = conflictEmail,
-        }));
+        });
 
         // Act
         var conflictStates = await ImportCustomersConflictLoader.LoadConflictStates(
@@ -119,14 +100,11 @@ public sealed class ImportCustomersConflictLoaderTests
             ? HttpOutcomeMapper.Succeeded(System.Net.HttpStatusCode.OK, Array.Empty<Guid?>())
             : HttpOutcomeMapper.Status<Guid?[]>(HttpOutcomeKind.Unauthorized, System.Net.HttpStatusCode.Unauthorized);
         customersApi.SetFindImportConflictIdsOutcome(outcome);
-        var mappedFileBytes = Encoding.UTF8.GetBytes(
-            CustomerImportCsvTestData.AllCanonicalHeaders
-            + "\n"
-            + CustomerImportCsvTestData.BuildCsvRow(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                [CustomerImportFieldNames.FirstName] = "IncomingFirst",
-                [CustomerImportFieldNames.Email] = conflictEmail,
-            }));
+        var mappedFileBytes = CustomerImportCsvTestData.BuildCsvBytes(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [CustomerImportFieldNames.FirstName] = "IncomingFirst",
+            [CustomerImportFieldNames.Email] = conflictEmail,
+        });
 
         // Act
         Func<Task> action = () => ImportCustomersConflictLoader.LoadConflictStates(

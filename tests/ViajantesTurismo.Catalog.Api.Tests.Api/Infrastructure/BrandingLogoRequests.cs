@@ -17,14 +17,17 @@ internal static class BrandingLogoRequests
     {
         ArgumentNullException.ThrowIfNull(client);
 
-        var message = new HttpRequestMessage(HttpMethod.Put, new Uri(ManagementLogoPath, UriKind.Relative))
+        using var message = new HttpRequestMessage(HttpMethod.Put, new Uri(ManagementLogoPath, UriKind.Relative))
         {
             Content = new ByteArrayContent(content)
         };
         message.Content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
         if (ifMatch.Length > 0)
         {
-            message.Headers.TryAddWithoutValidation("If-Match", ifMatch).ShouldBeTrue();
+            if (!message.Headers.TryAddWithoutValidation("If-Match", ifMatch))
+            {
+                throw new InvalidOperationException("The request could not carry the If-Match header.");
+            }
         }
 
         return await client.SendAsync(message, TestContext.Current.CancellationToken);
@@ -35,10 +38,13 @@ internal static class BrandingLogoRequests
     {
         ArgumentNullException.ThrowIfNull(client);
 
-        var message = new HttpRequestMessage(HttpMethod.Delete, new Uri(ManagementLogoPath, UriKind.Relative));
+        using var message = new HttpRequestMessage(HttpMethod.Delete, new Uri(ManagementLogoPath, UriKind.Relative));
         if (ifMatch.Length > 0)
         {
-            message.Headers.TryAddWithoutValidation("If-Match", ifMatch).ShouldBeTrue();
+            if (!message.Headers.TryAddWithoutValidation("If-Match", ifMatch))
+            {
+                throw new InvalidOperationException("The request could not carry the If-Match header.");
+            }
         }
 
         return await client.SendAsync(message, TestContext.Current.CancellationToken);
@@ -49,10 +55,13 @@ internal static class BrandingLogoRequests
     {
         ArgumentNullException.ThrowIfNull(client);
 
-        var message = new HttpRequestMessage(HttpMethod.Get, new Uri(PublicLogoPathPrefix + address, UriKind.Relative));
+        using var message = new HttpRequestMessage(HttpMethod.Get, new Uri(PublicLogoPathPrefix + address, UriKind.Relative));
         if (ifNoneMatch is not null)
         {
-            message.Headers.TryAddWithoutValidation("If-None-Match", ifNoneMatch).ShouldBeTrue();
+            if (!message.Headers.TryAddWithoutValidation("If-None-Match", ifNoneMatch))
+            {
+                throw new InvalidOperationException("The request could not carry the If-None-Match header.");
+            }
         }
 
         return await client.SendAsync(message, TestContext.Current.CancellationToken);

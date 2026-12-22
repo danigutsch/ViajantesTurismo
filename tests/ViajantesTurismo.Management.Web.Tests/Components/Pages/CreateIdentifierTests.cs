@@ -157,10 +157,7 @@ public sealed class CreateIdentifierTests : BunitContext
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        scenario.RegisteredIds.ShouldHaveCount(3);
-        scenario.RegisteredIds.ShouldNotContain(Guid.Empty);
-        scenario.RegisteredIds[1].ShouldBe(scenario.RegisteredIds[0]);
-        scenario.RegisteredIds[2].ShouldNotBe(scenario.RegisteredIds[0]);
+        scenario.RegisteredIds.ShouldRepeatThenRenewIdentifier();
     }
 
     [Fact]
@@ -185,9 +182,6 @@ public sealed class CreateIdentifierTests : BunitContext
         await HoldPageActions.RequestRelease(cut, hold.Id);
 
         // Assert
-        documents.ReleasedHolds.ShouldHaveCount(3);
-        documents.ReleasedHolds[0].Dto.Id.ShouldNotBe(Guid.Empty);
-        documents.ReleasedHolds[1].Dto.Id.ShouldBe(documents.ReleasedHolds[0].Dto.Id);
-        documents.ReleasedHolds[2].Dto.Id.ShouldNotBe(documents.ReleasedHolds[0].Dto.Id);
+        documents.ReleasedHolds.Select(release => release.Dto.Id).ToArray().ShouldRepeatThenRenewIdentifier();
     }
 }

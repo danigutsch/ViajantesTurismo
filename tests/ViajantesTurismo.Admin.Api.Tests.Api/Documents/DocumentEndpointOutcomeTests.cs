@@ -137,9 +137,7 @@ public sealed class DocumentEndpointOutcomeTests
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        body.Contains(ResultHttpExtensions.ServiceUnavailableDetail, StringComparison.Ordinal).ShouldBeTrue();
-        body.Contains("The document revision is invalid.", StringComparison.Ordinal).ShouldBeFalse();
+        response.ShouldBeUnavailableWithoutDisclosure(body);
         body.Contains(document.SourceVersion, StringComparison.Ordinal).ShouldBeFalse();
         auditStore.Records.ShouldBeEmpty();
     }
@@ -168,12 +166,7 @@ public sealed class DocumentEndpointOutcomeTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var audit = auditStore.Records.ShouldHaveSingleItem();
-        audit.Operation.ShouldBe(expectedOperation);
-        audit.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(document.Id);
-        audit.BookingId.ShouldBe(document.BookingId);
-        audit.DocumentRevision.ShouldBe(3);
+        audit.ShouldBeRejected(expectedOperation, DocumentAuditReasonCode.StateConflict, document.Id, document.BookingId, 3);
     }
 
     [Theory]
@@ -198,9 +191,7 @@ public sealed class DocumentEndpointOutcomeTests
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        body.Contains(ResultHttpExtensions.ServiceUnavailableDetail, StringComparison.Ordinal).ShouldBeTrue();
-        body.Contains("The document revision is invalid.", StringComparison.Ordinal).ShouldBeFalse();
+        response.ShouldBeUnavailableWithoutDisclosure(body);
         auditStore.Records.ShouldBeEmpty();
     }
 }

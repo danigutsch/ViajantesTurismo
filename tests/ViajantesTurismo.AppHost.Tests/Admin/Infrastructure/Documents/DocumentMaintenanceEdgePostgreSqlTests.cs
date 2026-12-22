@@ -1,4 +1,3 @@
-using Npgsql;
 using SharedKernel.IntegrationTesting;
 using SharedKernel.Npgsql;
 using SharedKernel.Testing;
@@ -20,17 +19,8 @@ public sealed class DocumentMaintenanceEdgePostgreSqlTests(AppHostPostgreSqlFixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        await scenario.MigrateTo(null, ct);
-        await scenario.RegisterMaintenanceSchedule(DocumentMaintenanceJob.Drafts, ct);
-        var pause = new ControlDocumentMaintenanceCommand(DocumentMaintenanceJob.Drafts, DocumentMaintenanceControlAction.Pause,
-            new CreateDocumentMaintenanceControlDto
-            {
-                RequestId = Guid.CreateVersion7(),
-                Confirmed = true,
-                Reason = "Synthetic operator pause."
-            },
-            "test-scheduler-actor");
+        await using var scenario = await PostgreSqlDocumentStoreScenario.CreateWithDraftScheduleRegistered(fixture, ct);
+        var pause = DocumentMaintenanceControlCommands.OperatorPause();
 
         // Act
         Func<Task> apply = () => scenario.ApplyMaintenanceControlToStore(pause, withinTransaction: false, ct);
@@ -48,9 +38,7 @@ public sealed class DocumentMaintenanceEdgePostgreSqlTests(AppHostPostgreSqlFixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        await scenario.MigrateTo(null, ct);
-        await scenario.RegisterMaintenanceSchedule(DocumentMaintenanceJob.Drafts, ct);
+        await using var scenario = await PostgreSqlDocumentStoreScenario.CreateWithDraftScheduleRegistered(fixture, ct);
         var unknown = new ControlDocumentMaintenanceCommand(DocumentMaintenanceJob.Drafts, (DocumentMaintenanceControlAction)999,
             new CreateDocumentMaintenanceControlDto
             {
@@ -82,36 +70,22 @@ public sealed class DocumentMaintenanceEdgePostgreSqlTests(AppHostPostgreSqlFixt
             TimeProvider.System.GetUtcNow().AddDays(-DocumentLimits.DraftRetentionDays - 1));
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(expired);
-        await using var pool = scenario.CreateMaintenanceDataSource();
-        var scheduler = new PostgreSqlJobScheduler(pool, "document_maintenance");
-        // WHY: only the draft job may be due, otherwise the takeover below can be handed another job's run, or none.
-        var auditRegistered = await scheduler.Register(DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Audit), null, null, ct);
-        var idempotencyRegistered = await scheduler.Register(DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Idempotency), null, null, ct);
-        auditRegistered.ShouldBeTrue();
-        idempotencyRegistered.ShouldBeTrue();
-        await using var blocker = await pool.OpenConnectionAsync(ct);
-        await using var held = await blocker.BeginTransactionAsync(ct);
-        await using var holdDrafts = new NpgsqlCommand("""LOCK TABLE document_workflow.revisions IN ACCESS EXCLUSIVE MODE""", blocker, held);
-        _ = await holdDrafts.ExecuteNonQueryAsync(ct);
-        await using var host = scenario.CreateDurableMaintenanceHost();
-        await host.Start(ct);
-        var original = await PostgreSqlDocumentStoreScenario.WaitForMaintenanceRun(scheduler, job, PostgreSqlScheduleRunStatus.Running, ct);
-        await scenario.WaitForBlockedSession(ct);
+        await using var drain = await BlockedDraftDrainScenario.Start(scenario, ct);
 
         // Act
-        var expiredLeases = await PostgreSqlDocumentStoreScenario.ExpireMaintenanceLease(pool, original.RunId, ct);
-        var replacement = await scheduler.Acquire(TimeSpan.FromMinutes(2), ct);
-        await held.RollbackAsync(ct);
+        var expiredLeases = await PostgreSqlDocumentStoreScenario.ExpireMaintenanceLease(drain.Pool, drain.Original.RunId, ct);
+        var replacement = await drain.Scheduler.Acquire(TimeSpan.FromMinutes(2), ct);
+        await drain.Held.RollbackAsync(ct);
         await scenario.WaitForUnblockedSessions(ct);
         var purged = await Eventually.Until(
             async ct => (await scenario.GetRevisions(ct)).Length == 0 ? "purged" : null, TimeSpan.FromSeconds(30), ct);
-        var current = await scheduler.ReadActive(jobName, null, 1, ct);
-        var finalized = await scheduler.Complete(replacement.ShouldNotBeNull(), PostgreSqlScheduleRunStatus.Succeeded, null, ct);
+        var current = await drain.Scheduler.ReadActive(jobName, null, 1, ct);
+        var finalized = await drain.Scheduler.Complete(replacement.ShouldNotBeNull(), PostgreSqlScheduleRunStatus.Succeeded, null, ct);
 
         // Assert
         expiredLeases.ShouldBe(1);
         purged.ShouldBe("purged");
-        replacement.RunId.ShouldBe(original.RunId);
+        replacement.RunId.ShouldBe(drain.Original.RunId);
         var active = current.Runs.ShouldHaveSingleItem();
         active.RunId.ShouldBe(replacement.RunId);
         active.FinishedAt.ShouldBeNull();

@@ -2,7 +2,6 @@ using System.Net;
 using Microsoft.AspNetCore.Components;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
-using ViajantesTurismo.Management.Web.Components.Pages.Documents;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Documents;
 
@@ -33,14 +32,10 @@ public sealed class DocumentDetailsHoldReleaseDecisionNavigationTests : BunitCon
         documentsApiClient.AddDocument(current);
         documentsApiClient.Holds.Add(hold);
         documentsApiClient.ReleaseRequiresApproval = true;
-        var currentParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Details.Id)] = current.Id });
-        var started = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome<GetDocumentHoldDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        documentsApiClient.ApproveReleaseHandler = documentsApiClient.WithdrawReleaseHandler = id =>
-        {
-            started.TrySetResult(id);
-            return response.Task;
-        };
+        var currentParameters = DocumentDetailsPageActions.ParametersFor(current.Id);
+        var slowApi = new PendingDocumentsReply<GetDocumentHoldDto>();
+        documentsApiClient.ApproveReleaseHandler = slowApi.Receive;
+        documentsApiClient.WithdrawReleaseHandler = slowApi.Receive;
         var cut = HoldPageActions.Render(this, earlier.Id);
         await HoldPageActions.RequestRelease(cut, hold.Id);
         var decision = $"button[aria-label='{decisionLabel} {hold.Id}']";
@@ -50,11 +45,11 @@ public sealed class DocumentDetailsHoldReleaseDecisionNavigationTests : BunitCon
         var decisionWasAvailableAfterNavigation = false;
         await FakeDocumentsApiClient.ReleaseAfter(async () =>
         {
-            var requestedId = await started.Task.WaitAsync(ct);
+            var requestedId = await slowApi.WaitUntilRequested(ct);
             requestedId.ShouldBe(earlier.Id);
             await cut.InvokeAsync(() => cut.Instance.SetParametersAsync(currentParameters));
             decisionWasAvailableAfterNavigation = !cut.Find(decision).HasAttribute("disabled");
-        }, () => response.TrySetResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, DocumentHoldTestData.Create(released: true))));
+        }, () => slowApi.Reply(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, DocumentHoldTestData.Create(released: true))));
         await pending;
 
         // Assert

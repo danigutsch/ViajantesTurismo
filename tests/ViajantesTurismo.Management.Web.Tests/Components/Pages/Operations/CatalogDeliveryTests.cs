@@ -100,10 +100,10 @@ public sealed class CatalogDeliveryTests : BunitContext
         await page.Find("#delivery-recorded-since").ChangeAsync(new ChangeEventArgs { Value = "2026-11-20" });
         await page.Find("form").SubmitAsync();
         await page.Find("#delivery-event-id").ChangeAsync(new ChangeEventArgs { Value = " event & detail+ " });
-        await page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Next page").ClickAsync();
+        await page.NavButton("Next page").ClickAsync();
         var lastRow = page.Find("tbody tr").TextContent;
-        var lastNextDisabled = page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Next page").HasAttribute("disabled");
-        await page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "First page").ClickAsync();
+        var lastNextDisabled = page.NavButton("Next page").HasAttribute("disabled");
+        await page.NavButton("First page").ClickAsync();
         var firstPageRowCount = page.FindAll("tbody tr").Count;
         await page.Find("form").SubmitAsync();
 
@@ -178,9 +178,9 @@ public sealed class CatalogDeliveryTests : BunitContext
         var inboxHeading = (AngleSharp.Dom.IElement)page.Find("#catalog-inbox-heading").Clone();
         await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == "Inspect completed duplicates").ClickAsync();
         var newestMarkup = page.Markup;
-        await page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Next duplicate page").ClickAsync();
+        await page.NavButton("Next duplicate page").ClickAsync();
         var olderRow = page.Find("tbody tr").TextContent;
-        await page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "First duplicate page").ClickAsync();
+        await page.NavButton("First duplicate page").ClickAsync();
         await page.Find("#catalog-inbox-event-id").ChangeAsync(new ChangeEventArgs { Value = "bad-id" });
         await page.FindAll("form")[1].SubmitAsync();
         var validation = page.Find("[role='alert']").TextContent;
@@ -313,9 +313,9 @@ public sealed class CatalogDeliveryTests : BunitContext
         // Act
         await component.Find("#catalog-inbox-observed-since").ChangeAsync(new ChangeEventArgs { Value = "2026-11-24T09:00" });
         await component.Find("form").SubmitAsync();
-        await component.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Next duplicate page").ClickAsync();
-        await component.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "First duplicate page").ClickAsync();
-        await component.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Next duplicate page").ClickAsync();
+        await component.NavButton("Next duplicate page").ClickAsync();
+        await component.NavButton("First duplicate page").ClickAsync();
+        await component.NavButton("Next duplicate page").ClickAsync();
         await component.Find("#catalog-inbox-observed-since").ChangeAsync(new ChangeEventArgs { Value = "2026-11-24T09:15" });
         await component.Find("form").SubmitAsync();
         await component.Find("#catalog-inbox-observed-since").ChangeAsync(new ChangeEventArgs { Value = "" });
@@ -517,6 +517,6 @@ public sealed class CatalogDeliveryTests : BunitContext
         searchDisabled.ShouldBeFalse();
         page.Find("[role='status']").TextContent.ShouldBe("No unfinished Catalog deliveries match this search.");
         page.FindAll("table").ShouldBeEmpty();
-        page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Next page").HasAttribute("disabled").ShouldBeTrue();
+        page.NavButton("Next page").HasAttribute("disabled").ShouldBeTrue();
     }
 }

@@ -23,10 +23,7 @@ public class RowToCustomerMapperTests
         var result = RowToCustomerMapper.MapCustomer(document, row, new DateOnly(2030, 1, 1));
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull();
-        result.ErrorDetails.ValidationErrors.ShouldNotBeNull();
-        result.ErrorDetails.ValidationErrors.ContainsKey(field).ShouldBeTrue();
+        result.ShouldFailWithValidationErrors().ContainsKey(field).ShouldBeTrue();
     }
 
     [Fact]
@@ -138,12 +135,7 @@ public class RowToCustomerMapperTests
         var customerResult = RowToCustomerMapper.MapCustomer(document, row, DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
 
         // Assert
-        customerResult.IsFailure.ShouldBeTrue();
-        customerResult.ErrorDetails.ShouldNotBeNull();
-        customerResult.ErrorDetails.Detail.ShouldBe(expectedMessage);
-        customerResult.ErrorDetails.ValidationErrors.ShouldNotBeNull();
-        customerResult.ErrorDetails.ValidationErrors.TryGetValue(field, out var messages).ShouldBeTrue();
-        messages.ShouldBe([expectedMessage]);
+        customerResult.ShouldBeRefusedForField(field, expectedMessage);
     }
 
     [Fact]
@@ -157,12 +149,7 @@ public class RowToCustomerMapperTests
         var customerResult = RowToCustomerMapper.MapCustomer(document, row, DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
 
         // Assert
-        customerResult.IsFailure.ShouldBeTrue();
-        customerResult.ErrorDetails.ShouldNotBeNull();
-        customerResult.ErrorDetails.Detail.ShouldBe(expectedMessage);
-        customerResult.ErrorDetails.ValidationErrors.ShouldNotBeNull();
-        customerResult.ErrorDetails.ValidationErrors.TryGetValue("headers", out var messages).ShouldBeTrue();
-        messages.ShouldBe([expectedMessage]);
+        customerResult.ShouldBeRefusedForField("headers", expectedMessage);
     }
 
     [Fact]

@@ -40,8 +40,7 @@ public sealed class DocumentRetentionPurgeRecordTests
             DocumentRetentionPurgeKind.IdempotencyEntries, purged, held, DocumentRetentionPurgeOutcome.Succeeded, Now);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["purgeEvidence"]);
+        result.ShouldBeRefusedFor("purgeEvidence");
     }
 
     [Theory]
@@ -54,8 +53,7 @@ public sealed class DocumentRetentionPurgeRecordTests
             DocumentRetentionPurgeKind.Drafts, purged, held, DocumentRetentionPurgeOutcome.Refused, Now);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["purgeEvidence"]);
+        result.ShouldBeRefusedFor("purgeEvidence");
     }
 
     [Fact]
@@ -67,8 +65,7 @@ public sealed class DocumentRetentionPurgeRecordTests
             DateTime.SpecifyKind(Now, DateTimeKind.Unspecified));
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["occurredAtUtc"]);
+        result.ShouldBeRefusedFor("occurredAtUtc");
     }
 
     [Fact]
@@ -81,9 +78,7 @@ public sealed class DocumentRetentionPurgeRecordTests
             DocumentRetentionPurgeKind.Drafts, 0, 0, (DocumentRetentionPurgeOutcome)99, Now);
 
         // Assert
-        kind.IsFailure.ShouldBeTrue();
-        kind.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["purgeEvidence"]);
-        outcome.IsFailure.ShouldBeTrue();
-        outcome.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["purgeEvidence"]);
+        kind.ShouldBeRefusedFor("purgeEvidence");
+        outcome.ShouldBeRefusedFor("purgeEvidence");
     }
 }

@@ -22,9 +22,7 @@ public sealed class DocumentDraftRetentionDrainTests
         // Assert
         fixture.DocumentStore.ExpiredDrafts.ShouldBe(1);
         fixture.Metrics.ShouldHaveCountedOnePurge("failed");
-        var operationLog = fixture.Logs.Records.Where(record => record.EventId.Name == "DocumentOperationCompleted").ShouldHaveSingleItem();
-        operationLog.Level.ShouldBe(LogLevel.Error);
-        operationLog.Exception.ShouldBeNull();
+        var operationLog = fixture.Logs.ShouldHaveLoggedOneCompletedOperation(LogLevel.Error);
         operationLog.Message.ShouldNotContain(privateData, StringComparison.Ordinal);
     }
 
@@ -44,9 +42,7 @@ public sealed class DocumentDraftRetentionDrainTests
         // Assert
         fixture.DocumentStore.ExpiredDrafts.ShouldBe(1);
         fixture.Metrics.ShouldHaveCountedOnePurge("canceled");
-        var operationLog = fixture.Logs.Records.Where(record => record.EventId.Name == "DocumentOperationCompleted").ShouldHaveSingleItem();
-        operationLog.Level.ShouldBe(LogLevel.Information);
-        operationLog.Exception.ShouldBeNull();
+        fixture.Logs.ShouldHaveLoggedOneCompletedOperation(LogLevel.Information);
     }
 
     [Fact]

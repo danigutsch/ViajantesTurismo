@@ -107,14 +107,7 @@ public sealed class SoleAdminPaymentControlsTests
         var scenario = new PaymentApplicationScenario(SoleAdminDirectoryTestData.ForPayments(state));
         var account = scenario.AddDraftAccount();
         var verify = new VerifyPaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock, scenario.Staffing);
-        var verification = new VerifyPaymentAccountDto
-        {
-            ExpectedVersion = account.Version,
-            Method = PaymentAccountVerificationMethodDto.BankStatement,
-            CheckedAt = PaymentScenario.Now,
-            IndependentCheckAttested = true,
-            Confirmed = true
-        };
+        var verification = PaymentApplicationInputs.Verification(account.Version);
 
         // Act
         var verified = await verify.Handle(new VerifyPaymentAccountCommand(account.Id, verification, "owner", PaymentApplicationInputs.Key()), ct);

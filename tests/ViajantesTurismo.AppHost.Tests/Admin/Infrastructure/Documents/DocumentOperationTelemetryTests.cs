@@ -37,7 +37,7 @@ public sealed class DocumentOperationTelemetryTests
 
         // Assert
         result.ShouldBe(42);
-        scenario.SingleMeasurement().ShouldBe((expectedName, "succeeded"));
+        scenario.Metrics.ShouldHaveCountedOnce(expectedName, "succeeded");
         var activity = scenario.Activities.ShouldHaveSingleItem();
         activity.OperationName.ShouldBe("admin.document.operation");
         activity.GetTagItem("document.operation").ShouldBe(expectedName);
@@ -64,7 +64,7 @@ public sealed class DocumentOperationTelemetryTests
 
         // Assert
         result.ShouldBe("response");
-        scenario.SingleMeasurement().ShouldBe(("approve", expectedName));
+        scenario.Metrics.ShouldHaveCountedOnce("approve", expectedName);
         var activity = scenario.Activities.ShouldHaveSingleItem();
         activity.GetTagItem("document.outcome").ShouldBe(expectedName);
         activity.Status.ShouldBe(expectedStatus);
@@ -85,7 +85,7 @@ public sealed class DocumentOperationTelemetryTests
 
         // Assert
         _ = await record.ShouldThrow<OperationCanceledException>();
-        scenario.SingleMeasurement().ShouldBe(("download", "canceled"));
+        scenario.Metrics.ShouldHaveCountedOnce("download", "canceled");
         scenario.Activities.ShouldHaveSingleItem().Status.ShouldBe(ActivityStatusCode.Unset);
     }
 
@@ -103,7 +103,7 @@ public sealed class DocumentOperationTelemetryTests
 
         // Assert
         _ = await record.ShouldThrow<OperationCanceledException>();
-        scenario.SingleMeasurement().ShouldBe(("finalize", "failed"));
+        scenario.Metrics.ShouldHaveCountedOnce("finalize", "failed");
         scenario.Activities.ShouldHaveSingleItem().Status.ShouldBe(ActivityStatusCode.Error);
     }
 
@@ -121,7 +121,7 @@ public sealed class DocumentOperationTelemetryTests
 
         // Assert
         _ = await failing.ShouldThrow<InvalidOperationException>();
-        scenario.SingleMeasurement().ShouldBe(("void", "failed"));
+        scenario.Metrics.ShouldHaveCountedOnce("void", "failed");
         scenario.Activities.ShouldBeEmpty();
     }
 

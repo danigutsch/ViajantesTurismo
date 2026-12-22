@@ -58,6 +58,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         var projected = await scenario.Tours.GetTour(tour.Id, ct);
 
         // Assert
+        scanner.ShouldHaveReceivedTheOriginal();
         accepted.IsSuccess.ShouldBeTrue();
         duplicate.Value.Image.Id.ShouldBe(accepted.Value.Image.Id);
         duplicate.Value.OriginalStoredEvent.ShouldBeNull();
@@ -85,8 +86,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
-        using var image = new MagickImage(MagickColors.Blue, 320, 160);
-        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        var bytes = UploadTestPhoto.BlueJpeg();
         using var rejectedContent = new MemoryStream(bytes);
         using var retryContent = new MemoryStream(bytes);
         var request = new MediaImageUploadIntakeRequest(
@@ -118,6 +118,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         var savedEvents = await scenario.CountOutbox(ct);
 
         // Assert
+        scanner.ShouldHaveReceivedTheOriginal();
         orphanImage.ShouldBeNull();
         orphanIntent.ShouldBeNull();
         orphanEvents.ShouldBe(0L);
@@ -137,14 +138,14 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         var tour = await scenario.SeedDraft(ct);
         var unplaced = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "unplaced.jpg", "unplaced-640.jpg", "sha256:unplaced", "Unplaced");
         await scenario.Images.Upsert(unplaced, GalleryEditPermit.Unrestricted, ct);
-        using var image = new MagickImage(MagickColors.Blue, 320, 160);
-        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        var bytes = UploadTestPhoto.BlueJpeg();
         using var content = new MemoryStream(bytes);
         var request = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(), content, "boat.jpg", "image/jpeg", bytes.Length, "Blue boat", []);
+        var scanner = new ExactGalleryUploadScanner(bytes);
 
         // Act
-        var accepted = await scenario.AcceptUpload(tour.Id, request, new ExactGalleryUploadScanner(bytes), MediaObjectStoreTestFactory.Create(), ct);
+        var accepted = await scenario.AcceptUpload(tour.Id, request, scanner, MediaObjectStoreTestFactory.Create(), ct);
         var intent = await scenario.Intents.GetIntent(tour.Id, 1, ct);
         var wake = await scenario.GetWake(intent.ShouldNotBeNull().Id, ct);
         await scenario.Handler.Handle(wake, ct);
@@ -152,6 +153,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         var linked = await scenario.Images.ListByTour(tour.Id, ct);
 
         // Assert
+        scanner.ShouldHaveReceivedTheOriginal();
         accepted.IsSuccess.ShouldBeTrue();
         intent.PhotoIds.ShouldBe([request.MediaImageId]);
         projected.ShouldNotBeNull().GalleryPhotoIds.ShouldBe([request.MediaImageId]);

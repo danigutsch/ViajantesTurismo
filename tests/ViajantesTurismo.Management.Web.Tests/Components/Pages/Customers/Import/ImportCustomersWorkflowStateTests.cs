@@ -33,11 +33,7 @@ public sealed class ImportCustomersWorkflowStateTests
         state.CsvHeaders.ShouldBe(csvHeaders);
         state.FieldMappings.ShouldBe(fieldMappings);
         state.UserMappings.ShouldBeEmpty();
-        state.PreviewRows.ShouldBeEmpty();
-        state.ConflictStates.ShouldBeEmpty();
-        state.Result.ShouldBeNull();
-        state.Error.ShouldBeNull();
-        state.ValidationError.ShouldBeNull();
+        state.ShouldHoldNoPreviewConflictsResultOrError();
         state.Step.ShouldBe(ImportCustomersWorkflowStep.HeaderMapping);
     }
 
@@ -72,11 +68,7 @@ public sealed class ImportCustomersWorkflowStateTests
         state.CsvHeaders.ShouldBeEmpty();
         state.FieldMappings.ShouldBeEmpty();
         state.UserMappings.ShouldBeEmpty();
-        state.PreviewRows.ShouldBeEmpty();
-        state.ConflictStates.ShouldBeEmpty();
-        state.Result.ShouldBeNull();
-        state.Error.ShouldBeNull();
-        state.ValidationError.ShouldBeNull();
+        state.ShouldHoldNoPreviewConflictsResultOrError();
         state.Uploading.ShouldBeFalse();
         state.Step.ShouldBe(ImportCustomersWorkflowStep.FileSelection);
     }
@@ -107,11 +99,7 @@ public sealed class ImportCustomersWorkflowStateTests
         // Assert
         state.PendingFileName.ShouldBe("customers.csv");
         state.PendingFileBytes.IsEmpty.ShouldBeFalse();
-        state.PreviewRows.ShouldBeEmpty();
-        state.ConflictStates.ShouldBeEmpty();
-        state.Result.ShouldBeNull();
-        state.Error.ShouldBeNull();
-        state.ValidationError.ShouldBeNull();
+        state.ShouldHoldNoPreviewConflictsResultOrError();
         state.Uploading.ShouldBeFalse();
         state.Step.ShouldBe(ImportCustomersWorkflowStep.HeaderMapping);
     }
@@ -120,11 +108,9 @@ public sealed class ImportCustomersWorkflowStateTests
     public void BuildConflictDecisions_returns_case_insensitive_decision_map()
     {
         // Arrange
-        var keepState = new ImportCustomerConflictState("keep@example.com", null, null);
-        keepState.SetDecision("keep", CustomerImportHeaderMatcher.Fields);
+        var keepState = ImportConflictStates.Keeping("keep@example.com");
 
-        var mixedState = new ImportCustomerConflictState("mixed@example.com", null, null);
-        mixedState.SetDecision("mixed", CustomerImportHeaderMatcher.Fields);
+        var mixedState = ImportConflictStates.Mixing("mixed@example.com");
 
         var unresolvedState = new ImportCustomerConflictState("pending@example.com", null, null);
 

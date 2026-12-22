@@ -27,7 +27,7 @@ public sealed class TourGridPrerenderTests(HostedTestFixture fixture)
         await using var api = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, probe);
         using var adminHttp = api.CreateClientAs("Reader");
         await using var management = await ManagementWebBrowserHost.StartWithClients(ct, tours: new ToursApiClient(adminHttp));
-        using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(15) };
+        using var browser = management.CreateBrowserClient(TimeSpan.FromSeconds(15));
 
         // Act
         var html = await browser.GetStringAsync(new Uri("/tours", UriKind.Relative), ct);

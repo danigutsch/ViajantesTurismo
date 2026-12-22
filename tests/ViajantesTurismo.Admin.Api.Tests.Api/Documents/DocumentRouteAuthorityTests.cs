@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Logging;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Documents;
@@ -32,14 +31,7 @@ public sealed class DocumentRouteAuthorityTests
         var auditStore = new CapturingDocumentAuditStore();
         var unitOfWork = new FakeUnitOfWork();
         using var loggerProvider = new RecordingLoggerProvider();
-        await using var api = DocumentApiScenario.Create(services =>
-        {
-            services.RemoveAll<IDocumentAuditStore>();
-            services.AddSingleton<IDocumentAuditStore>(auditStore);
-            services.RemoveAll<IUnitOfWork>();
-            services.AddSingleton<IUnitOfWork>(unitOfWork);
-            services.AddLogging(logging => logging.AddProvider(loggerProvider));
-        }, role);
+        await using var api = DocumentApiScenario.RecordingAuditsAndLogs(auditStore, unitOfWork, loggerProvider, role);
 
         // Act
         var outcomes = await DocumentRouteSweep.Send(api.Client, DocumentRouteSweep.WithOperationKeyAndMarkedBody(RequestMarker), TestContext.Current.CancellationToken);

@@ -1,5 +1,4 @@
 using SharedKernel.Testing;
-using ViajantesTurismo.Management.Web.Components.Pages.Payments;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Payments;
 
@@ -27,9 +26,8 @@ public sealed class FinancesChoiceRetentionTests : BunitContext
     public void A_choice_made_on_one_page_stays_selected_after_browsing_to_another_page(string select, string pagerLabel)
     {
         // Arrange
-        var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, _bookingId));
         var pager = $"nav[aria-label='{pagerLabel}']";
-        page.WaitForAssertion(() => page.Find(pager));
+        var page = this.OpenFinances(_bookingId, pager);
         var chosen = page.Find($"{select} option:nth-child(2)").GetAttribute("value").ShouldNotBeNull();
         page.Find(select).Change(chosen);
 

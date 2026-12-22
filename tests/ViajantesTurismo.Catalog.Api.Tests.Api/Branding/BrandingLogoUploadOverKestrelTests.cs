@@ -28,8 +28,7 @@ public sealed class BrandingLogoUploadOverKestrelTests
         // Assert
         response.ShouldBe("HTTP/1.1 413 Payload Too Large");
         scenario.Probe.BytesRead.ShouldBe(0);
-        scanner.CallCount.ShouldBe(0);
-        scenario.Store.ShouldHoldNoLogo();
+        scenario.ShouldHaveScannedNothingAndStoredNoLogo(scanner);
     }
 
     [Fact]
@@ -54,8 +53,7 @@ public sealed class BrandingLogoUploadOverKestrelTests
         response.ShouldBe("HTTP/1.1 413 Payload Too Large");
         scenario.Probe.BytesRead.ShouldBeGreaterThanOrEqualTo(chunkSize);
         scenario.Probe.BytesRead.ShouldBeLessThanOrEqualTo(BrandingLogoRequests.MaxUploadBytes);
-        scanner.CallCount.ShouldBe(0);
-        scenario.Store.ShouldHoldNoLogo();
+        scenario.ShouldHaveScannedNothingAndStoredNoLogo(scanner);
     }
 
     [Fact]
@@ -77,8 +75,7 @@ public sealed class BrandingLogoUploadOverKestrelTests
 
         // Assert
         scenario.Probe.DisconnectObserved.ShouldBeTrue();
-        scanner.CallCount.ShouldBe(0);
-        scenario.Store.ShouldHoldNoLogo();
+        scenario.ShouldHaveScannedNothingAndStoredNoLogo(scanner);
     }
 
     [Fact]
@@ -101,8 +98,7 @@ public sealed class BrandingLogoUploadOverKestrelTests
 
         // Assert
         response.ShouldBe("HTTP/1.1 408 Request Timeout");
-        scanner.CallCount.ShouldBe(0);
-        scenario.Store.ShouldHoldNoLogo();
+        scenario.ShouldHaveScannedNothingAndStoredNoLogo(scanner);
     }
 
     [Fact]
@@ -156,8 +152,7 @@ public sealed class BrandingLogoUploadOverKestrelTests
 
         // Assert
         response.ShouldBe("HTTP/1.1 504 Gateway Timeout");
-        scanner.CallCount.ShouldBe(0);
-        scenario.Store.ShouldHoldNoLogo();
+        scenario.ShouldHaveScannedNothingAndStoredNoLogo(scanner);
     }
 
     [Fact]

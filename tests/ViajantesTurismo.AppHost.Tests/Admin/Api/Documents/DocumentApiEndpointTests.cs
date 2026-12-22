@@ -60,12 +60,9 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         namedAudits.ShouldBeEmpty();
         var audit = audits.ShouldHaveSingleItem();
         audit.ShouldRecordRejection("Read", "DocumentNotFound");
-        audit.DocumentId.ShouldBeNull();
-        audit.BookingId.ShouldBeNull();
-        audit.DocumentRevision.ShouldBeNull();
-        audit.ActorId.ShouldBe(fixture.ConformanceUserId);
-        string.IsNullOrWhiteSpace(audit.CorrelationId).ShouldBeFalse();
-        audit.RetentionExpiresAt.ShouldBe(audit.OccurredAtUtc.AddMonths(24));
+        audit.ShouldBeAbout(documentId: null, bookingId: null, revision: null);
+        audit.ShouldBeAttributedTo(fixture.ConformanceUserId);
+        audit.ShouldBeRetainedForTwentyFourMonths();
     }
 
     [Fact]
@@ -399,8 +396,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         current.Revision.ShouldBe(approved.Revision);
         current.HasFinalizedArtifact.ShouldBeFalse();
         current.FinalizedAt.ShouldBeNull();
-        var audit = audits.ShouldHaveSingleItem(entry => entry.Operation == "Finalize");
-        audit.ShouldRecordRejection("Finalize", "StateConflict");
+        var audit = audits.ShouldHaveSingleRejection("Finalize", "StateConflict");
         audit.ActorId.ShouldBe(fixture.ConformanceUserId);
         Guid.TryParseExact(audit.CorrelationId, "N", out _).ShouldBeTrue();
     }
@@ -428,8 +424,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var audit = audits.ShouldHaveSingleItem(entry => entry.Operation == "UpdateField");
-        audit.ShouldRecordRejection("UpdateField", "ValidationRejected");
+        audits.ShouldHaveSingleRejection("UpdateField", "ValidationRejected");
     }
 
     [Theory]
@@ -464,11 +459,8 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         draftCount.ShouldBe(0);
         var audit = audits.ShouldHaveSingleItem();
         audit.ShouldRecordRejection("Generate", "StateConflict");
-        audit.DocumentId.ShouldBeNull();
-        audit.BookingId.ShouldBe(booking.Id);
-        audit.DocumentRevision.ShouldBeNull();
-        audit.ActorId.ShouldBe(fixture.ConformanceUserId);
-        string.IsNullOrWhiteSpace(audit.CorrelationId).ShouldBeFalse();
+        audit.ShouldBeAbout(documentId: null, booking.Id, revision: null);
+        audit.ShouldBeAttributedTo(fixture.ConformanceUserId);
     }
 
     [Fact]
@@ -496,11 +488,8 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         draftCount.ShouldBe(0);
-        var audit = audits.ShouldHaveSingleItem(audit => audit.Operation == "Generate");
-        audit.ShouldRecordRejection("Generate", "StateConflict");
-        audit.BookingId.ShouldBe(booking.Id);
-        audit.DocumentId.ShouldBeNull();
-        audit.DocumentRevision.ShouldBeNull();
+        var audit = audits.ShouldHaveSingleRejection("Generate", "StateConflict");
+        audit.ShouldBeAbout(documentId: null, booking.Id, revision: null);
         bookingStatus.ShouldBe("Cancelled");
     }
 
@@ -524,13 +513,9 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        var reviewAudit = audits.ShouldHaveSingleItem(audit => audit.Operation == "BeginReview");
-        reviewAudit.ShouldRecordRejection("BeginReview", "StateConflict");
-        reviewAudit.DocumentId.ShouldBe(document.Id);
-        reviewAudit.ActorId.ShouldBe(fixture.ConformanceUserId);
-        string.IsNullOrWhiteSpace(reviewAudit.CorrelationId).ShouldBeFalse();
-        reviewAudit.BookingId.ShouldBe(document.BookingId);
-        reviewAudit.DocumentRevision.ShouldBe(document.Revision);
+        var reviewAudit = audits.ShouldHaveSingleRejection("BeginReview", "StateConflict");
+        reviewAudit.ShouldBeAbout(document.Id, document.BookingId, document.Revision);
+        reviewAudit.ShouldBeAttributedTo(fixture.ConformanceUserId);
     }
 
     [Fact]
@@ -559,12 +544,9 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         audits.Select(audit => audit.ReasonCode).ShouldBe(["ManualOperation", "None", "ArtifactUnavailable"]);
         foreach (var audit in audits)
         {
-            audit.DocumentId.ShouldBe(document.Id);
-            audit.BookingId.ShouldBe(booking.Id);
-            audit.DocumentRevision.ShouldBe(1);
-            audit.ActorId.ShouldBe(fixture.ConformanceUserId);
-            string.IsNullOrWhiteSpace(audit.CorrelationId).ShouldBeFalse();
-            audit.RetentionExpiresAt.ShouldBe(audit.OccurredAtUtc.AddMonths(24));
+            audit.ShouldBeAbout(document.Id, booking.Id, revision: 1);
+            audit.ShouldBeAttributedTo(fixture.ConformanceUserId);
+            audit.ShouldBeRetainedForTwentyFourMonths();
         }
     }
 
@@ -859,11 +841,8 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         draftCount.ShouldBe(1);
-        var audit = audits.ShouldHaveSingleItem(audit => audit.Operation == "Regenerate");
-        audit.ShouldRecordRejection("Regenerate", "StateConflict");
-        audit.BookingId.ShouldBe(booking.Id);
-        audit.DocumentId.ShouldBe(document.Id);
-        audit.DocumentRevision.ShouldBe(1);
+        var audit = audits.ShouldHaveSingleRejection("Regenerate", "StateConflict");
+        audit.ShouldBeAbout(document.Id, booking.Id, revision: 1);
         bookingStatus.ShouldBe("Cancelled");
     }
 
@@ -916,11 +895,9 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
 
         foreach (var audit in replacementAudits)
         {
-            audit.DocumentId.ShouldBe(replacement.Id);
-            audit.BookingId.ShouldBe(booking.Id);
-            audit.DocumentRevision.ShouldBe(2);
+            audit.ShouldBeAbout(replacement.Id, booking.Id, revision: 2);
             audit.Outcome.ShouldBe("Succeeded");
-            audit.RetentionExpiresAt.ShouldBe(audit.OccurredAtUtc.AddMonths(24));
+            audit.ShouldBeRetainedForTwentyFourMonths();
         }
     }
 
@@ -999,12 +976,9 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
 
         foreach (var audit in audits)
         {
-            audit.DocumentId.ShouldBe(generated.Id);
-            audit.BookingId.ShouldBe(booking.Id);
-            audit.DocumentRevision.ShouldBe(1);
-            audit.ActorId.ShouldBe(fixture.ConformanceUserId);
-            string.IsNullOrWhiteSpace(audit.CorrelationId).ShouldBeFalse();
-            audit.RetentionExpiresAt.ShouldBe(audit.OccurredAtUtc.AddMonths(24));
+            audit.ShouldBeAbout(generated.Id, booking.Id, revision: 1);
+            audit.ShouldBeAttributedTo(fixture.ConformanceUserId);
+            audit.ShouldBeRetainedForTwentyFourMonths();
         }
     }
 }

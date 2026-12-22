@@ -39,10 +39,7 @@ public sealed class DevelopmentDataInitializationPostgreSqlTests(AppHostPostgreS
         // Assert
         _ = await initialize.ShouldThrow<InvalidOperationException>();
         var counts = await Scenario.CountData(TestContext.Current.CancellationToken);
-        counts.Tours.ShouldBe(0);
-        counts.Customers.ShouldBe(0);
-        counts.Bookings.ShouldBe(0);
-        counts.Outbox.ShouldBe(0);
+        counts.ShouldHaveStoredNothing();
     }
 
     [Fact]
@@ -54,10 +51,7 @@ public sealed class DevelopmentDataInitializationPostgreSqlTests(AppHostPostgreS
         // Assert
         _ = await initialize.ShouldThrow<OperationCanceledException>();
         var counts = await Scenario.CountData(TestContext.Current.CancellationToken);
-        counts.Tours.ShouldBe(0);
-        counts.Customers.ShouldBe(0);
-        counts.Bookings.ShouldBe(0);
-        counts.Outbox.ShouldBe(0);
+        counts.ShouldHaveStoredNothing();
     }
 
     [Fact]
@@ -73,10 +67,7 @@ public sealed class DevelopmentDataInitializationPostgreSqlTests(AppHostPostgreS
 
         // Assert
         var counts = await Scenario.CountData(TestContext.Current.CancellationToken);
-        counts.Tours.ShouldBe(5);
-        counts.Customers.ShouldBe(15);
-        counts.Bookings.ShouldBe(10);
-        counts.Outbox.ShouldBe(5);
+        counts.ShouldHaveStoredTheDevelopmentData();
     }
 
     [Fact]
@@ -87,9 +78,6 @@ public sealed class DevelopmentDataInitializationPostgreSqlTests(AppHostPostgreS
 
         // Assert
         var counts = await Scenario.CountData(TestContext.Current.CancellationToken);
-        counts.Tours.ShouldBe(5);
-        counts.Customers.ShouldBe(15);
-        counts.Bookings.ShouldBe(10);
-        counts.Outbox.ShouldBe(5);
+        counts.ShouldHaveStoredTheDevelopmentData();
     }
 }

@@ -144,8 +144,7 @@ public sealed class ImportCustomersCsvProcessorEdgeCaseTests
         // Arrange
         var csv = "FirstName,Email\nshort\nKept,keep@example.com\nIncoming,none@example.com\nIncoming,empty@example.com";
         var bytes = Encoding.UTF8.GetBytes(csv);
-        var keepState = new ImportCustomerConflictState("keep@example.com", null, null);
-        keepState.SetDecision("keep", CustomerImportHeaderMatcher.Fields);
+        var keepState = ImportConflictStates.Keeping("keep@example.com");
         var mixedWithoutSelections = new ImportCustomerConflictState("empty@example.com", null, null);
         mixedWithoutSelections.SetDecision("mixed", Array.Empty<CustomerImportField>());
 
@@ -181,8 +180,7 @@ public sealed class ImportCustomersCsvProcessorEdgeCaseTests
     public void BuildImportSummary_when_there_is_no_result_returns_zero_counts()
     {
         // Arrange
-        var keepState = new ImportCustomerConflictState("keep@example.com", null, null);
-        keepState.SetDecision("keep", CustomerImportHeaderMatcher.Fields);
+        var keepState = ImportConflictStates.Keeping("keep@example.com");
 
         // Act
         var summary = ImportCustomersCsvProcessor.BuildImportSummary(null, [keepState]);

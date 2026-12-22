@@ -112,10 +112,8 @@ public sealed class SubjectRequestHistoryTests
     public async Task A_refused_erasure_records_the_retention_exception_as_its_reason_code()
     {
         // Arrange
-        var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
-        harness.Records.Link(harness.Customer.Id, SubjectRequestTestData.Booking(BookingStatus.Confirmed, hasNotes: true));
-        var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Erasure", ct);
+        var (harness, caseId) = await SubjectRequestHarness.WithConfirmedBookingErasureCase(ct);
 
         // Act
         var result = await harness.RequestErasure.Handle(new RequestSubjectErasureCommand(caseId, AdminId), ct);

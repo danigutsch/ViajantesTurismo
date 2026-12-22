@@ -20,8 +20,7 @@ public class BookingsListTests : BunitContext
             .Add(p => p.Bookings, null));
 
         // Assert
-        var alert = cut.Find(".alert.alert-info");
-        alert.TextContent.ShouldContain("No bookings found", StringComparison.Ordinal);
+        cut.ShouldSayNoBookingsFound();
     }
 
     [Fact]
@@ -33,20 +32,14 @@ public class BookingsListTests : BunitContext
             .Add(p => p.Bookings, []));
 
         // Assert
-        var alert = cut.Find(".alert.alert-info");
-        alert.TextContent.ShouldContain("No bookings found", StringComparison.Ordinal);
+        cut.ShouldSayNoBookingsFound();
     }
 
     [Fact]
     public void Renders_QuickGrid_when_bookings_exist()
     {
         // Arrange
-        var bookings = new[]
-        {
-            BuildBookingDto(
-                tourName: "Tour 1",
-                customerName: "Customer 1")
-        };
+        var bookings = BookingsListStartingStates.OnePlainBooking();
 
         // Act
         var cut = Render<BookingsList>(parameters => parameters
@@ -175,12 +168,7 @@ public class BookingsListTests : BunitContext
     public void Displays_dash_when_no_companion()
     {
         // Arrange
-        var bookings = new[]
-        {
-            BuildBookingDto(
-                tourName: "Tour 1",
-                customerName: "Customer 1")
-        };
+        var bookings = BookingsListStartingStates.OnePlainBooking();
 
         // Act
         var cut = Render<BookingsList>(parameters => parameters
@@ -269,12 +257,7 @@ public class BookingsListTests : BunitContext
     public void Displays_dash_when_no_discount()
     {
         // Arrange
-        var bookings = new[]
-        {
-            BuildBookingDto(
-                tourName: "Tour 1",
-                customerName: "Customer 1")
-        };
+        var bookings = BookingsListStartingStates.OnePlainBooking();
 
         // Act
         var cut = Render<BookingsList>(parameters => parameters
@@ -404,12 +387,7 @@ public class BookingsListTests : BunitContext
     public void Displays_all_column_headers()
     {
         // Arrange
-        var bookings = new[]
-        {
-            BuildBookingDto(
-                tourName: "Tour 1",
-                customerName: "Customer 1")
-        };
+        var bookings = BookingsListStartingStates.OnePlainBooking();
 
         // Act
         var cut = Render<BookingsList>(parameters => parameters

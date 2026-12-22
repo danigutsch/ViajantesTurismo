@@ -1,8 +1,6 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
-using ViajantesTurismo.Admin.Domain.Customers;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Api;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
@@ -35,10 +33,7 @@ public sealed class DocumentSourceVersionReaderTests
         source.Result.Status.ShouldBe(expected);
         if (!persistCustomer)
         {
-            var expectedError = CustomerErrors.CustomerNotFound().ErrorDetails;
-            source.Result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(expectedError?.Detail);
-            source.MissingSource.ShouldBe(DocumentSourceKind.PrimaryCustomer);
-            source.AuditReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+            source.ShouldReportMissingCustomer(DocumentSourceKind.PrimaryCustomer);
         }
     }
 
@@ -79,10 +74,7 @@ public sealed class DocumentSourceVersionReaderTests
         source.Result.Status.ShouldBe(expected);
         if (!persistCompanion)
         {
-            var expectedError = CustomerErrors.CustomerNotFound().ErrorDetails;
-            source.Result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(expectedError?.Detail);
-            source.MissingSource.ShouldBe(DocumentSourceKind.CompanionCustomer);
-            source.AuditReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+            source.ShouldReportMissingCustomer(DocumentSourceKind.CompanionCustomer);
         }
     }
 

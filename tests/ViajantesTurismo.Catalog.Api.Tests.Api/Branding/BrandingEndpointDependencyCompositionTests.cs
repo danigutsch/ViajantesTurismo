@@ -14,7 +14,7 @@ public sealed class BrandingEndpointDependencyCompositionTests
         await using var factory = CatalogApiTestHost.CreateProductionComposition();
 
         // Assert
-        BrandingApiTestHost.VerifyMappedMutationDependencies(factory);
+        factory.ShouldResolveMappedMutationDependencies();
     }
 
     [Fact]

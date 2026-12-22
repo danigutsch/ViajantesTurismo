@@ -153,14 +153,8 @@ public sealed class DocumentEndpointFailureTests
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/problem+json");
         var audit = auditStore.Records.ShouldHaveSingleItem();
-        audit.Operation.ShouldBe(expectedOperation);
-        audit.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.DocumentNotFound);
-        audit.DocumentId.ShouldBeNull();
-        audit.BookingId.ShouldBeNull();
-        audit.DocumentRevision.ShouldBeNull();
-        audit.ActorId.ShouldBe("test-user");
-        string.IsNullOrWhiteSpace(audit.CorrelationId).ShouldBeFalse();
+        audit.ShouldBeRejected(expectedOperation, DocumentAuditReasonCode.DocumentNotFound, null, null, null);
+        audit.ShouldBeAttributedTo("test-user");
         unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 
@@ -270,14 +264,8 @@ public sealed class DocumentEndpointFailureTests
         problem.Detail.ShouldBe(expectedDetail);
 
         var audit = auditStore.Records.ShouldHaveSingleItem();
-        audit.Operation.ShouldBe(expectedOperation);
-        audit.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(documentId);
-        audit.BookingId.ShouldBeNull();
-        audit.DocumentRevision.ShouldBeNull();
-        audit.ActorId.ShouldBe("test-user");
-        string.IsNullOrWhiteSpace(audit.CorrelationId).ShouldBeFalse();
+        audit.ShouldBeRejected(expectedOperation, DocumentAuditReasonCode.StateConflict, documentId, null, null);
+        audit.ShouldBeAttributedTo("test-user");
         unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 }

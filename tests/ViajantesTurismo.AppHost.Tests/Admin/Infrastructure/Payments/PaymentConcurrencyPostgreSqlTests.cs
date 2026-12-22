@@ -151,8 +151,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         var results = await Task.WhenAll(first.Send(verify, ct).AsTask(), second.Send(retire, ct).AsTask());
 
         // Assert
-        results.Count(result => result.IsSuccess).ShouldBe(1);
-        results.Count(result => result.IsFailure).ShouldBe(1);
+        results.ShouldHaveOneSuccessAndOneFailure();
         var current = await first.Accounts.GetById(account.Id, ct);
         current.ShouldNotBeNull();
         current.Version.ShouldBe(account.Version + 1);
@@ -184,8 +183,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
         var results = await Task.WhenAll(first.Send(one, ct).AsTask(), second.Send(two, ct).AsTask());
 
         // Assert
-        results.Count(result => result.IsSuccess).ShouldBe(1);
-        results.Count(result => result.IsFailure).ShouldBe(1);
+        results.ShouldHaveOneSuccessAndOneFailure();
         var current = await first.Financials.GetByBookingId(credit.BookingId, ct);
         current.ShouldNotBeNull();
         current.Outstanding.ShouldBe(0m);
@@ -235,8 +233,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(AppHostPostgreSqlFixture f
             second.Send(new ApproveBookingPaymentRefundCommand(credit.BookingId, draftTwo.Value, approval, "second", IdempotencyKey.From("refund-approve-two")), ct).AsTask());
 
         // Assert
-        results.Count(result => result.IsSuccess).ShouldBe(1);
-        results.Count(result => result.IsFailure).ShouldBe(1);
+        results.ShouldHaveOneSuccessAndOneFailure();
         var current = await first.Financials.GetByBookingId(credit.BookingId, ct);
         current.ShouldNotBeNull();
         current.Refunds.Count(item => item.Approval.ApprovedAt is not null).ShouldBe(1);

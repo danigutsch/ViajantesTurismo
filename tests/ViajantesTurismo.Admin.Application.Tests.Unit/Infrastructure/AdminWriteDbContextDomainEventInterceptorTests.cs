@@ -74,8 +74,7 @@ public sealed class AdminWriteDbContextDomainEventInterceptorTests
 
         tour.GetDomainEvents().ShouldBeEmpty();
         var outboxMessage = scope.ReadSavedOutboxMessages().ShouldHaveSingleItem();
-        outboxMessage.EventType.ShouldBe(AdminTourCreatedIntegrationEvent.EventType);
-        outboxMessage.Payload.ShouldContain("andes-generated-2026", StringComparison.Ordinal);
+        outboxMessage.ShouldCarryTourCreated("andes-generated-2026");
     }
 
     [Fact]
@@ -131,10 +130,7 @@ public sealed class AdminWriteDbContextDomainEventInterceptorTests
 
         // Assert
         exception.ShouldBeSameAs(failure);
-        probe.CreatedHandlers.ShouldHaveSingleItem();
-        probe.HandledEvents.ShouldHaveSingleItem();
-        var (Handler, CurrentContext) = probe.DisposedHandlers.ShouldHaveSingleItem();
-        CurrentContext.ShouldBeSameAs(dbContext);
+        probe.ShouldHaveHandledOneEventAndDisposedItsHandlerWithin(dbContext);
         CurrentSaveChangesDbContext.Current.ShouldBeNull();
         tour.GetDomainEvents().ShouldNotBeEmpty();
     }
@@ -155,10 +151,7 @@ public sealed class AdminWriteDbContextDomainEventInterceptorTests
         _ = await action.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert
-        probe.CreatedHandlers.ShouldHaveSingleItem();
-        probe.HandledEvents.ShouldHaveSingleItem();
-        var (Handler, CurrentContext) = probe.DisposedHandlers.ShouldHaveSingleItem();
-        CurrentContext.ShouldBeSameAs(dbContext);
+        probe.ShouldHaveHandledOneEventAndDisposedItsHandlerWithin(dbContext);
         CurrentSaveChangesDbContext.Current.ShouldBeNull();
         tour.GetDomainEvents().ShouldNotBeEmpty();
     }
@@ -200,8 +193,7 @@ public sealed class AdminWriteDbContextDomainEventInterceptorTests
         dispatcher.Dispatched.ShouldHaveSingleItem().ShouldBeOfType<TourCreatedDomainEvent>();
         tour.GetDomainEvents().ShouldBeEmpty();
         var outboxMessage = scope.ReadSavedOutboxMessages().ShouldHaveSingleItem();
-        outboxMessage.EventType.ShouldBe(AdminTourCreatedIntegrationEvent.EventType);
-        outboxMessage.Payload.ShouldContain("andes-retry-2026", StringComparison.Ordinal);
+        outboxMessage.ShouldCarryTourCreated("andes-retry-2026");
     }
 
     [Fact]

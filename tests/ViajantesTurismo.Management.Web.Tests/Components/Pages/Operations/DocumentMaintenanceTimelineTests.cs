@@ -107,10 +107,10 @@ public sealed class DocumentMaintenanceTimelineTests : BunitContext
         var page = Render<DocumentMaintenanceTimeline>(parameters => parameters.Add(item => item.Job, "drafts"));
         var firstMarkup = page.Markup;
         var firstRow = page.FindAll("tbody td").Select(cell => cell.TextContent).ToArray();
-        await page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Earlier page").ClickAsync();
+        await page.NavButton("Earlier page").ClickAsync();
         var lastRow = page.FindAll("tbody td").Select(cell => cell.TextContent).ToArray();
-        var earlierDisabled = page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Earlier page").HasAttribute("disabled");
-        await page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Latest page").ClickAsync();
+        var earlierDisabled = page.NavButton("Earlier page").HasAttribute("disabled");
+        await page.NavButton("Latest page").ClickAsync();
         var returnRow = page.FindAll("tbody td").Select(cell => cell.TextContent).ToArray();
 
         // Assert
@@ -143,7 +143,7 @@ public sealed class DocumentMaintenanceTimelineTests : BunitContext
         var page = Render<DocumentMaintenanceTimeline>(parameters => parameters.Add(item => item.Job, "audit"));
         var failure = page.Find("[role='alert']").TextContent;
         var failedMarkup = page.Markup;
-        await page.FindAll("nav button").ShouldHaveSingleItem(button => button.TextContent == "Latest page").ClickAsync();
+        await page.NavButton("Latest page").ClickAsync();
 
         // Assert
         page.Find("h1").TextContent.ShouldBe("Audit retention timeline");

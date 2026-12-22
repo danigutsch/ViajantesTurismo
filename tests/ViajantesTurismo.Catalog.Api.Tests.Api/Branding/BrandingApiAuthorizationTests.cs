@@ -17,9 +17,7 @@ public sealed class BrandingApiAuthorizationTests
         using var client = factory.CreateClient();
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/api/v1/branding/settings", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        using var response = await BrandingManagementRequests.GetSettings(client);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -34,9 +32,7 @@ public sealed class BrandingApiAuthorizationTests
         BrandingApiTestHost.ConfigureClientWithUntrustedIssuer(client);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/api/v1/branding/settings", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        using var response = await BrandingManagementRequests.GetSettings(client);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -51,9 +47,7 @@ public sealed class BrandingApiAuthorizationTests
         BrandingApiTestHost.ConfigureClientWithWrongAudience(client);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/api/v1/branding/settings", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        using var response = await BrandingManagementRequests.GetSettings(client);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -68,9 +62,7 @@ public sealed class BrandingApiAuthorizationTests
         BrandingApiTestHost.ConfigureAuthenticatedClient(client, "Guest");
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/api/v1/branding/settings", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        using var response = await BrandingManagementRequests.GetSettings(client);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -87,9 +79,7 @@ public sealed class BrandingApiAuthorizationTests
         BrandingApiTestHost.ConfigureAuthenticatedClient(client, role);
 
         // Act
-        using var response = await client.GetAsync(
-            new Uri("/api/v1/branding/settings", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        using var response = await BrandingManagementRequests.GetSettings(client);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -157,9 +147,7 @@ public sealed class BrandingApiAuthorizationTests
         await using var factory = BrandingApiTestHost.CreateAnonymous();
         using var client = factory.CreateClient();
         BrandingApiTestHost.ConfigureAuthenticatedClient(client, role);
-        using var currentSettingsResponse = await client.GetAsync(
-            new Uri("/api/v1/branding/settings", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        using var currentSettingsResponse = await BrandingManagementRequests.GetSettings(client);
         var currentSettings = await currentSettingsResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         using var request = new HttpRequestMessage(HttpMethod.Put, new Uri("/api/v1/branding/settings", UriKind.Relative))
         {

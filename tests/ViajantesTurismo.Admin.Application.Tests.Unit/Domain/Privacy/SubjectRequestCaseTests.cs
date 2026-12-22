@@ -179,8 +179,7 @@ public sealed class SubjectRequestCaseTests
     public void With_two_active_members_the_requester_cannot_approve_their_own_erasure()
     {
         // Arrange
-        var subjectCase = SubjectRequestTestData.Verified(SubjectRequestKind.Erasure);
-        subjectCase.RequestErasure(AdminId, Now, TwoMembers).IsSuccess.ShouldBeTrue();
+        var subjectCase = SubjectRequestStartingStates.ErasureRequested(AdminId, Now, TwoMembers);
 
         // Act
         var canApprove = subjectCase.EnsureCanApproveErasure(AdminId, TwoMembers);
@@ -197,8 +196,7 @@ public sealed class SubjectRequestCaseTests
     public void With_two_active_members_a_different_active_member_approves_the_erasure()
     {
         // Arrange
-        var subjectCase = SubjectRequestTestData.Verified(SubjectRequestKind.Erasure);
-        subjectCase.RequestErasure(AdminId, Now, TwoMembers).IsSuccess.ShouldBeTrue();
+        var subjectCase = SubjectRequestStartingStates.ErasureRequested(AdminId, Now, TwoMembers);
 
         // Act
         var approved = subjectCase.ApproveErasure(SecondId, Now.AddMinutes(1), TwoMembers, SubjectErasureOutcome.Erased(2, 0));
@@ -215,8 +213,7 @@ public sealed class SubjectRequestCaseTests
     public void A_deactivated_member_cannot_approve_an_erasure()
     {
         // Arrange
-        var subjectCase = SubjectRequestTestData.Verified(SubjectRequestKind.Erasure);
-        subjectCase.RequestErasure(AdminId, Now, TwoMembers).IsSuccess.ShouldBeTrue();
+        var subjectCase = SubjectRequestStartingStates.ErasureRequested(AdminId, Now, TwoMembers);
         var afterDeactivation = ActiveStaff.Of([AdminId, "staff-0003"]);
 
         // Act
@@ -231,8 +228,7 @@ public sealed class SubjectRequestCaseTests
     public void An_approved_erasure_refused_by_a_hold_closes_the_case_as_refused_with_the_reason()
     {
         // Arrange
-        var subjectCase = SubjectRequestTestData.Verified(SubjectRequestKind.Erasure);
-        subjectCase.RequestErasure(AdminId, Now, SoleAdmin).IsSuccess.ShouldBeTrue();
+        var subjectCase = SubjectRequestStartingStates.ErasureRequested(AdminId, Now, SoleAdmin);
 
         // Act
         var result = subjectCase.ApproveErasure(AdminId, Now, SoleAdmin, SubjectErasureOutcome.Refused(SubjectRequestRefusalReason.DispositionHold));
@@ -284,8 +280,7 @@ public sealed class SubjectRequestCaseTests
     public void A_completed_customer_erasure_records_the_anonymization_erased_notes_and_restricted_financial_records()
     {
         // Arrange
-        var subjectCase = SubjectRequestTestData.Verified(SubjectRequestKind.Erasure);
-        subjectCase.RequestErasure(AdminId, Now, SoleAdmin).IsSuccess.ShouldBeTrue();
+        var subjectCase = SubjectRequestStartingStates.ErasureRequested(AdminId, Now, SoleAdmin);
         var outcome = SubjectErasureOutcome.Erased(2, 1, customerAnonymized: true, erasedBookingNotes: 3, restrictedFinancialRecords: 4);
 
         // Act

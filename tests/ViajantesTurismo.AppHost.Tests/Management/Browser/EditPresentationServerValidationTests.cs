@@ -48,9 +48,7 @@ public sealed class EditPresentationServerValidationTests : ManagementWebBrowser
         fieldText.Length.ShouldBeLessThanOrEqualTo(300);
         var pageText = await Page.Locator("body").InnerTextAsync();
         pageText.ShouldNotContain(StackTraceText, StringComparison.Ordinal);
-        await Expect(Page.Locator("#error-summary script, .validation-message script")).ToHaveCountAsync(0);
-        var scriptRan = await Page.EvaluateAsync<bool>("() => window.injectedByServerMessage !== undefined");
-        scriptRan.ShouldBeFalse();
+        await ShouldNotHaveRunInjectedServerScript();
 
         // Act
         var summaryLink = summary.GetByRole(AriaRole.Link).First;

@@ -39,8 +39,7 @@ public sealed class PaymentStaffingTests : BunitContext
 
         // Assert
         page.WaitForAssertion(() => page.FindAll("tbody tr").Count.ShouldBe(3));
-        PaymentPageAuthentication.ReviewButtons(page, "Independent review").ShouldBeEmpty();
-        page.FindAll("button").Select(button => button.TextContent).ShouldContain("Verify");
+        page.ShouldOfferVerifyWithoutIndependentReview();
     }
 
     [Fact]
@@ -77,7 +76,7 @@ public sealed class PaymentStaffingTests : BunitContext
         // Assert
         page.WaitForAssertion(() => page.FindAll("tbody tr").Count.ShouldBe(3));
         PaymentPageAuthentication.ReviewButtons(page, "Independent review").ShouldBeEmpty();
-        page.Find("[data-staff-directory-unavailable]").GetAttribute("role").ShouldBe("status");
+        page.ShouldAnnounceTheStaffDirectoryIsUnavailable();
         page.FindAll("button").Select(button => button.TextContent).ShouldContain("Verify");
     }
 
@@ -98,8 +97,8 @@ public sealed class PaymentStaffingTests : BunitContext
         instructions.WaitForAssertion(() => instructions.Find("#instruction-account"));
         PaymentPageAuthentication.ReviewButtons(finances, "Independent review").ShouldBeEmpty();
         PaymentPageAuthentication.ReviewButtons(instructions, "Independent review").ShouldBeEmpty();
-        finances.Find("[data-staff-directory-unavailable]").GetAttribute("role").ShouldBe("status");
-        instructions.Find("[data-staff-directory-unavailable]").GetAttribute("role").ShouldBe("status");
+        finances.ShouldAnnounceTheStaffDirectoryIsUnavailable();
+        instructions.ShouldAnnounceTheStaffDirectoryIsUnavailable();
     }
 
     [Fact]

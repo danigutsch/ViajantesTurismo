@@ -408,7 +408,7 @@ public class BookingCreateFormTests : BunitContext
         var cut = this.RenderCreateForm(model, tour);
 
         // Assert
-        var priceCard = cut.FindAll(".card").First(c => c.TextContent.Contains("Price Breakdown", StringComparison.Ordinal));
+        var priceCard = cut.PriceBreakdownCard();
         priceCard.TextContent.ShouldContain("Price Breakdown", StringComparison.Ordinal);
         priceCard.InnerHtml.ShouldContain("bi-calculator", StringComparison.Ordinal);
         priceCard.TextContent.ShouldContain("Subtotal", StringComparison.Ordinal);
@@ -433,7 +433,7 @@ public class BookingCreateFormTests : BunitContext
         var cut = this.RenderCreateForm(model, tour);
 
         // Assert
-        var priceCard = cut.FindAll(".card").First(c => c.TextContent.Contains("Price Breakdown", StringComparison.Ordinal));
+        var priceCard = cut.PriceBreakdownCard();
         priceCard.TextContent.ShouldContain("Discount", StringComparison.Ordinal);
         priceCard.TextContent.ShouldContain("(10.00%)", StringComparison.Ordinal);
         var discountRows = priceCard.QuerySelectorAll(".text-danger");
@@ -518,7 +518,7 @@ public class BookingCreateFormTests : BunitContext
         var cut = this.RenderCreateForm(model, tour);
 
         // Assert
-        var priceCard = cut.FindAll(".card").First(c => c.TextContent.Contains("Price Breakdown", StringComparison.Ordinal));
+        var priceCard = cut.PriceBreakdownCard();
         var warning = priceCard.QuerySelector(".alert.alert-warning");
         _ = warning.ShouldNotBeNull();
         warning.TextContent.ShouldContain("Final price cannot be zero or negative", StringComparison.Ordinal);
@@ -639,7 +639,7 @@ public class BookingCreateFormTests : BunitContext
         var cut = this.RenderCreateForm(model, tour);
 
         // Assert
-        var priceCard = cut.FindAll(".card").First(c => c.TextContent.Contains("Price Breakdown", StringComparison.Ordinal));
+        var priceCard = cut.PriceBreakdownCard();
         priceCard.TextContent.ShouldContain("€", StringComparison.Ordinal);
     }
 }

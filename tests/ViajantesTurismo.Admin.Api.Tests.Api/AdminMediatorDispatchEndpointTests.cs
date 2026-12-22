@@ -22,12 +22,11 @@ public sealed class AdminMediatorDispatchEndpointTests
         ArgumentNullException.ThrowIfNull(method);
         ArgumentNullException.ThrowIfNull(action);
         var unitOfWork = new FakeUnitOfWork();
-        await using var factory = AdminMediatorDispatchEndpointTestsHelpers.CreateHost(new FakeTourStore(), unitOfWork);
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.StoringTours(new FakeTourStore(), unitOfWork);
         using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest(method, Guid.Empty, action);
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -48,12 +47,11 @@ public sealed class AdminMediatorDispatchEndpointTests
         ArgumentNullException.ThrowIfNull(method);
         ArgumentNullException.ThrowIfNull(action);
         var unitOfWork = new FakeUnitOfWork();
-        await using var factory = AdminMediatorDispatchEndpointTestsHelpers.CreateHost(new FakeTourStore(), unitOfWork);
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.StoringTours(new FakeTourStore(), unitOfWork);
         using var request = AdminMediatorDispatchEndpointTestsHelpers.CreateBookingRequest(method, Guid.CreateVersion7(), action);
 
         // Act
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await api.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -65,11 +63,10 @@ public sealed class AdminMediatorDispatchEndpointTests
     {
         // Arrange
         var unitOfWork = new FakeUnitOfWork();
-        await using var factory = AdminMediatorDispatchEndpointTestsHelpers.CreateHost(new FakeTourStore(), unitOfWork);
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.StoringTours(new FakeTourStore(), unitOfWork);
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await api.Client.PostAsJsonAsync(
             new Uri("/api/v1/bookings/", UriKind.Relative),
             DtoBuilders.BuildCreateBookingDto(),
             TestContext.Current.CancellationToken);
@@ -84,11 +81,10 @@ public sealed class AdminMediatorDispatchEndpointTests
     {
         // Arrange
         var unitOfWork = new FakeUnitOfWork();
-        await using var factory = AdminMediatorDispatchEndpointTestsHelpers.CreateHost(new FakeTourStore(), unitOfWork);
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.StoringTours(new FakeTourStore(), unitOfWork);
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await api.Client.PostAsJsonAsync(
             new Uri("/api/v1/tours/", UriKind.Relative),
             DtoBuilders.BuildCreateTourDto(minCustomers: 10, maxCustomers: 5),
             TestContext.Current.CancellationToken);
@@ -103,11 +99,10 @@ public sealed class AdminMediatorDispatchEndpointTests
     {
         // Arrange
         var unitOfWork = new FakeUnitOfWork();
-        await using var factory = AdminMediatorDispatchEndpointTestsHelpers.CreateHost(new FakeTourStore(), unitOfWork);
-        using var client = factory.CreateClientAs("Admin");
+        await using var api = AdminApiScenario.StoringTours(new FakeTourStore(), unitOfWork);
 
         // Act
-        using var response = await client.PutIfMatch(
+        using var response = await api.Client.PutIfMatch(
             new Uri($"/api/v1/tours/{Guid.CreateVersion7()}", UriKind.Relative),
             DtoBuilders.BuildUpdateTourDto(),
             ConditionalRequests.FirstVersion,

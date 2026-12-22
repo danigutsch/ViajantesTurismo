@@ -45,22 +45,18 @@ public class ConditionalStateTests(AspireSystemTestFixture fixture) : AspireSyst
         var completedBooking = await ApiClient.CreateCompletedBooking(tour.Id, completedCustomer.Id);
 
         // Act
-        await ConditionalStateTestHelpers.ExpectTerminalBookingEditState(
-            Page,
-            BookingWorkflow.NavigateToEdit,
-            cancelledBooking.Id,
-            "cancelled",
-            "Cancelled");
+        await BookingWorkflow.NavigateToEdit(cancelledBooking.Id);
 
         // Assert
+        await ConditionalStateTestHelpers.ShouldShowTerminalBookingEditState(Page, "cancelled", "Cancelled");
         await Expect(Page.GetButton("Cancel Booking")).Not.ToBeVisibleAsync();
         await Expect(Page.GetButton("Confirm Booking")).Not.ToBeVisibleAsync();
-        await ConditionalStateTestHelpers.ExpectTerminalBookingEditState(
-            Page,
-            BookingWorkflow.NavigateToEdit,
-            completedBooking.Id,
-            "completed",
-            "Completed");
+
+        // Act
+        await BookingWorkflow.NavigateToEdit(completedBooking.Id);
+
+        // Assert
+        await ConditionalStateTestHelpers.ShouldShowTerminalBookingEditState(Page, "completed", "Completed");
     }
 
     [Fact]

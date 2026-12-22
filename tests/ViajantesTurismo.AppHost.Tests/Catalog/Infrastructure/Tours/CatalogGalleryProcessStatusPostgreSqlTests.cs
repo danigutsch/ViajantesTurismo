@@ -60,7 +60,7 @@ public sealed class CatalogGalleryProcessStatusPostgreSqlTests(HostedTestFixture
         // Act
         var pending = await scenario.ProcessStatus.Read(tour.Id, second.Value, ct);
         var operationsPending = await scenario.GalleryOperations.Read(tour.Id, second.Value, ct);
-        var pendingFiltered = await CatalogGalleryProcessStatusQueryPlan.CountFilteredEventRows(dataSource, tour.Id, tour.AdminTourId, second.Value, stream, ct);
+        var pendingPlan = await CatalogGalleryProcessStatusQueryPlan.Explain(dataSource, tour.Id, tour.AdminTourId, second.Value, stream, ct);
         Func<Task> consume = async () => await scenario.Handler.Handle(secondWake, ct);
         await consume.ShouldThrow<CatalogTourProjectionPendingException>();
         scenario.Database.ChangeTracker.Clear();
@@ -68,7 +68,7 @@ public sealed class CatalogGalleryProcessStatusPostgreSqlTests(HostedTestFixture
             stream, afterRevision: StreamRevision.From(publishedState.Value.StreamVersion + historyLength), ct);
         var before = await scenario.ProcessStatus.Read(tour.Id, first.Value, ct);
         var after = await scenario.ProcessStatus.Read(tour.Id, second.Value, ct);
-        var recentFiltered = await CatalogGalleryProcessStatusQueryPlan.CountFilteredEventRows(dataSource, tour.Id, tour.AdminTourId, second.Value, stream, ct);
+        var recentPlan = await CatalogGalleryProcessStatusQueryPlan.Explain(dataSource, tour.Id, tour.AdminTourId, second.Value, stream, ct);
         var missing = await scenario.ProcessStatus.Read(tour.Id, second.Value + 1, ct);
         var unknownTour = await scenario.ProcessStatus.Read(Guid.CreateVersion7(), first.Value, ct);
         var operations = await scenario.GalleryOperations.Read(tour.Id, first.Value, ct);
@@ -169,7 +169,9 @@ public sealed class CatalogGalleryProcessStatusPostgreSqlTests(HostedTestFixture
         newRevision.ShouldBe(editor.Value.StreamVersion);
         oldState.Revision.ShouldNotBeNull().ShouldBeLessThan(newRevision);
 
-        pendingFiltered.ShouldBe(0);
-        recentFiltered.ShouldBe(0);
+        pendingPlan.ShouldUseBothStatusIndexes();
+        pendingPlan.FilteredEventRows.ShouldBe(0);
+        recentPlan.ShouldUseBothStatusIndexes();
+        recentPlan.FilteredEventRows.ShouldBe(0);
     }
 }

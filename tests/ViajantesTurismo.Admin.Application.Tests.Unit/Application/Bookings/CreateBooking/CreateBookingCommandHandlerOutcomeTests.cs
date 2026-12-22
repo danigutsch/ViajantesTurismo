@@ -40,8 +40,7 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
 
         // Assert
         result.ErrorDetails.ShouldBe(CustomerErrors.CustomerNotFound().ErrorDetails);
-        scenario.Tour.Bookings.ShouldBeEmpty();
-        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.ShouldHaveBookedNothing();
     }
 
     [Fact]
@@ -61,8 +60,7 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
 
         // Assert
         result.ErrorDetails.ShouldBe(CustomerErrors.CustomerNotFound().ErrorDetails);
-        scenario.Tour.Bookings.ShouldBeEmpty();
-        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.ShouldHaveBookedNothing();
     }
 
     [Fact]
@@ -130,8 +128,7 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        scenario.Tour.Bookings.ShouldBeEmpty();
-        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.ShouldHaveBookedNothing();
     }
 
     [Theory]
@@ -156,7 +153,6 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
 
         // Assert
         result.ErrorDetails.ShouldBe(CustomerErrors.AnonymizedCustomerCannotBeBooked().ErrorDetails);
-        scenario.Tour.Bookings.ShouldBeEmpty();
-        scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        scenario.ShouldHaveBookedNothing();
     }
 }

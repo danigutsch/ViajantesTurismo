@@ -266,17 +266,7 @@ public class CustomerBookingCreateFormTests : BunitContext
         var cut = this.RenderCustomerCreateForm(model);
 
         // Assert
-        var percentageLabel = cut.Find("label:contains('Discount Percentage')");
-        _ = percentageLabel.ShouldNotBeNull();
-
-        var discountAmountInput = cut.Find("input#discountAmount");
-        discountAmountInput.GetAttribute("value").ShouldBe("10");
-
-        var helpText = cut.Find(".form-text:contains('Enter a value between 0 and 100')");
-        _ = helpText.ShouldNotBeNull();
-
-        var reasonTextArea = cut.Find("textarea#discountReason");
-        reasonTextArea.GetAttribute("value").ShouldBe("Loyalty discount");
+        cut.ShouldShowPercentageDiscount("10", "Loyalty discount");
     }
 
     [Fact]

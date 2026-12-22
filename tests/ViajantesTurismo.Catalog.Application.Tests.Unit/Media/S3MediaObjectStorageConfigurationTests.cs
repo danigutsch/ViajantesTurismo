@@ -12,7 +12,7 @@ public sealed class S3MediaObjectStorageConfigurationTests
     {
         // Arrange
         using var scenario = CatalogInfrastructureTestServices.CreateS3Scenario();
-        var store = scenario.ShouldResolve<IObjectStore>();
+        var store = scenario.Require<IObjectStore>();
         var request = new ObjectUploadRequest("pending/image.jpg", "image/jpeg", 123, TimeSpan.FromMinutes(5));
 
         // Act
@@ -24,7 +24,7 @@ public sealed class S3MediaObjectStorageConfigurationTests
         var query = Uri.UnescapeDataString(ticket.UploadUri.Query);
         query.ShouldContain("/eu-central-1/s3/aws4_request", StringComparison.Ordinal);
         publicUri.AbsoluteUri.ShouldBe("https://cdn.example.com/published/tours/image%201.jpg");
-        scenario.ShouldResolveSingleton<IObjectStore>();
+        scenario.ResolveInTwoScopes<IObjectStore>().ShouldBeShared();
     }
 
     [Fact]
@@ -34,8 +34,8 @@ public sealed class S3MediaObjectStorageConfigurationTests
         using var scenario = CatalogInfrastructureTestServices.CreateS3Scenario();
 
         // Act
-        var options = scenario.ShouldResolve<IOptions<S3ObjectStoreOptions>>().Value;
-        var client = scenario.ShouldResolve<IAmazonS3>();
+        var options = scenario.Resolve<IOptions<S3ObjectStoreOptions>>().ShouldBeRegistered().Value;
+        var client = scenario.Resolve<IAmazonS3>().ShouldBeRegistered();
 
         // Assert
         options.AuthenticationRegion.ShouldBe("eu-central-1");

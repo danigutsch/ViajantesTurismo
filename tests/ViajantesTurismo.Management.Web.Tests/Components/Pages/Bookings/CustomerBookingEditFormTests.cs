@@ -165,17 +165,7 @@ public class CustomerBookingEditFormTests : BunitContext
         var cut = this.RenderCustomerEditForm(model);
 
         // Assert
-        var percentageLabel = cut.Find("label:contains('Discount Percentage')");
-        _ = percentageLabel.ShouldNotBeNull();
-
-        var discountAmountInput = cut.Find("input#discountAmount");
-        discountAmountInput.GetAttribute("value").ShouldBe("15");
-
-        var helpText = cut.Find(".form-text:contains('Enter a value between 0 and 100')");
-        _ = helpText.ShouldNotBeNull();
-
-        var reasonTextArea = cut.Find("textarea#discountReason");
-        reasonTextArea.GetAttribute("value").ShouldBe("Early bird special");
+        cut.ShouldShowPercentageDiscount("15", "Early bird special");
     }
 
     [Fact]

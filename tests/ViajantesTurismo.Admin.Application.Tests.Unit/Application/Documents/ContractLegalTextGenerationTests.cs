@@ -29,8 +29,7 @@ public sealed class ContractLegalTextGenerationTests
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["legalText"]);
+        result.ShouldBeInvalid("legalText");
         store.AddedDocuments.ShouldBeEmpty();
         store.SaveCount.ShouldBe(0);
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
@@ -52,8 +51,7 @@ public sealed class ContractLegalTextGenerationTests
         var result = ContractDocumentDraftFactory.Create(DtoBuilders.BuildBookingDto(), DtoBuilders.BuildTourDto(), template, branding);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["legalText"]);
+        result.ShouldBeInvalid("legalText");
     }
 
     [Fact]

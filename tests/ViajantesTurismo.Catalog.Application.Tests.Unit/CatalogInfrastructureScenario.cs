@@ -7,23 +7,11 @@ using ViajantesTurismo.Catalog.Infrastructure;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
 
-/// <summary>Built Catalog infrastructure service provider with helpers to assert registrations.</summary>
+/// <summary>Built Catalog infrastructure service provider with helpers to resolve registrations and read their state.</summary>
 /// <param name="provider">Service provider under test, disposed with the scenario.</param>
 internal sealed class CatalogInfrastructureScenario(ServiceProvider provider) : IDisposable
 {
     private readonly IHostedService[] hostedServices = [.. provider.GetServices<IHostedService>()];
-
-    /// <summary>Asserts the hosted service type is registered.</summary>
-    public void ShouldIncludeHostedService<TService>()
-    {
-        ContainsHostedService<TService>().ShouldBeTrue();
-    }
-
-    /// <summary>Asserts the hosted service type is not registered.</summary>
-    public void ShouldNotIncludeHostedService<TService>()
-    {
-        ContainsHostedService<TService>().ShouldBeFalse();
-    }
 
     /// <summary>Returns whether a hosted service of exactly the given type is registered.</summary>
     public bool ContainsHostedService<TService>()
@@ -44,17 +32,29 @@ internal sealed class CatalogInfrastructureScenario(ServiceProvider provider) : 
         });
     }
 
-    /// <summary>Resolves the required service and asserts it is not null.</summary>
-    public TService ShouldResolve<TService>()
+    /// <summary>Resolves the service, or returns null when it is not registered.</summary>
+    public TService? Resolve<TService>()
         where TService : class
     {
-        var service = provider.GetRequiredService<TService>();
-        service.ShouldNotBeNull();
-        return service;
+        return provider.GetService<TService>();
     }
 
-    /// <summary>Asserts the service resolves to the same instance across scopes.</summary>
-    public void ShouldResolveSingleton<TService>()
+    /// <summary>Resolves a service the test needs as input, and throws when it is not registered.</summary>
+    public TService Require<TService>()
+        where TService : class
+    {
+        return provider.GetRequiredService<TService>();
+    }
+
+    /// <summary>Resolves every registration of the service.</summary>
+    public IReadOnlyList<TService> ResolveAll<TService>()
+        where TService : notnull
+    {
+        return [.. provider.GetServices<TService>()];
+    }
+
+    /// <summary>Resolves the service once in each of two separate scopes.</summary>
+    public ScopedResolutions<TService> ResolveInTwoScopes<TService>()
         where TService : class
     {
         using var firstScope = provider.CreateScope();
@@ -63,14 +63,7 @@ internal sealed class CatalogInfrastructureScenario(ServiceProvider provider) : 
         var first = firstScope.ServiceProvider.GetRequiredService<TService>();
         var second = secondScope.ServiceProvider.GetRequiredService<TService>();
 
-        ReferenceEquals(first, second).ShouldBeTrue();
-    }
-
-    /// <summary>Asserts options for the context are registered.</summary>
-    public void ShouldResolveDbContextOptions<TContext>()
-        where TContext : DbContext
-    {
-        provider.GetRequiredService<DbContextOptions<TContext>>().ShouldNotBeNull();
+        return new ScopedResolutions<TService>(first, second);
     }
 
     /// <summary>Returns whether sensitive data logging is enabled on the context options.</summary>
@@ -79,21 +72,6 @@ internal sealed class CatalogInfrastructureScenario(ServiceProvider provider) : 
     {
         var options = provider.GetRequiredService<DbContextOptions<TContext>>();
         return options.FindExtension<Microsoft.EntityFrameworkCore.Infrastructure.CoreOptionsExtension>()?.IsSensitiveDataLoggingEnabled ?? false;
-    }
-
-    /// <summary>Asserts the service resolves to the implementation type.</summary>
-    public void ShouldResolveAs<TService, TImplementation>()
-        where TService : notnull
-    {
-        provider.GetRequiredService<TService>().ShouldBeOfType<TImplementation>();
-    }
-
-    /// <summary>Asserts exactly one registered item of the service is of the implementation type.</summary>
-    public void ShouldResolveEnumerableItemAs<TService, TImplementation>()
-        where TService : notnull
-    {
-        var service = provider.GetServices<TService>().ShouldHaveSingleItem(item => item?.GetType() == typeof(TImplementation));
-        service.ShouldBeOfType<TImplementation>();
     }
 
     /// <summary>Returns whether the default outbox is the one keyed to the context.</summary>

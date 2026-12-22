@@ -212,7 +212,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         scenario.Tour = DtoBuilders.BuildTourDto(id: scenario.TourId, name: "Andes", includedServices: ["Guide", "Breakfast"]);
 
         // Act
-        var result = await scenario.GenerateHandler.Handle(new GenerateContractDraftCommand(scenario.BookingId, DocumentTemplates.TourServiceContractId, "1", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey()), CancellationToken.None);
+        var result = await scenario.GenerateHandler.Handle(scenario.GenerateCommand(), CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -259,7 +259,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
     {
         // Arrange
         var scenario = DocumentSourceScenario.WithBooking(aggregateStatus);
-        var auditCommand = new GenerateContractDraftCommand(scenario.BookingId, DocumentTemplates.TourServiceContractId, "1", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
+        var auditCommand = scenario.GenerateCommand();
 
         // Act
         var result = await scenario.GenerateHandler.Handle(auditCommand, CancellationToken.None);
@@ -275,7 +275,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
     {
         // Arrange
         var scenario = DocumentSourceScenario.Empty();
-        var auditCommand = new GenerateContractDraftCommand(scenario.BookingId, DocumentTemplates.TourServiceContractId, "1", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
+        var auditCommand = scenario.GenerateCommand();
 
         // Act
         var result = await scenario.GenerateHandler.Handle(auditCommand, CancellationToken.None);
@@ -334,7 +334,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var scenario = DocumentSourceScenario.Empty();
         scenario.Booking = DtoBuilders.BuildBookingDto(id: scenario.BookingId, tourId: scenario.TourId, status: BookingStatusDto.Confirmed);
         scenario.Tour = DtoBuilders.BuildTourDto(id: scenario.TourId);
-        var auditCommand = new GenerateContractDraftCommand(scenario.BookingId, DocumentTemplates.TourServiceContractId, "1", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
+        var auditCommand = scenario.GenerateCommand();
 
         // Act
         var result = await scenario.GenerateHandler.Handle(auditCommand, CancellationToken.None);
@@ -353,7 +353,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         // Arrange
         var scenario = DocumentSourceScenario.WithBooking();
         scenario.Branding = DocumentBrandingTestData.Projection(null);
-        var auditCommand = new GenerateContractDraftCommand(scenario.BookingId, DocumentTemplates.TourServiceContractId, "1", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
+        var auditCommand = scenario.GenerateCommand();
 
         // Act
         var result = await scenario.GenerateHandler.Handle(auditCommand, CancellationToken.None);
@@ -418,7 +418,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
 
         // Act
         var result = await scenario.GenerateHandler.Handle(
-            new GenerateContractDraftCommand(scenario.BookingId, DocumentTemplates.TourServiceContractId, "1", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey()),
+            scenario.GenerateCommand(),
             CancellationToken.None);
 
         // Assert
@@ -435,7 +435,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var scenario = DocumentSourceScenario.WithBooking();
         scenario.Booking = DtoBuilders.BuildBookingDto(id: scenario.BookingId, status: BookingStatusDto.Confirmed);
         scenario.Tour = null;
-        var auditCommand = new GenerateContractDraftCommand(scenario.BookingId, DocumentTemplates.TourServiceContractId, "1", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey());
+        var auditCommand = scenario.GenerateCommand();
 
         // Act
         var result = await scenario.GenerateHandler.Handle(auditCommand, CancellationToken.None);
@@ -457,7 +457,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         scenario.Branding = DocumentBrandingTestData.From(branding);
 
         // Act
-        var result = await scenario.GenerateHandler.Handle(new GenerateContractDraftCommand(scenario.BookingId, DocumentTemplates.TourServiceContractId, "1", DocumentAuditTestData.CreateContext(), DocumentIdempotencyTestData.NewKey()), CancellationToken.None);
+        var result = await scenario.GenerateHandler.Handle(scenario.GenerateCommand(), CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();

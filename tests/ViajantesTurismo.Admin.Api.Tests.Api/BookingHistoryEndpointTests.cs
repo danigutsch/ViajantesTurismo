@@ -16,7 +16,7 @@ public sealed class BookingHistoryEndpointTests
         var ct = TestContext.Current.CancellationToken;
         await using var api = AdminHypermediaScenario.Create();
         var queries = api.Queries;
-        using var client = api.ClientAs("Reader");
+        var client = api.ClientAs("Reader");
         var expected = queries.Booking;
         var owner = byTour ? $"tour/{expected.TourId}" : $"customer/{expected.CustomerId}";
 

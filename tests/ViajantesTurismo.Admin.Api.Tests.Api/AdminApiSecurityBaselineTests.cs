@@ -68,11 +68,7 @@ public sealed class AdminApiSecurityBaselineTests
         // Act
         for (var requestNumber = 0; requestNumber < 5; requestNumber++)
         {
-            using var content = new MultipartFormDataContent();
-            var file = new ByteArrayContent([]);
-            file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
-                ContractConstants.CustomerImportTextCsvContentType);
-            content.Add(file, "file", "customers.csv");
+            using var content = AdminApiMutationRequestFactory.EmptyCsvUpload();
             using var allowedResponse = await client.PostAsync(
                 new Uri("/api/v1/customers/import/", UriKind.Relative),
                 content,
@@ -80,11 +76,7 @@ public sealed class AdminApiSecurityBaselineTests
             allowedResponse.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         }
 
-        using var limitedContent = new MultipartFormDataContent();
-        var limitedFile = new ByteArrayContent([]);
-        limitedFile.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
-            ContractConstants.CustomerImportTextCsvContentType);
-        limitedContent.Add(limitedFile, "file", "customers.csv");
+        using var limitedContent = AdminApiMutationRequestFactory.EmptyCsvUpload();
         using var limitedResponse = await client.PostAsync(
             new Uri("/api/v1/customers/import/", UriKind.Relative),
             limitedContent,

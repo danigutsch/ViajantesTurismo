@@ -31,13 +31,9 @@ public sealed class DocumentFinalizationHistoryEntryTests
         entry.ContentSha256.ShouldBe(Digest);
         entry.ReasonCode.ShouldBe(DocumentDispositionEntry.FinalizationReasonCode);
         entry.ActorId.ShouldBeNull();
-        entry.HoldBasis.ShouldBeNull();
-        entry.PurposeCode.ShouldBeNull();
-        entry.AuthorityReference.ShouldBeNull();
-        entry.IdempotencyScope.ShouldBeNull();
-        entry.IdempotencyKey.ShouldBeNull();
-        entry.ReleaseRequestId.ShouldBeNull();
-        entry.ActiveStaffCount.ShouldBeNull();
+        entry.ShouldNameNoHold();
+        entry.ShouldNameNoIdempotencyEntry();
+        entry.ShouldNameNoReleaseRequest();
     }
 
     [Theory]
@@ -54,7 +50,7 @@ public sealed class DocumentFinalizationHistoryEntryTests
         var result = DocumentDispositionEntry.RevisionFinalized(finalization);
 
         // Assert
-        result.ShouldBe(DocumentDispositionHistoryErrors.InvalidEntry().ConvertError<DocumentDispositionEntry>());
+        result.ShouldBeRefusedAsInvalidEntry();
     }
 
     [Fact]
@@ -74,7 +70,7 @@ public sealed class DocumentFinalizationHistoryEntryTests
         // Assert
         foreach (var result in results)
         {
-            result.ShouldBe(DocumentDispositionHistoryErrors.InvalidEntry().ConvertError<DocumentDispositionEntry>());
+            result.ShouldBeRefusedAsInvalidEntry();
         }
     }
 

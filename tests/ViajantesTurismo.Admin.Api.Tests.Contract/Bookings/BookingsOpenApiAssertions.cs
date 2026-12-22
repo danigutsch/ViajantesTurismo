@@ -3,17 +3,15 @@ using SharedKernel.Testing.Contracts;
 namespace ViajantesTurismo.Admin.Api.Tests.Contract.Bookings;
 
 /// <summary>
-/// Shared assertions for the bookings OpenAPI contract slice.
+/// Expectations on the bookings OpenAPI contract slice.
 /// </summary>
 internal static class BookingsOpenApiAssertions
 {
     /// <summary>
-    /// Verifies the canonical bookings contract slice values that consumers rely on.
+    /// Expects the canonical bookings contract slice values that consumers rely on.
     /// </summary>
-    public static void MatchesCanonicalConsumerSlice(BookingsOpenApiContractDto contract)
+    public static void ShouldMatchCanonicalConsumerSlice(this BookingsOpenApiContractDto contract)
     {
-        ArgumentNullException.ThrowIfNull(contract);
-
         contract.OpenApiVersion.ShouldBe("3.2.0");
         contract.Title.ShouldBe("ViajantesTurismo.Admin.Api | bookings");
         contract.GetBookingPageOperationId.ShouldBe("GetBookingPage");
@@ -35,15 +33,25 @@ internal static class BookingsOpenApiAssertions
     }
 
     /// <summary>
-    /// Verifies that the generated bookings artifact stays compatible with the canonical artifact.
+    /// Expects the generated bookings contract slice to stay compatible with the canonical one.
     /// </summary>
-    public static void MatchesGeneratedArtifact(
-        BookingsOpenApiContractDto canonicalContract,
-        BookingsOpenApiContractDto generatedContract)
+    public static void ShouldMatchCanonicalArtifact(
+        this BookingsOpenApiContractDto generatedContract,
+        BookingsOpenApiContractDto canonicalContract)
     {
-        ArgumentNullException.ThrowIfNull(canonicalContract);
-        ArgumentNullException.ThrowIfNull(generatedContract);
-
         ContractArtifactAssertions.MatchesGeneratedArtifact(canonicalContract, generatedContract);
+    }
+
+    /// <summary>
+    /// Expects a document without the superseded bookings operations: no GET on the collection and no history paths by owner.
+    /// </summary>
+    public static void ShouldNotDefineSupersededOperations(this BookingsOpenApiDocumentDto document)
+    {
+        var paths = document.Paths.ShouldNotBeNull();
+        var collection = paths.GetValueOrDefault(BookingsOpenApiDocumentClient.RoutePrefix).ShouldNotBeNull();
+
+        collection.Get.ShouldBeNull();
+        paths.ContainsKey($"{BookingsOpenApiDocumentClient.RoutePrefix}/tour/{{tourId}}").ShouldBeFalse();
+        paths.ContainsKey($"{BookingsOpenApiDocumentClient.RoutePrefix}/customer/{{customerId}}").ShouldBeFalse();
     }
 }

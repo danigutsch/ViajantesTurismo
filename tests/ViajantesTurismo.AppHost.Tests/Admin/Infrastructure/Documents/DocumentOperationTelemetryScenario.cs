@@ -50,16 +50,6 @@ internal sealed class DocumentOperationTelemetryScenario : IDisposable
     /// <summary>The completed activities of this telemetry's trace source.</summary>
     public IReadOnlyList<Activity> Activities => activities;
 
-    /// <summary>Returns the operation and outcome tags of the single recorded counter increment.</summary>
-    public (string? Operation, string? Outcome) SingleMeasurement()
-    {
-        var (_, count, tags) = Metrics.Measurements.ShouldHaveSingleItem();
-        count.ShouldBe(1);
-        return (
-            tags.Single(tag => tag.Key == "document.operation").Value as string,
-            tags.Single(tag => tag.Key == "document.outcome").Value as string);
-    }
-
     /// <summary>Stops the captures and disposes the telemetry.</summary>
     public void Dispose()
     {

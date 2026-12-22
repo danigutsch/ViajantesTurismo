@@ -13,4 +13,14 @@ internal static class DownloadAssertions
         response.ShouldNotBeStored();
         response.Content.Headers.ContentDisposition.ShouldBeNull();
     }
+
+    /// <summary>Asserts the response delivers a JSON file as an attachment named <paramref name="fileName" /> that the browser may not sniff.</summary>
+    public static void ShouldBeAJsonAttachment(this HttpResponseMessage response, string fileName)
+    {
+        response.Headers.GetValues("X-Content-Type-Options").ShouldContain("nosniff");
+        response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/json");
+        var attachment = response.Content.Headers.ContentDisposition.ShouldNotBeNull();
+        attachment.DispositionType.ShouldBe("attachment");
+        attachment.FileNameStar.ShouldBe(fileName);
+    }
 }

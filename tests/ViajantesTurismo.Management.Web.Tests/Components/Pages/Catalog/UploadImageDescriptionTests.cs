@@ -34,7 +34,7 @@ public sealed class UploadImageDescriptionTests : BunitContext
         // Assert
         cut.Find("[role='alert']").TextContent.ShouldBe("Enter an image description before uploading.");
         catalogApi.UploadTourImageCallCount.ShouldBe(0);
-        file.MaximumAllowedSize.ShouldBeNull();
+        file.ShouldNotHaveBeenOpened();
     }
 
     [Fact]
