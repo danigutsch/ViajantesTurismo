@@ -113,6 +113,10 @@ internal sealed class MessagingControlPostgreSqlScenario(IHost host, string conn
         inserted.ShouldBe(1);
     }
 
+    /// <summary>Starting state: a Catalog delivery that failed terminally and has not been processed, with a small body.</summary>
+    internal async Task SeedPoisonedCatalogDelivery(string eventId, CancellationToken ct) =>
+        await SeedCatalogDelivery(eventId, """{"note":"requeue"}""", null, poisoned: true, processed: false, ct);
+
     /// <summary>Marks the Catalog delivery terminal again, as a renewed consume failure would.</summary>
     internal async Task PoisonCatalogDelivery(string eventId, CancellationToken ct)
     {

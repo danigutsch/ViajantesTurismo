@@ -38,6 +38,14 @@ public abstract class ManagementWebBrowserTestBase : TracedPageTest
         }
     }
 
+    /// <summary>Asserts that a server message shown on the page was rendered as text and that no script it carried ran.</summary>
+    private protected async Task ShouldNotHaveRunInjectedServerScript()
+    {
+        await Expect(Page.Locator("#error-summary script, .validation-message script")).ToHaveCountAsync(0);
+        var scriptRan = await Page.EvaluateAsync<bool>("() => window.injectedByServerMessage !== undefined");
+        scriptRan.ShouldBeFalse();
+    }
+
     /// <summary>Opens a page and waits until its Blazor circuit is interactive.</summary>
     /// <param name="relativePath">The page route.</param>
     private protected async Task NavigateTo(string relativePath) => await GotoInteractive(new Uri(BaseUri, relativePath));

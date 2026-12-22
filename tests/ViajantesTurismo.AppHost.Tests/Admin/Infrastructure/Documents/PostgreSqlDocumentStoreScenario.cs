@@ -71,6 +71,25 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         return new PostgreSqlDocumentStoreScenario(database);
     }
 
+    /// <summary>Creates a scenario over a new fixture-issued database that is migrated and whose draft retention schedule is registered.</summary>
+    public static async ValueTask<PostgreSqlDocumentStoreScenario> CreateWithDraftScheduleRegistered(
+        AppHostPostgreSqlFixture fixture,
+        CancellationToken ct)
+    {
+        var scenario = await Create(fixture, ct);
+        try
+        {
+            await scenario.MigrateTo(null, ct);
+            await scenario.RegisterMaintenanceSchedule(DocumentMaintenanceJob.Drafts, ct);
+            return scenario;
+        }
+        catch
+        {
+            await scenario.DisposeAsync();
+            throw;
+        }
+    }
+
     /// <summary>
     /// Creates a scenario over a new fixture-issued database that holds a file-level copy of this database as of now, the
     /// state a restore of a consistent backup taken now would recover.
@@ -1500,6 +1519,18 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             """,
             ct);
     }
+
+    /// <summary>
+    /// Inserts one completed raw idempotency entry that was started 40 days and completed 39 days before
+    /// <paramref name="reference" />, owned by a lineage or by none.
+    /// </summary>
+    public async Task SeedExpiredIdempotencyEntry(
+        string scope,
+        string key,
+        DateTimeOffset reference,
+        string? retentionOwner,
+        CancellationToken ct) =>
+        await SeedIdempotencyEntry(scope, key, reference.AddDays(-40), reference.AddDays(-39), retentionOwner, ct);
 
     /// <summary>
     /// Migrates the database to the latest and inserts <paramref name="count"/> raw idempotency entries of one scope and

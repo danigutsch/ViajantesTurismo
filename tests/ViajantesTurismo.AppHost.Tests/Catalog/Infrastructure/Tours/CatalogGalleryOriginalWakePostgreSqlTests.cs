@@ -29,10 +29,7 @@ public sealed class CatalogGalleryOriginalWakePostgreSqlTests(HostedTestFixture 
         var (firstIntentId, firstSequence) = await writer.QueuePhoto(firstTour.Id, ct);
         var (secondIntentId, secondSequence) = await writer.QueuePhoto(secondTour.Id, ct);
         var eventId = firstIntentId.ToString("D");
-        var eventType = CatalogGalleryPlacementQueuedIntegrationEvent.EventType;
-        var eventVersion = CatalogGalleryPlacementQueuedIntegrationEvent.EventVersion;
-        var inboxScope = IdempotencyScope.From($"catalog.integration-event.{eventType}.v{eventVersion}");
-        var operation = new IdempotencyOperation(inboxScope, IdempotencyKey.From(firstIntentId.ToString("N")));
+        var operation = CatalogGalleryIntentPostgreSqlScenario.WakeOperation(firstIntentId);
         var stream = CatalogTourStreamIds.FromAdminTourId(firstTour.AdminTourId);
         await writer.Events.Append(stream, ExpectedStreamRevision.From(StreamRevision.From(1)),
             [new CatalogTourPresentationChanged(firstTour.Id, "Andes north", firstTour.Slug, "Ride the Andes.", "", "", "", "")], ct);

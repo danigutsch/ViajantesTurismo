@@ -59,10 +59,7 @@ public sealed class DocumentMaintenanceDrainPostgreSqlTests(AppHostPostgreSqlFix
         await purge.ShouldThrow<DispositionHoldStateUnknownException>();
         var allEvidence = await scenario.GetRetentionPurgeEvidence(ct);
         var evidence = allEvidence.ShouldHaveSingleItem();
-        evidence.Kind.ShouldBe(DocumentRetentionPurgeKind.Drafts);
-        evidence.Outcome.ShouldBe(DocumentRetentionPurgeOutcome.Refused);
-        evidence.PurgedCount.ShouldBe(0);
-        evidence.HeldCount.ShouldBe(0);
+        evidence.ShouldRecord(DocumentRetentionPurgeKind.Drafts, DocumentRetentionPurgeOutcome.Refused, 0, 0);
         var remaining = await scenario.GetRevisions(ct);
         remaining.ShouldHaveSingleItem();
     }
@@ -77,8 +74,7 @@ public sealed class DocumentMaintenanceDrainPostgreSqlTests(AppHostPostgreSqlFix
         var documentId = lineage.Latest().Id;
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(lineage);
-        await scenario.SeedIdempotencyEntry(
-            $"admin.documents.regenerate-draft:{documentId:N}", "free-1", now.AddDays(-40), now.AddDays(-39), lineage.Id.ToString("N"), ct);
+        await scenario.SeedExpiredIdempotencyEntry($"admin.documents.regenerate-draft:{documentId:N}", "free-1", now, lineage.Id.ToString("N"), ct);
         var guard = new FakeDispositionHoldGuard { Failure = new DispositionHoldStateUnknownException() };
 
         // Act
@@ -89,10 +85,7 @@ public sealed class DocumentMaintenanceDrainPostgreSqlTests(AppHostPostgreSqlFix
         await purge.ShouldThrow<DispositionHoldStateUnknownException>();
         var allEvidence = await scenario.GetRetentionPurgeEvidence(ct);
         var evidence = allEvidence.ShouldHaveSingleItem();
-        evidence.Kind.ShouldBe(DocumentRetentionPurgeKind.IdempotencyEntries);
-        evidence.Outcome.ShouldBe(DocumentRetentionPurgeOutcome.Refused);
-        evidence.PurgedCount.ShouldBe(0);
-        evidence.HeldCount.ShouldBe(0);
+        evidence.ShouldRecord(DocumentRetentionPurgeKind.IdempotencyEntries, DocumentRetentionPurgeOutcome.Refused, 0, 0);
         var remaining = await scenario.GetIdempotencyKeys(ct);
         remaining.ShouldHaveSingleItem();
     }

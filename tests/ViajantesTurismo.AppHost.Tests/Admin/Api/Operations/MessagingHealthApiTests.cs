@@ -22,10 +22,9 @@ public sealed class MessagingHealthApiTests(ApiFixture fixture) : IClassFixture<
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         using var document = JsonDocument.Parse(content);
-        var properties = document.RootElement.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-        properties.ShouldBe([
+        document.RootElement.ShouldHaveExactlyProperties([
             "adminOldestPendingOutboxEnqueuedAt", "adminPendingOutboxCount",
             "catalogDueRetryCount", "catalogOldestRetryReceivedAt", "catalogOldestTerminalFailureAt",
             "catalogRetryCount", "catalogTerminalDeliveryFailureCount", "observedAtUtc",
@@ -56,7 +55,7 @@ public sealed class MessagingHealthApiTests(ApiFixture fixture) : IClassFixture<
         first.StatusCode.ShouldBe(HttpStatusCode.OK);
         second.StatusCode.ShouldBe(HttpStatusCode.OK);
         other.StatusCode.ShouldBe(HttpStatusCode.OK);
-        first.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        first.ShouldNotBeStored();
         var firstRow = firstJson.RootElement.GetProperty("rows").EnumerateArray().ShouldHaveSingleItem();
         var secondRow = secondJson.RootElement.GetProperty("rows").EnumerateArray().ShouldHaveSingleItem();
         firstRow.GetProperty("storageId").GetGuid().ShouldBe(rows.Ids[0]);
@@ -64,7 +63,6 @@ public sealed class MessagingHealthApiTests(ApiFixture fixture) : IClassFixture<
         secondRow.GetProperty("storageId").GetGuid().ShouldBe(rows.Ids[1]);
         nextStorageId.ShouldBe(rows.Ids[0]);
         otherJson.RootElement.GetProperty("rows").GetArrayLength().ShouldBe(0);
-        var fields = firstRow.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-        fields.ShouldBe(["attempts", "eventId", "eventType", "lastAttemptAt", "nextAttemptAt", "recordedAt", "storageId", "terminalAt"]);
+        firstRow.ShouldHaveExactlyProperties(["attempts", "eventId", "eventType", "lastAttemptAt", "nextAttemptAt", "recordedAt", "storageId", "terminalAt"]);
     }
 }

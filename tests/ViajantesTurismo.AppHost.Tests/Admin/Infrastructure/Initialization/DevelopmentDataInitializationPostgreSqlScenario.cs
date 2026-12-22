@@ -153,7 +153,7 @@ internal sealed class DevelopmentDataInitializationPostgreSqlScenario : IAsyncDi
     }
 
     /// <summary>Counts the stored tours, customers, bookings and outbox messages.</summary>
-    public async ValueTask<(int Tours, int Customers, int Bookings, int Outbox)> CountData(CancellationToken ct)
+    public async ValueTask<DevelopmentDataCounts> CountData(CancellationToken ct)
     {
         await using var provider = CreateProvider();
         await using var scope = provider.CreateAsyncScope();
@@ -165,7 +165,7 @@ internal sealed class DevelopmentDataInitializationPostgreSqlScenario : IAsyncDi
                 "SELECT COUNT(*)::int AS \"Value\" FROM messaging.outbox_messages")
             .SingleAsync(ct);
 
-        return (tours, customers, bookings, outbox);
+        return new DevelopmentDataCounts(tours, customers, bookings, outbox);
     }
 
     /// <summary>Disposes the fixture-issued database.</summary>

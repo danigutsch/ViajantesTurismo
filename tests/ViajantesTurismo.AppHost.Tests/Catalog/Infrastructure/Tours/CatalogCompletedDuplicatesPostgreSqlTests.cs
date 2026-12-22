@@ -3,13 +3,11 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.EventSourcing;
-using SharedKernel.Idempotency;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
-using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Catalog.Domain.Tours;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
@@ -30,9 +28,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
         var (accepted, wake) = await scenario.QueuePlacement(tour.Id, photo, ct);
-        var operation = new IdempotencyOperation(
-            IdempotencyScope.From($"catalog.integration-event.{CatalogGalleryPlacementQueuedIntegrationEvent.EventType}.v{CatalogGalleryPlacementQueuedIntegrationEvent.EventVersion}"),
-            IdempotencyKey.From(wake.EventId.ToString("N")));
+        var operation = CatalogGalleryIntentPostgreSqlScenario.WakeOperation(wake.EventId);
         var interrupted = await scenario.LeaveInterruptedDelivery(operation, ct);
         var interruptedRow = await scenario.GetInboxRowVersion(operation, ct);
         using var rootActivity = new Activity("test.catalog.inbox");
@@ -108,9 +104,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
         var (accepted, wake) = await scenario.QueuePlacement(tour.Id, photo, ct);
-        var operation = new IdempotencyOperation(
-            IdempotencyScope.From($"catalog.integration-event.{CatalogGalleryPlacementQueuedIntegrationEvent.EventType}.v{CatalogGalleryPlacementQueuedIntegrationEvent.EventVersion}"),
-            IdempotencyKey.From(wake.EventId.ToString("N")));
+        var operation = CatalogGalleryIntentPostgreSqlScenario.WakeOperation(wake.EventId);
         await scenario.Handler.Handle(wake, ct);
         var beforeRedelivery = await scenario.ProcessStatus.Read(tour.Id, accepted.Value, ct);
         var originalCompletion = await scenario.GetInboxRowVersion(operation, ct);

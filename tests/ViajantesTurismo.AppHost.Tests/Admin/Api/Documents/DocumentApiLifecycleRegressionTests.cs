@@ -36,9 +36,7 @@ public sealed class DocumentApiLifecycleRegressionTests(ApiFixture fixture) : IC
         draftCount.ShouldBe(0);
         var audit = audits.ShouldHaveSingleItem();
         audit.ShouldRecordRejection("Generate", "BookingNotFound");
-        audit.DocumentId.ShouldBeNull();
-        audit.BookingId.ShouldBe(bookingId);
-        audit.DocumentRevision.ShouldBeNull();
+        audit.ShouldBeAbout(documentId: null, bookingId, revision: null);
     }
 
     [Fact]
@@ -62,10 +60,8 @@ public sealed class DocumentApiLifecycleRegressionTests(ApiFixture fixture) : IC
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var document = persisted.ShouldNotBeNull();
-        document.Status.ShouldBe(DocumentStatusDto.DraftGenerated);
-        document.HasFinalizedArtifact.ShouldBeFalse();
-        var audit = audits.ShouldHaveSingleItem(entry => entry.Operation == "Approve");
-        audit.ShouldRecordRejection("Approve", "StateConflict");
+        document.ShouldHaveStatusWithoutFinalizedArtifact(DocumentStatusDto.DraftGenerated);
+        audits.ShouldHaveSingleRejection("Approve", "StateConflict");
     }
 
     [Fact]
@@ -90,10 +86,8 @@ public sealed class DocumentApiLifecycleRegressionTests(ApiFixture fixture) : IC
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var document = persisted.ShouldNotBeNull();
-        document.Status.ShouldBe(DocumentStatusDto.InReview);
-        document.HasFinalizedArtifact.ShouldBeFalse();
-        var audit = audits.ShouldHaveSingleItem(entry => entry.Operation == "Finalize");
-        audit.ShouldRecordRejection("Finalize", "StateConflict");
+        document.ShouldHaveStatusWithoutFinalizedArtifact(DocumentStatusDto.InReview);
+        audits.ShouldHaveSingleRejection("Finalize", "StateConflict");
     }
 
     [Fact]
@@ -119,10 +113,8 @@ public sealed class DocumentApiLifecycleRegressionTests(ApiFixture fixture) : IC
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var document = persisted.ShouldNotBeNull();
-        document.Status.ShouldBe(DocumentStatusDto.Approved);
-        document.HasFinalizedArtifact.ShouldBeFalse();
-        var audit = audits.ShouldHaveSingleItem(entry => entry.Operation == "Void");
-        audit.ShouldRecordRejection("Void", "StateConflict");
+        document.ShouldHaveStatusWithoutFinalizedArtifact(DocumentStatusDto.Approved);
+        audits.ShouldHaveSingleRejection("Void", "StateConflict");
     }
 
     [Fact]
@@ -157,8 +149,7 @@ public sealed class DocumentApiLifecycleRegressionTests(ApiFixture fixture) : IC
         updated.Status.ShouldBe(DocumentStatusDto.InReview);
         rejectedFinalize.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var rejectedDocument = afterRejectedFinalize.ShouldNotBeNull();
-        rejectedDocument.Status.ShouldBe(DocumentStatusDto.InReview);
-        rejectedDocument.HasFinalizedArtifact.ShouldBeFalse();
+        rejectedDocument.ShouldHaveStatusWithoutFinalizedArtifact(DocumentStatusDto.InReview);
         finalized.Status.ShouldBe(DocumentStatusDto.Finalized);
         finalized.HasFinalizedArtifact.ShouldBeTrue();
         audits.ShouldHaveSingleItem(entry => entry.Operation == "UpdateField")
@@ -430,8 +421,7 @@ public sealed class DocumentApiLifecycleRegressionTests(ApiFixture fixture) : IC
         original.Status.ShouldBe(DocumentStatusDto.Finalized);
         original.HasFinalizedArtifact.ShouldBeTrue();
         var rolledBackReplacement = persistedReplacement.ShouldNotBeNull();
-        rolledBackReplacement.Status.ShouldBe(DocumentStatusDto.Approved);
-        rolledBackReplacement.HasFinalizedArtifact.ShouldBeFalse();
+        rolledBackReplacement.ShouldHaveStatusWithoutFinalizedArtifact(DocumentStatusDto.Approved);
         artifact.ShouldNotBeNull();
         replacementAudits.Any(entry => entry.Operation == "Finalize" && entry.Outcome == "Succeeded")
             .ShouldBeFalse();

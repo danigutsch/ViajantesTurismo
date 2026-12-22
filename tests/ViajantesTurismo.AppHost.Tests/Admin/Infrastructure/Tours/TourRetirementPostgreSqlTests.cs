@@ -89,9 +89,7 @@ public sealed class TourRetirementPostgreSqlTests(AppHostPostgreSqlFixture fixtu
         }
 
         persisted.Active.ShouldNotBeNull();
-        persisted.Status.ShouldBeNull();
-        persisted.Audits.ShouldBeEmpty();
-        persisted.Events.ShouldBeEmpty();
+        persisted.ShouldHaveNoRetirement();
     }
 
     [Fact]
@@ -168,10 +166,8 @@ public sealed class TourRetirementPostgreSqlTests(AppHostPostgreSqlFixture fixtu
         {
             booked.IsSuccess.ShouldBeTrue();
             retired.ErrorDetails.ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
-            persisted.Status.ShouldBeNull();
             persisted.BookingIds.ShouldBe([booked.Value]);
-            persisted.Audits.ShouldBeEmpty();
-            persisted.Events.ShouldBeEmpty();
+            persisted.ShouldHaveNoRetirement();
         }
     }
 }

@@ -37,9 +37,7 @@ public sealed class BrandingServerValidationTests : ManagementWebBrowserTestBase
         await Expect(summaryLink).ToHaveTextAsync(HostileMessage);
         await Expect(Page.Locator(".mb-3", new PageLocatorOptions { Has = brandName }).Locator(".validation-message"))
             .ToHaveTextAsync(HostileMessage);
-        await Expect(Page.Locator("#error-summary script, .validation-message script")).ToHaveCountAsync(0);
-        var scriptRan = await Page.EvaluateAsync<bool>("() => window.injectedByServerMessage !== undefined");
-        scriptRan.ShouldBeFalse();
+        await ShouldNotHaveRunInjectedServerScript();
 
         // Act
         await Page.Keyboard.PressAsync("Tab");

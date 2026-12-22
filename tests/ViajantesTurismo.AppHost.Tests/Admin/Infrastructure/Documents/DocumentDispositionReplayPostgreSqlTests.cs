@@ -21,43 +21,23 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(AppHostPostgreSqlFi
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
+        var backupPoint = DocumentReplayInstants.BackupPointFiveMinutesAgo();
         var purgedAt = backupPoint.AddMinutes(1);
         var laterHoldAt = purgedAt.AddMinutes(1);
-        var recoveryAt = laterHoldAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
-        var expired = backupPoint.UtcDateTime.AddMonths(-DocumentAuditLimits.RetentionMonths - 1);
-        var first = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddMonths(-DocumentAuditLimits.RetentionMonths - 1).AddDays(-1));
-        var second = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddMonths(-DocumentAuditLimits.RetentionMonths - 1).AddDays(-1));
-        var third = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddMonths(-DocumentAuditLimits.RetentionMonths - 1).AddDays(-1));
-        var firstDocument = first.Revisions.ShouldHaveSingleItem().Id;
-        var secondDocument = second.Revisions.ShouldHaveSingleItem().Id;
-        var thirdDocument = third.Revisions.ShouldHaveSingleItem().Id;
-        var firstAudit = DocumentAuditInfrastructureTestData.CreateRecord(expired, firstDocument, first.BookingId);
-        var secondAudit = DocumentAuditInfrastructureTestData.CreateRecord(expired, secondDocument, second.BookingId);
-        var thirdAudit = DocumentAuditInfrastructureTestData.CreateRecord(expired, thirdDocument, third.BookingId);
-        var freshAudit = DocumentAuditInfrastructureTestData.CreateRecord(backupPoint.UtcDateTime.AddDays(-1), secondDocument, second.BookingId);
-        await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        await source.Seed(first, second, third);
-        var sourceClock = new FakeTimeProvider(backupPoint);
-        await using var sourceHarness = DocumentHoldPostgreSqlHarness.Create(source.ConnectionString, timeProvider: sourceClock);
-        foreach (var audit in new[] { firstAudit, secondAudit, thirdAudit, freshAudit })
-        {
-            await sourceHarness.SaveAudit(audit, ct);
-        }
-
-        var firstHold = await sourceHarness.Place(firstDocument, ct);
-        await using var stale = await source.CaptureBackup(fixture, ct);
-        await using var holdsOnly = await source.CaptureBackup(fixture, ct);
-        await using var replayed = await source.CaptureBackup(fixture, ct);
-        sourceClock.CurrentInstant = purgedAt;
-        await sourceHarness.Release(firstDocument, firstHold, ct);
-        _ = await sourceHarness.Place(secondDocument, ct);
-        var sourceCounts = await sourceHarness.PurgeAudits(ct);
-        sourceClock.CurrentInstant = laterHoldAt;
-        _ = await sourceHarness.Place(thirdDocument, ct);
-        sourceClock.CurrentInstant = recoveryAt;
-        var watermark = await sourceHarness.RecordWatermark(laterHoldAt, ct);
-        var authoritative = await sourceHarness.ReadHistory(DocumentDispositionHistorySnapshot.StartFor(backupPoint), ct);
+        var recoveryAt = DocumentReplayInstants.RecoveryAfter(laterHoldAt);
+        await using var source = await ExpiredAuditsSourceScenario.WithFirstDocumentHeld(fixture, backupPoint, ct);
+        await using var stale = await source.Database.CaptureBackup(fixture, ct);
+        await using var holdsOnly = await source.Database.CaptureBackup(fixture, ct);
+        await using var replayed = await source.Database.CaptureBackup(fixture, ct);
+        source.Clock.CurrentInstant = purgedAt;
+        await source.Harness.Release(source.FirstDocument, source.FirstHold, ct);
+        _ = await source.Harness.Place(source.SecondDocument, ct);
+        var sourceCounts = await source.Harness.PurgeAudits(ct);
+        source.Clock.CurrentInstant = laterHoldAt;
+        _ = await source.Harness.Place(source.ThirdDocument, ct);
+        source.Clock.CurrentInstant = recoveryAt;
+        var watermark = await source.Harness.RecordWatermark(laterHoldAt, ct);
+        var authoritative = await source.Harness.ReadHistory(DocumentDispositionHistorySnapshot.StartFor(backupPoint), ct);
         await using var staleHarness = DocumentHoldPostgreSqlHarness.Create(stale.ConnectionString, timeProvider: new FakeTimeProvider(purgedAt));
         var recoveryClock = new FakeTimeProvider(recoveryAt);
         await using var holdsOnlyHarness = DocumentHoldPostgreSqlHarness.Create(holdsOnly.ConnectionString, timeProvider: recoveryClock);
@@ -75,10 +55,10 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(AppHostPostgreSqlFi
         {
             Watermark = uncovered,
         };
-        Guid[] expectedSourceSurvivors = [.. new[] { secondAudit.Id, freshAudit.Id }.Order()];
-        Guid[] expectedStaleSurvivors = [.. new[] { firstAudit.Id, freshAudit.Id }.Order()];
-        Guid[] expectedHoldsOnlySurvivors = [.. new[] { secondAudit.Id, thirdAudit.Id, freshAudit.Id }.Order()];
-        Guid[] expectedPurgedAudits = [.. new[] { firstAudit.Id, thirdAudit.Id }.Order()];
+        Guid[] expectedSourceSurvivors = [.. new[] { source.SecondAudit.Id, source.FreshAudit.Id }.Order()];
+        Guid[] expectedStaleSurvivors = [.. new[] { source.FirstAudit.Id, source.FreshAudit.Id }.Order()];
+        Guid[] expectedHoldsOnlySurvivors = [.. new[] { source.SecondAudit.Id, source.ThirdAudit.Id, source.FreshAudit.Id }.Order()];
+        Guid[] expectedPurgedAudits = [.. new[] { source.FirstAudit.Id, source.ThirdAudit.Id }.Order()];
 
         // Act
         var staleCounts = await staleHarness.PurgeAudits(ct);
@@ -92,14 +72,14 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(AppHostPostgreSqlFi
         var replayedCounts = await replayHarness.PurgeAudits(ct);
         var replayedSurvivors = await replayed.GetSeededAuditIds(ct);
         var replayedHolds = await replayHarness.ReadHolds(ct);
-        var sourceHolds = await sourceHarness.ReadHolds(ct);
+        var sourceHolds = await source.Harness.ReadHolds(ct);
         var replayedEntries = await replayed.GetDispositionEntries(ct);
-        var sourceEntries = await source.GetDispositionEntries(ct);
+        var sourceEntries = await source.Database.GetDispositionEntries(ct);
         var rerun = await replayHarness.Replay(backupPoint, authoritative, ct);
-        var sourceSurvivors = await source.GetSeededAuditIds(ct);
+        var sourceSurvivors = await source.Database.GetSeededAuditIds(ct);
         var staleSurvivors = await stale.GetSeededAuditIds(ct);
         var holdsOnlySurvivors = await holdsOnly.GetSeededAuditIds(ct);
-        var sourceEvidence = await source.GetPurgeEvidence(ct);
+        var sourceEvidence = await source.Database.GetPurgeEvidence(ct);
         var staleEvidence = await stale.GetPurgeEvidence(ct);
 
         // Assert
@@ -138,7 +118,7 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(AppHostPostgreSqlFi
 
         withoutWatermark.ShouldBe(DocumentDispositionHistoryErrors.WatermarkMissing().ConvertError<DocumentRestoreReplayReport>());
         notCovering.ShouldBe(DocumentDispositionHistoryErrors.WatermarkDoesNotCoverBackupPoint().ConvertError<DocumentRestoreReplayReport>());
-        refusedHolds.ShouldBe([(firstHold, false)]);
+        refusedHolds.ShouldBe([(source.FirstHold, false)]);
         refusedEntries.ShouldHaveSingleItem().Kind.ShouldBe(DocumentDispositionKind.HoldPlaced);
 
         replay.Value.ShouldBe(new DocumentRestoreReplayReport(6, 0, 1, 0, laterHoldAt));
@@ -154,9 +134,9 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(AppHostPostgreSqlFi
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
+        var backupPoint = DocumentReplayInstants.BackupPointFiveMinutesAgo();
         var purgedAt = backupPoint.AddMinutes(1);
-        var recoveryAt = purgedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
+        var recoveryAt = DocumentReplayInstants.RecoveryAfter(purgedAt);
         var created = backupPoint.AddDays(-DocumentLimits.DraftRetentionDays - 1);
         var unheld = DocumentInfrastructureTestData.CreateDocument(created);
         var released = DocumentInfrastructureTestData.CreateDocument(created);
@@ -218,9 +198,9 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(AppHostPostgreSqlFi
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var backupPoint = DocumentReplayInstants.WholeSecondsNow(TimeSpan.FromMinutes(-5));
+        var backupPoint = DocumentReplayInstants.BackupPointFiveMinutesAgo();
         var purgedAt = backupPoint.AddMinutes(1);
-        var recoveryAt = purgedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
+        var recoveryAt = DocumentReplayInstants.RecoveryAfter(purgedAt);
         var expired = backupPoint - DocumentCommandIdempotency.ReplayWindow - TimeSpan.FromDays(1);
         var lineage = Guid.CreateVersion7();
         const string scope = "admin.documents.generate-contract-draft:booking";

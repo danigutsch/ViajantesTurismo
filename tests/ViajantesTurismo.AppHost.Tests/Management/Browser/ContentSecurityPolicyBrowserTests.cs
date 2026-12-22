@@ -36,8 +36,7 @@ public sealed class ContentSecurityPolicyBrowserTests : ManagementWebBrowserTest
         // Assert
         await Expect(Page.GetByPlaceholder("Search countries...")).ToBeVisibleAsync();
         await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Portugal" })).ToBeVisibleAsync();
-        sockets.ShouldNotBeEmpty();
-        sockets.ShouldAllSatisfy(socket => socket.ShouldStartWith($"ws://{BaseUri.Authority}/_blazor", StringComparison.Ordinal));
+        sockets.ShouldOnlyBeTheCircuitOf(BaseUri);
         var violations = await recorder.Violations();
         violations.ShouldBeEmpty();
     }
@@ -55,8 +54,7 @@ public sealed class ContentSecurityPolicyBrowserTests : ManagementWebBrowserTest
         var flag = await ContentSecurityPolicyProbe.LoadImageFrom(Page, address);
 
         // Assert
-        address.ShouldBe(new Uri(BaseUri, ContentSecurityPolicyProbe.FlagImagePath).AbsoluteUri);
-        flag.ShouldBe(ContentSecurityPolicyProbe.Loaded);
+        address.ShouldBeTheSitesFlag(flag, BaseUri);
     }
 
     [Theory]

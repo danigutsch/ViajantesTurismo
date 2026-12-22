@@ -14,6 +14,20 @@ internal static class DocumentAuditShouldExtensions
         audit.ReasonCode.ShouldBe(reason);
     }
 
+    /// <summary>Asserts that the record says the operation was rejected for the reason on the first revision of the document.</summary>
+    public static void ShouldRecordRejectionOfFirstRevision(
+        this DocumentAuditRecord audit,
+        DocumentAuditOperation operation,
+        DocumentAuditReasonCode reason,
+        Guid documentId,
+        Guid? bookingId)
+    {
+        audit.ShouldRecordRejection(operation, reason);
+        audit.DocumentId.ShouldBe(documentId);
+        audit.BookingId.ShouldBe(bookingId);
+        audit.DocumentRevision.ShouldBe(1);
+    }
+
     /// <summary>Asserts that the record rejects the actor's operation as not found and names no document or booking.</summary>
     public static void ShouldRecordNotFound(this DocumentAuditRecord audit, DocumentAuditOperation operation, string actorId)
     {

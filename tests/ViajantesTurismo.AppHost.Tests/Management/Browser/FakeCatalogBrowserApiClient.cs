@@ -22,6 +22,9 @@ internal sealed class FakeCatalogBrowserApiClient(CatalogTourDto tour) : ICatalo
     /// <summary>Gets or sets the field-keyed errors every presentation save answers with.</summary>
     public IReadOnlyDictionary<string, string[]> PresentationValidationErrors { get; set; } = new Dictionary<string, string[]>();
 
+    /// <summary>Gets the route of the image upload page of the served tour.</summary>
+    public string UploadPage => $"/catalog/tours/{Tour.Id}/images/upload";
+
     /// <summary>Gets a task that completes once an upload is being held.</summary>
     public Task UploadStarted => uploadStarted.Task;
 

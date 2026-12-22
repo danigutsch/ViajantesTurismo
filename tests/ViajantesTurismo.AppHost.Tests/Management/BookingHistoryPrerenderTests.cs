@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Testing;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -37,9 +36,9 @@ public sealed class BookingHistoryPrerenderTests(HostedTestFixture fixture)
         using var adminHttp = api.CreateClientAs("Reader");
         await using var management = await ManagementWebBrowserHost.StartWithClients(
             ct, bookings: new BookingsApiClient(adminHttp),
-            customers: new CustomersApiClient(adminHttp, NullLogger<CustomersApiClient>.Instance),
+            customers: adminHttp.CreateCustomersClient(),
             tours: new ToursApiClient(adminHttp));
-        using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(15) };
+        using var browser = management.CreateBrowserClient(TimeSpan.FromSeconds(15));
         var route = byTour ? $"/tours/{booking.TourId}" : $"/customers/{customerId}";
         var size = ContractConstants.BookingListPageSize;
 
@@ -49,9 +48,7 @@ public sealed class BookingHistoryPrerenderTests(HostedTestFixture fixture)
         // Assert
         TestContext.Current.TestOutputHelper?.WriteLine($"Materialized {probe.Bookings} booking rows from {expected.Length} matching rows.");
         probe.Bookings.ShouldBe(size);
-        html.ShouldContain($"/bookings/{expected[0].Id}", StringComparison.Ordinal);
-        html.ShouldContain($"/bookings/{expected[size - 1].Id}", StringComparison.Ordinal);
-        html.ShouldNotContain($"/bookings/{expected[size].Id}", StringComparison.Ordinal);
+        html.ShouldLinkOnlyTheFirstPageOfBookings(expected, size);
         PrerenderedComponentState.ShouldKeepServerStateBelow(html);
     }
 

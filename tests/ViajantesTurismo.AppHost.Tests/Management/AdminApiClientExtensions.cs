@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Api;
+using ViajantesTurismo.Admin.Contracts.Http;
 
 namespace ViajantesTurismo.AppHost.Tests.Management;
 
@@ -14,4 +16,8 @@ internal static class AdminApiClientExtensions
         ApiTestAuthentication.ConfigureAuthenticatedClient(client, CustomerOptionPostgreSqlScenario.Audience, role);
         return client;
     }
+
+    /// <summary>Creates the typed customers client over an authenticated Admin API client, with its logging discarded.</summary>
+    public static CustomersApiClient CreateCustomersClient(this HttpClient admin) =>
+        new(admin, NullLogger<CustomersApiClient>.Instance);
 }

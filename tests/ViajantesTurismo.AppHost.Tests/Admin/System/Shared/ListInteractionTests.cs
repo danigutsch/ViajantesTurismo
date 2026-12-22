@@ -89,10 +89,7 @@ public class ListInteractionTests(AspireSystemTestFixture fixture) : AspireSyste
         var paginator = Page.Locator(".paginator");
         var paginationText = paginator.Locator(".pagination-text");
 
-        var (CurrentPage, TotalPages) = await ListInteractionTestHelpers.ReadPaginationState(paginationText);
-        CurrentPage.ShouldBe(1);
-        var isValid = TotalPages >= 2;
-        isValid.ShouldBeTrue($"Expected at least 2 pages, but found {TotalPages}.");
+        await ListInteractionTestHelpers.ShouldShowPage(paginationText, 1);
 
         await customersTable.GetLink("Name", exact: true).ClickAsync();
         await Expect(customersTable.Locator(AscendingSortSelector)).ToContainTextAsync("Name");
@@ -104,19 +101,13 @@ public class ListInteractionTests(AspireSystemTestFixture fixture) : AspireSyste
 
         await paginator.Locator("[aria-label='Go to next page']").ClickAsync();
         await Expect(paginationText).ToContainTextAsync("Page 2 of");
-        var secondPage = await ListInteractionTestHelpers.ReadPaginationState(paginationText);
-        secondPage.CurrentPage.ShouldBe(2);
-        var isValid1 = secondPage.TotalPages >= 2;
-        isValid1.ShouldBeTrue($"Expected at least 2 pages, but found {secondPage.TotalPages}.");
+        await ListInteractionTestHelpers.ShouldShowPage(paginationText, 2);
         await ListInteractionTestHelpers.AssertVisibleCellTextsAreSorted(customerNameCells, descending: true);
         await Expect(customersTable.Locator(DescendingSortSelector)).ToContainTextAsync("Name");
 
         await paginator.Locator("[aria-label='Go to previous page']").ClickAsync();
         await Expect(paginationText).ToContainTextAsync("Page 1 of");
-        var returnedPage = await ListInteractionTestHelpers.ReadPaginationState(paginationText);
-        returnedPage.CurrentPage.ShouldBe(1);
-        var isValid2 = returnedPage.TotalPages >= 2;
-        isValid2.ShouldBeTrue($"Expected at least 2 pages, but found {returnedPage.TotalPages}.");
+        await ListInteractionTestHelpers.ShouldShowPage(paginationText, 1);
         await ListInteractionTestHelpers.AssertVisibleCellTextsAreSorted(customerNameCells, descending: true);
         await Expect(customersTable.Locator(DescendingSortSelector)).ToContainTextAsync("Name");
     }

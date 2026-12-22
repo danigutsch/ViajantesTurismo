@@ -100,7 +100,7 @@ public sealed class CatalogGalleryLocaleHttpPostgreSqlTests(HostedTestFixture sh
         objectRemains.ShouldBeTrue();
         foreach (var response in new[] { fallback, pending, stillEnglish, stillPublic, reviewed, removedAlbum, removedMedia })
         {
-            response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+            response.ShouldForbidCaching();
         }
     }
 }

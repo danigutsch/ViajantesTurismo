@@ -184,6 +184,12 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         return tour;
     }
 
+    /// <summary>Names the Catalog inbox entry of the delivery of one placement wake.</summary>
+    /// <param name="wakeEventId">The identifier of the wake.</param>
+    public static IdempotencyOperation WakeOperation(Guid wakeEventId) => new(
+        IdempotencyScope.From($"catalog.integration-event.{CatalogGalleryPlacementQueuedIntegrationEvent.EventType}.v{CatalogGalleryPlacementQueuedIntegrationEvent.EventVersion}"),
+        IdempotencyKey.From(wakeEventId.ToString("N")));
+
     /// <summary>Reads the actual keyed Catalog inbox in this test scope.</summary>
     public async ValueTask<IdempotencyEntry?> ReadInbox(IdempotencyOperation operation, CancellationToken ct) =>
         await scope.ServiceProvider.GetRequiredKeyedService<IIdempotencyStore>(typeof(CatalogDbContext)).Get(operation, ct);

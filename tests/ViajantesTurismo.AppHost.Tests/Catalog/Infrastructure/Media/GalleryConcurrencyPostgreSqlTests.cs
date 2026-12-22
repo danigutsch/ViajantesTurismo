@@ -1,4 +1,3 @@
-using ImageMagick;
 using SharedKernel.Npgsql.Testing;
 using SharedKernel.Results;
 using SharedKernel.Testing;
@@ -105,8 +104,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
-        using var image = new MagickImage(MagickColors.Blue, 320, 160);
-        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        var bytes = UploadTestPhoto.BlueJpeg();
         using var content = new MemoryStream(bytes);
         var request = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(), content, "boat.jpg", "image/jpeg", bytes.Length, "Blue boat", []);
@@ -123,6 +121,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         var upload = await pending;
 
         // Assert
+        scanner.ShouldHaveReceivedTheOriginal();
         upload.Status.ShouldBe(ResultStatus.Conflict);
         var images = await scenario.Images.ListByTour(tour.Id, ct);
         images.ShouldBeEmpty();
@@ -140,8 +139,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
-        using var image = new MagickImage(MagickColors.Blue, 320, 160);
-        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        var bytes = UploadTestPhoto.BlueJpeg();
         using var slowContent = new MemoryStream(bytes);
         using var fastContent = new MemoryStream(bytes);
         var slow = new MediaImageUploadIntakeRequest(
@@ -154,16 +152,19 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         };
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var slowScanner = new ExactGalleryUploadScanner(bytes, release.Task);
+        var fastScanner = new ExactGalleryUploadScanner(bytes);
         var objects = MediaObjectStoreTestFactory.Create();
 
         // Act
         var pending = scenario.AcceptUpload(tour.Id, slow, slowScanner, objects, ct).AsTask();
         await slowScanner.Started.WaitAsync(ct);
-        var first = await scenario.AcceptUpload(tour.Id, fast, new ExactGalleryUploadScanner(bytes), objects, ct);
+        var first = await scenario.AcceptUpload(tour.Id, fast, fastScanner, objects, ct);
         release.SetResult();
         var second = await pending;
 
         // Assert
+        slowScanner.ShouldHaveReceivedTheOriginal();
+        fastScanner.ShouldHaveReceivedTheOriginal();
         first.IsSuccess.ShouldBeTrue();
         second.IsSuccess.ShouldBeTrue();
         var firstPlacement = await scenario.Intents.GetIntent(tour.Id, 1, ct);
@@ -180,8 +181,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         var tour = await scenario.SeedDraft(ct);
-        using var image = new MagickImage(MagickColors.Blue, 320, 160);
-        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        var bytes = UploadTestPhoto.BlueJpeg();
         using var oneContent = new MemoryStream(bytes);
         using var otherContent = new MemoryStream(bytes);
         using var retryContent = new MemoryStream(bytes);
@@ -215,6 +215,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         var retried = await scenario.AcceptUpload(tour.Id, retry, scanner, objects, ct);
 
         // Assert
+        scanner.ShouldHaveReceivedTheOriginal();
         refused.Status.ShouldBe(ResultStatus.Conflict);
         deletedWithRefusal.ShouldBe(1);
         retried.IsSuccess.ShouldBeTrue();
@@ -265,12 +266,11 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         var ct = TestContext.Current.CancellationToken;
         await using var worker = await CatalogGalleryIntentPostgreSqlScenario.WithEmptyCatalog(shared, ct);
         await using var editor = await worker.OpenPeer(ct);
-        using var picture = new MagickImage(MagickColors.Blue, 320, 160);
         var tour = await editor.SeedDraft(ct);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");
         await editor.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var objects = MediaObjectStoreTestFactory.Create();
-        objects.Seed(photo.SourceObjectKey, picture.ToByteArray(MagickFormat.Jpeg), "image/jpeg");
+        objects.Seed(photo.SourceObjectKey, UploadTestPhoto.BlueJpeg(), "image/jpeg");
         var racing = new ReviewOnImageReadStore(worker.Images, editor.Images, ReviewedText);
         var stored = new MediaImageOriginalStoredIntegrationEvent(
             Guid.CreateVersion7(), TimeProvider.System.GetUtcNow(), photo.Id, photo.SourceObjectKey, 1);

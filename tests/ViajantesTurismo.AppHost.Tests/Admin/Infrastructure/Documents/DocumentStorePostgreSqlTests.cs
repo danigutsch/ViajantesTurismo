@@ -523,8 +523,7 @@ public sealed class DocumentStorePostgreSqlTests(AppHostPostgreSqlFixture fixtur
         var retained = await Scenario.ReadFinalizedArtifactContent(documentId, ct);
 
         // Assert
-        failure.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
-        failure.ConstraintName.ShouldBe("CK_DocumentArtifactBodies_ContentLength");
+        failure.ShouldBeCheckViolation("CK_DocumentArtifactBodies_ContentLength");
         retained.ShouldNotBeNull().ToArray().ShouldBe("sealed artifact"u8.ToArray());
     }
 
@@ -548,8 +547,7 @@ public sealed class DocumentStorePostgreSqlTests(AppHostPostgreSqlFixture fixtur
         var retained = await Scenario.ReadFinalizedArtifactContent(documentId, ct);
 
         // Assert
-        failure.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
-        failure.ConstraintName.ShouldBe("CK_DocumentArtifactBodies_MaxContentLength");
+        failure.ShouldBeCheckViolation("CK_DocumentArtifactBodies_MaxContentLength");
         retained.ShouldNotBeNull().ToArray().ShouldBe("sealed artifact"u8.ToArray());
     }
 
@@ -823,8 +821,7 @@ public sealed class DocumentStorePostgreSqlTests(AppHostPostgreSqlFixture fixtur
         var conflict = await save.ShouldThrow<DocumentRevisionConflictException>();
         var updateException = conflict.InnerException.ShouldBeOfType<UniqueConstraintViolationException>().InnerException.ShouldBeOfType<DbUpdateException>();
         var postgresException = updateException.InnerException.ShouldBeOfType<PostgresException>();
-        postgresException.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
-        postgresException.ConstraintName.ShouldBe(TravelDocumentSchema.BookingUniqueIndex);
+        postgresException.ShouldBeUniqueViolation(TravelDocumentSchema.BookingUniqueIndex);
     }
 
     [Fact]
@@ -838,8 +835,7 @@ public sealed class DocumentStorePostgreSqlTests(AppHostPostgreSqlFixture fixtur
         var uniqueException = await save.ShouldThrow<UniqueConstraintViolationException>();
         var updateException = uniqueException.InnerException.ShouldBeOfType<DbUpdateException>();
         var postgresException = updateException.InnerException.ShouldBeOfType<PostgresException>();
-        postgresException.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
-        postgresException.ConstraintName.ShouldBe("IX_Tours_Identifier");
+        postgresException.ShouldBeUniqueViolation("IX_Tours_Identifier");
     }
 
     [Fact]
@@ -860,8 +856,7 @@ public sealed class DocumentStorePostgreSqlTests(AppHostPostgreSqlFixture fixtur
 
         // Assert
         var rejected = await reactivate.ShouldThrow<PostgresException>();
-        rejected.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
-        rejected.ConstraintName.ShouldBe("UQ_revisions_ActiveFinalizedLineage");
+        rejected.ShouldBeUniqueViolation("UQ_revisions_ActiveFinalizedLineage");
     }
 
     [Theory]
@@ -880,8 +875,7 @@ public sealed class DocumentStorePostgreSqlTests(AppHostPostgreSqlFixture fixtur
         var conflict = await save.ShouldThrow<DocumentBookingEligibilityConflictException>();
         var updateException = conflict.InnerException.ShouldBeOfType<DbUpdateException>();
         var postgresException = updateException.InnerException.ShouldBeOfType<PostgresException>();
-        postgresException.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
-        postgresException.ConstraintName.ShouldBe(TravelDocumentSchema.BookingEligibilityConstraint);
+        postgresException.ShouldBeCheckViolation(TravelDocumentSchema.BookingEligibilityConstraint);
     }
 
     [Theory]
@@ -936,8 +930,7 @@ public sealed class DocumentStorePostgreSqlTests(AppHostPostgreSqlFixture fixtur
 
         // Assert
         var rejected = await update.ShouldThrow<PostgresException>();
-        rejected.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
-        rejected.ConstraintName.ShouldBe(TravelDocumentSchema.SourceConstraint);
+        rejected.ShouldBeCheckViolation(TravelDocumentSchema.SourceConstraint);
         var stored = await Scenario.GetDocument(document.Latest().Id, ct);
         stored.ShouldNotBeNull().TourId.ShouldBe(tourId);
     }

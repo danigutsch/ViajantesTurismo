@@ -30,7 +30,7 @@ public sealed class BookingListPrerenderTests(HostedTestFixture fixture)
         using var adminHttp = adminApi.CreateClientAs("Reader");
         var client = new BookingsApiClient(adminHttp);
         await using var management = await ManagementWebBrowserHost.StartWithClients(ct, bookings: client);
-        using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(15) };
+        using var browser = management.CreateBrowserClient(TimeSpan.FromSeconds(15));
 
         // Act
         var secondPage = await client.GetBookingPage(2, BookingPageSort.Default, descending: false, ct);
@@ -60,9 +60,7 @@ public sealed class BookingListPrerenderTests(HostedTestFixture fixture)
         customerItems.All(row => row.CustomerName.StartsWith("PagingCustomer15 ", StringComparison.Ordinal)).ShouldBeTrue();
         html.ShouldBePrerendered();
         html.ShouldContain($"Total: {total}", StringComparison.Ordinal);
-        html.ShouldContain($"/bookings/{expected[0].Id}", StringComparison.Ordinal);
-        html.ShouldContain($"/bookings/{expected[size - 1].Id}", StringComparison.Ordinal);
-        html.ShouldNotContain($"/bookings/{expected[size].Id}", StringComparison.Ordinal);
+        html.ShouldLinkOnlyTheFirstPageOfBookings(expected, size);
         PrerenderedComponentState.ShouldKeepServerStateBelow(html);
         materialization.Bookings.ShouldBe(7 * size);
     }

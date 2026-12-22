@@ -37,12 +37,11 @@ public sealed class OutboxDeliveryApiTests(ApiFixture fixture) : IClassFixture<A
         second.StatusCode.ShouldBe(HttpStatusCode.OK);
         older.StatusCode.ShouldBe(HttpStatusCode.OK);
         published.StatusCode.ShouldBe(HttpStatusCode.OK);
-        first.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        first.ShouldNotBeStored();
         var firstRow = firstJson.RootElement.GetProperty("rows").EnumerateArray().ShouldHaveSingleItem();
         var secondRow = secondJson.RootElement.GetProperty("rows").EnumerateArray().ShouldHaveSingleItem();
         var olderRow = olderJson.RootElement.GetProperty("rows").EnumerateArray().ShouldHaveSingleItem();
-        var fields = firstRow.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-        fields.ShouldBe(["attempts", "eventId", "eventType", "lastAttemptAt", "nextAttemptAt", "recordedAt", "storageId"]);
+        firstRow.ShouldHaveExactlyProperties(["attempts", "eventId", "eventType", "lastAttemptAt", "nextAttemptAt", "recordedAt", "storageId"]);
         cursorId.ShouldBe(rows.Ids[0]);
         firstRow.GetProperty("storageId").GetGuid().ShouldBe(rows.Ids[0]);
         firstRow.GetProperty("eventId").GetString().ShouldBe(rows.Ids[0].ToString("D"));
@@ -94,12 +93,11 @@ public sealed class OutboxDeliveryApiTests(ApiFixture fixture) : IClassFixture<A
 
         // Assert
         retained.StatusCode.ShouldBe(HttpStatusCode.OK);
-        retained.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        retained.ShouldNotBeStored();
         using var retainedJson = JsonDocument.Parse(await retained.Content.ReadAsStringAsync(ct));
         var retainedResult = retainedJson.RootElement;
         var published = retainedResult.GetProperty("rows").EnumerateArray().ShouldHaveSingleItem();
-        published.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray()
-            .ShouldBe(["attempts", "eventId", "eventType", "lastAttemptAt", "nextAttemptAt", "publishedAt", "recordedAt", "storageId"]);
+        published.ShouldHaveExactlyProperties(["attempts", "eventId", "eventType", "lastAttemptAt", "nextAttemptAt", "publishedAt", "recordedAt", "storageId"]);
         published.GetProperty("eventId").GetString().ShouldBe(publishedEventId.ToString("D"));
         published.GetProperty("recordedAt").GetDateTimeOffset().ShouldBe(publishedRecordedAt);
         published.GetProperty("publishedAt").GetDateTimeOffset().ShouldBe(rows.EnqueuedAt.AddMinutes(2));

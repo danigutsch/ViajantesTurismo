@@ -30,9 +30,7 @@ public sealed class PostTransportValidationTests(AspireSystemTestFixture fixture
         var title = $"Retiring Tour {unique}";
         var publicList = new Uri(Fixture.PublicWebAppUrl, "/en/group-bike-tours");
         var identifier = $"RET-{unique}";
-        var adminTour = await scenario.CreateAdminTour(identifier, title);
-        var catalogTour = await scenario.WaitForCatalogTour(adminTour.Id, identifier, ct);
-        var published = await scenario.PublishCatalogTour(catalogTour, title, $"retiring-tour-{unique}", ct);
+        var (adminTour, catalogTour, published) = await scenario.CreatePublishedTour(identifier, title, $"retiring-tour-{unique}", ct);
         await NavigateTo(publicList);
         var tourLink = Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = title });
         await Expect(tourLink).ToBeVisibleAsync();
@@ -90,9 +88,7 @@ public sealed class PostTransportValidationTests(AspireSystemTestFixture fixture
         var identifier = $"PUB-{unique}";
         var title = $"Published Tour {unique}";
         var slug = $"published-tour-{unique}";
-        var adminTour = await scenario.CreateAdminTour(identifier, title);
-        var catalogTour = await scenario.WaitForCatalogTour(adminTour.Id, identifier, TestContext.Current.CancellationToken);
-        var published = await scenario.PublishCatalogTour(catalogTour, title, slug, TestContext.Current.CancellationToken);
+        var (_, _, published) = await scenario.CreatePublishedTour(identifier, title, slug, TestContext.Current.CancellationToken);
 
         // Act
         await NavigateTo(new Uri(Fixture.PublicWebAppUrl, "/en/group-bike-tours"));

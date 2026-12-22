@@ -1,6 +1,7 @@
 using SharedKernel.Mediator;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Testing;
+using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Concurrency;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 
@@ -40,8 +41,7 @@ public sealed class PaymentRacePostgreSqlTests(AppHostPostgreSqlFixture fixture)
         var reviewStored = stored.ReviewedBy is not null;
 
         // Assert
-        errors.Where(error => error is null).ShouldHaveSingleItem();
-        errors.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        errors.ShouldHaveOneWinnerAndOneStaleConflict();
         stored.Version.ShouldBe(2);
         reviewStored.ShouldBe(errors[0] is null);
     }
@@ -57,8 +57,7 @@ public sealed class PaymentRacePostgreSqlTests(AppHostPostgreSqlFixture fixture)
         var (errors, version) = await scenario.DraftTwoFirstSchedules(ct);
 
         // Assert
-        errors.Where(error => error is null).ShouldHaveSingleItem();
-        errors.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        errors.ShouldHaveOneWinnerAndOneStaleConflict();
         version.ShouldBe(1);
     }
 
@@ -73,8 +72,7 @@ public sealed class PaymentRacePostgreSqlTests(AppHostPostgreSqlFixture fixture)
         var errors = await scenario.GenerateTwice(ct);
 
         // Assert
-        errors.Where(error => error is null).ShouldHaveSingleItem();
-        errors.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        errors.ShouldHaveOneWinnerAndOneStaleConflict();
     }
 
     [Fact]
@@ -88,8 +86,7 @@ public sealed class PaymentRacePostgreSqlTests(AppHostPostgreSqlFixture fixture)
         var errors = await scenario.RequestChangesAndApprove(ct);
 
         // Assert
-        errors.Where(error => error is null).ShouldHaveSingleItem();
-        errors.Where(error => error is not null).ShouldHaveSingleItem().ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+        errors.ShouldHaveOneWinnerAndOneStaleConflict();
     }
 
     [Fact]

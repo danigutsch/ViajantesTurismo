@@ -26,7 +26,7 @@ public sealed class PublicContentPagePrerenderTests(HostedTestFixture fixture)
         await using var api = host;
         using var catalogHttp = client;
         await using var management = await PublicContentPagePostgreSqlScenario.StartManagement(catalogHttp, ct);
-        using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(20) };
+        using var browser = management.CreateBrowserClient(TimeSpan.FromSeconds(20));
 
         // Act
         var html = await browser.GetStringAsync(new Uri("/catalog/content", UriKind.Relative), ct);
@@ -63,7 +63,7 @@ public sealed class PublicContentPagePrerenderTests(HostedTestFixture fixture)
         using var catalogHttp = client;
         var contentClient = new PublicContentApiClient(catalogHttp);
         await using var management = await PublicContentPagePostgreSqlScenario.StartManagement(catalogHttp, ct);
-        using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(20) };
+        using var browser = management.CreateBrowserClient(TimeSpan.FromSeconds(20));
 
         // Act
         using var response = await catalogHttp.GetAsync(new Uri("/api/v1/catalog/public-content-overview?page=2", UriKind.Relative), ct);

@@ -1,7 +1,6 @@
 using Npgsql;
 using SharedKernel.Testing;
 using SharedKernel.Branding;
-using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.AppHost.Tests.Catalog.Infrastructure.Branding;
 
@@ -15,12 +14,7 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
     {
         // Arrange
         var testCancellation = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(testCancellation);
-        await scenario.ApplyMigrations(testCancellation);
-        await using (var bootstrap = scenario.CreateStore())
-        {
-            await bootstrap.Bootstrap(testCancellation);
-        }
+        await scenario.ResetToBootstrapped(testCancellation);
         var logo = BrandingLogo.FromEncodedBytes(new byte[] { 1, 2, 3 });
         var race = new BrandingLogoInsertRace(ct => scenario.InsertLogo(logo, DateTimeOffset.UnixEpoch, ct));
         await using var writer = scenario.CreateStore(race);
@@ -44,8 +38,7 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
+        await scenario.ResetToMigrated(ct);
         var logo = BrandingLogo.FromEncodedBytes(new byte[length]);
 
         // Act
@@ -99,18 +92,8 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
     public async Task Initial_branding_migration_creates_the_dedicated_schema_and_store_round_trips_settings()
     {
         // Arrange
-        await scenario.ResetSchemas(TestContext.Current.CancellationToken);
-        await scenario.ApplyMigrations(TestContext.Current.CancellationToken);
-        var settings = BrandingSettings.Create(new BrandingSettingsDto
-        {
-            BrandName = "Viajantes Turismo",
-            PrimaryColor = "#0F766E",
-            AccentColor = "#F97316",
-            BackgroundColor = "#FFFBF5",
-            TextColor = "#1F2937",
-            HeadingFontFamily = "Georgia",
-            BodyFontFamily = "system-ui",
-        }, BrandingFontFamilies.All).Value;
+        await scenario.ResetToMigrated(TestContext.Current.CancellationToken);
+        var settings = BrandingPostgreSqlTestData.CreateSettings("Viajantes Turismo");
         await using var lease = scenario.CreateStore();
         var store = lease.Settings;
 
@@ -187,18 +170,8 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
     public async Task Schema_reset_preserves_migration_history_and_clears_branding_settings()
     {
         // Arrange
-        await scenario.ResetSchemas(TestContext.Current.CancellationToken);
-        await scenario.ApplyMigrations(TestContext.Current.CancellationToken);
-        var settings = BrandingSettings.Create(new BrandingSettingsDto
-        {
-            BrandName = "Viajantes Turismo",
-            PrimaryColor = "#0F766E",
-            AccentColor = "#F97316",
-            BackgroundColor = "#FFFBF5",
-            TextColor = "#1F2937",
-            HeadingFontFamily = "Georgia",
-            BodyFontFamily = "system-ui",
-        }, BrandingFontFamilies.All).Value;
+        await scenario.ResetToMigrated(TestContext.Current.CancellationToken);
+        var settings = BrandingPostgreSqlTestData.CreateSettings("Viajantes Turismo");
         await using (var setupLease = scenario.CreateStore())
         {
             await setupLease.Settings.SaveSettings(settings, TestContext.Current.CancellationToken);

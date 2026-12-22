@@ -35,11 +35,11 @@ public class CapacityIndicatorTests(AspireSystemTestFixture fixture) : AspireSys
 
         // Act
         await CapacityIndicatorTestHelpers.UpdateCapacity(Page, 1, currentCount);
+        await NavigateTo($"/tours/{tour.Id}");
 
         // Assert
-        await CapacityIndicatorTestHelpers.ExpectCapacityStateOnDetails(
+        await CapacityIndicatorTestHelpers.ShouldShowCapacityState(
             Page,
-            () => NavigateTo($"/tours/{tour.Id}"),
             tourName,
             new CapacityStateExpectation(
                 "Fully Booked",
@@ -48,11 +48,11 @@ public class CapacityIndicatorTests(AspireSystemTestFixture fixture) : AspireSys
         // Act
         var greenMax = currentCount + 3;
         await CapacityIndicatorTestHelpers.UpdateCapacity(Page, currentCount, greenMax);
+        await NavigateTo($"/tours/{tour.Id}");
 
         // Assert
-        await CapacityIndicatorTestHelpers.ExpectCapacityStateOnDetails(
+        await CapacityIndicatorTestHelpers.ShouldShowCapacityState(
             Page,
-            () => NavigateTo($"/tours/{tour.Id}"),
             tourName,
             new CapacityStateExpectation(
                 "3 spots available",
@@ -60,11 +60,11 @@ public class CapacityIndicatorTests(AspireSystemTestFixture fixture) : AspireSys
 
         // Act
         await CapacityIndicatorTestHelpers.UpdateCapacity(Page, currentCount + 5, 20);
+        await NavigateTo($"/tours/{tour.Id}");
 
         // Assert
-        await CapacityIndicatorTestHelpers.ExpectCapacityStateOnDetails(
+        await CapacityIndicatorTestHelpers.ShouldShowCapacityState(
             Page,
-            () => NavigateTo($"/tours/{tour.Id}"),
             tourName,
             new CapacityStateExpectation(
                 "Below Minimum",

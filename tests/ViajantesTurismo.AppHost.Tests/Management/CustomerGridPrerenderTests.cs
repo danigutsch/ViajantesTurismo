@@ -1,9 +1,7 @@
 using System.Net;
-using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Testing;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Contracts.Http;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.AppHost.Tests.Management.Browser;
 
@@ -25,9 +23,9 @@ public sealed class CustomerGridPrerenderTests(HostedTestFixture fixture)
         var query = new CustomerOptionQueryProbe();
         await using var adminApi = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, query);
         using var adminHttp = adminApi.CreateClientAs("Reader");
-        var client = new CustomersApiClient(adminHttp, NullLogger<CustomersApiClient>.Instance);
+        var client = adminHttp.CreateCustomersClient();
         await using var management = await ManagementWebBrowserHost.StartWithClients(ct, customers: client);
-        using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(15) };
+        using var browser = management.CreateBrowserClient(TimeSpan.FromSeconds(15));
 
         // Act
         var html = await browser.GetStringAsync(new Uri("/customers", UriKind.Relative), ct);
@@ -78,7 +76,7 @@ public sealed class CustomerGridPrerenderTests(HostedTestFixture fixture)
         var query = new CustomerGridQueryProbe();
         await using var adminApi = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, query);
         using var adminHttp = adminApi.CreateClientAs("Reader");
-        var client = new CustomersApiClient(adminHttp, NullLogger<CustomersApiClient>.Instance);
+        var client = adminHttp.CreateCustomersClient();
         var size = ContractConstants.CustomerListPageSize;
         var nameOrder = customers.OrderBy(customer => customer.PersonalInfo.FirstName, StringComparer.Ordinal)
             .ThenBy(customer => customer.PersonalInfo.LastName, StringComparer.Ordinal);

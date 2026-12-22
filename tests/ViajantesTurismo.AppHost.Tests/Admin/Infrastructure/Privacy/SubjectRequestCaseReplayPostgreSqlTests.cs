@@ -5,7 +5,6 @@ using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Privacy;
@@ -32,18 +31,18 @@ public sealed class SubjectRequestCaseReplayPostgreSqlTests(AppHostPostgreSqlFix
         await sourceSession.CompleteWithStaffText(bookingId, ct);
 
         // WHY: the restore already holds the opening of this case, so the snapshot must start before it, not at the backup point.
-        var snapshotFrom = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
+        var snapshotFrom = RestoreTimes.Now();
         var erasureCaseId = await sourceSession.OpenVerified("Erasure", principalId, ct);
         await using var replayed = await source.CaptureBackup(fixture, ct);
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
+        var backupPoint = RestoreTimes.Now();
         var erased = await sourceSession.Send(new RequestSubjectErasureCommand(erasureCaseId, SoleAdmin), ct);
         var accessCaseId = await sourceSession.OpenVerified("Access", companionId, ct);
         var exported = await sourceSession.Send(new DeliverSubjectAccessExportCommand(accessCaseId, SoleAdmin), ct);
         var rejectedCaseId = await sourceSession.OpenVerified("Erasure", companionId, ct);
         var rejected = await sourceSession.Send(
             new RejectSubjectRequestCommand(rejectedCaseId, new RejectSubjectRequestDto { ReasonCode = "reason.withdrawn" }, SoleAdmin), ct);
-        var changedBy = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds() + 1);
-        var recoveryClock = new FakeTimeProvider(changedBy + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1));
+        var changedBy = RestoreTimes.OneSecondFromNow();
+        var recoveryClock = RestoreTimes.SettledAfter(changedBy);
         await using var sourceHarness = DocumentHoldPostgreSqlHarness.Create(source.ConnectionString, timeProvider: recoveryClock);
         var watermark = await sourceHarness.RecordWatermark(changedBy, ct);
         var authoritative = await sourceHarness.ReadHistory(DocumentDispositionHistorySnapshot.StartFor(snapshotFrom), ct);
@@ -133,11 +132,11 @@ public sealed class SubjectRequestCaseReplayPostgreSqlTests(AppHostPostgreSqlFix
         }
 
         await using var replayed = await source.CaptureBackup(fixture, ct);
-        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
+        var backupPoint = RestoreTimes.Now();
         var caseId = await sourceSession.OpenVerified("Erasure", principalId, ct);
         var requested = await sourceSession.Send(new RequestSubjectErasureCommand(caseId, SoleAdmin), ct);
-        var requestedBy = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds() + 1);
-        var recoveryClock = new FakeTimeProvider(requestedBy + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1));
+        var requestedBy = RestoreTimes.OneSecondFromNow();
+        var recoveryClock = RestoreTimes.SettledAfter(requestedBy);
         await using var sourceHarness = DocumentHoldPostgreSqlHarness.Create(source.ConnectionString, timeProvider: recoveryClock);
         var watermark = await sourceHarness.RecordWatermark(requestedBy, ct);
         var authoritative = await sourceHarness.ReadHistory(DocumentDispositionHistorySnapshot.StartFor(backupPoint), ct);

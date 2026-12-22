@@ -20,7 +20,7 @@ public sealed class MessagingControlRacePostgreSqlTests(AppHostPostgreSqlFixture
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await MessagingControlPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var eventId = Guid.CreateVersion7().ToString();
-        await scenario.SeedCatalogDelivery(eventId, """{"note":"requeue"}""", null, poisoned: true, processed: false, ct);
+        await scenario.SeedPoisonedCatalogDelivery(eventId, ct);
         var first = Guid.CreateVersion7();
         var second = sameRequest ? first : Guid.CreateVersion7();
 
@@ -54,7 +54,7 @@ public sealed class MessagingControlRacePostgreSqlTests(AppHostPostgreSqlFixture
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await MessagingControlPostgreSqlScenario.OnNewDatabase(fixture, ct);
         var eventId = Guid.CreateVersion7().ToString();
-        await scenario.SeedCatalogDelivery(eventId, """{"note":"requeue"}""", null, poisoned: true, processed: false, ct);
+        await scenario.SeedPoisonedCatalogDelivery(eventId, ct);
 
         // Act
         var first = await scenario.Apply(MessagingControlAction.RequeueCatalogDelivery, eventId, Guid.CreateVersion7(), ct);

@@ -37,9 +37,7 @@ public sealed class SubjectRequestPostgreSqlTests(AppHostPostgreSqlFixture fixtu
         erased.IsSuccess.ShouldBeTrue();
         after.Documents.ShouldHaveSingleItem().DocumentId.ShouldBe(document.FinalizedId);
         var subjectCase = read.ShouldNotBeNull();
-        subjectCase.Status.ShouldBe(nameof(SubjectRequestStatus.Completed));
-        subjectCase.ErasedDraftRevisionCount.ShouldBe(1);
-        subjectCase.RetainedFinalizedRevisionCount.ShouldBe(1);
+        subjectCase.ShouldBeCompletedWithOneDraftErasedAndOneFinalizedKept();
         subjectCase.ErasureApprovalActiveStaffCount.ShouldBe(1);
         list.Items.ShouldContain(item => item.Id == caseId);
         firstName.ShouldBe(ViajantesTurismo.Admin.Domain.Customers.Customer.AnonymizedText);
@@ -86,8 +84,7 @@ public sealed class SubjectRequestPostgreSqlTests(AppHostPostgreSqlFixture fixtu
         // Assert
         result.IsSuccess.ShouldBeTrue();
         after.Documents.Count.ShouldBe(2);
-        read.ShouldNotBeNull().Status.ShouldBe(nameof(SubjectRequestStatus.Refused));
-        read.RefusalReason.ShouldBe(nameof(SubjectRequestRefusalReason.DispositionHold));
+        read.ShouldBeRefusedForDispositionHold();
     }
 
     [Fact]

@@ -135,16 +135,8 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
     public async Task<(Guid BookingId, Guid ReceiptId, Guid InstallmentId)> SeedCustomerCredit(CancellationToken ct)
     {
         var now = Clock.GetUtcNow();
-        var tour = ViajantesTurismo.Admin.Testing.Behavior.EntityBuilders.BuildTour(new ViajantesTurismo.Admin.Testing.Behavior.TourOptions(
-            Pricing: new ViajantesTurismo.Admin.Testing.Behavior.TourPricingOptions(Currency: Currency.Eur)));
-        var booking = ViajantesTurismo.Admin.Testing.Behavior.BookingTestHelpers.AddSingleCustomerBooking(tour).Value;
-        var installment = ViajantesTurismo.Admin.Domain.Payments.PaymentInstallment.Create(100m, new DateOnly(2030, 1, 10)).Value;
-        var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "owner", now).Value;
-        tour.ApproveBookingPaymentSchedule(booking.Id, booking.FinancialHistory?.Version ?? 0, schedule,
-            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
-        var receipt = tour.RecordBookingReceipt(booking.Id, booking.FinancialHistory?.Version ?? 0,
-            ViajantesTurismo.Admin.Domain.Payments.ReceiptSettlement.Create(Currency.Eur, 120m, 0m).Value, new DateOnly(2030, 1, 5), now,
-            ViajantesTurismo.Admin.Domain.Tours.PaymentMethod.BankTransfer, "receipt", [ViajantesTurismo.Admin.Domain.Payments.InstallmentAllocation.Create(installment.Id, 100m).Value], "owner", now, new DateOnly(2030, 1, 5)).Value;
+        var (tour, booking, installment) = BookingWithApprovedSchedule(now);
+        var receipt = RecordReceipt(tour, booking, installment, 120m, now);
         var reconciliation = tour.DraftBookingReceiptReconciliation(booking.Id, booking.FinancialHistory?.Version ?? 0, receipt, 120m, null, [], "owner", now).Value;
         tour.ApproveBookingReceiptReconciliation(booking.Id, booking.FinancialHistory?.Version ?? 0, reconciliation,
             ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.ExcessReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
@@ -156,13 +148,7 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
     public async Task<Guid> SeedFinancialCorrections(CancellationToken ct)
     {
         var now = Clock.GetUtcNow();
-        var tour = ViajantesTurismo.Admin.Testing.Behavior.EntityBuilders.BuildTour(new ViajantesTurismo.Admin.Testing.Behavior.TourOptions(
-            Pricing: new ViajantesTurismo.Admin.Testing.Behavior.TourPricingOptions(Currency: Currency.Eur)));
-        var booking = ViajantesTurismo.Admin.Testing.Behavior.BookingTestHelpers.AddSingleCustomerBooking(tour).Value;
-        var installment = ViajantesTurismo.Admin.Domain.Payments.PaymentInstallment.Create(100m, new DateOnly(2030, 1, 10)).Value;
-        var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "owner", now).Value;
-        tour.ApproveBookingPaymentSchedule(booking.Id, booking.FinancialHistory?.Version ?? 0, schedule,
-            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+        var (tour, booking, installment) = BookingWithApprovedSchedule(now);
         var history = booking.FinancialHistory.ShouldNotBeNull();
         var receipt = RecordReceipt(tour, booking, installment, 120m, now);
         var reconciliation = history.DraftReconciliation(history.Version, receipt, 120m, null,
@@ -193,6 +179,17 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
         await using var session = await OpenMigrated(ct);
         await session.Seed(tour, ct);
         return booking.Id;
+    }
+    private static (ViajantesTurismo.Admin.Domain.Tours.Tour Tour, ViajantesTurismo.Admin.Domain.Tours.Booking Booking, ViajantesTurismo.Admin.Domain.Payments.PaymentInstallment Installment) BookingWithApprovedSchedule(DateTimeOffset now)
+    {
+        var tour = ViajantesTurismo.Admin.Testing.Behavior.EntityBuilders.BuildTour(new ViajantesTurismo.Admin.Testing.Behavior.TourOptions(
+            Pricing: new ViajantesTurismo.Admin.Testing.Behavior.TourPricingOptions(Currency: Currency.Eur)));
+        var booking = ViajantesTurismo.Admin.Testing.Behavior.BookingTestHelpers.AddSingleCustomerBooking(tour).Value;
+        var installment = ViajantesTurismo.Admin.Domain.Payments.PaymentInstallment.Create(100m, new DateOnly(2030, 1, 10)).Value;
+        var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "owner", now).Value;
+        tour.ApproveBookingPaymentSchedule(booking.Id, booking.FinancialHistory?.Version ?? 0, schedule,
+            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+        return (tour, booking, installment);
     }
     private static Guid RecordReceipt(ViajantesTurismo.Admin.Domain.Tours.Tour tour, ViajantesTurismo.Admin.Domain.Tours.Booking booking, ViajantesTurismo.Admin.Domain.Payments.PaymentInstallment installment, decimal gross, DateTimeOffset now) =>
         tour.RecordBookingReceipt(booking.Id, booking.FinancialHistory?.Version ?? 0,

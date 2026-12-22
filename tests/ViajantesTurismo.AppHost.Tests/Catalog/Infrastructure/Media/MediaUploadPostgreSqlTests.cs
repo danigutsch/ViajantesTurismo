@@ -24,8 +24,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         var objects = MediaObjectStoreTestFactory.Create();
         var scanner = new ConcurrentUploadScanner(2);
         var tourId = Guid.CreateVersion7();
-        using var image = new MagickImage(MagickColors.Blue, 320, 160);
-        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        var bytes = UploadTestPhoto.BlueJpeg();
         using var firstContent = new MemoryStream(bytes);
         using var secondContent = new MemoryStream(bytes);
         using var retryContent = new MemoryStream(bytes);
@@ -79,8 +78,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         var objects = MediaObjectStoreTestFactory.Create();
         var scanner = new ConcurrentUploadScanner(2);
         var tourId = Guid.CreateVersion7();
-        using var image = new MagickImage(MagickColors.Blue, 320, 160);
-        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        var bytes = UploadTestPhoto.BlueJpeg();
         using var firstContent = new MemoryStream(bytes);
         using var secondContent = new MemoryStream(bytes);
         var firstUpload = new MediaImageUploadIntakeRequest(
@@ -117,8 +115,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         var objects = MediaObjectStoreTestFactory.Create();
         var scanner = new ConcurrentUploadScanner(1);
         var tourId = Guid.CreateVersion7();
-        using var image = new MagickImage(MagickColors.Blue, 320, 160);
-        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        var bytes = UploadTestPhoto.BlueJpeg();
         using var firstContent = new MemoryStream(bytes);
         using var secondContent = new MemoryStream(bytes);
         var first = new MediaImageUploadIntakeRequest(
@@ -211,8 +208,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         await using var scenario = await GalleryPlacementPostgreSqlScenario.Migrated(shared, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         var deniedScanner = new ConcurrentUploadScanner(1, verdict);
-        using var image = new MagickImage(MagickColors.Blue, 320, 160);
-        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        var bytes = UploadTestPhoto.BlueJpeg();
         using var firstContent = new MemoryStream(bytes);
         using var retryContent = new MemoryStream(bytes);
         var upload = new MediaImageUploadIntakeRequest(
@@ -247,8 +243,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         var objects = MediaObjectStoreTestFactory.Create();
         var scanner = new ConcurrentUploadScanner(1);
         var tourId = Guid.CreateVersion7();
-        using var image = new MagickImage(MagickColors.Blue, 320, 160);
-        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        var bytes = UploadTestPhoto.BlueJpeg();
         using var originalContent = new MemoryStream(bytes);
         using var replayContent = new MemoryStream(bytes);
         using var nextContent = new MemoryStream(bytes);
@@ -308,8 +303,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         await using var scenario = await GalleryPlacementPostgreSqlScenario.Migrated(shared, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         var scanner = new ConcurrentUploadScanner(1);
-        using var image = new MagickImage(MagickColors.Blue, 320, 160);
-        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        var bytes = UploadTestPhoto.BlueJpeg();
         using var firstContent = new MemoryStream(bytes);
         using var retryContent = new MemoryStream(bytes);
         var upload = new MediaImageUploadIntakeRequest(

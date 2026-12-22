@@ -13,15 +13,45 @@ public class NotFoundPageTests(AspireSystemTestFixture fixture) : AspireSystemTe
         var randomGuid = Guid.NewGuid().ToString();
 
         // Act
-        // Assert
-        await NotFoundPageTestHelpers.AssertNotFoundPageWithHiddenAction(Page, NavigateTo, $"/tours/{randomGuid}", "Tour not found.", "Back to Tours", "Edit Tour");
-        await NotFoundPageTestHelpers.AssertNotFoundPage(Page, NavigateTo, $"/edittour/{randomGuid}", "Tour not found.", "Back to Tours");
-        await NotFoundPageTestHelpers.AssertNotFoundPageWithHiddenAction(Page, NavigateTo, $"/customers/{randomGuid}", "Customer not found.", "Back to Customers", "Edit Customer");
-        await NotFoundPageTestHelpers.AssertNotFoundPage(Page, NavigateTo, $"/customers/{randomGuid}/edit", "Customer not found.", "Back to Customers");
-        await NotFoundPageTestHelpers.AssertNotFoundPageWithHiddenAction(Page, NavigateTo, $"/bookings/{randomGuid}", "Booking not found.", "Back to List", "Edit Booking");
-        await NotFoundPageTestHelpers.AssertNotFoundPage(Page, NavigateTo, $"/bookings/{randomGuid}/edit", "Booking not found.", "Back to Bookings");
-
         await NavigateTo($"/tours/{randomGuid}");
+
+        // Assert
+        await NotFoundPageTestHelpers.ShouldShowNotFoundWithoutAction(Page, "Tour not found.", "Back to Tours", "Edit Tour");
+
+        // Act
+        await NavigateTo($"/edittour/{randomGuid}");
+
+        // Assert
+        await NotFoundPageTestHelpers.ShouldShowNotFound(Page, "Tour not found.", "Back to Tours");
+
+        // Act
+        await NavigateTo($"/customers/{randomGuid}");
+
+        // Assert
+        await NotFoundPageTestHelpers.ShouldShowNotFoundWithoutAction(Page, "Customer not found.", "Back to Customers", "Edit Customer");
+
+        // Act
+        await NavigateTo($"/customers/{randomGuid}/edit");
+
+        // Assert
+        await NotFoundPageTestHelpers.ShouldShowNotFound(Page, "Customer not found.", "Back to Customers");
+
+        // Act
+        await NavigateTo($"/bookings/{randomGuid}");
+
+        // Assert
+        await NotFoundPageTestHelpers.ShouldShowNotFoundWithoutAction(Page, "Booking not found.", "Back to List", "Edit Booking");
+
+        // Act
+        await NavigateTo($"/bookings/{randomGuid}/edit");
+
+        // Assert
+        await NotFoundPageTestHelpers.ShouldShowNotFound(Page, "Booking not found.", "Back to Bookings");
+
+        // Act
+        await NavigateTo($"/tours/{randomGuid}");
+
+        // Assert
         await Expect(Page.Locator("[role='alert']")).ToBeVisibleAsync();
     }
 }

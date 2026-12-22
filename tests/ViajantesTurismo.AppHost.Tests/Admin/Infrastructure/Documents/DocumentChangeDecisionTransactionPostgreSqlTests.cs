@@ -33,10 +33,7 @@ public sealed class DocumentChangeDecisionTransactionPostgreSqlTests(AppHostPost
         persisted.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var rejection = audits.ShouldHaveSingleItem();
-        rejection.ShouldRecordRejection(operation, DocumentAuditReasonCode.StateConflict);
-        rejection.DocumentId.ShouldBe(document.Latest().Id);
-        rejection.BookingId.ShouldBe(document.BookingId);
-        rejection.DocumentRevision.ShouldBe(1);
+        rejection.ShouldRecordRejectionOfFirstRevision(operation, DocumentAuditReasonCode.StateConflict, document.Latest().Id, document.BookingId);
     }
 
     [Theory]

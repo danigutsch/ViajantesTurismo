@@ -22,13 +22,13 @@ public sealed class UploadImageKeyboardCancelTests : ManagementWebBrowserTestBas
     public async Task Keyboard_users_can_inspect_and_remove_files_from_the_native_multiple_picker()
     {
         // Arrange
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
+        await NavigateTo(catalog.UploadPage);
         var first = new FilePayload { Name = "cover.png", MimeType = "image/png", Buffer = [0x01] };
         var second = new FilePayload { Name = "trail.webp", MimeType = "image/webp", Buffer = [0x01, 0x02] };
 
         // Act
         await BrowserFileSelection.Select(Page, "#imageFile", [first, second]);
-        var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
+        var selected = Page.SelectedImages();
         await Expect(selected.GetByRole(AriaRole.Listitem)).ToHaveCountAsync(2);
         await Expect(selected.GetByText("2 bytes")).ToBeVisibleAsync();
         var remove = selected.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Remove trail.webp" });
@@ -39,7 +39,7 @@ public sealed class UploadImageKeyboardCancelTests : ManagementWebBrowserTestBas
         await Expect(selected.GetByRole(AriaRole.Listitem)).ToHaveCountAsync(1);
         await Expect(selected.GetByText("cover.png")).ToBeVisibleAsync();
         await Expect(selected.GetByText("trail.webp")).ToHaveCountAsync(0);
-        catalog.UploadStarted.IsCompleted.ShouldBeFalse();
+        catalog.ShouldNotHaveStartedAnUpload();
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class UploadImageKeyboardCancelTests : ManagementWebBrowserTestBas
     {
         // Arrange
         catalog.CompleteUploads = true;
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
+        await NavigateTo(catalog.UploadPage);
         var first = new FilePayload { Name = "cover.png", MimeType = "image/png", Buffer = [0x01] };
         var second = new FilePayload { Name = "trail.webp", MimeType = "image/webp", Buffer = [0x01, 0x02] };
         await BrowserFileSelection.Select(Page, "#imageFile", [first, second]);
@@ -58,7 +58,7 @@ public sealed class UploadImageKeyboardCancelTests : ManagementWebBrowserTestBas
         await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Upload queued images" }).ClickAsync();
 
         // Assert
-        var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
+        var selected = Page.SelectedImages();
         await Expect(selected.GetByText("Image uploaded and awaiting processing.")).ToHaveCountAsync(2);
         catalog.UploadedNames.ShouldBe([first.Name, second.Name]);
     }
@@ -68,7 +68,7 @@ public sealed class UploadImageKeyboardCancelTests : ManagementWebBrowserTestBas
     {
         // Arrange
         catalog.CompleteUploads = true;
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
+        await NavigateTo(catalog.UploadPage);
         const string imagePickerLabel = "label[for='imageFile']";
         (string Name, string MediaType, int Length)[] files = [("cover.png", "image/png", 1), ("trail.webp", "image/webp", 2)];
 
@@ -81,7 +81,7 @@ public sealed class UploadImageKeyboardCancelTests : ManagementWebBrowserTestBas
 
         // Act
         var dropCanceled = await BrowserFileSelection.DispatchFileDrag(Page, imagePickerLabel, "drop", files);
-        var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
+        var selected = Page.SelectedImages();
         await Expect(selected.GetByText("cover.png")).ToBeVisibleAsync();
         await Expect(selected.GetByText("trail.webp")).ToBeVisibleAsync();
         await Page.Locator("#altText").FillAsync("A cover image");
@@ -99,13 +99,13 @@ public sealed class UploadImageKeyboardCancelTests : ManagementWebBrowserTestBas
     public async Task A_file_drop_applies_picker_validation_and_prevents_navigation_outside_the_zone()
     {
         // Arrange
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
+        await NavigateTo(catalog.UploadPage);
         const int overLimit = (int)ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxMediaUploadBytes + 1;
         (string Name, string MediaType, int Length)[] files = [("notes.txt", "text/plain", 10), ("large.png", "image/png", overLimit)];
 
         // Act
         var outsideDropCanceled = await BrowserFileSelection.DispatchFileDrag(Page, "h1", "drop", files);
-        var selected = Page.GetByRole(AriaRole.List, new PageGetByRoleOptions { Name = "Selected images" });
+        var selected = Page.SelectedImages();
 
         // Assert
         outsideDropCanceled.ShouldBeTrue();
@@ -119,14 +119,14 @@ public sealed class UploadImageKeyboardCancelTests : ManagementWebBrowserTestBas
         await Expect(selected.GetByText("Select a JPEG, PNG, WebP, or AVIF image.")).ToBeVisibleAsync();
         await Expect(selected.GetByText("Select an image no larger than 5 MiB.")).ToBeVisibleAsync();
         await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Upload queued images" })).ToBeDisabledAsync();
-        catalog.UploadStarted.IsCompleted.ShouldBeFalse();
+        catalog.ShouldNotHaveStartedAnUpload();
     }
 
     [Fact]
     public async Task Keyboard_cancel_of_a_held_image_upload_reports_canceled_and_focuses_the_status_region()
     {
         // Arrange
-        await NavigateTo($"/catalog/tours/{catalog.Tour.Id}/images/upload");
+        await NavigateTo(catalog.UploadPage);
         await BrowserFileSelection.Select(Page, "#imageFile", "cover.png", "image/png", "not-really-a-png");
         await Page.Locator("#altText").FillAsync("A cover image");
         await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Upload image" }).ClickAsync();

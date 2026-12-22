@@ -23,10 +23,9 @@ public sealed class DocumentMaintenanceApiTests(ApiFixture fixture) : IClassFixt
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         using var document = JsonDocument.Parse(content);
-        var properties = document.RootElement.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
-        properties.ShouldBe(["auditRuns", "draftRuns", "idempotencyRuns", "schedules"]);
+        document.RootElement.ShouldHaveExactlyProperties(["auditRuns", "draftRuns", "idempotencyRuns", "schedules"]);
         document.RootElement.GetProperty("schedules").GetArrayLength().ShouldBe(3);
     }
 
@@ -87,11 +86,10 @@ public sealed class DocumentMaintenanceApiTests(ApiFixture fixture) : IClassFixt
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.ShouldNotBeStored();
         using var document = JsonDocument.Parse(content);
         var schedule = document.RootElement.GetProperty("schedule");
-        schedule.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray()
-            .ShouldBe(["activeRun", "fixedDelay", "isDue", "isPaused", "job", "latestRun", "nextDueAtUtc"]);
+        schedule.ShouldHaveExactlyProperties(["activeRun", "fixedDelay", "isDue", "isPaused", "job", "latestRun", "nextDueAtUtc"]);
         var reportedJob = schedule.GetProperty("job").GetString().ShouldNotBeNull();
         reportedJob.ShouldBe(expectedJob);
         schedule.GetProperty("isPaused").GetBoolean().ShouldBeFalse();

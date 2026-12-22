@@ -1,8 +1,6 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Testing;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Contracts.Http;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes.ApiClients;
 using ViajantesTurismo.AppHost.Tests.Management.Browser;
@@ -27,7 +25,7 @@ public sealed class CustomerOptionsPrerenderTests(HostedTestFixture fixture)
         var query = new CustomerOptionQueryProbe();
         await using var adminApi = CustomerOptionPostgreSqlScenario.Host(database.ConnectionString, query);
         using var adminHttp = adminApi.CreateClientAs("Reader");
-        var client = new CustomersApiClient(adminHttp, NullLogger<CustomersApiClient>.Instance);
+        var client = adminHttp.CreateCustomersClient();
         var booking = DtoBuilders.BuildBookingDto(customerId: matching[0], companionId: matching[^1], companionName: "Retained Companion");
         var bookings = new FakeBookingsApiClient();
         bookings.AddBooking(booking);
@@ -37,7 +35,7 @@ public sealed class CustomerOptionsPrerenderTests(HostedTestFixture fixture)
         await using var management = await ManagementWebBrowserHost.StartWithClients(
             ct, bookings: bookings, customers: client, tours: tours,
             clock: TimeProvider.System);
-        using var browser = new HttpClient { BaseAddress = management.BaseUri, Timeout = TimeSpan.FromSeconds(15) };
+        using var browser = management.CreateBrowserClient(TimeSpan.FromSeconds(15));
 
         // Act
         var html = await browser.GetStringAsync(new Uri("/customers/create/accommodation", UriKind.Relative), ct);
