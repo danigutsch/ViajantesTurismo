@@ -37,4 +37,9 @@ internal sealed record PublicPageCulture(ContentCulture UrlCulture, PathString P
     /// <summary>Builds the address of this page in another culture.</summary>
     public string Switch(ContentCulture culture) =>
         CulturePath.Prepend(PagePath.HasValue ? PagePath : new PathString("/"), culture, PublicSiteCultures.Supported).ToUriComponent();
+
+    /// <summary>Builds the address of this page without the culture segment, with the query of the request that asked for it.</summary>
+    /// <param name="request">The request, or <see langword="null" /> when the page is rendered outside one.</param>
+    public string PageAddress(HttpContext? request) =>
+        (PagePath.HasValue ? PagePath.ToUriComponent() : "/") + request?.Request.QueryString.ToUriComponent();
 }

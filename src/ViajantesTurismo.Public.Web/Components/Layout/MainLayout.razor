@@ -1,4 +1,3 @@
-@using Microsoft.AspNetCore.Http.HttpResults
 @using SharedKernel.AspNetCore.Localization
 @using SharedKernel.Blazor.Consent
 @using SharedKernel.Privacy
@@ -75,24 +74,12 @@
         new(Culture.IsPortuguese ? "Galeria" : "Gallery", LinkTarget.FromString(Culture.Localize("/gallery")))
     ];
 
-    private string PagePath => Culture.PagePath.HasValue ? Culture.PagePath.ToUriComponent() : "/";
-
-    /// <summary>The page with its query, or without it when the browser sent a query that no address can carry, such as one with a control character.</summary>
-    private string PageAddress
-    {
-        get
-        {
-            var address = PagePath + HttpContext?.Request.QueryString.ToUriComponent();
-            return RedirectHttpResult.IsLocalUrl(address) ? address : PagePath;
-        }
-    }
-
     private IReadOnlyList<LanguageLink> Languages =>
     [
         .. PublicSiteCultures.Supported.Cultures.Select(culture => new LanguageLink(
             PublicSiteCultures.ContentLanguage(culture),
             PublicSiteCultures.NativeName(culture),
-            LinkTarget.FromString(CultureChoice.Address(culture, PageAddress)),
+            LinkTarget.FromString(CultureChoice.AddressOrHome(culture, Culture.PageAddress(HttpContext))),
             culture.Equals(Culture.UrlCulture)))
     ];
 }

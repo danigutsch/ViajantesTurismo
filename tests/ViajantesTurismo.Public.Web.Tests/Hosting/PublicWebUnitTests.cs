@@ -81,6 +81,36 @@ public sealed class PublicWebUnitTests
     }
 
     [Theory]
+    [InlineData("/en/gallery", "?page=2", "/gallery?page=2")]
+    [InlineData("/en", "?page=2", "/?page=2")]
+    [InlineData("/en/gallery", "", "/gallery")]
+    public void The_address_of_a_page_carries_the_query_of_its_request(string path, string query, string expected)
+    {
+        // Arrange
+        var culture = PublicPageCulture.FromPath(new PathString(path));
+        var request = new DefaultHttpContext { Request = { QueryString = new QueryString(query) } };
+
+        // Act
+        var address = culture.PageAddress(request);
+
+        // Assert
+        address.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void The_address_of_a_page_rendered_outside_a_request_has_no_query()
+    {
+        // Arrange
+        var culture = PublicPageCulture.FromPath(new PathString("/pt/gallery"));
+
+        // Act
+        var address = culture.PageAddress(request: null);
+
+        // Assert
+        address.ShouldBe("/gallery");
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
