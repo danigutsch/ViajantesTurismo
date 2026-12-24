@@ -33,7 +33,7 @@ not reference `ViajantesTurismo.Management.Web` or operator-only UI dependencies
 | Shared presentation | `Components/Shared` owns the tour card, rendition mapping, and common page-head rendering | `Components/Shared` and `SearchMetadata` |
 | Catalog | `Catalog` owns the anonymous outbound client and its request pipeline. Catalog contracts own the DTOs and client implementation | `Catalog` |
 | Branding | `Branding` owns the public client and theme mapping used by the layout and stylesheet | `Branding` |
-| Privacy | `Privacy` owns the consent, page-view, tag, conversion and operator profile registration; `Components/Pages/Privacy` owns the cookie policy and the privacy notice; `PublicWebLanguageChoice` owns the language switch | `Hosting/PublicWebConsentTests`, `PublicWebPrivacyPagesTests`, `PublicWebPrivacyCatalogTests` and `PublicWebLanguageChoiceTests` |
+| Privacy | `Privacy` owns the consent, page-view, tag, conversion and operator profile registration; `Components/Pages/Privacy` owns the cookie policy and the privacy notice; `MapCultureChoice` and `LanguageSwitcher` own the language switch | `Hosting/PublicWebConsentTests`, `PublicWebPrivacyPagesTests`, `PublicWebPrivacyCatalogTests` and `PublicWebLanguageChoiceTests` |
 | Hosting | `Program.cs`, host endpoints, culture and canonical links, cache, security, and the layout span features | `Hosting` and `SearchMetadata` |
 
 The host composes the Catalog and Branding clients through their registration extensions. It also owns anonymous
@@ -57,10 +57,12 @@ consent is on by default: each feature turns on by configuration alone.
 - Every cookie and data flow is declared in the privacy catalog. `UseConsent` fails a Development or test request that
   sets an undeclared cookie, and `ApprovedPrivacyCatalogs` in the tests holds the approved declarations: a change to
   what the site declares fails `PublicWebPrivacyCatalogTests` until the approved text is updated on purpose.
+- Declarations are written in English. On the Portuguese pages the consent package translates the texts of its own features,
+  and `PublicWebPrivacy.PortugueseTexts` those that the site declares itself. A test fails while one is missing.
 - The banner renders only when a configured feature needs consent. The decision is kept in the `consent` cookie for
   182 days, and a changed catalog asks again. The cookie policy page carries the form that changes or withdraws it.
 - A page view reaches Umami only after the visitor consented to Analytics. The site declares that the record of a visit is
-  kept for 13 months (396 days); Umami deletes nothing by itself, so the operator deletes older records in its database.
+  kept for 13 months; Umami deletes nothing by itself, so the operator deletes older records in its database.
 - Without a tag the content security policy admits only the site. With one, it also admits the sources that the configured
   tags need, and `script-src` carries a nonce per response.
 - The language switcher is a form that posts to `/language/{culture}`. It remembers the choice in the session cookie
@@ -84,14 +86,14 @@ consent is on by default: each feature turns on by configuration alone.
 
 ## SharedKernel building blocks
 
-- `PandaBear.SharedKernel.Blazor.Site`: `SiteHeader`, `SiteFooter`, `Hero`, `Section`,
+- `PandaBear.SharedKernel.Blazor.Site`: `SiteHeader`, `LanguageSwitcher`, `SiteFooter`, `Hero`, `Section`,
   `Card`/`CardGrid`, `ButtonLink`, `PageHead` and `site.css`.
 - `PandaBear.SharedKernel.AspNetCore.Localization`: `UseCulturePathRedirect` (also the 301 for a culture in another spelling),
-  `UsePathRequestLocalization`, `RememberCulture`, `AddCultureChoiceCookie`, `CulturePath`.
+  `UsePathRequestLocalization`, `MapCultureChoice`, `AddCultureChoiceCookie`, `CulturePath`.
 - `PandaBear.SharedKernel.AspNetCore.Seo`: `MapRobotsTxt`, `SitemapXmlSerializer` with `SitemapAlternate`.
 - `PandaBear.SharedKernel.AspNetCore.Consent` and `PandaBear.SharedKernel.Blazor.Consent`: `AddConsent`, `UseConsent`,
   `MapConsent`, `ConsentBanner`, `ConsentPreferences`, `CookiePolicyTable`, `AddOperatorProfile`, `PrivacyNotice`,
-  `GoogleTag`, `MetaPixel` and `TagContentSecurityPolicy`.
+  `OperatorIdentification`, `GoogleTag`, `MetaPixel` and `TagContentSecurityPolicy`.
 - `PandaBear.SharedKernel.AspNetCore.WebAnalytics` and `PandaBear.SharedKernel.AspNetCore.Conversions`: `AddPageViews().AddUmami()`
   and `AddConversions().AddGa4().AddMeta()`.
 - `PandaBear.SharedKernel.HttpCaching.AspNetCore`: `UseDefaultPublicCaching` makes successful anonymous pages public for

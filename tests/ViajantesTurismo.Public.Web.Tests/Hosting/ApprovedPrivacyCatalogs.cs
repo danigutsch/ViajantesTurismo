@@ -56,7 +56,7 @@ internal static class ApprovedPrivacyCatalogs
     /// <summary>The catalog when Umami, the Google tag, the Meta Pixel and both conversion targets are configured.</summary>
     public const string WithEveryTracker =
         """
-        version: 6e115977a58c9af8
+        version: 09187be1cb99fa6f
         requires consent: Analytics, Marketing
 
         feature: Antiforgery
@@ -142,7 +142,7 @@ internal static class ApprovedPrivacyCatalogs
           purpose: Counts page views on the operator's own Umami server, from the server, without a script or a cookie.
           category: Analytics
           requires consent: yes
-          retention: 396.00:00:00
+          retention: P13M
           storage keys: none
           data: browser User-Agent, client address shortened to its network, first language tag of Accept-Language, host name, page path and utm_* query values, referring page on another site, without query or fragment
           processor: Umami (self-hosted) | The operator's own server | self-hosted | no notice link

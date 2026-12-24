@@ -116,8 +116,8 @@ public sealed class PublicWebPrivacyPagesTests
     }
 
     [Theory]
-    [InlineData("/en/privacy", "396 days", "Daily totals")]
-    [InlineData("/pt/privacy", "396 dias", "totais diários")]
+    [InlineData("/en/privacy", "13 months", "Daily totals")]
+    [InlineData("/pt/privacy", "13 meses", "totais diários")]
     public async Task The_privacy_notice_states_how_long_visit_records_and_anonymous_totals_are_kept(string path, string period, string totals)
     {
         // Arrange
@@ -129,6 +129,54 @@ public sealed class PublicWebPrivacyPagesTests
         // Assert
         page.DecodedText.ShouldContain(period, StringComparison.Ordinal);
         page.DecodedText.ShouldContain(totals, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("/en/cookies", "13 months")]
+    [InlineData("/pt/cookies", "13 meses")]
+    public async Task The_cookie_policy_states_how_long_visit_records_are_kept(string path, string period)
+    {
+        // Arrange
+        await using var site = PublicSite.WithUmamiOnly();
+
+        // Act
+        using var page = await site.Get(path);
+
+        // Assert
+        page.DecodedText.ShouldContain(period, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("/pt/cookies")]
+    [InlineData("/pt/privacy")]
+    public async Task Portuguese_pages_show_no_declared_text_in_english(string path)
+    {
+        // Arrange
+        await using var site = PublicSite.WithEveryTracker();
+        var declaredInEnglish = DeclaredTexts.Of(site.PrivacyCatalog);
+
+        // Act
+        using var page = await site.Get(path);
+
+        // Assert
+        page.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var shown = declaredInEnglish.Where(text => page.DecodedText.Contains(text, StringComparison.Ordinal));
+        shown.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_privacy_notice_in_english_shows_every_purpose_and_data_category_as_declared()
+    {
+        // Arrange
+        await using var site = PublicSite.WithEveryTracker();
+        var declared = DeclaredTexts.OfProcessing(site.PrivacyCatalog);
+
+        // Act
+        using var page = await site.Get("/en/privacy");
+
+        // Assert
+        var missing = declared.Where(text => !page.DecodedText.Contains(text, StringComparison.Ordinal));
+        missing.ShouldBeEmpty();
     }
 
     [Theory]

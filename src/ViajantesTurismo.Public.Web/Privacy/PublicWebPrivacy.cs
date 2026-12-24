@@ -21,10 +21,12 @@ internal static class PublicWebPrivacy
     /// <summary>The configuration key of the Meta Pixel id; without it no pixel is rendered or declared.</summary>
     public const string MetaPixelIdKey = "PublicWeb:Privacy:MetaPixel:PixelId";
 
+    private const string PageDeliveryPurpose = "Delivers the pages the visitor asks for and protects the site against abuse.";
+
     /// <summary>What the site processes for every visitor, whatever is configured: the technical data of each request.</summary>
     private static readonly ProcessingDeclaration PageDelivery = new(
         "Page delivery",
-        "Delivers the pages the visitor asks for and protects the site against abuse.",
+        PageDeliveryPurpose,
         ConsentCategory.StrictlyNecessary,
         dataFlow: new DataFlowDeclaration(["client address", "browser User-Agent", "page address"]));
 
@@ -35,7 +37,19 @@ internal static class PublicWebPrivacy
     /// How long the record of each visit is kept in Umami: 13 months, stated in the cookie policy and the privacy notice. The operator
     /// deletes older records in Umami's database.
     /// </summary>
-    public static readonly TimeSpan VisitRetention = TimeSpan.FromDays(396);
+    public static readonly RetentionPeriod VisitRetention = RetentionPeriod.FromMonths(13);
+
+    /// <summary>
+    /// Gets the Brazilian Portuguese words of the site's own declarations, by the text as declared. The consent package has those of the
+    /// features it knows.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> PortugueseTexts
+    {
+        get;
+    } = new Dictionary<string, string>
+    {
+        [PageDeliveryPurpose] = "Entrega as páginas que o visitante pede e protege o site contra abusos."
+    };
 
     /// <summary>
     /// Adds consent, the operator profile of the privacy notice, the language cookie, and every analytics or marketing feature whose setting is present:

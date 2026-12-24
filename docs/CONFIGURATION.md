@@ -52,11 +52,11 @@ options) are bound by those packages; this list names the sections and the keys 
 | `OperatorProfile:Regimes:{n}` | None; one required outside Development | `Gdpr` or `Lgpd` | Yes | `ViajantesTurismo.Public.Web` | Which lists of rights the notice shows. |
 | `OperatorProfile:SupervisoryAuthorities:{n}:Name`, `:ComplaintAddress` and `:Region` | None; one entry with `Name` and `ComplaintAddress` required outside Development | `ComplaintAddress` is an absolute `https` address; `Region` is optional | Yes | `ViajantesTurismo.Public.Web` | Who takes complaints. |
 | `OperatorProfile:LegalBases:{n}:Feature`, `:Basis` and `:Interest` | None; an entry each for `Antiforgery`, `Consent`, `Localization` and `Page delivery` required outside Development | `Basis` is `LegitimateInterests`, `Contract` or `LegalObligation`; `Interest` is required with `LegitimateInterests` | Yes | `ViajantesTurismo.Public.Web` | The legal basis of each processing that needs no consent. |
-| `OperatorProfile:Transfers:{n}:Processor` or `:Region`, `:Safeguard` and `:CopyAddress` | None; outside Development required for each configured third-party recipient outside `Regions` | `Safeguard` is `AdequacyDecision`, `StandardContractualClauses` or `Consent` | Yes | `ViajantesTurismo.Public.Web` | The safeguard of an international transfer and, optionally, where to obtain a copy. |
+| `OperatorProfile:Transfers:{n}:Processor` or `:Region`, `:Safeguard` and `:CopyAddress` | None; outside Development required for each configured third-party recipient outside `Regions` | `Processor` is the recipient as the notice names it, such as `Google LLC`; `Safeguard` is `AdequacyDecision`, `StandardContractualClauses` or `Consent` | Yes | `ViajantesTurismo.Public.Web` | The safeguard of an international transfer and, optionally, where to obtain a copy. |
 | `OperatorProfile:DataProtectionOfficer:Name` and `:Email` | None | `Email` is required when the section is present | Yes | `ViajantesTurismo.Public.Web` | The data protection officer, for an operator that has one. |
 | `OperatorProfile:Representative:Name`, `:PostalAddress` and `:Email` | None | All three when the section is present | Yes | `ViajantesTurismo.Public.Web` | The representative, for an operator that needs one. |
-| `OperatorProfile:ServerLogRetention` | None; the notice has no line about server logs | Positive time span, such as `30.00:00:00` | Yes | `ViajantesTurismo.Public.Web` | How long server logs are kept. |
-| `OperatorProfile:Retention:{n}:Label` and `:Period` | None | `Period` is a positive time span; both parts when an entry is present | Yes | `ViajantesTurismo.Public.Web` | How long other data is kept that no feature declares. |
+| `OperatorProfile:ServerLogRetention` | None; the notice has no line about server logs | [Period](#operator-profile-periods), such as `30.00:00:00` or `P6M` | Yes | `ViajantesTurismo.Public.Web` | How long server logs are kept. |
+| `OperatorProfile:Retention:{n}:Label` and `:Period` | None | `Period` is a [period](#operator-profile-periods), such as `P5Y`; both parts when an entry is present | Yes | `ViajantesTurismo.Public.Web` | How long other data is kept that no feature declares. |
 | `OperatorProfile:Localized:{culture}:...` | None; the texts of the profile apply | `en-US`, `pt-BR` or a parent culture; only texts and links can differ | Yes | `ViajantesTurismo.Public.Web` | Texts of the profile on the pages in one language. An invalid key or value fails startup in every environment. |
 | `PublicWeb:Privacy:GoogleTag:MeasurementId` | None; the Google tag is off | Google Analytics measurement id | Yes | `ViajantesTurismo.Public.Web` | Turns on the Google tag in Basic consent mode after Analytics consent. See [Public Web](../src/ViajantesTurismo.Public.Web/README.md#privacy-and-consent). |
 | `PublicWeb:Privacy:MetaPixel:PixelId` | None; the Meta Pixel is off | Meta Pixel id | Yes | `ViajantesTurismo.Public.Web` | Turns on the Meta Pixel after Marketing consent. |
@@ -164,6 +164,19 @@ Production configuration rules:
 - use `__` for environment variable hierarchy delimiters
 - keep secrets out of source-controlled settings files
 - validate unsafe values at startup with `ValidateOnStart`
+
+### Operator profile periods
+
+`OperatorProfile:ServerLogRetention` and `OperatorProfile:Retention:{n}:Period` take a positive period. The privacy notice
+shows it in the unit in which it is written:
+
+| Value | Privacy notice in English | Privacy notice in Portuguese |
+| --- | --- | --- |
+| `30.00:00:00` | 30 days | 30 dias |
+| `P13M` | 13 months | 13 meses |
+| `P5Y` or `P60M` | 5 years | 5 anos |
+
+Months and years are calendar units. `P1Y6M` is 18 months.
 
 ### Role to permission maps
 

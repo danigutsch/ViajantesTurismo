@@ -1,3 +1,4 @@
+using SharedKernel.AspNetCore.Localization;
 using SharedKernel.BuildingBlocks;
 
 namespace ViajantesTurismo.Public.Web;
@@ -28,7 +29,7 @@ internal static class PublicSiteCultures
     /// </summary>
     public static IReadOnlyCollection<PathString> UnlocalizedPrefixes => Unlocalized;
 
-    private static readonly PathString[] Unlocalized = [new("/Error"), new("/health"), new("/alive"), new("/catalog"), new("/api"), new("/consent"), new(PublicWebLanguageChoice.Prefix)];
+    private static readonly PathString[] Unlocalized = [new("/Error"), new("/health"), new("/alive"), new("/catalog"), new("/api"), new("/consent"), new(CultureChoice.DefaultPrefix)];
 
     /// <summary>Maps a URL culture to the content language the Catalog API and the page metadata use.</summary>
     /// <param name="urlCulture">A supported URL culture.</param>

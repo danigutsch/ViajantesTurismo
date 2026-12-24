@@ -107,7 +107,7 @@ public sealed class PublicWebCultureTests
 
         // Assert
         content.ShouldContain("aria-label=\"Navega&#xE7;&#xE3;o principal\"", StringComparison.Ordinal);
-        content.ShouldContain("<form method=\"post\" class=\"public-language-switcher\" aria-label=\"Idioma\" action=\"/pt/gallery\">", StringComparison.Ordinal);
+        content.ShouldContain("<form method=\"post\" class=\"site-language-switcher\" aria-label=\"Idioma\" action=\"/pt/gallery\">", StringComparison.Ordinal);
         content.ShouldContain("<a href=\"/pt/gallery#main-content\" target=\"_top\" class=\"site-skip-link\">Ir para o conte&#xFA;do</a>", StringComparison.Ordinal);
         content.ShouldContain("<button type=\"submit\" formaction=\"/language/en?page=%2Fgallery\" lang=\"en-US\">English</button>", StringComparison.Ordinal);
         content.ShouldContain("<button type=\"submit\" formaction=\"/language/pt?page=%2Fgallery\" lang=\"pt-BR\" aria-current=\"true\">Portugu&#xEA;s</button>", StringComparison.Ordinal);
