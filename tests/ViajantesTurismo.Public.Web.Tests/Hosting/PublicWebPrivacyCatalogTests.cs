@@ -46,7 +46,7 @@ public sealed class PublicWebPrivacyCatalogTests
         // Assert
         pageViews.RequiresConsent.ShouldBeTrue();
         pageViews.Category.ShouldBe(ConsentCategory.Analytics);
-        pageViews.Retention.ShouldBe(TimeSpan.FromDays(396));
+        pageViews.Retention.ShouldBe(RetentionPeriod.FromTimeSpan(TimeSpan.FromDays(396)));
         site.PrivacyCatalog.CategoriesRequiringConsent.ShouldBe([ConsentCategory.Analytics]);
     }
 }

@@ -23,7 +23,6 @@ using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Resources;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
-using ViajantesTurismo.ServiceDefaults.Authorization;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
@@ -46,7 +45,8 @@ builder.Services.AddApiSecurity(
         builder.Configuration,
         builder.Environment,
         ApiAudienceNames.Admin,
-        builder.Services.AddRolePermissions(
+        ViajantesTurismo.ServiceDefaults.Authorization.RolePermissionServiceCollectionExtensions.AddRolePermissions(
+            builder.Services,
             builder.Configuration,
             AdminAuthorization.RolePermissionsSectionName,
             AdminAuthorization.PermissionsByRole))

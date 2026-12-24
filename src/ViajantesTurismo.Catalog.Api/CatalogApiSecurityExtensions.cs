@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using SharedKernel.AspNetCore.Authentication;
 using ViajantesTurismo.Branding.AspNetCore;
 using ViajantesTurismo.Resources;
-using ViajantesTurismo.ServiceDefaults.Authorization;
 
 namespace ViajantesTurismo.Catalog.Api;
 
@@ -22,7 +21,8 @@ internal static class CatalogApiSecurityExtensions
     /// <param name="environment">The host environment.</param>
     public static void AddCatalogAndBrandingApiSecurity(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
-        var catalogPermissionsByRole = services.AddRolePermissions(
+        var catalogPermissionsByRole = ServiceDefaults.Authorization.RolePermissionServiceCollectionExtensions.AddRolePermissions(
+            services,
             configuration,
             CatalogAuthorization.RolePermissionsSectionName,
             CatalogAuthorization.PermissionsByRole);
