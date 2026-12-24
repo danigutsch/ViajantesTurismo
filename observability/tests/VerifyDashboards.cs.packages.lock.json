@@ -13,9 +13,9 @@
       },
       "PandaBear.SharedKernel.Documentation": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1799.1, )",
-        "resolved": "0.1.0-alpha.1799.1",
-        "contentHash": "dS8d0WwE6pRXm9NJIo8IJfiZuudGQR1KLE3eUQlIQpUB4EpQBUKICYv9/RvLB3btWcpIw/SzWp7wUg+TJQaRbA==",
+        "requested": "[0.1.0-alpha.1819.1, )",
+        "resolved": "0.1.0-alpha.1819.1",
+        "contentHash": "Z9vfTA9PVkp89hIZoIOjJymFoXcTDsEWXNYBXSN6UWnVpeszZQk+U8Oldg3P0LiZTwUsmzn2U1iynd4MjSlAAg==",
         "dependencies": {
           "Microsoft.CodeAnalysis.Analyzers": "5.12.0",
           "Microsoft.CodeAnalysis.CSharp": "5.12.0"
@@ -23,15 +23,15 @@
       },
       "PandaBear.SharedKernel.Style.Analyzers": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1799.1, )",
-        "resolved": "0.1.0-alpha.1799.1",
-        "contentHash": "Qjv9By5k/1y5lryC4/yiCBa/Vkoa5qbaOGyR2XMRCoaxbDp6m/xBmJavf7QSuwGFkYT+AHtPGWoOZMN3R9d5+w=="
+        "requested": "[0.1.0-alpha.1819.1, )",
+        "resolved": "0.1.0-alpha.1819.1",
+        "contentHash": "jguD0F7YeQOBE53YnkX5I+TbMEILhTVsHqWGjBVgX8UI9pGvfzBwJwhiRHKxnPJkBB6MEazHJNgvfZFyoOp9GQ=="
       },
       "PandaBear.SharedKernel.Style.CodeFixes": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1799.1, )",
-        "resolved": "0.1.0-alpha.1799.1",
-        "contentHash": "o5MEyJeqj1PtykEasgdABUZQEHRIyiee6Z0Pvd81wYX8WDfmwoHYYqvcHSNTth+wgcVtak5u2WCop1Jiyg/srw=="
+        "requested": "[0.1.0-alpha.1819.1, )",
+        "resolved": "0.1.0-alpha.1819.1",
+        "contentHash": "tl7te4Ck6WnFfeocn1EKO4RBpllJ5VvRiJ5DXUWTkNd490W1VSwMhf9rsWgvC+ukV/wx9UrF9nkvVA7eFTEJfA=="
       },
       "Microsoft.Bcl.AsyncInterfaces": {
         "type": "Transitive",
