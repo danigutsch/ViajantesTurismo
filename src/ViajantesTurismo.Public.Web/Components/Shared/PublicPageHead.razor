@@ -2,7 +2,7 @@
 @using SharedKernel.AspNetCore.Seo
 @inject IOptions<CanonicalOriginOptions> SitemapOptions
 
-<PageHead Title="@Title"
+<PageHead Title="@(AppendBrand ? PublicBranding.DocumentTitle(Branding, Title) : Title)"
           Description="@Description"
           CanonicalUrl="@Links.Canonical(Culture.UrlCulture, Path)"
           Alternates="@Links.Alternates(Path)"
@@ -15,6 +15,10 @@
     /// <summary>Gets or sets the page title.</summary>
     [Parameter, EditorRequired]
     public string Title { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether the brand name follows the title.</summary>
+    [Parameter]
+    public bool AppendBrand { get; set; }
 
     /// <summary>Gets or sets the meta description.</summary>
     [Parameter]
