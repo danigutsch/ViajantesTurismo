@@ -52,8 +52,8 @@
     "approval": {
       "file": ".config/sharedkernel-candidate.json",
       "values": {
-        "packageVersion": "0.1.0-alpha.1776.1",
-        "libraryRevision": "1a6cd36608d8c9b3f85674451ac1172cd0d6336b",
+        "packageVersion": "0.1.0-alpha.1781.1",
+        "libraryRevision": "40124943c704171a1a3ba20b67fce76fce12e931",
         "libraryDirty": false
       }
     },
