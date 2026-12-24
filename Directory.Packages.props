@@ -167,6 +167,7 @@
     <PackageVersion Include="PandaBear.SharedKernel.Blazor.Analyzers" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Blazor.Site" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.BuildingBlocks" Version="0.1.0-alpha.1757.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.CodeAnalysis" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.CommandLine.Analyzers" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.ContentRights" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.DispositionHold.Abstractions" Version="0.1.0-alpha.1757.1" />

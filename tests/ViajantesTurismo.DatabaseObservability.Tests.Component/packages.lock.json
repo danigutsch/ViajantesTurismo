@@ -422,11 +422,6 @@
           "OpenTelemetry.Api": "[1.21.0, 2.0.0)"
         }
       },
-      "PandaBear.SharedKernel.CodeAnalysis": {
-        "type": "Transitive",
-        "resolved": "0.1.0-alpha.1757.1",
-        "contentHash": "zeQnKmtGMLHj8XE3RMFk+bhk6dBVUY9oC0NYFWBGOa3r/e51l4qJGdxUKGT52UfNxIY+eM22B8mAcINF/fcvzg=="
-      },
       "PandaBear.SharedKernel.Processes": {
         "type": "Transitive",
         "resolved": "0.1.0-alpha.1757.1",
@@ -680,6 +675,12 @@
           "StackExchange.Redis": "2.13.17",
           "System.IO.Hashing": "11.0.1"
         }
+      },
+      "PandaBear.SharedKernel.CodeAnalysis": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1757.1, )",
+        "resolved": "0.1.0-alpha.1757.1",
+        "contentHash": "zeQnKmtGMLHj8XE3RMFk+bhk6dBVUY9oC0NYFWBGOa3r/e51l4qJGdxUKGT52UfNxIY+eM22B8mAcINF/fcvzg=="
       },
       "PandaBear.SharedKernel.InputNormalization": {
         "type": "CentralTransitive",

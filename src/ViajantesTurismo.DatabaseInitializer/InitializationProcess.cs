@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace ViajantesTurismo.DatabaseInitializer;
 
@@ -7,8 +8,8 @@ internal static class InitializationProcess
 {
     /// <summary>Starts the host, runs the database initialization worker, then stops and disposes the host; returns 0 on success or 1 after reporting the collected failure(s).</summary>
     [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
+        RuleCategories.Design,
+        RuleIds.CA1031,
         Justification = "The process boundary converts every startup, initialization, shutdown, and disposal failure to a nonzero exit code.")]
     public static async Task<int> Run(
         Func<IHost> createHost,

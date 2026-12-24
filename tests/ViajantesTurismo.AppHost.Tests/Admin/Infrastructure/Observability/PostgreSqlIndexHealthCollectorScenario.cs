@@ -1,6 +1,7 @@
 using PostgreSqlTestDatabase = SharedKernel.Npgsql.Testing.PostgreSqlTestDatabaseLease;
 using Npgsql;
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Observability;
 
@@ -70,8 +71,8 @@ public sealed class PostgreSqlIndexHealthCollectorScenario(HostedTestFixture sha
 
     /// <summary>Runs the statement for <paramref name="operation" /> as the monitoring role; the database is expected to reject it.</summary>
     [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
+        RuleCategories.Security,
+        RuleIds.CA2100,
         Justification = "The operation is an internal enum mapped only to fixed test SQL literals.")]
     internal async Task AttemptDataMutationAsMonitoringRole(MonitoringRoleDataOperation operation, CancellationToken ct)
     {
@@ -132,8 +133,8 @@ public sealed class PostgreSqlIndexHealthCollectorScenario(HostedTestFixture sha
     }
 
     [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
+        RuleCategories.Design,
+        RuleIds.CA1031,
         Justification = "Teardown must attempt every cleanup phase before reporting failures.")]
     private static async Task CaptureTeardownFailure(
         Func<CancellationToken, Task> operation,
@@ -151,8 +152,8 @@ public sealed class PostgreSqlIndexHealthCollectorScenario(HostedTestFixture sha
     }
 
     [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
+        RuleCategories.Security,
+        RuleIds.CA2100,
         Justification = "The role identifier has a fixed prefix and Guid.NewGuid().ToString(\"N\"); the password is Guid.NewGuid().ToString(\"N\").")]
     private static async Task ConfigureDatabase(
         NpgsqlDataSource dataSource,
@@ -188,8 +189,8 @@ public sealed class PostgreSqlIndexHealthCollectorScenario(HostedTestFixture sha
     }
 
     [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
+        RuleCategories.Security,
+        RuleIds.CA2100,
         Justification = "The role identifier has a fixed prefix and Guid.NewGuid().ToString(\"N\").")]
     private static async Task DropMonitoringRole(NpgsqlDataSource dataSource, string monitoringRoleName, CancellationToken ct)
     {

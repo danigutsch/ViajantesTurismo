@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.IntegrationTesting;
 using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
@@ -19,7 +20,7 @@ namespace ViajantesTurismo.AppHost.Tests.Infrastructure;
 /// application stack is one AppHost run wired to those containers. Tests share the stacks and own their data; only the tests
 /// that need app-wide state of their own use the isolated stack, which their collection stops when it finishes.
 /// </summary>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "DisposeAsync passes every owned resource to the ordered TestCleanup.")]
+[SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "DisposeAsync passes every owned resource to the ordered TestCleanup.")]
 public sealed class HostedTestFixture : IAsyncLifetime
 {
     /// <summary>Identifies the shared Admin stack: Admin API and Catalog API tests that own their data.</summary>

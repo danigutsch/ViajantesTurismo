@@ -1,3 +1,4 @@
+using SharedKernel.CodeAnalysis;
 using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Branding;
 using SharedKernel.Scheduling.Npgsql;
 using SharedKernel.Branding.Projection;
@@ -117,8 +118,8 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     /// target's fixture-issued name, so the target lease still drops it.
     /// </summary>
     [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
+        RuleCategories.Security,
+        RuleIds.CA2100,
         Justification = "DROP and CREATE DATABASE take no parameters; both names are fixture-issued and checked against a strict pattern first.")]
     private static async Task ReplaceWithCopy(PostgreSqlTestDatabase source, PostgreSqlTestDatabase target, CancellationToken ct)
     {
@@ -168,8 +169,8 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
 
     /// <summary>Attempts every row and table mutation on both history tables and returns the SQL state of each refusal.</summary>
     [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
+        RuleCategories.Security,
+        RuleIds.CA2100,
         Justification = "Each statement is a fixed test SQL literal.")]
     public async Task<string[]> AttemptDispositionHistoryMutations(CancellationToken ct)
     {
@@ -1195,8 +1196,8 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
 
     /// <summary>Creates the actual scheduler host with time to exercise a held-draft heartbeat.</summary>
     [SuppressMessage(
-        "Reliability",
-        "CA2000:Dispose objects before losing scope",
+        RuleCategories.Reliability,
+        RuleIds.CA2000,
         Justification = "The returned test host owns and disposes the underlying IHost.")]
     internal DurableDocumentMaintenanceTestHost CreateDurableMaintenanceHost()
     {

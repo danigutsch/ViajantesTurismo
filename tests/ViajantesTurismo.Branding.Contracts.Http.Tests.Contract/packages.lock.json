@@ -124,11 +124,6 @@
         "resolved": "5.0.0",
         "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
       },
-      "PandaBear.SharedKernel.CodeAnalysis": {
-        "type": "Transitive",
-        "resolved": "0.1.0-alpha.1757.1",
-        "contentHash": "zeQnKmtGMLHj8XE3RMFk+bhk6dBVUY9oC0NYFWBGOa3r/e51l4qJGdxUKGT52UfNxIY+eM22B8mAcINF/fcvzg=="
-      },
       "PandaBear.SharedKernel.Processes": {
         "type": "Transitive",
         "resolved": "0.1.0-alpha.1757.1",
@@ -194,6 +189,12 @@
       },
       "viajantesturismo.branding.contracts.http": {
         "type": "Project"
+      },
+      "PandaBear.SharedKernel.CodeAnalysis": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1757.1, )",
+        "resolved": "0.1.0-alpha.1757.1",
+        "contentHash": "zeQnKmtGMLHj8XE3RMFk+bhk6dBVUY9oC0NYFWBGOa3r/e51l4qJGdxUKGT52UfNxIY+eM22B8mAcINF/fcvzg=="
       },
       "PandaBear.SharedKernel.IO": {
         "type": "CentralTransitive",
