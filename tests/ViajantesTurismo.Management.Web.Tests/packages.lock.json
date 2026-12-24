@@ -125,6 +125,15 @@
           "PandaBear.SharedKernel.IO": "0.1.0-alpha.1757.1"
         }
       },
+      "PandaBear.SharedKernel.Testing.Web": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1757.1, )",
+        "resolved": "0.1.0-alpha.1757.1",
+        "contentHash": "hVBuJWOL3RmNNPrAoeZE6xxysuXNjI6ZehZDO5kvfl12nLkmJtb+GGmN4GT/mbGcCFzqOUgxfLA5qW901bt9TQ==",
+        "dependencies": {
+          "PandaBear.SharedKernel.Privacy": "0.1.0-alpha.1757.1"
+        }
+      },
       "PandaBear.SharedKernel.Testing.Xunit": {
         "type": "Direct",
         "requested": "[0.1.0-alpha.1757.1, )",
@@ -1043,6 +1052,7 @@
           "PandaBear.SharedKernel.AspNetCore.Authentication": "[0.1.0-alpha.1757.1, )",
           "PandaBear.SharedKernel.AspNetCore.Authentication.Bff": "[0.1.0-alpha.1757.1, )",
           "PandaBear.SharedKernel.AspNetCore.Authentication.Bff.Npgsql": "[0.1.0-alpha.1757.1, )",
+          "PandaBear.SharedKernel.AspNetCore.Consent": "[0.1.0-alpha.1757.1, )",
           "PandaBear.SharedKernel.AspNetCore.Seo": "[0.1.0-alpha.1757.1, )",
           "PandaBear.SharedKernel.Blazor": "[0.1.0-alpha.1757.1, )",
           "PandaBear.SharedKernel.Blazor.QuickGrid": "[0.1.0-alpha.1757.1, )",
@@ -1334,6 +1344,15 @@
           "Npgsql": "11.0.0",
           "PandaBear.SharedKernel.AspNetCore.Authentication.Bff": "0.1.0-alpha.1757.1",
           "PandaBear.SharedKernel.Npgsql": "0.1.0-alpha.1757.1"
+        }
+      },
+      "PandaBear.SharedKernel.AspNetCore.Consent": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1757.1, )",
+        "resolved": "0.1.0-alpha.1757.1",
+        "contentHash": "3yWtLnwohgwtV6U8VW1Tk1LY2cMP5R+hv6sQgmEzI7c1muqMu9AfBURmVLsWngTv7spuFWplNN0Bt7HkllmAcg==",
+        "dependencies": {
+          "PandaBear.SharedKernel.Privacy": "0.1.0-alpha.1757.1"
         }
       },
       "PandaBear.SharedKernel.AspNetCore.RateLimiting": {

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.ServiceDiscovery;
+using SharedKernel.Privacy;
 using ViajantesTurismo.Management.Web.Components;
 
 namespace ViajantesTurismo.Management.Web.Tests.Infrastructure;
@@ -57,6 +58,9 @@ internal sealed class ProductionManagementWebTestHost : IAsyncDisposable
 
     /// <summary>Starts the host on first use and returns a client for it.</summary>
     public HttpClient CreateClient() => _factory.CreateClient();
+
+    /// <summary>Starts the host on first use and returns the cookies and data flows it declares.</summary>
+    public PrivacyCatalog PrivacyCatalog => _factory.Services.GetRequiredService<PrivacyCatalog>();
 
     /// <summary>Starts the host, which must refuse to start, and returns the reason it gives.</summary>
     public Exception StartupFailure() => _factory.StartupFailure();

@@ -93,6 +93,15 @@
           "PandaBear.SharedKernel.Npgsql": "0.1.0-alpha.1757.1"
         }
       },
+      "PandaBear.SharedKernel.AspNetCore.Consent": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1757.1, )",
+        "resolved": "0.1.0-alpha.1757.1",
+        "contentHash": "3yWtLnwohgwtV6U8VW1Tk1LY2cMP5R+hv6sQgmEzI7c1muqMu9AfBURmVLsWngTv7spuFWplNN0Bt7HkllmAcg==",
+        "dependencies": {
+          "PandaBear.SharedKernel.Privacy": "0.1.0-alpha.1757.1"
+        }
+      },
       "PandaBear.SharedKernel.AspNetCore.Seo": {
         "type": "Direct",
         "requested": "[0.1.0-alpha.1757.1, )",

@@ -18,6 +18,7 @@
         <PackageReference Include="PandaBear.SharedKernel.AspNetCore.Authentication" />
         <PackageReference Include="PandaBear.SharedKernel.AspNetCore.Authentication.Bff" />
         <PackageReference Include="PandaBear.SharedKernel.AspNetCore.Authentication.Bff.Npgsql" />
+        <PackageReference Include="PandaBear.SharedKernel.AspNetCore.Consent" />
         <PackageReference Include="PandaBear.SharedKernel.Blazor" />
         <PackageReference Include="PandaBear.SharedKernel.Blazor.Site" />
         <PackageReference Include="PandaBear.SharedKernel.Blazor.QuickGrid" />
