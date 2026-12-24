@@ -74,16 +74,12 @@
         new(Culture.IsPortuguese ? "Galeria" : "Gallery", LinkTarget.FromString(Culture.Localize("/gallery")))
     ];
 
-    private string PagePath => Culture.PagePath.HasValue ? Culture.PagePath.ToUriComponent() : "/";
-
-    private string PageAddress => PagePath + HttpContext?.Request.QueryString.ToUriComponent();
-
     private IReadOnlyList<LanguageLink> Languages =>
     [
         .. PublicSiteCultures.Supported.Cultures.Select(culture => new LanguageLink(
             PublicSiteCultures.ContentLanguage(culture),
             PublicSiteCultures.NativeName(culture),
-            LinkTarget.FromString(CultureChoice.AddressOrHome(culture, PageAddress)),
+            LinkTarget.FromString(CultureChoice.AddressOrHome(culture, Culture.PageAddress(HttpContext))),
             culture.Equals(Culture.UrlCulture)))
     ];
 }
