@@ -203,9 +203,23 @@
     "PandaBear.SharedKernel.VictoriaMetrics.0.1.0-alpha.1799.1.nupkg": "6bfb9a5001586c1c05df175eab59312437224edc4bc71cd3f9e4b5d7f7287a25"
   },
   "consumerCompatibility": "pending",
-  "linuxPackageConsumption": "pending",
-  "windowsPackageConsumption": "pending",
+  "linuxPackageConsumption": "passed",
+  "windowsPackageConsumption": "passed",
   "apiBaselineComparison": "pending",
   "apiValidation": "passed",
-  "stablePromotion": "pending"
+  "stablePromotion": "pending",
+  "linuxPackageConsumptionFrameworks": [
+    "net11.0"
+  ],
+  "linuxNativeAot": "passed",
+  "linuxNativeAotFrameworks": [
+    "net11.0"
+  ],
+  "windowsPackageConsumptionFrameworks": [
+    "net11.0"
+  ],
+  "windowsNativeAot": "passed",
+  "windowsNativeAotFrameworks": [
+    "net11.0"
+  ]
 }
