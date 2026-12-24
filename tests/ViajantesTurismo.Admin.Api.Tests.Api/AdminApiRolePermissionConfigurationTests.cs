@@ -113,6 +113,6 @@ public sealed class AdminApiRolePermissionConfigurationTests
 
         // Assert
         var report = failure.ToString();
-        report.ShouldContain($"{RolePermissionsSection}:Auditor grants the unknown permission 'booking.read,tour.read'", StringComparison.Ordinal);
+        report.ShouldContain($"{RolePermissionsSection}:Auditor holds one text instead of a list", StringComparison.Ordinal);
     }
 }

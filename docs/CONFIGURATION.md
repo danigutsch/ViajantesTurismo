@@ -20,7 +20,8 @@ options) are bound by those packages; this list names the sections and the keys 
 | `Authentication:DataProtection:CertificatePassword` | None; required secret outside Development | Non-empty string | No | `ViajantesTurismo.Management.Web` | Password for the Data Protection key-encryption certificate. |
 | `Authentication:AllowHttpDevelopmentAuthority` | `false` | Boolean; honored only in Development | Yes | Management Web, Admin API, Catalog API | Lets a Development host use an HTTP authority. The local AppHost sets it for its Keycloak container. |
 | `Admin:Authorization:RolePermissions:{role}:{n}` | None; the built-in map applies | Admin API permission name, one per index | Yes | Admin API | The permissions each role grants. A configured map replaces the built-in one. See [role to permission maps](#role-to-permission-maps). |
-| `Catalog:Authorization:RolePermissions:{role}:{n}` | None; the built-in map applies | Catalog API permission name, one per index | Yes | Catalog API | The same for the Catalog API. The co-hosted Branding routes keep their built-in map. |
+| `Catalog:Authorization:RolePermissions:{role}:{n}` | None; the built-in map applies | Catalog API permission name, one per index | Yes | Catalog API | The same for the Catalog API. |
+| `Branding:Authorization:RolePermissions:{role}:{n}` | None; the built-in map applies | Branding permission name, one per index | Yes | Catalog API | The same for the Branding routes, which the Catalog API hosts. |
 | `AI:ImageText:LiteLlm:Endpoint` | None | Absolute HTTPS URI; HTTP only in Development | Yes | Catalog API and worker | LiteLLM-compatible provider for accessibility drafts. The provider key travels to it. |
 | `AI:ImageText:LiteLlm:ApiKey` | None | Provider key | No | Catalog API and worker | Supply it from the deployment's secret store. |
 | `AI:ImageText:LiteLlm:Model` | None | Model name | Yes | Catalog API and worker | Requested model. |
@@ -89,6 +90,7 @@ Environment variable form:
 | `Authentication:AllowHttpDevelopmentAuthority` | `Authentication__AllowHttpDevelopmentAuthority` |
 | `Admin:Authorization:RolePermissions:Reader:0` | `Admin__Authorization__RolePermissions__Reader__0` |
 | `Catalog:Authorization:RolePermissions:Operator:0` | `Catalog__Authorization__RolePermissions__Operator__0` |
+| `Branding:Authorization:RolePermissions:Operator:0` | `Branding__Authorization__RolePermissions__Operator__0` |
 | `AI:ImageText:LiteLlm:Endpoint` | `AI__ImageText__LiteLlm__Endpoint` |
 | `AI:ImageText:LiteLlm:ApiKey` | `AI__ImageText__LiteLlm__ApiKey` |
 | `AI:ImageText:LiteLlm:Model` | `AI__ImageText__LiteLlm__Model` |
@@ -180,11 +182,13 @@ Months and years are calendar units. `P1Y6M` is 18 months.
 
 ### Role to permission maps
 
-The Admin API and the Catalog API each turn the roles of a token into permissions. Without configuration they use the
-built-in maps: `PermissionsByRole` in `src/ViajantesTurismo.Admin.Api/AdminAuthorization.cs` and in
-`src/ViajantesTurismo.Catalog.Api/CatalogAuthorization.cs`. The permission names are the constants in the same files.
+The Admin API, the Catalog API and the Branding routes that the Catalog API hosts each turn the roles of a token into
+permissions. Without configuration they use the built-in maps: `PermissionsByRole` in
+`src/ViajantesTurismo.Admin.Api/AdminAuthorization.cs`, `src/ViajantesTurismo.Catalog.Api/CatalogAuthorization.cs` and
+`src/ViajantesTurismo.Branding.AspNetCore/BrandingAuthorization.cs`. The permission names are the constants in the same
+files.
 
-A deployment changes a map in the section of that API. This example lets an Operator publish and takes AI-assisted media
+A deployment changes a map in its own section. This example lets an Operator publish and takes AI-assisted media
 features away:
 
 ```json
@@ -209,9 +213,11 @@ features away:
 
 - A configured map replaces the whole built-in map. A role that it leaves out grants nothing, so list every role.
 - Role and permission names are case-sensitive. A role name must equal the role in the token.
-- Startup fails when a role grants a permission that the API does not define, and when no role holds a permission that
-  it defines. The message names each problem. A release that adds a permission therefore stops a deployment with its own
-  map until a role holds the new permission.
+- Write the whole map in one configuration source. Sources merge key by key, so an entry that a later source leaves out
+  keeps the value of an earlier one.
+- Startup fails when a role grants a permission that the API does not define, when no role holds a permission that it
+  defines, and when a role holds one text instead of a list. The message names each problem. A release that adds a
+  permission therefore stops a deployment with its own map until a role holds the new permission.
 - The map is read at startup.
 - The map does not change the staff directory. `payment.manage`, `document.hold`, `privacy.subject-request` and
   `staff.manage` also require an active Admin in the directory. While the directory is empty, every role that holds one

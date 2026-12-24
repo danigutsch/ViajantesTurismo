@@ -10,7 +10,7 @@ internal static class BrandingAuthorization
     /// <summary>Permission required to change Branding settings.</summary>
     public const string BrandingWrite = "branding.write";
 
-    /// <summary>Permissions granted to each provider role.</summary>
+    /// <summary>Permissions granted to each provider role by default.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> PermissionsByRole
     {
         get;

@@ -16,7 +16,10 @@ public static class BrandingModule
     /// <summary>The bearer scheme a co-hosting API registers for the Branding audience.</summary>
     public const string BearerScheme = "BrandingBearer";
 
-    /// <summary>The Branding role-to-permission table.</summary>
+    /// <summary>The configuration section that replaces <see cref="PermissionsByRole" /> in a deployment.</summary>
+    public const string RolePermissionsSectionName = "Branding:Authorization:RolePermissions";
+
+    /// <summary>The Branding role-to-permission table that applies by default.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> PermissionsByRole => BrandingAuthorization.PermissionsByRole;
 
     /// <summary>Adds Branding persistence, the outbox, and the SharedKernel Branding HTTP services.</summary>

@@ -45,8 +45,7 @@ builder.Services.AddApiSecurity(
         builder.Configuration,
         builder.Environment,
         ApiAudienceNames.Admin,
-        ViajantesTurismo.ServiceDefaults.Authorization.RolePermissionServiceCollectionExtensions.AddRolePermissions(
-            builder.Services,
+        builder.Services.AddRolePermissions(
             builder.Configuration,
             AdminAuthorization.RolePermissionsSectionName,
             AdminAuthorization.PermissionsByRole))
