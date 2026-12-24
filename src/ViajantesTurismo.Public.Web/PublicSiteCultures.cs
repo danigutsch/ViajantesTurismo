@@ -1,5 +1,4 @@
 using SharedKernel.BuildingBlocks;
-using SharedKernel.HttpCaching.AspNetCore;
 
 namespace ViajantesTurismo.Public.Web;
 
@@ -15,18 +14,21 @@ internal static class PublicSiteCultures
     /// <summary>Brazilian Portuguese, written as <c>pt</c> in URLs.</summary>
     public static readonly ContentCulture Portuguese = ContentCulture.Restore("pt");
 
-    private static readonly HttpCacheCultures ContentLanguages = new(["en-US", "pt-BR"]);
+    private static readonly CultureLanguageTag[] DeclaredLanguages = [new(English, ContentCulture.Restore("en-US")), new(Portuguese, ContentCulture.Restore("pt-BR"))];
 
     /// <summary>Gets the URL cultures of the site, English first and by default.</summary>
     public static SupportedCultures Supported { get; } = SupportedCultures.Create(English, [English, Portuguese]).Value;
 
+    /// <summary>Gets the content language each URL culture declares: <c>en-US</c> for <c>en</c> and <c>pt-BR</c> for <c>pt</c>.</summary>
+    public static CultureLanguageTags LanguageTags { get; } = CultureLanguageTags.Create(Supported, DeclaredLanguages).Value;
+
     /// <summary>
-    /// Path prefixes that are not pages and therefore never carry a culture: the error and health endpoints and the
-    /// catalog media and brand logo proxies. Files (a last segment with a <c>.</c>) are skipped by the culture redirect itself.
+    /// Path prefixes that are not pages and therefore never carry a culture: the error and health endpoints, the
+    /// catalog media and brand logo proxies and the consent and language choice endpoints. Files (a last segment with a <c>.</c>) are skipped by the culture redirect itself.
     /// </summary>
     public static IReadOnlyCollection<PathString> UnlocalizedPrefixes => Unlocalized;
 
-    private static readonly PathString[] Unlocalized = [new("/Error"), new("/health"), new("/alive"), new("/catalog"), new("/api")];
+    private static readonly PathString[] Unlocalized = [new("/Error"), new("/health"), new("/alive"), new("/catalog"), new("/api"), new("/consent"), new(PublicWebLanguageChoice.Prefix)];
 
     /// <summary>Maps a URL culture to the content language the Catalog API and the page metadata use.</summary>
     /// <param name="urlCulture">A supported URL culture.</param>
@@ -35,9 +37,9 @@ internal static class PublicSiteCultures
     {
         ArgumentNullException.ThrowIfNull(urlCulture);
 
-        var contentLanguage = ContentLanguages.Normalize(urlCulture.Value)
-            ?? throw new ArgumentException("The culture is not a public site culture.", nameof(urlCulture));
-        return ContentCulture.Restore(contentLanguage);
+        return Supported.Contains(urlCulture)
+            ? LanguageTags.LanguageTagOf(urlCulture)
+            : throw new ArgumentException("The culture is not a public site culture.", nameof(urlCulture));
     }
 
     /// <summary>Gets the name of a URL culture in its own language, for the language switcher.</summary>

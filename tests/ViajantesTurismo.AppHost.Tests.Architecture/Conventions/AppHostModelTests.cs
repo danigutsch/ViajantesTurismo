@@ -59,6 +59,43 @@ public sealed class AppHostModelTests
         environment.Keys.ShouldNotContain($"ConnectionStrings__{ResourceNames.CatalogDatabase}");
     }
 
+    [Fact]
+    public async Task Public_web_receives_the_umami_website_when_web_analytics_is_switched_on()
+    {
+        // Arrange
+        var builder = AppHostTestBuilder.Create(new Dictionary<string, string?> { ["Aspire:Features:WebAnalytics"] = "true" });
+
+        // Act
+        builder.AddProductResources(HostedProfile.Full);
+        var publicWeb = AppHostTestBuilder.Project(builder, ResourceNames.PublicWebApp);
+        var environment = await AppHostModel.EvaluateEnvironment(publicWeb, TestContext.Current.CancellationToken);
+
+        // Assert
+        builder.Resources.Select(static resource => resource.Name).ShouldContain(ResourceNames.Umami);
+        environment.Keys.ShouldContain($"ConnectionStrings__{ResourceNames.Umami}");
+    }
+
+    [Theory]
+    [InlineData(HostedProfile.Full, null)]
+    [InlineData(HostedProfile.Full, "false")]
+    [InlineData(HostedProfile.System, "true")]
+    public async Task Public_web_records_no_page_view_without_the_web_analytics_switch_and_developer_tooling(
+        HostedProfile profile,
+        string? switchValue)
+    {
+        // Arrange
+        var builder = AppHostTestBuilder.Create(new Dictionary<string, string?> { ["Aspire:Features:WebAnalytics"] = switchValue });
+
+        // Act
+        builder.AddProductResources(profile);
+        var publicWeb = AppHostTestBuilder.Project(builder, ResourceNames.PublicWebApp);
+        var environment = await AppHostModel.EvaluateEnvironment(publicWeb, TestContext.Current.CancellationToken);
+
+        // Assert
+        builder.Resources.Select(static resource => resource.Name).ShouldNotContain(ResourceNames.Umami);
+        environment.Keys.ShouldNotContain($"ConnectionStrings__{ResourceNames.Umami}");
+    }
+
     [Theory]
     [InlineData(ResourceNames.Api)]
     [InlineData(ResourceNames.CatalogApi)]

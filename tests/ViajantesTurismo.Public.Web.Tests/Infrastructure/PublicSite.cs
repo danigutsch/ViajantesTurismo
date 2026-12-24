@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using SharedKernel.AspNetCore.WebAnalytics;
+using SharedKernel.Privacy;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Public.Web.Components;
 using ViajantesTurismo.Public.Web.Tests.Branding;
@@ -25,6 +28,9 @@ internal sealed class PublicSite : IAsyncDisposable
     /// <summary>The hosted application, for tests about how it starts.</summary>
     public WebApplicationFactory<App> Factory => _factory;
 
+    /// <summary>What the started site declares that it stores in the browser and sends to processors.</summary>
+    public PrivacyCatalog PrivacyCatalog => _factory.Services.GetRequiredService<PrivacyCatalog>();
+
     /// <summary>The client that talks to the site.</summary>
     public HttpClient Client => _client ??= _factory.CreateClient(_clientOptions);
 
@@ -49,6 +55,42 @@ internal sealed class PublicSite : IAsyncDisposable
         return site;
     }
 
+    /// <summary>Starts the site with Umami, the Google tag, the Meta Pixel and both conversion targets configured, reached over HTTPS.</summary>
+    /// <param name="umami">Answers the page views sent to Umami; without it they go nowhere.</param>
+    /// <param name="catalog">The catalog; an empty fake when not supplied.</param>
+    public static PublicSite WithEveryTracker(HttpMessageHandler? umami = null, IPublicCatalogApiClient? catalog = null)
+        => WithTrackers(PrivacyTestConfiguration.EveryTracker, umami, catalog);
+
+    /// <summary>Starts the site with Umami as its only feature that needs consent, reached over HTTPS.</summary>
+    /// <param name="umami">Answers the page views sent to Umami; without it they go nowhere.</param>
+    public static PublicSite WithUmamiOnly(HttpMessageHandler? umami = null)
+        => WithTrackers(PrivacyTestConfiguration.UmamiOnly, umami);
+
+    /// <summary>Starts the site with the server-side conversion targets and no browser tag, reached over HTTPS.</summary>
+    public static PublicSite WithConversionsOnly()
+        => WithTrackers(PrivacyTestConfiguration.ConversionsOnly);
+
+    private static PublicSite WithTrackers(
+        IReadOnlyDictionary<string, string?> configuration,
+        HttpMessageHandler? umami = null,
+        IPublicCatalogApiClient? catalog = null)
+    {
+        var root = PublicWebTestHost.CreateFactory(catalog, configuration: configuration);
+        var site = umami is null
+            ? new PublicSite(root)
+            : new PublicSite(
+                root.WithWebHostBuilder(builder => builder.ConfigureServices(services => services
+                    .AddHttpClient(UmamiPageViewBuilderExtensions.HttpClientName)
+                    .ConfigurePrimaryHttpMessageHandler(() => umami))),
+                root);
+        site.OverHttps();
+        return site;
+    }
+
+    /// <summary>Starts the site with a complete operator profile that has Portuguese texts.</summary>
+    public static PublicSite WithOperatorProfile()
+        => Start(configuration: PrivacyTestConfiguration.OperatorProfile);
+
     /// <summary>Starts the site with the given branding saved.</summary>
     public static PublicSite Branded(BrandingSettingsDto branding)
     {
@@ -70,6 +112,12 @@ internal sealed class PublicSite : IAsyncDisposable
         _clientOptions.AllowAutoRedirect = false;
     }
 
+    /// <summary>Makes every request name a browser, as page-view analytics requires.</summary>
+    public void AsABrowser()
+    {
+        Client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (public-web-tests)");
+    }
+
     /// <summary>Makes the client use HTTPS. Call before the first request.</summary>
     public void OverHttps()
     {
@@ -81,6 +129,35 @@ internal sealed class PublicSite : IAsyncDisposable
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
         return await Send(request, cancellationToken);
+    }
+
+    /// <summary>Decides about consent with the banner or the preferences form on <paramref name="path"/> and returns the page the site sends the visitor back to.</summary>
+    /// <param name="path">The page that shows the form.</param>
+    /// <param name="decision"><c>accept</c> or <c>reject</c>.</param>
+    public async Task<SitePage> Decide(string path, string decision)
+    {
+        using var asked = await Get(path);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/consent/" + decision, UriKind.Relative))
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ConsentBannerForm.AntiforgeryToken(asked.Text),
+                ["returnUrl"] = path
+            })
+        };
+        return await Send(request);
+    }
+
+    /// <summary>Presses the button of the language switcher on <paramref name="path"/> that chooses <paramref name="language"/>.</summary>
+    /// <param name="path">The page that shows the switcher.</param>
+    /// <param name="language">The page language of the button, such as <c>pt-BR</c>.</param>
+    /// <param name="fetchSite">The <c>Sec-Fetch-Site</c> value the browser sends.</param>
+    public async Task<SitePage> ChooseLanguage(string path, string language, string fetchSite = "same-origin")
+    {
+        using var shown = await Get(path);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(LanguageButton.Address(shown.Text, language), UriKind.Relative));
+        request.Headers.Add("Sec-Fetch-Site", fetchSite);
+        return await Send(request);
     }
 
     /// <summary>Requests a relative address while claiming to be <paramref name="host"/>.</summary>

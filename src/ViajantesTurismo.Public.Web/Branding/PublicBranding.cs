@@ -76,6 +76,11 @@ internal static class PublicBranding
     public static string BrandName(BrandingSettingsDto? branding) =>
         string.IsNullOrWhiteSpace(branding?.BrandName) ? DefaultBrandName : branding.BrandName.Trim();
 
+    /// <summary>Gets the document title of a page, which ends with the brand name.</summary>
+    /// <param name="branding">The branding settings, or <see langword="null"/> for the defaults.</param>
+    /// <param name="title">The title of the page.</param>
+    public static string DocumentTitle(BrandingSettingsDto? branding, string title) => $"{title} - {BrandName(branding)}";
+
     /// <summary>Gets the logo address when it is a local, root-relative address; anything else is not rendered.</summary>
     public static LinkTarget? Logo(BrandingSettingsDto? branding)
     {

@@ -1,3 +1,6 @@
+using SharedKernel.Privacy;
+using SharedKernel.Testing.Web;
+
 namespace ViajantesTurismo.Public.Web.Tests.Infrastructure;
 
 /// <summary>Assertions about answers of the public site.</summary>
@@ -30,6 +33,36 @@ internal static class SitePageShouldExtensions
     {
         page.StatusCode.ShouldBe(status);
         page.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe(location);
+    }
+
+    /// <summary>The answer may be kept by a shared cache for the freshness of published content.</summary>
+    public static void ShouldBeSharedFor(this SitePage page, TimeSpan freshness)
+    {
+        var cacheControl = page.Headers.CacheControl.ShouldNotBeNull();
+        cacheControl.Public.ShouldBeTrue();
+        cacheControl.MaxAge.ShouldBe(freshness);
+    }
+
+    /// <summary>The answer is not offered to shared caches.</summary>
+    public static void ShouldNotBeShared(this SitePage page)
+    {
+        var isPublic = page.Headers.CacheControl?.Public ?? false;
+        isPublic.ShouldBeFalse();
+    }
+
+    /// <summary>The answer tells caches that it depends on the visitor's cookies.</summary>
+    public static void ShouldVaryByCookie(this SitePage page)
+        => page.Headers.Vary.ShouldContain("Cookie");
+
+    /// <summary>Every cookie the answer sets is declared in <paramref name="catalog"/>.</summary>
+    public static void ShouldSetOnlyDeclaredCookies(this SitePage page, PrivacyCatalog catalog)
+        => PrivacyAssertions.AllCookiesDeclared(page.Response, catalog);
+
+    /// <summary>The page loads neither the Google tag script nor the Meta Pixel script.</summary>
+    public static void ShouldLoadNoTrackerScript(this SitePage page)
+    {
+        page.Text.ShouldNotContain("googletagmanager.com", StringComparison.Ordinal);
+        page.Text.ShouldNotContain("connect.facebook.net", StringComparison.Ordinal);
     }
 
     /// <summary>The page declares no canonical address and no social address.</summary>

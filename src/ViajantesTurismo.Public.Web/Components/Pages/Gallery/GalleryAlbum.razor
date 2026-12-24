@@ -13,7 +13,7 @@
 
 @if (_album is { } album)
 {
-    <PublicPageHead Title="@($"{album.Title} - {Links.Heading} - Viajantes Turismo")"
+    <PublicPageHead Title="@($"{album.Title} - {Links.Heading}")" AppendBrand="true"
                     Path="@GalleryPageLinks.PagePath(GalleryPageLinks.AlbumPath(album.Slug), album.Page)" />
 
     <AlbumSection Heading="@album.Title" TitleLanguage="@Links.TitleLanguage(album.TitleLanguage)" Slug="@Slug.Restore(album.Slug)" Level="1"
@@ -30,7 +30,7 @@
 }
 else if (_loadFailed)
 {
-    <PageTitle>@Links.Heading - Viajantes Turismo</PageTitle>
+    <BrandedPageTitle Title="@Links.Heading" />
     <Section Heading="@Links.Heading" Level="1">
         <p>@(Culture.IsPortuguese ? "Não foi possível carregar este álbum. Tente novamente mais tarde." : "This album could not be loaded right now. Try again later.")</p>
     </Section>

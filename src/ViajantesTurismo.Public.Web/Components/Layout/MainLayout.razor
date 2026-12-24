@@ -1,6 +1,16 @@
+@using System.Globalization
+@using SharedKernel.Blazor.Consent
+@using SharedKernel.Privacy
 @inherits LayoutComponentBase
+@inject PrivacyCatalog PrivacyCatalog
+@inject OperatorProfile OperatorProfile
 
 <SkipLink>@(Culture.IsPortuguese ? "Ir para o conteúdo" : "Skip to content")</SkipLink>
+
+<ConsentBanner Texts="@Culture.ConsentTexts">
+    <a href="@Culture.Localize(PrivacyPages.CookiePolicyPath)">@PrivacyPages.CookiePolicyTitle(Culture)</a>
+    <a href="@Culture.Localize(PrivacyPages.PrivacyNoticePath)">@PrivacyPages.PrivacyNoticeTitle(Culture)</a>
+</ConsentBanner>
 
 <SiteHeader Label="@(Culture.IsPortuguese ? "Navegação principal" : "Main navigation")" Items="NavItems" CurrentPath="@CurrentPath">
     <Brand>
@@ -17,7 +27,14 @@
         </a>
     </Brand>
     <Actions>
-        <LanguageSwitcher Label="@(Culture.IsPortuguese ? "Idioma" : "Language")" Languages="Languages" />
+        <form method="post" class="public-language-switcher" aria-label="@(Culture.IsPortuguese ? "Idioma" : "Language")">
+            <ul>
+                @foreach (var culture in PublicSiteCultures.Supported.Cultures)
+                {
+                    <li @key="culture.Value"><button type="submit" formaction="@PublicWebLanguageChoice.Address(culture, PageAddress)" lang="@PublicSiteCultures.ContentLanguage(culture).Value" aria-current="@(culture.Equals(Culture.UrlCulture) ? "true" : null)">@PublicSiteCultures.NativeName(culture)</button></li>
+                }
+            </ul>
+        </form>
     </Actions>
 </SiteHeader>
 
@@ -27,9 +44,31 @@
 
 <SiteFooter>
     <p>@BrandName</p>
+    @if (Identification.Count > 0)
+    {
+        <dl class="public-footer-identification">
+            @foreach (var line in Identification)
+            {
+                <div @key="line"><dt>@line.Label</dt><dd>@line.Value</dd></div>
+            }
+        </dl>
+    }
+    <nav aria-label="@(Culture.IsPortuguese ? "Privacidade" : "Privacy")">
+        <ul class="public-footer-links">
+            <li><a href="@Culture.Localize(PrivacyPages.CookiePolicyPath)">@PrivacyPages.CookiePolicyTitle(Culture)</a></li>
+            <li><a href="@Culture.Localize(PrivacyPages.PrivacyNoticePath)">@PrivacyPages.PrivacyNoticeTitle(Culture)</a></li>
+            @if (PrivacyCatalog.RequiresConsent)
+            {
+                <li><a href="@PrivacyPages.PreferencesAddress(Culture)">@Culture.ConsentTexts.Get("PreferencesTitle")</a></li>
+            }
+        </ul>
+    </nav>
 </SiteFooter>
 
 @code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
     [CascadingParameter]
     private BrandingSettingsDto? Branding { get; set; }
 
@@ -51,11 +90,7 @@
         new(Culture.IsPortuguese ? "Galeria" : "Gallery", LinkTarget.FromString(Culture.Localize("/gallery")))
     ];
 
-    private IReadOnlyList<LanguageLink> Languages => PublicSiteCultures.Supported.Cultures
-        .Select(culture => new LanguageLink(
-            PublicSiteCultures.ContentLanguage(culture),
-            PublicSiteCultures.NativeName(culture),
-            LinkTarget.FromString(Culture.Switch(culture)),
-            culture.Equals(Culture.UrlCulture)))
-        .ToArray();
+    private string PageAddress => (Culture.PagePath.HasValue ? Culture.PagePath.ToUriComponent() : "/") + HttpContext?.Request.QueryString.ToUriComponent();
+
+    private IList<IdentificationLine> Identification => OperatorProfile.For(CultureInfo.CurrentUICulture).Identification;
 }

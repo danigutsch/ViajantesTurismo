@@ -107,6 +107,17 @@ public static class ResourceNames
     public const string PublicWebApp = "public-web-app";
 
     /// <summary>
+    /// The name of the self-hosted Umami web analytics resource, and of the connection string that Public Web reads its
+    /// Umami website from.
+    /// </summary>
+    public const string Umami = "umami";
+
+    /// <summary>
+    /// The name of the public site's website resource in Umami.
+    /// </summary>
+    public const string UmamiPublicWebsite = "umami-public-website";
+
+    /// <summary>
     /// The name of the one-shot database initializer resource, which is also the startup project of the EF Core migrations.
     /// </summary>
     public const string DatabaseInitializer = "database-initializer";

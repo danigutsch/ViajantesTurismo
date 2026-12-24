@@ -1,5 +1,9 @@
+@using SharedKernel.AspNetCore
+@using SharedKernel.Blazor.Consent
 @using SharedKernel.Blazor.Site.Theming
 @inject IBrandingApiClient BrandingApi
+@inject PublicWebTags Tags
+@inject ICspNonce CspNonce
 
 <!doctype html>
 <html lang="@_culture.ContentLanguage.Value">
@@ -8,8 +12,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
     <link rel="stylesheet" href="@Assets["_content/PandaBear.SharedKernel.Blazor.Site/site.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/PandaBear.SharedKernel.Blazor.Consent/consent.css"]" />
     <link rel="stylesheet" href="@Assets["public-site.css"]" />
     <link rel="stylesheet" href="@ThemeStylesheet" />
+    @if (Tags.Google)
+    {
+        <GoogleTag Nonce="@CspNonce.Value" />
+    }
+    @if (Tags.Meta)
+    {
+        <MetaPixel Nonce="@CspNonce.Value" />
+    }
     <HeadOutlet />
 </head>
 <body>

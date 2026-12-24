@@ -44,6 +44,23 @@ options) are bound by those packages; this list names the sections and the keys 
 | `Documents:DispositionHistory:Signing:Key` | None; required secret outside Development | Base64 of at least 32 random bytes | No | `ViajantesTurismo.Admin.Api` | HMAC-SHA-256 key for disposition history exports. Supply it from the deployment's secret store and keep it apart from the database, its backups and the export files. A restored environment needs the same key to replay an export. |
 | `Documents:DispositionHistory:Signing:VerificationKeys:{n}:KeyId` and `:Key` | None | Same formats as the signing key; identifiers must be distinct | `KeyId` yes, `Key` no | `ViajantesTurismo.Admin.Api` | Earlier keys that only verify exports, so the signing key can be rotated. |
 | `Maintenance:Enabled` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Read at startup. See the [planned maintenance runbook](operations/production-readiness.md#planned-maintenance). |
+| `OperatorProfile:LegalName`, `:PostalAddress` and `:Email` | None; required outside Development | Text; `Email` is an e-mail address | Yes | `ViajantesTurismo.Public.Web` | The controller the privacy notice names and the address that answers privacy requests. |
+| `OperatorProfile:Identification:{n}:Label` and `:Value` | None | Text; both parts when a line is present | Yes | `ViajantesTurismo.Public.Web` | Company details that the operator's law asks a site to show. The privacy notice and the footer of every page show them in order; without a line neither shows a block. |
+| `OperatorProfile:Regions:{n}` | None; one required outside Development | Region name as a recipient declares it | Yes | `ViajantesTurismo.Public.Web` | Where a recipient is no international transfer. |
+| `OperatorProfile:Regimes:{n}` | None; one required outside Development | `Gdpr` or `Lgpd` | Yes | `ViajantesTurismo.Public.Web` | Which lists of rights the notice shows. |
+| `OperatorProfile:SupervisoryAuthorities:{n}:Name`, `:ComplaintAddress` and `:Region` | None; one entry with `Name` and `ComplaintAddress` required outside Development | `ComplaintAddress` is an absolute `https` address; `Region` is optional | Yes | `ViajantesTurismo.Public.Web` | Who takes complaints. |
+| `OperatorProfile:LegalBases:{n}:Feature`, `:Basis` and `:Interest` | None; an entry each for `Antiforgery`, `Consent`, `Localization` and `Page delivery` required outside Development | `Basis` is `LegitimateInterests`, `Contract` or `LegalObligation`; `Interest` is required with `LegitimateInterests` | Yes | `ViajantesTurismo.Public.Web` | The legal basis of each processing that needs no consent. |
+| `OperatorProfile:Transfers:{n}:Processor` or `:Region`, `:Safeguard` and `:CopyAddress` | None; outside Development required for each configured third-party recipient outside `Regions` | `Safeguard` is `AdequacyDecision`, `StandardContractualClauses` or `Consent` | Yes | `ViajantesTurismo.Public.Web` | The safeguard of an international transfer and, optionally, where to obtain a copy. |
+| `OperatorProfile:DataProtectionOfficer:Name` and `:Email` | None | `Email` is required when the section is present | Yes | `ViajantesTurismo.Public.Web` | The data protection officer, for an operator that has one. |
+| `OperatorProfile:Representative:Name`, `:PostalAddress` and `:Email` | None | All three when the section is present | Yes | `ViajantesTurismo.Public.Web` | The representative, for an operator that needs one. |
+| `OperatorProfile:ServerLogRetention` | None; the notice has no line about server logs | Positive time span, such as `30.00:00:00` | Yes | `ViajantesTurismo.Public.Web` | How long server logs are kept. |
+| `OperatorProfile:Retention:{n}:Label` and `:Period` | None | `Period` is a positive time span; both parts when an entry is present | Yes | `ViajantesTurismo.Public.Web` | How long other data is kept that no feature declares. |
+| `OperatorProfile:Localized:{culture}:...` | None; the texts of the profile apply | `en-US`, `pt-BR` or a parent culture; only texts and links can differ | Yes | `ViajantesTurismo.Public.Web` | Texts of the profile on the pages in one language. An invalid key or value fails startup in every environment. |
+| `PublicWeb:Privacy:GoogleTag:MeasurementId` | None; the Google tag is off | Google Analytics measurement id | Yes | `ViajantesTurismo.Public.Web` | Turns on the Google tag in Basic consent mode after Analytics consent. See [Public Web](../src/ViajantesTurismo.Public.Web/README.md#privacy-and-consent). |
+| `PublicWeb:Privacy:MetaPixel:PixelId` | None; the Meta Pixel is off | Meta Pixel id | Yes | `ViajantesTurismo.Public.Web` | Turns on the Meta Pixel after Marketing consent. |
+| `ConnectionStrings:umami` | None; no page view is recorded | `Endpoint=<Umami address>;WebsiteId=<id>` | Yes | `ViajantesTurismo.Public.Web` | Sends server-side page views to a self-hosted Umami after Analytics consent. |
+| `ConnectionStrings:ga4` | None; no conversion is sent | `MeasurementId=<id>;ApiSecret=<secret>` | No | `ViajantesTurismo.Public.Web` | Server-side conversions to Google Analytics. Supply it from the deployment's secret store. |
+| `ConnectionStrings:meta` | None; no conversion is sent | `DatasetId=<id>;AccessToken=<token>` | No | `ViajantesTurismo.Public.Web` | Server-side conversions to Meta. Supply it from the deployment's secret store. |
 | `PublicWeb:Sitemap:CanonicalOrigin` | None in production | Absolute `http` or `https` origin without path, query, fragment, or userinfo | Yes | `ViajantesTurismo.Public.Web` | Emits canonical absolute URLs in public `/sitemap.xml`, `/robots.txt`, and the canonical, `hreflang`, and OpenGraph links of every page. Local AppHost injects its HTTPS endpoint. |
 | `Security:ForwardedHeaders:DirectClientConnections` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Set to `true` only on a service that clients reach directly, with nothing in front of it that forwards requests. Outside Development each service fails startup until this is `true` or a trusted proxy or network is listed. A value that is not a boolean fails startup. See the [security baseline](security/security-baseline.md#client-address-trust). |
 | `Security:ForwardedHeaders:ForwardLimit` | The number of `KnownProxies` entries, else the framework default of 1 | Positive integer | Yes | Admin API, Catalog API, Management Web, Public Web | Number of forwarded hops read from `X-Forwarded-For`. Set it from the hops that append to the header; a network entry does not imply a count. |
@@ -87,6 +104,27 @@ Environment variable form:
 | `Documents:DispositionHistory:Signing:VerificationKeys:0:KeyId` | `Documents__DispositionHistory__Signing__VerificationKeys__0__KeyId` |
 | `Documents:DispositionHistory:Signing:VerificationKeys:0:Key` | `Documents__DispositionHistory__Signing__VerificationKeys__0__Key` |
 | `Maintenance:Enabled` | `Maintenance__Enabled` |
+| `OperatorProfile:LegalName` | `OperatorProfile__LegalName` |
+| `OperatorProfile:PostalAddress` | `OperatorProfile__PostalAddress` |
+| `OperatorProfile:Email` | `OperatorProfile__Email` |
+| `OperatorProfile:Identification:0:Label` | `OperatorProfile__Identification__0__Label` |
+| `OperatorProfile:Identification:0:Value` | `OperatorProfile__Identification__0__Value` |
+| `OperatorProfile:Regions:0` | `OperatorProfile__Regions__0` |
+| `OperatorProfile:Regimes:0` | `OperatorProfile__Regimes__0` |
+| `OperatorProfile:SupervisoryAuthorities:0:Name` | `OperatorProfile__SupervisoryAuthorities__0__Name` |
+| `OperatorProfile:SupervisoryAuthorities:0:ComplaintAddress` | `OperatorProfile__SupervisoryAuthorities__0__ComplaintAddress` |
+| `OperatorProfile:LegalBases:0:Feature` | `OperatorProfile__LegalBases__0__Feature` |
+| `OperatorProfile:LegalBases:0:Basis` | `OperatorProfile__LegalBases__0__Basis` |
+| `OperatorProfile:LegalBases:0:Interest` | `OperatorProfile__LegalBases__0__Interest` |
+| `OperatorProfile:Transfers:0:Processor` | `OperatorProfile__Transfers__0__Processor` |
+| `OperatorProfile:Transfers:0:Safeguard` | `OperatorProfile__Transfers__0__Safeguard` |
+| `OperatorProfile:ServerLogRetention` | `OperatorProfile__ServerLogRetention` |
+| `OperatorProfile:Localized:pt-BR:PostalAddress` | `OperatorProfile__Localized__pt-BR__PostalAddress` |
+| `PublicWeb:Privacy:GoogleTag:MeasurementId` | `PublicWeb__Privacy__GoogleTag__MeasurementId` |
+| `PublicWeb:Privacy:MetaPixel:PixelId` | `PublicWeb__Privacy__MetaPixel__PixelId` |
+| `ConnectionStrings:umami` | `ConnectionStrings__umami` |
+| `ConnectionStrings:ga4` | `ConnectionStrings__ga4` |
+| `ConnectionStrings:meta` | `ConnectionStrings__meta` |
 | `PublicWeb:Sitemap:CanonicalOrigin` | `PublicWeb__Sitemap__CanonicalOrigin` |
 | `Security:ForwardedHeaders:DirectClientConnections` | `Security__ForwardedHeaders__DirectClientConnections` |
 | `Security:ForwardedHeaders:ForwardLimit` | `Security__ForwardedHeaders__ForwardLimit` |
@@ -286,6 +324,7 @@ runtime settings unless deployment docs explicitly promote them.
 | Public Web sitemap canonical origin | Local AppHost endpoint reference | AppHost injects `PublicWeb__Sitemap__CanonicalOrigin` from the Public Web HTTPS endpoint so local crawler URLs match the active Aspire endpoint. |
 | Management Web sign-in limit | Local AppHost configuration | When `AppHost:ManagementWeb:SignInPermitsPerMinute` is set, AppHost passes it to Management Web as `Security__RateLimiting__SignIn__PermitsPerMinute`. The hosted tests set `600` because every browser of a run signs in from one machine. Unset, Management Web keeps its default. |
 | Disposition history signing key | Local AppHost configuration | In run mode AppHost passes `Documents:DispositionHistory:Signing:KeyId` and `:Key` from its own configuration to the Admin API. When they are not set it generates a key for that run, so an export from one run does not replay in the next. |
+| Local web analytics | Local opt-in tooling | `Aspire:Features:WebAnalytics=true` adds a self-hosted Umami with a PostgreSQL server of its own to a `Full` profile run and gives Public Web `ConnectionStrings__umami`. The containers have the session lifetime and no volume. |
 | Container image SHA-256 values | Local orchestration supply-chain pins | Keep as AppHost constants; not runtime configuration. |
 | AppHost performance smoke variables | Local opt-in tooling | Keep as environment variables for the local performance harness. |
 | Launch profile localhost ports | Developer tooling | Keep in `launchSettings.json`; not production runtime configuration. |

@@ -34,6 +34,10 @@ internal static class PublicWebTestHost
             settings.TryAdd("AllowedHosts", "localhost");
             // WHY: the host also refuses to start until it knows where the client address comes from; test clients connect directly.
             settings.TryAdd("Security:ForwardedHeaders:DirectClientConnections", bool.TrueString);
+            foreach (var (key, value) in PrivacyTestConfiguration.OperatorProfile)
+            {
+                settings.TryAdd(key, value);
+            }
         }
 
         return WebApplicationTestHost.Create<App>(
@@ -75,7 +79,8 @@ internal static class PublicWebTestHost
                 "--urls=http://127.0.0.1:0",
                 "--AllowedHosts=public.example.test",
                 "--Security:ForwardedHeaders:DirectClientConnections=true",
-                "--PublicWeb:Sitemap:CanonicalOrigin=" + canonicalOrigin
+                "--PublicWeb:Sitemap:CanonicalOrigin=" + canonicalOrigin,
+                .. PrivacyTestConfiguration.OperatorProfile.Select(static setting => $"--{setting.Key}={setting.Value}")
             ],
             timeout.Token);
         return (result.ExitCode, result.StandardOutput + result.StandardError);

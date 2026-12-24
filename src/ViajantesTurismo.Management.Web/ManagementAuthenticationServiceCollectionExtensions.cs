@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.AspNetCore.Authentication.Bff;
 using SharedKernel.AspNetCore.Authentication.Bff.Npgsql;
+using SharedKernel.Privacy;
 using ViajantesTurismo.Management.Security;
 using ViajantesTurismo.Resources;
 using System.Security.Cryptography.X509Certificates;
@@ -54,6 +55,7 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
             })
             .AddCookie(ConfigureSessionCookie)
             .AddOpenIdConnect(options => ConfigureOpenIdConnect(options, settings));
+        services.AddProcessingDeclaration(SessionCookieDeclaration());
 
         services.AddServerSideTicketStore(configure: options =>
         {
@@ -83,6 +85,23 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
             dataProtection.ProtectKeysWithCertificate(certificate);
         }
     }
+
+    /// <summary>
+    /// Declares the session cookie under the name this site gives it, which the backend-for-frontend packages cannot know.
+    /// </summary>
+    private static ProcessingDeclaration SessionCookieDeclaration() =>
+        new(
+            "Management session",
+            "Keeps a member of staff signed in to the management site.",
+            ConsentCategory.StrictlyNecessary,
+            [
+                new CookieDeclaration(
+                    ManagementAuthenticationDefaults.CookieName,
+                    "Holds the identifier of the sign-in session that the server keeps, in chunks when it is large.",
+                    ConsentCategory.StrictlyNecessary,
+                    ManagementAuthenticationDefaults.SessionLifetime,
+                    isPrefix: true),
+            ]);
 
     private static void ConfigureSessionCookie(CookieAuthenticationOptions options)
     {

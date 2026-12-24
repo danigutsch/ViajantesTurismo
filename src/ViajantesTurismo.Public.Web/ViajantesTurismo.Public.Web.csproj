@@ -10,8 +10,12 @@
         <PackageReference Include="PandaBear.SharedKernel.Branding" />
         <PackageReference Include="PandaBear.SharedKernel.HttpCaching.AspNetCore" />
         <PackageReference Include="PandaBear.SharedKernel.AspNetCore" />
+        <PackageReference Include="PandaBear.SharedKernel.AspNetCore.Consent" />
+        <PackageReference Include="PandaBear.SharedKernel.AspNetCore.Conversions" />
         <PackageReference Include="PandaBear.SharedKernel.AspNetCore.Localization" />
         <PackageReference Include="PandaBear.SharedKernel.AspNetCore.Seo" />
+        <PackageReference Include="PandaBear.SharedKernel.AspNetCore.WebAnalytics" />
+        <PackageReference Include="PandaBear.SharedKernel.Blazor.Consent" />
         <PackageReference Include="PandaBear.SharedKernel.Blazor.Site" />
         <PackageReference Include="PandaBear.SharedKernel.AspNetCore.RateLimiting" />
         <PackageReference Include="PandaBear.SharedKernel.HttpClients" />

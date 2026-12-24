@@ -23,6 +23,10 @@ duplicate the volatile resource list or dependency graph.
   request; enabled only when `VT_ASPIRE_ENABLE_PERFORMANCE_TESTS=1` is set before AppHost starts
 - **Grafana LGTM observability stack**: opt-in local telemetry backend; enabled only when
   `ASPIRE_ENABLE_OBSERVABILITY_STACK=1` is set before AppHost starts
+- **Umami web analytics**: opt-in self-hosted Umami with a PostgreSQL server of its own, both with the session lifetime and
+  no volume, so each run starts from an empty Umami; enabled only in the `Full` profile when
+  `Aspire:Features:WebAnalytics=true` is configured. Public Web then receives `ConnectionStrings__umami` for the website
+  `umami-public-website`. See [Public Web](../ViajantesTurismo.Public.Web/README.md#privacy-and-consent).
 
 ## Resource Names
 
@@ -35,8 +39,8 @@ hardcode resource name strings in AppHost orchestration code.
 Infrastructure and companion tooling images are pinned by tag and digest to keep local runs
 reproducible. The Keycloak, PgWeb and RedisInsight pins live in `AppHostResourceExtensions.cs`. The PostgreSQL and
 Redis pins (`PostgresContainerImageTags`, `RedisContainerImageTags`) come from the `SharedKernel.Aspire.Hosting` package, and
-the ClamAV, OpenTelemetry Collector and optional Grafana LGTM stack pins come from their SharedKernel hosting packages, so the
-local wiring can be reused by AppHosts without putting exporter choices into runtime observability packages.
+the ClamAV, OpenTelemetry Collector, optional Umami and optional Grafana LGTM stack pins come from their SharedKernel hosting
+packages, so the local wiring can be reused by AppHosts without putting exporter choices into runtime observability packages.
 
 Do not commit placeholder digests. `WithImageSHA256(...)` must contain the verified 64-character
 digest without the `sha256:` prefix. The `SKASPIRE001` code fix may temporarily insert uncompilable
@@ -51,6 +55,7 @@ code builds or before committing.
 | RedisInsight | `docker.io/redis/redisinsight:3.6` | `sha256:aa21bbd198455b4ad964f76782db951155aa0d712321f599972d1525f031f0e6` |
 | Keycloak | `quay.io/keycloak/keycloak:26.7.0` | `sha256:2eb3cd316835c990e69e26ade292ffa78f6fb0db7d5fc6377463c162e1979ac0` |
 | ClamAV | `docker.io/clamav/clamav:1.5` | `sha256:6f4a9e7d616ffc8d1070200fe35ac860735fdd522161a1043f94856e6ee13c28` |
+| Umami | `docker.umami.is/umami-software/umami:3.4.1` | `sha256:e69d1a7932e9dab0fc523edc7be1f3a53f3c261f57856fc2167ae74a8fc022e8` |
 | OpenTelemetry Collector | `docker.io/otel/opentelemetry-collector-contrib:0.130.1` | `sha256:9c247564e65ca19f97d891cca19a1a8d291ce631b890885b44e3503c5fdb3895` |
 | Grafana | `docker.io/grafana/grafana:12.0.2` | `sha256:b5b59bfc7561634c2d7b136c4543d702ebcc94a3da477f21ff26f89ffd4214fa` |
 | Loki | `docker.io/grafana/loki:3.5.1` | `sha256:a74594532eec4cc313401beedc4dd2708c43674c032084b1aeb87c14a5be1745` |
@@ -198,6 +203,8 @@ The Aspire 17.0.1 source documents these APIs.
 - `AppHostResourceExtensions.cs`: infrastructure and service resource wiring, including core tag and digest pins
 - `DevelopmentProjectResourceExtensions.cs`: development endpoint and environment defaults
 - `PerformanceTestingResourceExtensions.cs`: opt-in performance-testing executable resource wiring
+- `WebAnalyticsResourceExtensions.cs`: opt-in Umami web analytics for Public Web through
+  `PandaBear.SharedKernel.Aspire.Hosting.Umami`
 - `ObservabilityStackResourceExtensions.cs`: opt-in gate and AppHost-specific Grafana LGTM stack naming
 - `SharedKernel.Aspire.Hosting.Grafana`: reusable Aspire hosting wiring for the Grafana LGTM stack
 
@@ -214,6 +221,7 @@ main orchestration map.
 - opt-in local Grafana LGTM stack through `ASPIRE_ENABLE_OBSERVABILITY_STACK=1`
 - opt-in read-only PostgreSQL index-health collection through
   `Aspire:Features:DatabaseObservability=true`
+- opt-in self-hosted Umami web analytics for Public Web through `Aspire:Features:WebAnalytics=true`
 
 ## Running
 

@@ -13,14 +13,14 @@
 
 @if (_loadFailed)
 {
-    <PageTitle>@UnavailableTitle - Viajantes Turismo</PageTitle>
+    <BrandedPageTitle Title="@UnavailableTitle" />
     <Section Heading="@UnavailableTitle" Level="1">
         <p>@(Culture.IsPortuguese ? "Não foi possível carregar esta viagem. Tente novamente mais tarde." : "This tour could not be loaded right now. Try again later.")</p>
     </Section>
 }
 else if (_tour is null)
 {
-    <PageTitle>@NotFoundTitle - Viajantes Turismo</PageTitle>
+    <BrandedPageTitle Title="@NotFoundTitle" />
     <Section Heading="@NotFoundTitle" Level="1">
         <p>@(Culture.IsPortuguese ? "A viagem solicitada não foi publicada." : "The requested tour is not published.")</p>
     </Section>
@@ -30,7 +30,8 @@ else
     var coverImage = TourImageRenditions.Cover(_tour.Images);
     var galleryImages = GetGalleryImages(coverImage);
 
-    <PublicPageHead Title="@GetDocumentTitle()"
+    <PublicPageHead Title="@(HasSeoTitle(_tour) ? _tour.SeoTitle : _tour.Title)"
+                    AppendBrand="@(!HasSeoTitle(_tour))"
                     Description="@GetMetadataDescription()"
                     Path="@PublicSiteLinks.PagePath(TourPath, _photoWindow.Page)"
                     ImageUrl="@GetSocialImageUrl(coverImage)" />
@@ -112,12 +113,7 @@ else
         };
     }
 
-    private string GetDocumentTitle()
-    {
-        return string.IsNullOrWhiteSpace(_tour?.SeoTitle)
-            ? $"{_tour?.Title} - Viajantes Turismo"
-            : _tour.SeoTitle;
-    }
+    private static bool HasSeoTitle(TourDetailsDto tour) => !string.IsNullOrWhiteSpace(tour.SeoTitle);
 
     private string GetMetadataDescription()
     {

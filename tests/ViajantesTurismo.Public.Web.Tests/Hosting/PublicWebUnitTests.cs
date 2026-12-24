@@ -40,6 +40,19 @@ public sealed class PublicWebUnitTests
     }
 
     [Fact]
+    public void The_policy_admits_the_frames_of_a_tag_that_needs_them()
+    {
+        // Arrange
+        var sources = TagSources.GoogleWithAdvertisingSignals();
+
+        // Act
+        var policy = PublicWebSecurityHeaders.ContentSecurityPolicy(sources);
+
+        // Assert
+        policy.ShouldEndWith("; frame-src 'self' https://www.googletagmanager.com", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_culture_outside_the_public_site_has_no_content_language()
     {
         // Arrange

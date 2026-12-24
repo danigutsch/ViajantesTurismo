@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using Polly.CircuitBreaker;
 using Polly.Timeout;
+using SharedKernel.AspNetCore.Consent;
 using SharedKernel.AspNetCore.Seo;
 using SharedKernel.Branding;
 using SharedKernel.Blazor.Site.Theming;
@@ -11,10 +12,11 @@ using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Public.Web.Branding;
 using ViajantesTurismo.Public.Web.Catalog;
 using ViajantesTurismo.Public.Web.Components;
+using ViajantesTurismo.Public.Web.Privacy;
 
 namespace ViajantesTurismo.Public.Web;
 
-/// <summary>Maps the Public Web endpoints: error, robots.txt, sitemap, theme stylesheet, brand logo, catalog media and Razor components.</summary>
+/// <summary>Maps the Public Web endpoints: error, robots.txt, sitemap, theme stylesheet, brand logo, catalog media, consent, language choice and Razor components.</summary>
 internal static class PublicWebEndpoints
 {
     private const string SitemapPath = "/sitemap.xml";
@@ -25,7 +27,7 @@ internal static class PublicWebEndpoints
     /// <summary>Endpoint name of the public media-by-rendition route.</summary>
     internal const string PublicMediaByRenditionEndpointName = "public-media-by-rendition";
 
-    private static readonly string[] StaticPagePaths = ["/", "/group-bike-tours", "/gallery"];
+    private static readonly string[] StaticPagePaths = ["/", "/group-bike-tours", "/gallery", PrivacyPages.CookiePolicyPath, PrivacyPages.PrivacyNoticePath];
 
     /// <summary>Maps the Public Web endpoints onto the route builder.</summary>
     internal static IEndpointRouteBuilder MapPublicWebEndpoints(this IEndpointRouteBuilder app)
@@ -58,6 +60,12 @@ internal static class PublicWebEndpoints
             .ExcludeFromDescription();
 
         app.MapGet(PublicBrandLogoClient.Route, GetBrandLogo)
+            .RequireRateLimiting(PublicWebSecurityBaseline.PublicReadRateLimitPolicy)
+            .ExcludeFromDescription();
+
+        app.MapConsent();
+
+        app.MapLanguageChoice()
             .RequireRateLimiting(PublicWebSecurityBaseline.PublicReadRateLimitPolicy)
             .ExcludeFromDescription();
 

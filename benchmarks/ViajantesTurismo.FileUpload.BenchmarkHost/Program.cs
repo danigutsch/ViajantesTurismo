@@ -76,8 +76,9 @@ static async Task<IResult> ScanUpload(HttpRequest request, CancellationToken ct)
         "text/plain");
 }
 
-// Mirrors the production intake shape: IFormFile binding, one presized MemoryStream filled by a bounded copy loop,
-// one scan pass and one SHA-256 pass. It has no decode, object store, scanner, rate limiter, or authentication.
+// WHY: the benchmark measures the production intake shape alone: IFormFile binding, one presized MemoryStream filled
+// by a bounded copy loop, one scan pass and one SHA-256 pass. It has no decode, object store, scanner, rate limiter,
+// or authentication.
 static async Task<IResult> ScanBufferedUpload(IFormFile? file, CancellationToken ct)
 {
     if (file is null || file.Length is <= 0 or > MaxPayloadBytes)
@@ -129,8 +130,9 @@ static async Task<IResult> ScanBufferedUpload(IFormFile? file, CancellationToken
         "text/plain");
 }
 
-// Mirrors the adopted production intake shape: IFormFile binding, SeekableContent counting pass (the buffered IFormFile stream is
-// passed through uncopied), one scan pass and one SHA-256 pass. It has no decode, object store, real scanner, rate limiter, or authentication.
+// WHY: the benchmark measures the adopted production intake shape alone: IFormFile binding, SeekableContent counting
+// pass (the buffered IFormFile stream is passed through uncopied), one scan pass and one SHA-256 pass. It has no
+// decode, object store, real scanner, rate limiter, or authentication.
 static async Task<IResult> ScanSeekableUpload(IFormFile? file, CancellationToken ct)
 {
     if (file is null || file.Length is <= 0 or > MaxPayloadBytes)

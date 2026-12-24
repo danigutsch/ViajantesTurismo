@@ -6,6 +6,7 @@
 
     <ItemGroup>
         <PackageReference Include="PandaBear.SharedKernel.BuildingBlocks" />
+        <PackageReference Include="PandaBear.SharedKernel.CodeAnalysis" PrivateAssets="all" />
     </ItemGroup>
 
     <ItemGroup>

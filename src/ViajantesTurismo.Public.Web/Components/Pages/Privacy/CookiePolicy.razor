@@ -1,0 +1,54 @@
+@page "/en/cookies"
+@page "/pt/cookies"
+@namespace ViajantesTurismo.Public.Web.Components.Pages
+@using SharedKernel.Blazor.Consent
+@using SharedKernel.Privacy
+@inject PrivacyCatalog PrivacyCatalog
+
+<PublicPageHead Title="@Title" AppendBrand="true" Description="@Description" Path="@PrivacyPages.CookiePolicyPath" />
+
+<Section Heading="@Title" Level="1" Intro="@Description">
+    @if (Culture.IsPortuguese)
+    {
+        <p>
+            Cookies são pequenos arquivos que um site guarda no seu navegador. As tabelas abaixo são geradas a partir do que este
+            site realmente usa: mostram cada cookie, para que serve, por quanto tempo fica guardado e quem recebe dados.
+        </p>
+        <p>
+            Os cookies estritamente necessários fazem o site funcionar e não dependem de consentimento. Todos os outros só são
+            usados depois que você aceitar, e você pode mudar ou retirar a sua escolha nesta página a qualquer momento. O
+            <a href="@Culture.Localize(PrivacyPages.PrivacyNoticePath)">aviso de privacidade</a> explica como tratamos os seus dados.
+        </p>
+    }
+    else
+    {
+        <p>
+            Cookies are small files that a site stores in your browser. The tables below are generated from what this site
+            really uses: they show each cookie, what it is for, how long it is kept and who receives data.
+        </p>
+        <p>
+            Strictly necessary cookies make the site work and do not depend on consent. All others are used only after you
+            accept, and you can change or withdraw your choice on this page at any time. The
+            <a href="@Culture.Localize(PrivacyPages.PrivacyNoticePath)">privacy notice</a> explains how we handle your data.
+        </p>
+    }
+    <CookiePolicyTable Texts="@Culture.ConsentTexts" />
+</Section>
+
+@if (PrivacyCatalog.RequiresConsent)
+{
+    <div id="@PrivacyPages.PreferencesId">
+        <ConsentPreferences Texts="@Culture.ConsentTexts" />
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private PublicPageCulture Culture { get; set; } = PublicPageCulture.FromPath(PathString.Empty);
+
+    private string Title => PrivacyPages.CookiePolicyTitle(Culture);
+
+    private string Description => Culture.IsPortuguese
+        ? "Os cookies que este site usa, para que servem e como mudar a sua escolha."
+        : "The cookies this site uses, what they are for and how to change your choice.";
+}

@@ -36,6 +36,7 @@ public sealed class LocalRuntimeDocumentationTests
     [InlineData("AdminPerformanceSmoke", "VT_ASPIRE_ENABLE_PERFORMANCE_TESTS")]
     [InlineData("ObservabilityStack", "ASPIRE_ENABLE_OBSERVABILITY_STACK")]
     [InlineData("DatabaseObservability", "Aspire:Features:DatabaseObservability")]
+    [InlineData("webAnalytics", "Aspire:Features:WebAnalytics")]
     public void The_local_runtime_graph_records_resource_enablement(string graphNode, string switchName)
     {
         // Arrange

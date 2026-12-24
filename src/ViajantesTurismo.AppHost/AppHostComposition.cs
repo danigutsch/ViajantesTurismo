@@ -69,7 +69,8 @@ internal static class AppHostComposition
 
         builder.AddCatalogIntegrationEventWorker(adminDatabase, catalogDatabase, databaseInitializer, clamAv, seaweedFs);
         builder.AddManagementWeb(webCache, securityDatabase, databaseInitializer, identityProvider, managementWebClientSecret, adminApi, catalogApi);
-        builder.AddPublicWeb(catalogApi, webCache);
+        var webAnalytics = builder.AddWebAnalytics(includeDeveloperTooling);
+        builder.AddPublicWeb(catalogApi, webCache, webAnalytics);
         if (includeDeveloperTooling && identityProvider is not null)
         {
             builder.AddAdminPerformanceSmoke(adminApi, identityProvider);

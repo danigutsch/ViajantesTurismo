@@ -1,4 +1,3 @@
-using System.Globalization;
 using SharedKernel.AspNetCore;
 using SharedKernel.AspNetCore.Localization;
 using SharedKernel.AspNetCore.Seo;
@@ -6,6 +5,7 @@ using SharedKernel.HttpCaching.AspNetCore;
 using ViajantesTurismo.Public.Web;
 using ViajantesTurismo.Public.Web.Branding;
 using ViajantesTurismo.Public.Web.Catalog;
+using ViajantesTurismo.Public.Web.Privacy;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults.RateLimiting;
@@ -26,11 +26,13 @@ builder.Services.AddPublicCatalogClient();
 builder.Services.AddPublicBranding();
 builder.Services.AddRazorComponents();
 builder.Services.AddCanonicalOrigin(PublicSiteLinks.CanonicalOriginKey);
+builder.AddPublicWebPrivacy();
 
 var maintenanceEnabled = builder.AddHttpMaintenanceReadiness();
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UsePublicWebPrivacy();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -46,14 +48,7 @@ app.UseDefaultPublicCaching(PublicWebHttpCache.PublishedContentFreshness);
 app.UsePublicWebSecurityHeaders();
 app.UseHttpMaintenance(maintenanceEnabled, browser: true);
 app.UseCulturePathRedirect(PublicSiteCultures.Supported, excludedPrefixes: PublicSiteCultures.UnlocalizedPrefixes);
-app.UseRequestLocalization(options =>
-{
-    CultureInfo[] cultures = [.. PublicSiteCultures.Supported.Cultures.Select(culture => CultureInfo.GetCultureInfo(culture.Value))];
-    options.DefaultRequestCulture = new(PublicSiteCultures.Supported.Default.Value);
-    options.SupportedCultures = cultures;
-    options.SupportedUICultures = cultures;
-    options.RequestCultureProviders = [new PathCultureRequestCultureProvider(PublicSiteCultures.Supported)];
-});
+app.UsePathRequestLocalization(PublicSiteCultures.LanguageTags);
 app.UseRateLimiter();
 app.MapPublicWebEndpoints();
 

@@ -8,7 +8,7 @@
 @inject LinkGenerator LinkGenerator
 @inject NavigationManager Navigation
 
-<PublicPageHead Title="@DocumentTitle" Description="@Description" Path="@CanonicalPath" />
+<PublicPageHead Title="@Links.Heading" AppendBrand="true" Description="@Description" Path="@CanonicalPath" />
 
 <Section Heading="@Links.Heading" Level="1" Intro="@Description">
     @if (_loadFailed)
@@ -44,8 +44,6 @@
     private GalleryPageLinks Links => new(Culture);
 
     private string CanonicalPath => GalleryPageLinks.PagePath(GalleryPageLinks.IndexPath, _gallery?.Page ?? 1);
-
-    private string DocumentTitle => $"{Links.Heading} - Viajantes Turismo";
 
     private string Description => Culture.IsPortuguese
         ? "Momentos das viagens de bicicleta da Viajantes Turismo."

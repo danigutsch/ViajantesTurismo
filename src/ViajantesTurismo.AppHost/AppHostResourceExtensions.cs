@@ -568,11 +568,13 @@ internal static class AppHostResourceExtensions
     /// <param name="builder">The distributed application builder.</param>
     /// <param name="catalogApi">The Catalog API resource, which also hosts the Branding routes.</param>
     /// <param name="cache">The Redis cache whose shared quota store every Public Web replica spends visitor allowances from.</param>
+    /// <param name="webAnalytics">The Umami website that receives the page views, or <see langword="null"/> to record none.</param>
     /// <returns>The configured public web resource.</returns>
     public static IResourceBuilder<DotnetProjectResource> AddPublicWeb(
         this IDistributedApplicationBuilder builder,
         IResourceBuilder<DotnetProjectResource> catalogApi,
-        IResourceBuilder<IResourceWithConnectionString> cache)
+        IResourceBuilder<IResourceWithConnectionString> cache,
+        IResourceBuilder<UmamiWebsiteResource>? webAnalytics = null)
     {
         var replicas = builder.Configuration.GetValue(PublicWebReplicasConfigurationKey, 1);
         if (replicas < 1)
@@ -580,7 +582,7 @@ internal static class AppHostResourceExtensions
             throw new InvalidOperationException($"{PublicWebReplicasConfigurationKey} must be a positive integer.");
         }
 
-        return builder.AddDevelopmentAspNetCoreProject(
+        var publicWeb = builder.AddDevelopmentAspNetCoreProject(
                 ResourceNames.PublicWebApp,
                 "../ViajantesTurismo.Public.Web/ViajantesTurismo.Public.Web.csproj")
             .WithReplicas(replicas)
@@ -590,5 +592,6 @@ internal static class AppHostResourceExtensions
             .WithReference(cache)
             .WaitFor(cache)
             .WaitForHttpDependency(catalogApi);
+        return webAnalytics is null ? publicWeb : publicWeb.WithReference(webAnalytics, connectionName: ResourceNames.Umami);
     }
 }

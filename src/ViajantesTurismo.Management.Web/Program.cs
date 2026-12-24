@@ -1,6 +1,7 @@
 using SharedKernel.Branding;
 using SharedKernel.AspNetCore;
 using SharedKernel.AspNetCore.Authentication.Bff;
+using SharedKernel.AspNetCore.Consent;
 using SharedKernel.Blazor;
 using ViajantesTurismo.Management.Web;
 using ViajantesTurismo.Management.Web.Components.Pages.Catalog;
@@ -19,6 +20,7 @@ builder.Services.AddOutputCache();
 builder.AddConfiguredTrustedForwardedHeaders();
 builder.RequireExplicitAllowedHosts();
 builder.Services.AddManagementAuthentication(builder.Configuration, builder.Environment);
+builder.AddConsent();
 builder.Services.AddManagementWebRateLimiting();
 
 builder.Services.AddRazorComponents()
@@ -73,6 +75,7 @@ var maintenanceEnabled = builder.AddHttpMaintenanceReadiness();
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseConsent();
 
 if (!app.Environment.IsDevelopment())
 {

@@ -50,6 +50,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Testing" />
         <PackageReference Include="PandaBear.SharedKernel.Testing.Snapshots" />
         <PackageReference Include="PandaBear.SharedKernel.Testing.AspNetCore" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.Web" />
         <ProjectReference Include="..\ViajantesTurismo.Admin.Testing\ViajantesTurismo.Admin.Testing.csproj"/>
     </ItemGroup>
 
