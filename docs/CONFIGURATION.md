@@ -44,7 +44,18 @@ options) are bound by those packages; this list names the sections and the keys 
 | `Documents:DispositionHistory:Signing:Key` | None; required secret outside Development | Base64 of at least 32 random bytes | No | `ViajantesTurismo.Admin.Api` | HMAC-SHA-256 key for disposition history exports. Supply it from the deployment's secret store and keep it apart from the database, its backups and the export files. A restored environment needs the same key to replay an export. |
 | `Documents:DispositionHistory:Signing:VerificationKeys:{n}:KeyId` and `:Key` | None | Same formats as the signing key; identifiers must be distinct | `KeyId` yes, `Key` no | `ViajantesTurismo.Admin.Api` | Earlier keys that only verify exports, so the signing key can be rotated. |
 | `Maintenance:Enabled` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Read at startup. See the [planned maintenance runbook](operations/production-readiness.md#planned-maintenance). |
-| `PublicWeb:Privacy:Controller:LegalName`, `:TaxNumber`, `:PostalAddress` and `:Email` | None; required outside Development | Text; `Email` is an e-mail address | Yes | `ViajantesTurismo.Public.Web` | The company the privacy notice names as controller: legal name, NIPC, postal address and the address that answers privacy requests. Startup fails outside Development when one is missing. |
+| `OperatorProfile:LegalName`, `:PostalAddress` and `:Email` | None; required outside Development | Text; `Email` is an e-mail address | Yes | `ViajantesTurismo.Public.Web` | The controller the privacy notice names and the address that answers privacy requests. |
+| `OperatorProfile:Identification:{n}:Label` and `:Value` | None | Text; both parts when a line is present | Yes | `ViajantesTurismo.Public.Web` | Company details that the operator's law asks a site to show. The privacy notice and the footer of every page show them in order; without a line neither shows a block. |
+| `OperatorProfile:Regions:{n}` | None; one required outside Development | Region name as a recipient declares it | Yes | `ViajantesTurismo.Public.Web` | Where a recipient is no international transfer. |
+| `OperatorProfile:Regimes:{n}` | None; one required outside Development | `Gdpr` or `Lgpd` | Yes | `ViajantesTurismo.Public.Web` | Which lists of rights the notice shows. |
+| `OperatorProfile:SupervisoryAuthorities:{n}:Name`, `:ComplaintAddress` and `:Region` | None; one entry with `Name` and `ComplaintAddress` required outside Development | `ComplaintAddress` is an absolute `https` address; `Region` is optional | Yes | `ViajantesTurismo.Public.Web` | Who takes complaints. |
+| `OperatorProfile:LegalBases:{n}:Feature`, `:Basis` and `:Interest` | None; an entry each for `Antiforgery`, `Consent`, `Localization` and `Page delivery` required outside Development | `Basis` is `LegitimateInterests`, `Contract` or `LegalObligation`; `Interest` is required with `LegitimateInterests` | Yes | `ViajantesTurismo.Public.Web` | The legal basis of each processing that needs no consent. |
+| `OperatorProfile:Transfers:{n}:Processor` or `:Region`, `:Safeguard` and `:CopyAddress` | None; outside Development required for each configured third-party recipient outside `Regions` | `Safeguard` is `AdequacyDecision`, `StandardContractualClauses` or `Consent` | Yes | `ViajantesTurismo.Public.Web` | The safeguard of an international transfer and, optionally, where to obtain a copy. |
+| `OperatorProfile:DataProtectionOfficer:Name` and `:Email` | None | `Email` is required when the section is present | Yes | `ViajantesTurismo.Public.Web` | The data protection officer, for an operator that has one. |
+| `OperatorProfile:Representative:Name`, `:PostalAddress` and `:Email` | None | All three when the section is present | Yes | `ViajantesTurismo.Public.Web` | The representative, for an operator that needs one. |
+| `OperatorProfile:ServerLogRetention` | None; the notice has no line about server logs | Positive time span, such as `30.00:00:00` | Yes | `ViajantesTurismo.Public.Web` | How long server logs are kept. |
+| `OperatorProfile:Retention:{n}:Label` and `:Period` | None | `Period` is a positive time span; both parts when an entry is present | Yes | `ViajantesTurismo.Public.Web` | How long other data is kept that no feature declares. |
+| `OperatorProfile:Localized:{culture}:...` | None; the texts of the profile apply | `en-US`, `pt-BR` or a parent culture; only texts and links can differ | Yes | `ViajantesTurismo.Public.Web` | Texts of the profile on the pages in one language. An invalid key or value fails startup in every environment. |
 | `PublicWeb:Privacy:GoogleTag:MeasurementId` | None; the Google tag is off | Google Analytics measurement id | Yes | `ViajantesTurismo.Public.Web` | Turns on the Google tag in Basic consent mode after Analytics consent. See [Public Web](../src/ViajantesTurismo.Public.Web/README.md#privacy-and-consent). |
 | `PublicWeb:Privacy:MetaPixel:PixelId` | None; the Meta Pixel is off | Meta Pixel id | Yes | `ViajantesTurismo.Public.Web` | Turns on the Meta Pixel after Marketing consent. |
 | `ConnectionStrings:umami` | None; no page view is recorded | `Endpoint=<Umami address>;WebsiteId=<id>` | Yes | `ViajantesTurismo.Public.Web` | Sends server-side page views to a self-hosted Umami after Analytics consent. |
@@ -93,10 +104,22 @@ Environment variable form:
 | `Documents:DispositionHistory:Signing:VerificationKeys:0:KeyId` | `Documents__DispositionHistory__Signing__VerificationKeys__0__KeyId` |
 | `Documents:DispositionHistory:Signing:VerificationKeys:0:Key` | `Documents__DispositionHistory__Signing__VerificationKeys__0__Key` |
 | `Maintenance:Enabled` | `Maintenance__Enabled` |
-| `PublicWeb:Privacy:Controller:LegalName` | `PublicWeb__Privacy__Controller__LegalName` |
-| `PublicWeb:Privacy:Controller:TaxNumber` | `PublicWeb__Privacy__Controller__TaxNumber` |
-| `PublicWeb:Privacy:Controller:PostalAddress` | `PublicWeb__Privacy__Controller__PostalAddress` |
-| `PublicWeb:Privacy:Controller:Email` | `PublicWeb__Privacy__Controller__Email` |
+| `OperatorProfile:LegalName` | `OperatorProfile__LegalName` |
+| `OperatorProfile:PostalAddress` | `OperatorProfile__PostalAddress` |
+| `OperatorProfile:Email` | `OperatorProfile__Email` |
+| `OperatorProfile:Identification:0:Label` | `OperatorProfile__Identification__0__Label` |
+| `OperatorProfile:Identification:0:Value` | `OperatorProfile__Identification__0__Value` |
+| `OperatorProfile:Regions:0` | `OperatorProfile__Regions__0` |
+| `OperatorProfile:Regimes:0` | `OperatorProfile__Regimes__0` |
+| `OperatorProfile:SupervisoryAuthorities:0:Name` | `OperatorProfile__SupervisoryAuthorities__0__Name` |
+| `OperatorProfile:SupervisoryAuthorities:0:ComplaintAddress` | `OperatorProfile__SupervisoryAuthorities__0__ComplaintAddress` |
+| `OperatorProfile:LegalBases:0:Feature` | `OperatorProfile__LegalBases__0__Feature` |
+| `OperatorProfile:LegalBases:0:Basis` | `OperatorProfile__LegalBases__0__Basis` |
+| `OperatorProfile:LegalBases:0:Interest` | `OperatorProfile__LegalBases__0__Interest` |
+| `OperatorProfile:Transfers:0:Processor` | `OperatorProfile__Transfers__0__Processor` |
+| `OperatorProfile:Transfers:0:Safeguard` | `OperatorProfile__Transfers__0__Safeguard` |
+| `OperatorProfile:ServerLogRetention` | `OperatorProfile__ServerLogRetention` |
+| `OperatorProfile:Localized:pt-BR:PostalAddress` | `OperatorProfile__Localized__pt-BR__PostalAddress` |
 | `PublicWeb:Privacy:GoogleTag:MeasurementId` | `PublicWeb__Privacy__GoogleTag__MeasurementId` |
 | `PublicWeb:Privacy:MetaPixel:PixelId` | `PublicWeb__Privacy__MetaPixel__PixelId` |
 | `ConnectionStrings:umami` | `ConnectionStrings__umami` |

@@ -33,7 +33,7 @@ not reference `ViajantesTurismo.Management.Web` or operator-only UI dependencies
 | Shared presentation | `Components/Shared` owns the tour card, rendition mapping, and common page-head rendering | `Components/Shared` and `SearchMetadata` |
 | Catalog | `Catalog` owns the anonymous outbound client and its request pipeline. Catalog contracts own the DTOs and client implementation | `Catalog` |
 | Branding | `Branding` owns the public client and theme mapping used by the layout and stylesheet | `Branding` |
-| Privacy | `Privacy` owns the consent, page-view, tag and conversion registration and the controller's details; `Components/Pages/Privacy` owns the cookie policy and the privacy notice | `Hosting/PublicWebConsentTests`, `PublicWebPrivacyPagesTests` and `PublicWebPrivacyCatalogTests` |
+| Privacy | `Privacy` owns the consent, page-view, tag, conversion and operator profile registration; `Components/Pages/Privacy` owns the cookie policy and the privacy notice; `PublicWebLanguageChoice` owns the language switch | `Hosting/PublicWebConsentTests`, `PublicWebPrivacyPagesTests`, `PublicWebPrivacyCatalogTests` and `PublicWebLanguageChoiceTests` |
 | Hosting | `Program.cs`, host endpoints, culture and canonical links, cache, security, and the layout span features | `Hosting` and `SearchMetadata` |
 
 The host composes the Catalog and Branding clients through their registration extensions. It also owns anonymous
@@ -59,11 +59,19 @@ consent is on by default: each feature turns on by configuration alone.
   what the site declares fails `PublicWebPrivacyCatalogTests` until the approved text is updated on purpose.
 - The banner renders only when a configured feature needs consent. The decision is kept in the `consent` cookie for
   182 days, and a changed catalog asks again. The cookie policy page carries the form that changes or withdraws it.
-- A page view reaches Umami only after the visitor consented to Analytics.
-- Without a tag the content security policy admits only the site. With one, `script-src` carries a nonce per response.
-- `PublicWeb:Privacy:Controller:LegalName`, `:TaxNumber`, `:PostalAddress` and `:Email` name the company in the privacy
-  notice. Outside Development the site refuses to start without them. The notice text is a draft that the company and a
-  lawyer review before the site goes live.
+- A page view reaches Umami only after the visitor consented to Analytics. The site declares that the record of a visit is
+  kept for 13 months (396 days); Umami deletes nothing by itself, so the operator deletes older records in its database.
+- Without a tag the content security policy admits only the site. With one, it also admits the sources that the configured
+  tags need, and `script-src` carries a nonce per response.
+- The language switcher is a form that posts to `/language/{culture}`. It remembers the choice in the session cookie
+  `culture-choice` and leads to the same page in that language; no other request sets the cookie. The endpoint refuses a
+  post from another site by the browser's `Sec-Fetch-Site` or `Origin` header. It uses no antiforgery token, because the
+  token's cookie would keep every page out of shared caches.
+- The `OperatorProfile` section holds every fact about the operator and every condition that depends on its law or size: the
+  controller, identification lines, officer, representative, authorities, rights, legal bases, transfers and retention. The
+  repository holds no value. Outside Development the site refuses to start while a required setting is missing; in
+  Development the notice marks it as not configured. [Configuration standards](../../docs/CONFIGURATION.md) lists the keys.
+- The operator has the notice reviewed by a lawyer before the site goes live.
 - Locally, `Aspire:Features:WebAnalytics=true` on the AppHost adds Umami and gives this site its connection string.
 
 ## Addresses and redirects
@@ -76,13 +84,14 @@ consent is on by default: each feature turns on by configuration alone.
 
 ## SharedKernel building blocks
 
-- `PandaBear.SharedKernel.Blazor.Site`: `SiteHeader`, `SiteFooter`, `LanguageSwitcher`, `Hero`, `Section`,
+- `PandaBear.SharedKernel.Blazor.Site`: `SiteHeader`, `SiteFooter`, `Hero`, `Section`,
   `Card`/`CardGrid`, `ButtonLink`, `PageHead` and `site.css`.
 - `PandaBear.SharedKernel.AspNetCore.Localization`: `UseCulturePathRedirect` (also the 301 for a culture in another spelling),
-  `PathCultureRequestCultureProvider`, `CulturePath`.
+  `UsePathRequestLocalization`, `RememberCulture`, `AddCultureChoiceCookie`, `CulturePath`.
 - `PandaBear.SharedKernel.AspNetCore.Seo`: `MapRobotsTxt`, `SitemapXmlSerializer` with `SitemapAlternate`.
 - `PandaBear.SharedKernel.AspNetCore.Consent` and `PandaBear.SharedKernel.Blazor.Consent`: `AddConsent`, `UseConsent`,
-  `MapConsent`, `ConsentBanner`, `ConsentPreferences`, `CookiePolicyTable`, `GoogleTag` and `MetaPixel`.
+  `MapConsent`, `ConsentBanner`, `ConsentPreferences`, `CookiePolicyTable`, `AddOperatorProfile`, `PrivacyNotice`,
+  `GoogleTag`, `MetaPixel` and `TagContentSecurityPolicy`.
 - `PandaBear.SharedKernel.AspNetCore.WebAnalytics` and `PandaBear.SharedKernel.AspNetCore.Conversions`: `AddPageViews().AddUmami()`
   and `AddConversions().AddGa4().AddMeta()`.
 - `PandaBear.SharedKernel.HttpCaching.AspNetCore`: `UseDefaultPublicCaching` makes successful anonymous pages public for
