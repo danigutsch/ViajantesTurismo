@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+
 namespace ViajantesTurismo.Public.Web.Tests.Hosting;
 
 [Trait(TestTraitNames.CategoryName, TestTraitValues.SecurityCategory)]
@@ -109,6 +111,27 @@ public sealed class PublicWebLanguageChoiceTests
 
         // Assert
         answer.ShouldRedirectTo(HttpStatusCode.Redirect, "/pt/");
+    }
+
+    [Theory]
+    [InlineData("?q=\u0001")]
+    [InlineData("?q=\u007f")]
+    public async Task A_query_that_is_no_valid_address_does_not_break_the_page_with_the_switch(string query)
+    {
+        // Arrange
+        await using var site = PublicSite.Start();
+
+        // Act
+        var answer = await site.Factory.Server.SendAsync(
+            context =>
+            {
+                context.Request.Path = "/en/privacy";
+                context.Request.QueryString = new QueryString(query);
+            },
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        answer.Response.StatusCode.ShouldBe(StatusCodes.Status200OK);
     }
 
     [Theory]

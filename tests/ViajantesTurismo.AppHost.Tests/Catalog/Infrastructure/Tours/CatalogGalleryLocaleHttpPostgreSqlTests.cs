@@ -41,6 +41,7 @@ public sealed class CatalogGalleryLocaleHttpPostgreSqlTests(HostedTestFixture sh
         await using var host = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), new TestPublicMediaImageStore(), objects);
         // WORKAROUND: a derived factory ignores the port of UseKestrel, so the address is set here; otherwise
         // ASPNETCORE_HTTP_PORTS of a container image binds the unspecified address, which a client cannot target.
+        // It can go when a factory from WithWebHostBuilder binds the loopback port given to UseKestrel.
         await using var connected = CatalogPublicTourBrowsingTestHost.Connect(host, scenario.ConnectionString)
             .WithWebHostBuilder(static builder => builder.UseSetting("urls", "http://127.0.0.1:0"));
         connected.UseKestrel(0);

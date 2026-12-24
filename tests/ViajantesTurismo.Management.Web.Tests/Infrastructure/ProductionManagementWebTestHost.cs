@@ -59,6 +59,9 @@ internal sealed class ProductionManagementWebTestHost : IAsyncDisposable
     /// <summary>Starts the host on first use and returns a client for it.</summary>
     public HttpClient CreateClient() => _factory.CreateClient();
 
+    /// <summary>Starts the host on first use and returns its services.</summary>
+    public IServiceProvider Services => _factory.Services;
+
     /// <summary>Starts the host on first use and returns the cookies and data flows it declares.</summary>
     public PrivacyCatalog PrivacyCatalog => _factory.Services.GetRequiredService<PrivacyCatalog>();
 

@@ -3,6 +3,7 @@ using Microsoft.Net.Http.Headers;
 using Polly.CircuitBreaker;
 using Polly.Timeout;
 using SharedKernel.AspNetCore.Consent;
+using SharedKernel.AspNetCore.Localization;
 using SharedKernel.AspNetCore.Seo;
 using SharedKernel.Branding;
 using SharedKernel.Blazor.Site.Theming;
@@ -65,7 +66,7 @@ internal static class PublicWebEndpoints
 
         app.MapConsent();
 
-        app.MapLanguageChoice()
+        app.MapCultureChoice(PublicSiteCultures.Supported)
             .RequireRateLimiting(PublicWebSecurityBaseline.PublicReadRateLimitPolicy)
             .ExcludeFromDescription();
 

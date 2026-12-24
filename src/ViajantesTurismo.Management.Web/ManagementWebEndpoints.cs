@@ -45,12 +45,13 @@ internal static class ManagementWebEndpoints
             ManagementAuthenticationDefaults.LogoutPath,
             CookieAuthenticationDefaults.AuthenticationScheme,
             OpenIdConnectDefaults.AuthenticationScheme,
-            "/");
+            "/")
+            .RequireAuthorization(ManagementAuthorization.SignOutPolicyName);
 
         app.MapGet("/catalog/media/images/{id:guid}/preview/{width:int}/{format}", (Guid id, int width, string format, [FromServices] ICatalogToursApiClient catalogToursApi, HttpContext context, CancellationToken ct) =>
                 GetMediaPreview(id, width, format, catalogToursApi, context, ct))
             .WithName(MediaPreviewByRenditionEndpointName)
-            .RequireAuthorization(ManagementAuthorization.StaffPolicy);
+            .RequireAuthorization(ManagementAuthorization.StaffPolicyName);
 
         app.MapDocumentArtifactProxy();
         app.MapGalleryPlacementDiagnostics();
@@ -61,7 +62,7 @@ internal static class ManagementWebEndpoints
 
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()
-            .RequireAuthorization(ManagementAuthorization.StaffPolicy);
+            .RequireAuthorization(ManagementAuthorization.StaffPolicyName);
 
         return app;
     }

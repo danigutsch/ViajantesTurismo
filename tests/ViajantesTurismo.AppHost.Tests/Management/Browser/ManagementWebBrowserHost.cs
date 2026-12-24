@@ -98,7 +98,7 @@ internal sealed class ManagementWebBrowserHost : IAsyncDisposable
         builder.Logging.ClearProviders();
         builder.Services.AddAuthentication(AlwaysAuthenticatedHandler.SchemeName)
             .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AlwaysAuthenticatedHandler>(AlwaysAuthenticatedHandler.SchemeName, null);
-        builder.Services.AddAuthorization();
+        builder.Services.AddManagementAuthorization();
         builder.Services.AddAntiforgery();
         builder.Services.AddCspNonce();
         builder.Services.AddCascadingAuthenticationState();

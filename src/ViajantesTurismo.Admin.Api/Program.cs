@@ -45,7 +45,10 @@ builder.Services.AddApiSecurity(
         builder.Configuration,
         builder.Environment,
         ApiAudienceNames.Admin,
-        AdminAuthorization.PermissionsByRole)
+        builder.Services.AddRolePermissions(
+            builder.Configuration,
+            AdminAuthorization.RolePermissionsSectionName,
+            AdminAuthorization.PermissionsByRole))
     .AddPermissionPolicies(AdminAuthorization.AllPermissions)
     .AddActiveApproverPolicies();
 builder.Services.AddScoped<IAuthorizationHandler, ActiveApproverHandler>();

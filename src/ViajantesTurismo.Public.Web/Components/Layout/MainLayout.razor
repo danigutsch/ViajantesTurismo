@@ -1,9 +1,9 @@
-@using System.Globalization
+@using Microsoft.AspNetCore.Http.HttpResults
+@using SharedKernel.AspNetCore.Localization
 @using SharedKernel.Blazor.Consent
 @using SharedKernel.Privacy
 @inherits LayoutComponentBase
 @inject PrivacyCatalog PrivacyCatalog
-@inject OperatorProfile OperatorProfile
 
 <SkipLink>@(Culture.IsPortuguese ? "Ir para o conteúdo" : "Skip to content")</SkipLink>
 
@@ -27,14 +27,7 @@
         </a>
     </Brand>
     <Actions>
-        <form method="post" class="public-language-switcher" aria-label="@(Culture.IsPortuguese ? "Idioma" : "Language")">
-            <ul>
-                @foreach (var culture in PublicSiteCultures.Supported.Cultures)
-                {
-                    <li @key="culture.Value"><button type="submit" formaction="@PublicWebLanguageChoice.Address(culture, PageAddress)" lang="@PublicSiteCultures.ContentLanguage(culture).Value" aria-current="@(culture.Equals(Culture.UrlCulture) ? "true" : null)">@PublicSiteCultures.NativeName(culture)</button></li>
-                }
-            </ul>
-        </form>
+        <LanguageSwitcher PostsChoice="true" Label="@(Culture.IsPortuguese ? "Idioma" : "Language")" Languages="Languages" />
     </Actions>
 </SiteHeader>
 
@@ -44,15 +37,7 @@
 
 <SiteFooter>
     <p>@BrandName</p>
-    @if (Identification.Count > 0)
-    {
-        <dl class="public-footer-identification">
-            @foreach (var line in Identification)
-            {
-                <div @key="line"><dt>@line.Label</dt><dd>@line.Value</dd></div>
-            }
-        </dl>
-    }
+    <OperatorIdentification Class="public-footer-identification" />
     <nav aria-label="@(Culture.IsPortuguese ? "Privacidade" : "Privacy")">
         <ul class="public-footer-links">
             <li><a href="@Culture.Localize(PrivacyPages.CookiePolicyPath)">@PrivacyPages.CookiePolicyTitle(Culture)</a></li>
@@ -90,7 +75,24 @@
         new(Culture.IsPortuguese ? "Galeria" : "Gallery", LinkTarget.FromString(Culture.Localize("/gallery")))
     ];
 
-    private string PageAddress => (Culture.PagePath.HasValue ? Culture.PagePath.ToUriComponent() : "/") + HttpContext?.Request.QueryString.ToUriComponent();
+    private string PagePath => Culture.PagePath.HasValue ? Culture.PagePath.ToUriComponent() : "/";
 
-    private IList<IdentificationLine> Identification => OperatorProfile.For(CultureInfo.CurrentUICulture).Identification;
+    /// <summary>The page with its query, or without it when the browser sent a query that no address can carry, such as one with a control character.</summary>
+    private string PageAddress
+    {
+        get
+        {
+            var address = PagePath + HttpContext?.Request.QueryString.ToUriComponent();
+            return RedirectHttpResult.IsLocalUrl(address) ? address : PagePath;
+        }
+    }
+
+    private IReadOnlyList<LanguageLink> Languages =>
+    [
+        .. PublicSiteCultures.Supported.Cultures.Select(culture => new LanguageLink(
+            PublicSiteCultures.ContentLanguage(culture),
+            PublicSiteCultures.NativeName(culture),
+            LinkTarget.FromString(CultureChoice.Address(culture, PageAddress)),
+            culture.Equals(Culture.UrlCulture)))
+    ];
 }

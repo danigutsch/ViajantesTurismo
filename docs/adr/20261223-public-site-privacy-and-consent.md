@@ -85,8 +85,8 @@ Development or test request that sets an undeclared cookie.
   modelling of unconsented visits is unavailable in Basic mode.
 - Turning on Google or Meta can send personal data to other countries after consent. The site starts
   only when the profile states a safeguard for each recipient outside the operator's regions.
-- The purposes and data categories of the catalog appear in English on the Portuguese pages, because
-  a declaration has one text.
+- A declaration has one text, in English, and the Portuguese pages translate it. A processing that the
+  site declares itself needs its Portuguese text in the site.
 - Any new cookie needs a declaration first, or the cookie audit fails the tests. A new processing
   that needs no consent also needs a legal basis in the profile of every deployment.
 

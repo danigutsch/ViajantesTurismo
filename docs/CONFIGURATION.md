@@ -19,6 +19,9 @@ options) are bound by those packages; this list names the sections and the keys 
 | `Authentication:DataProtection:CertificatePath` | None; required outside Development | Path to the PKCS#12 certificate that encrypts the shared Data Protection key ring | No | `ViajantesTurismo.Management.Web` | Deployment-provided certificate path; startup fails outside Development when absent. |
 | `Authentication:DataProtection:CertificatePassword` | None; required secret outside Development | Non-empty string | No | `ViajantesTurismo.Management.Web` | Password for the Data Protection key-encryption certificate. |
 | `Authentication:AllowHttpDevelopmentAuthority` | `false` | Boolean; honored only in Development | Yes | Management Web, Admin API, Catalog API | Lets a Development host use an HTTP authority. The local AppHost sets it for its Keycloak container. |
+| `Admin:Authorization:RolePermissions:{role}:{n}` | None; the built-in map applies | Admin API permission name, one per index | Yes | Admin API | The permissions each role grants. A configured map replaces the built-in one. See [role to permission maps](#role-to-permission-maps). |
+| `Catalog:Authorization:RolePermissions:{role}:{n}` | None; the built-in map applies | Catalog API permission name, one per index | Yes | Catalog API | The same for the Catalog API. |
+| `Branding:Authorization:RolePermissions:{role}:{n}` | None; the built-in map applies | Branding permission name, one per index | Yes | Catalog API | The same for the Branding routes, which the Catalog API hosts. |
 | `AI:ImageText:LiteLlm:Endpoint` | None | Absolute HTTPS URI; HTTP only in Development | Yes | Catalog API and worker | LiteLLM-compatible provider for accessibility drafts. The provider key travels to it. |
 | `AI:ImageText:LiteLlm:ApiKey` | None | Provider key | No | Catalog API and worker | Supply it from the deployment's secret store. |
 | `AI:ImageText:LiteLlm:Model` | None | Model name | Yes | Catalog API and worker | Requested model. |
@@ -50,11 +53,11 @@ options) are bound by those packages; this list names the sections and the keys 
 | `OperatorProfile:Regimes:{n}` | None; one required outside Development | `Gdpr` or `Lgpd` | Yes | `ViajantesTurismo.Public.Web` | Which lists of rights the notice shows. |
 | `OperatorProfile:SupervisoryAuthorities:{n}:Name`, `:ComplaintAddress` and `:Region` | None; one entry with `Name` and `ComplaintAddress` required outside Development | `ComplaintAddress` is an absolute `https` address; `Region` is optional | Yes | `ViajantesTurismo.Public.Web` | Who takes complaints. |
 | `OperatorProfile:LegalBases:{n}:Feature`, `:Basis` and `:Interest` | None; an entry each for `Antiforgery`, `Consent`, `Localization` and `Page delivery` required outside Development | `Basis` is `LegitimateInterests`, `Contract` or `LegalObligation`; `Interest` is required with `LegitimateInterests` | Yes | `ViajantesTurismo.Public.Web` | The legal basis of each processing that needs no consent. |
-| `OperatorProfile:Transfers:{n}:Processor` or `:Region`, `:Safeguard` and `:CopyAddress` | None; outside Development required for each configured third-party recipient outside `Regions` | `Safeguard` is `AdequacyDecision`, `StandardContractualClauses` or `Consent` | Yes | `ViajantesTurismo.Public.Web` | The safeguard of an international transfer and, optionally, where to obtain a copy. |
+| `OperatorProfile:Transfers:{n}:Processor` or `:Region`, `:Safeguard` and `:CopyAddress` | None; outside Development required for each configured third-party recipient outside `Regions` | `Processor` is the recipient as the notice names it, such as `Google LLC`; `Safeguard` is `AdequacyDecision`, `StandardContractualClauses` or `Consent` | Yes | `ViajantesTurismo.Public.Web` | The safeguard of an international transfer and, optionally, where to obtain a copy. |
 | `OperatorProfile:DataProtectionOfficer:Name` and `:Email` | None | `Email` is required when the section is present | Yes | `ViajantesTurismo.Public.Web` | The data protection officer, for an operator that has one. |
 | `OperatorProfile:Representative:Name`, `:PostalAddress` and `:Email` | None | All three when the section is present | Yes | `ViajantesTurismo.Public.Web` | The representative, for an operator that needs one. |
-| `OperatorProfile:ServerLogRetention` | None; the notice has no line about server logs | Positive time span, such as `30.00:00:00` | Yes | `ViajantesTurismo.Public.Web` | How long server logs are kept. |
-| `OperatorProfile:Retention:{n}:Label` and `:Period` | None | `Period` is a positive time span; both parts when an entry is present | Yes | `ViajantesTurismo.Public.Web` | How long other data is kept that no feature declares. |
+| `OperatorProfile:ServerLogRetention` | None; the notice has no line about server logs | [Period](#operator-profile-periods), such as `30.00:00:00` or `P6M` | Yes | `ViajantesTurismo.Public.Web` | How long server logs are kept. |
+| `OperatorProfile:Retention:{n}:Label` and `:Period` | None | `Period` is a [period](#operator-profile-periods), such as `P5Y`; both parts when an entry is present | Yes | `ViajantesTurismo.Public.Web` | How long other data is kept that no feature declares. |
 | `OperatorProfile:Localized:{culture}:...` | None; the texts of the profile apply | `en-US`, `pt-BR` or a parent culture; only texts and links can differ | Yes | `ViajantesTurismo.Public.Web` | Texts of the profile on the pages in one language. An invalid key or value fails startup in every environment. |
 | `PublicWeb:Privacy:GoogleTag:MeasurementId` | None; the Google tag is off | Google Analytics measurement id | Yes | `ViajantesTurismo.Public.Web` | Turns on the Google tag in Basic consent mode after Analytics consent. See [Public Web](../src/ViajantesTurismo.Public.Web/README.md#privacy-and-consent). |
 | `PublicWeb:Privacy:MetaPixel:PixelId` | None; the Meta Pixel is off | Meta Pixel id | Yes | `ViajantesTurismo.Public.Web` | Turns on the Meta Pixel after Marketing consent. |
@@ -85,6 +88,9 @@ Environment variable form:
 | `Authentication:DataProtection:CertificatePath` | `Authentication__DataProtection__CertificatePath` |
 | `Authentication:DataProtection:CertificatePassword` | `Authentication__DataProtection__CertificatePassword` |
 | `Authentication:AllowHttpDevelopmentAuthority` | `Authentication__AllowHttpDevelopmentAuthority` |
+| `Admin:Authorization:RolePermissions:Reader:0` | `Admin__Authorization__RolePermissions__Reader__0` |
+| `Catalog:Authorization:RolePermissions:Operator:0` | `Catalog__Authorization__RolePermissions__Operator__0` |
+| `Branding:Authorization:RolePermissions:Operator:0` | `Branding__Authorization__RolePermissions__Operator__0` |
 | `AI:ImageText:LiteLlm:Endpoint` | `AI__ImageText__LiteLlm__Endpoint` |
 | `AI:ImageText:LiteLlm:ApiKey` | `AI__ImageText__LiteLlm__ApiKey` |
 | `AI:ImageText:LiteLlm:Model` | `AI__ImageText__LiteLlm__Model` |
@@ -160,6 +166,65 @@ Production configuration rules:
 - use `__` for environment variable hierarchy delimiters
 - keep secrets out of source-controlled settings files
 - validate unsafe values at startup with `ValidateOnStart`
+
+### Operator profile periods
+
+`OperatorProfile:ServerLogRetention` and `OperatorProfile:Retention:{n}:Period` take a positive period. The privacy notice
+shows it in the unit in which it is written:
+
+| Value | Privacy notice in English | Privacy notice in Portuguese |
+| --- | --- | --- |
+| `30.00:00:00` | 30 days | 30 dias |
+| `P13M` | 13 months | 13 meses |
+| `P5Y` or `P60M` | 5 years | 5 anos |
+
+Months and years are calendar units. `P1Y6M` is 18 months.
+
+### Role to permission maps
+
+The Admin API, the Catalog API and the Branding routes that the Catalog API hosts each turn the roles of a token into
+permissions. Without configuration they use the built-in maps: `PermissionsByRole` in
+`src/ViajantesTurismo.Admin.Api/AdminAuthorization.cs`, `src/ViajantesTurismo.Catalog.Api/CatalogAuthorization.cs` and
+`src/ViajantesTurismo.Branding.AspNetCore/BrandingAuthorization.cs`. The permission names are the constants in the same
+files.
+
+A deployment changes a map in its own section. This example lets an Operator publish and takes AI-assisted media
+features away:
+
+```json
+{
+  "Catalog": {
+    "Authorization": {
+      "RolePermissions": {
+        "Admin": [
+          "catalog.read",
+          "catalog.write",
+          "catalog.publish",
+          "catalog.photo-rights",
+          "media.ai",
+          "operations.read"
+        ],
+        "Operator": ["catalog.read", "catalog.write", "catalog.publish"]
+      }
+    }
+  }
+}
+```
+
+- A configured map replaces the whole built-in map. A role that it leaves out grants nothing, so list every role.
+- Role and permission names are case-sensitive. A role name must equal the role in the token.
+- Write the whole map in one configuration source. Sources merge key by key, so an entry that a later source leaves out
+  keeps the value of an earlier one.
+- Startup fails when a role grants a permission that the API does not define, when no role holds a permission that it
+  defines, and when a role holds one text instead of a list. The message names each problem. A release that adds a
+  permission therefore stops a deployment with its own map until a role holds the new permission.
+- The map is read at startup.
+- The map does not change the staff directory. `payment.manage`, `document.hold`, `privacy.subject-request` and
+  `staff.manage` also require an active Admin in the directory. While the directory is empty, every role that holds one
+  of them passes, so grant them only to the role of the first Admin. See
+  [staff roles](security/security-baseline.md#staff-roles-and-two-person-controls).
+- The map does not change Management Web, which admits and shows pages by the built-in role names. A role with another
+  name can call the APIs but cannot open Management Web, and a page can stay hidden from a role that the API admits.
 
 ## Feature flag governance
 

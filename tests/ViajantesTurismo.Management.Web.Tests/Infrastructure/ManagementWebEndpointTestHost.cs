@@ -42,7 +42,7 @@ internal static class ManagementWebEndpointTestHost
                     services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                         .AddScheme<AuthenticationSchemeOptions, RecordingAuthenticationHandler>(CookieAuthenticationDefaults.AuthenticationScheme, null)
                         .AddScheme<AuthenticationSchemeOptions, RecordingAuthenticationHandler>(OpenIdConnectDefaults.AuthenticationScheme, null);
-                    services.AddAuthorization();
+                    services.AddManagementAuthorization();
                     services.AddAntiforgery();
                     services.AddCspNonce();
                     services.AddRazorComponents()

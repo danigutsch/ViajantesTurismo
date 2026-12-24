@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using SharedKernel.AspNetCore.Authentication.Bff;
@@ -53,7 +52,7 @@ internal static class DispositionHistoryExportEndpoints
         // WHY: A literal route keeps the endpoint in the generated route map; it equals ExportPath, which the page posts to.
         app.MapPost("/operations/disposition-history/export", Export)
             .WithName("ExportDispositionHistory")
-            .RequireAuthorization(new AuthorizeAttribute { Roles = DocumentMaintenanceAccess.AdminRole });
+            .RequireAuthorization(ManagementAuthorization.AdminPolicyName);
     }
 
     private static async Task<IResult> Export(

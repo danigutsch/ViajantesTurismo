@@ -21,12 +21,20 @@ internal static class CatalogApiSecurityExtensions
     /// <param name="environment">The host environment.</param>
     public static void AddCatalogAndBrandingApiSecurity(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
+        var catalogPermissionsByRole = services.AddRolePermissions(
+            configuration,
+            CatalogAuthorization.RolePermissionsSectionName,
+            CatalogAuthorization.PermissionsByRole);
+        var brandingPermissionsByRole = services.AddRolePermissions(
+            configuration,
+            BrandingModule.RolePermissionsSectionName,
+            BrandingModule.PermissionsByRole);
         services.AddApiSecurity(
             configuration,
             environment,
             [
-                new ApiBearerScheme(CatalogAuthorization.BearerScheme, ApiAudienceNames.Catalog, CatalogAuthorization.PermissionsByRole),
-                new ApiBearerScheme(BrandingModule.BearerScheme, ApiAudienceNames.Branding, BrandingModule.PermissionsByRole)
+                new ApiBearerScheme(CatalogAuthorization.BearerScheme, ApiAudienceNames.Catalog, catalogPermissionsByRole),
+                new ApiBearerScheme(BrandingModule.BearerScheme, ApiAudienceNames.Branding, brandingPermissionsByRole)
             ])
         .AddPermissionPolicies(
             [

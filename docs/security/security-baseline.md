@@ -57,10 +57,15 @@ Management Web admits only an authenticated user who holds a staff role: `Admin`
 endpoints narrow access further by role. A signed-in user without a staff role receives `403` and can still post
 the antiforgery-protected sign-out. The layout shows a **Sign out** control on every page.
 
+Every route of Management Web, the Admin API and the Catalog API names a policy or allows anonymous access. A test per host
+lists the routes that do neither. It excludes, with a reason, the OpenAPI document that the APIs map in Development and
+the static file fallback that the framework adds to an unpublished build.
+
 ### Staff roles and two-person controls
 
 Each member of the **Staff** directory has a role: `Admin`, `Operator` or `Reader`. These are the same role names that
-the Admin API maps to permissions, and one list in the domain (`StaffRole`) defines them. Only an `Admin` can approve,
+the Admin API maps to permissions by default, and one list in the domain (`StaffRole`) defines them. A deployment can
+[change the permissions of a role](../CONFIGURATION.md#role-to-permission-maps). Only an `Admin` can approve,
 so only active Admins are approvers. The two-person controls for payments, document hold release and erasure approval
 count active approvers and nobody else. Operators and Readers appear in the directory but never count toward the
 control and never satisfy it.
@@ -99,7 +104,7 @@ change on an inactive Admin is refused, and every change is audited with the num
 
 The Admin API separates reading a customer's name from reading the customer's personal data. `customer.read` admits a
 caller to the customer list and to the customer choices of a booking form. `customer.sensitive.read` decides what
-those two responses contain:
+those two responses contain. With the built-in role map:
 
 | Role | Customer list and choices | Customer record | Create, edit and import |
 | ---- | ------------------------- | --------------- | ----------------------- |
