@@ -18,7 +18,7 @@ internal static class PrivacyTestConfiguration
     /// <summary>The Meta Pixel id.</summary>
     public const string MetaPixelId = "1234567890";
 
-    /// <summary>A complete operator profile for a site without a third-party tracker.</summary>
+    /// <summary>A complete operator profile, with a Portuguese label, for a site without a third-party tracker.</summary>
     public static IReadOnlyDictionary<string, string?> OperatorProfile
     {
         get;
@@ -41,15 +41,7 @@ internal static class PrivacyTestConfiguration
         ["OperatorProfile:LegalBases:2:Basis"] = "Contract",
         ["OperatorProfile:LegalBases:3:Feature"] = "Page delivery",
         ["OperatorProfile:LegalBases:3:Basis"] = "LegitimateInterests",
-        ["OperatorProfile:LegalBases:3:Interest"] = "Running a working site"
-    };
-
-    /// <summary>The texts of <see cref="OperatorProfile"/> that differ on the Portuguese pages.</summary>
-    public static IReadOnlyDictionary<string, string?> PortugueseOperatorProfile
-    {
-        get;
-    } = new Dictionary<string, string?>
-    {
+        ["OperatorProfile:LegalBases:3:Interest"] = "Running a working site",
         ["OperatorProfile:Localized:pt-BR:Identification:0:Label"] = "Número da empresa"
     };
 

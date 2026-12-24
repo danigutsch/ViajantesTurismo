@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SharedKernel.AspNetCore.WebAnalytics;
@@ -90,15 +89,7 @@ internal sealed class PublicSite : IAsyncDisposable
 
     /// <summary>Starts the site with a complete operator profile that has Portuguese texts.</summary>
     public static PublicSite WithOperatorProfile()
-    {
-        var root = PublicWebTestHost.CreateFactory(configuration: PrivacyTestConfiguration.OperatorProfile);
-        // WORKAROUND: the test factory passes host settings as command-line arguments and gives each parent key a blank value, which
-        // the operator profile refuses as an override; application configuration keeps the keys as they are.
-        return new PublicSite(
-            root.WithWebHostBuilder(static builder => builder.ConfigureAppConfiguration(static (_, configuration) =>
-                configuration.AddInMemoryCollection(PrivacyTestConfiguration.PortugueseOperatorProfile))),
-            root);
-    }
+        => Start(configuration: PrivacyTestConfiguration.OperatorProfile);
 
     /// <summary>Starts the site with the given branding saved.</summary>
     public static PublicSite Branded(BrandingSettingsDto branding)
