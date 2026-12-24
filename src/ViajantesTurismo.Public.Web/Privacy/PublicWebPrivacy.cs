@@ -1,6 +1,7 @@
 using SharedKernel.AspNetCore;
 using SharedKernel.AspNetCore.Consent;
 using SharedKernel.AspNetCore.Conversions;
+using SharedKernel.AspNetCore.Localization;
 using SharedKernel.AspNetCore.WebAnalytics;
 using SharedKernel.Blazor.Consent;
 using SharedKernel.Privacy;
@@ -20,11 +21,24 @@ internal static class PublicWebPrivacy
     /// <summary>The configuration key of the Meta Pixel id; without it no pixel is rendered or declared.</summary>
     public const string MetaPixelIdKey = "PublicWeb:Privacy:MetaPixel:PixelId";
 
+    /// <summary>What the site processes for every visitor, whatever is configured: the technical data of each request.</summary>
+    private static readonly ProcessingDeclaration PageDelivery = new(
+        "Page delivery",
+        "Delivers the pages the visitor asks for and protects the site against abuse.",
+        ConsentCategory.StrictlyNecessary,
+        dataFlow: new DataFlowDeclaration(["client address", "browser User-Agent", "page address"]));
+
     /// <summary>How long a browser keeps the visitor's consent decision before the site asks again.</summary>
     public static readonly TimeSpan ConsentLifetime = TimeSpan.FromDays(182);
 
     /// <summary>
-    /// Adds consent, the controller details of the privacy notice, and every analytics or marketing feature whose setting is present:
+    /// How long the record of each visit is kept in Umami: 13 months, stated in the cookie policy and the privacy notice. The operator
+    /// deletes older records in Umami's database.
+    /// </summary>
+    public static readonly TimeSpan VisitRetention = TimeSpan.FromDays(396);
+
+    /// <summary>
+    /// Adds consent, the operator profile of the privacy notice, the language cookie, and every analytics or marketing feature whose setting is present:
     /// Umami page views (<c>ConnectionStrings:umami</c>), the Google tag (<see cref="GoogleMeasurementIdKey"/>), the Meta Pixel
     /// (<see cref="MetaPixelIdKey"/>), and the Google Analytics 4 and Meta conversion targets (<c>ConnectionStrings:ga4</c>,
     /// <c>ConnectionStrings:meta</c>).
@@ -39,11 +53,17 @@ internal static class PublicWebPrivacy
         builder.Services.AddSingleton(tags);
         builder.Services.AddCspNonce();
         builder.AddConsent(static options => options.Lifetime = ConsentLifetime);
-        builder.AddPageViews().AddUmami(ResourceNames.Umami);
+        builder.AddOperatorProfile();
+        builder.Services.AddProcessingDeclaration(PageDelivery);
+        builder.Services.AddCultureChoiceCookie();
+        builder.AddPageViews().AddUmami(ResourceNames.Umami, static options =>
+        {
+            options.RequireConsent = true;
+            options.Retention = VisitRetention;
+        });
         builder.Services.AddGoogleTag(options => options.MeasurementId = tags.GoogleMeasurementId);
         builder.Services.AddMetaPixel(options => options.PixelId = tags.MetaPixelId);
         builder.AddConversions().AddGa4().AddMeta();
-        builder.Services.AddPrivacyController(builder.Configuration, builder.Environment);
         return builder;
     }
 
@@ -51,10 +71,6 @@ internal static class PublicWebPrivacy
     /// Adds the cookie audit and the page-view recorder. Place it after forwarded headers, so the visitor's address is the real one,
     /// and before everything that can answer.
     /// </summary>
-    /// <remarks>
-    /// A page view is recorded only for a visitor who granted Analytics while some declaration asks for that consent, so nothing
-    /// reaches Umami from a visitor who was not asked or who refused.
-    /// </remarks>
     /// <param name="app">The application.</param>
     /// <returns>The same application.</returns>
     public static IApplicationBuilder UsePublicWebPrivacy(this IApplicationBuilder app)
@@ -62,15 +78,6 @@ internal static class PublicWebPrivacy
         ArgumentNullException.ThrowIfNull(app);
 
         app.UseConsent();
-        // WORKAROUND: the pinned web analytics package sends every page view to Umami whatever the visitor decided. This branch
-        // can go when the Umami target itself requires consent.
-        return app.UseWhen(HasAnalyticsConsent, static consented => consented.UsePageViews());
-    }
-
-    private static bool HasAnalyticsConsent(HttpContext context)
-    {
-        var services = context.RequestServices;
-        return services.GetRequiredService<PrivacyCatalog>().CategoriesRequiringConsent.Contains(ConsentCategory.Analytics)
-            && services.GetRequiredService<IConsentAccessor>().GetState(context).IsGranted(ConsentCategory.Analytics);
+        return app.UsePageViews();
     }
 }

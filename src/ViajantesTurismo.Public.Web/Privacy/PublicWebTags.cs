@@ -10,7 +10,4 @@ internal sealed record PublicWebTags(string? GoogleMeasurementId, string? MetaPi
 
     /// <summary>Gets whether the Meta Pixel is on.</summary>
     public bool Meta => !string.IsNullOrWhiteSpace(MetaPixelId);
-
-    /// <summary>Gets whether any tag is on, which is when pages carry inline scripts.</summary>
-    public bool Any => Google || Meta;
 }

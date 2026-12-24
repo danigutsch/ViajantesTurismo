@@ -44,6 +44,23 @@ public sealed class PublicWebConsentTests
         page.DecodedText.ShouldContain(reject, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("/en/", "<a href=\"/en/cookies\">Cookie policy</a>", "<a href=\"/en/privacy\">Privacy notice</a>")]
+    [InlineData("/pt/", "<a href=\"/pt/cookies\">Política de cookies</a>", "<a href=\"/pt/privacy\">Aviso de privacidade</a>")]
+    public async Task The_banner_links_the_cookie_policy_and_the_privacy_notice(string path, string policy, string notice)
+    {
+        // Arrange
+        await using var site = PublicSite.WithUmamiOnly();
+
+        // Act
+        using var page = await site.Get(path);
+
+        // Assert
+        var banner = ConsentBannerForm.Banner(page.DecodedText);
+        banner.ShouldContain(policy, StringComparison.Ordinal);
+        banner.ShouldContain(notice, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task No_tracker_script_is_loaded_before_the_visitor_consents()
     {
@@ -142,19 +159,20 @@ public sealed class PublicWebConsentTests
     {
         // Arrange
         using var umami = new UmamiRecorder();
-        await using var site = PublicSite.WithEveryTracker(umami);
+        await using var site = PublicSite.WithUmamiOnly(umami);
         site.AsABrowser();
 
         // Act
         using var undecided = await site.Get("/en/privacy");
+        using var rejected = await site.Decide("/en/gallery", "reject");
         using var accepted = await site.Decide("/en/cookies", "accept");
         var firstPageView = await umami.NextPageView(TestContext.Current.CancellationToken);
 
         // Assert
-        undecided.StatusCode.ShouldBe(HttpStatusCode.OK);
+        undecided.Text.ShouldContain("role=\"dialog\"", StringComparison.Ordinal);
+        rejected.Text.ShouldNotContain("role=\"dialog\"", StringComparison.Ordinal);
         accepted.StatusCode.ShouldBe(HttpStatusCode.OK);
         firstPageView.ShouldContain("/en/cookies", StringComparison.Ordinal);
-        firstPageView.ShouldNotContain("/en/privacy", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -185,6 +203,10 @@ public sealed class PublicWebConsentTests
         policy.ShouldContain("script-src 'self' 'nonce-", StringComparison.Ordinal);
         policy.ShouldNotContain("{nonce}", StringComparison.Ordinal);
         policy.ShouldNotContain("unsafe-inline", StringComparison.Ordinal);
+        policy.ShouldContain("' https://www.googletagmanager.com https://connect.facebook.net; style-src", StringComparison.Ordinal);
+        policy.ShouldContain("img-src 'self' data: https: https://www.googletagmanager.com https://*.google-analytics.com https://www.facebook.com;", StringComparison.Ordinal);
+        policy.ShouldEndWith("connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://www.facebook.com", StringComparison.Ordinal);
+        policy.ShouldNotContain("frame-src", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -213,19 +235,42 @@ public sealed class PublicWebConsentTests
         // Assert
         page.StatusCode.ShouldBe(HttpStatusCode.OK);
         page.ShouldNotBeStored();
+        page.ShouldVaryByCookie();
     }
 
-    [Fact]
-    public async Task A_page_of_a_visitor_who_decided_is_not_offered_to_shared_caches()
+    [Theory]
+    [InlineData("/en/cookies", "accept")]
+    [InlineData("/en/cookies", "reject")]
+    [InlineData("/pt/privacy", "accept")]
+    [InlineData("/pt/privacy", "reject")]
+    public async Task A_page_of_a_visitor_who_decided_is_not_offered_to_shared_caches(string path, string decision)
     {
         // Arrange
         await using var site = PublicSite.WithEveryTracker();
 
         // Act
-        using var page = await site.Decide("/en/privacy", "accept");
+        using var page = await site.Decide(path, decision);
 
         // Assert
         page.StatusCode.ShouldBe(HttpStatusCode.OK);
         page.ShouldNotBeShared();
+        page.ShouldVaryByCookie();
+    }
+
+    [Theory]
+    [InlineData("/en/cookies")]
+    [InlineData("/en/privacy")]
+    public async Task A_page_of_a_visitor_who_decided_is_not_offered_to_shared_caches_when_only_conversions_need_consent(string path)
+    {
+        // Arrange
+        await using var site = PublicSite.WithConversionsOnly();
+
+        // Act
+        using var page = await site.Decide(path, "accept");
+
+        // Assert
+        page.StatusCode.ShouldBe(HttpStatusCode.OK);
+        page.ShouldNotBeShared();
+        page.ShouldVaryByCookie();
     }
 }

@@ -5,7 +5,7 @@
 @using SharedKernel.Privacy
 @inject PrivacyCatalog PrivacyCatalog
 
-<PublicPageHead Title="@DocumentTitle" Description="@Description" Path="@PrivacyPages.CookiePolicyPath" />
+<PublicPageHead Title="@Title" AppendBrand="true" Description="@Description" Path="@PrivacyPages.CookiePolicyPath" />
 
 <Section Heading="@Title" Level="1" Intro="@Description">
     @if (Culture.IsPortuguese)
@@ -47,8 +47,6 @@
     private PublicPageCulture Culture { get; set; } = PublicPageCulture.FromPath(PathString.Empty);
 
     private string Title => PrivacyPages.CookiePolicyTitle(Culture);
-
-    private string DocumentTitle => $"{Title} - Viajantes Turismo";
 
     private string Description => Culture.IsPortuguese
         ? "Os cookies que este site usa, para que servem e como mudar a sua escolha."

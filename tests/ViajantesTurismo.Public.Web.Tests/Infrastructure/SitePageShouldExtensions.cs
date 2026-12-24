@@ -50,6 +50,10 @@ internal static class SitePageShouldExtensions
         isPublic.ShouldBeFalse();
     }
 
+    /// <summary>The answer tells caches that it depends on the visitor's cookies.</summary>
+    public static void ShouldVaryByCookie(this SitePage page)
+        => page.Headers.Vary.ShouldContain("Cookie");
+
     /// <summary>Every cookie the answer sets is declared in <paramref name="catalog"/>.</summary>
     public static void ShouldSetOnlyDeclaredCookies(this SitePage page, PrivacyCatalog catalog)
         => PrivacyAssertions.AllCookiesDeclared(page.Response, catalog);

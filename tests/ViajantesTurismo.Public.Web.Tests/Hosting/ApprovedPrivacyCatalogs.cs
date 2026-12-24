@@ -9,7 +9,7 @@ internal static class ApprovedPrivacyCatalogs
     /// <summary>The catalog when no analytics or marketing feature is configured.</summary>
     public const string WithoutTrackers =
         """
-        version: f3724e4e65bcdff4
+        version: d1791315b15f71aa
         requires consent: none
 
         feature: Antiforgery
@@ -32,12 +32,31 @@ internal static class ApprovedPrivacyCatalogs
           processor: none
           cookie: consent | StrictlyNecessary | 182.00:00:00 | first party | Stores the version of the privacy declarations and the categories the visitor accepted.
 
+        feature: Localization
+          purpose: Remembers the language the visitor chose.
+          category: StrictlyNecessary
+          requires consent: no
+          retention: session
+          storage keys: none
+          data: none
+          processor: none
+          cookie: culture-choice | StrictlyNecessary | session | first party | Holds the name of the culture the visitor chose in the language switch.
+
+        feature: Page delivery
+          purpose: Delivers the pages the visitor asks for and protects the site against abuse.
+          category: StrictlyNecessary
+          requires consent: no
+          retention: session
+          storage keys: none
+          data: browser User-Agent, client address, page address
+          processor: none
+
         """;
 
     /// <summary>The catalog when Umami, the Google tag, the Meta Pixel and both conversion targets are configured.</summary>
     public const string WithEveryTracker =
         """
-        version: 40d477576cc77a7d
+        version: 6e115977a58c9af8
         requires consent: Analytics, Marketing
 
         feature: Antiforgery
@@ -66,7 +85,7 @@ internal static class ApprovedPrivacyCatalogs
           requires consent: yes
           retention: session
           storage keys: none
-          data: Google Analytics client identifier from the _ga cookie, advertising consent signals (ad_user_data, ad_personalization), conversion event name and identifier, conversion value and currency
+          data: Google Analytics client identifier from the _ga cookie, SHA-256 hashes of the e-mail address and phone number, only when the visitor gave them and consented to marketing, advertising consent signals (ad_user_data, ad_personalization), conversion event name and identifier, conversion value and currency
           processor: Google Analytics (Google LLC) | Outside the EU and Brazil: the United States and other countries where Google operates | third party | https://policies.google.com/privacy
 
         feature: Conversions: Meta
@@ -89,6 +108,16 @@ internal static class ApprovedPrivacyCatalogs
           cookie: _ga | Analytics | 400.00:00:00 | first party | Tells visitors apart to measure how the site is used.
           cookie: _ga_* | Analytics | 400.00:00:00 | first party | Keeps the session state of Google Analytics.
 
+        feature: Localization
+          purpose: Remembers the language the visitor chose.
+          category: StrictlyNecessary
+          requires consent: no
+          retention: session
+          storage keys: none
+          data: none
+          processor: none
+          cookie: culture-choice | StrictlyNecessary | session | first party | Holds the name of the culture the visitor chose in the language switch.
+
         feature: MetaPixel
           purpose: Measures and personalises advertising with the Meta Pixel.
           category: Marketing
@@ -100,11 +129,20 @@ internal static class ApprovedPrivacyCatalogs
           cookie: _fbc | Marketing | 90.00:00:00 | first party | Remembers the advertisement that led to the visit.
           cookie: _fbp | Marketing | 90.00:00:00 | first party | Tells browsers apart to measure advertising on Meta.
 
+        feature: Page delivery
+          purpose: Delivers the pages the visitor asks for and protects the site against abuse.
+          category: StrictlyNecessary
+          requires consent: no
+          retention: session
+          storage keys: none
+          data: browser User-Agent, client address, page address
+          processor: none
+
         feature: Web analytics
           purpose: Counts page views on the operator's own Umami server, from the server, without a script or a cookie.
           category: Analytics
-          requires consent: no
-          retention: session
+          requires consent: yes
+          retention: 396.00:00:00
           storage keys: none
           data: browser User-Agent, client address shortened to its network, first language tag of Accept-Language, host name, page path and utm_* query values, referring page on another site, without query or fragment
           processor: Umami (self-hosted) | The operator's own server | self-hosted | no notice link

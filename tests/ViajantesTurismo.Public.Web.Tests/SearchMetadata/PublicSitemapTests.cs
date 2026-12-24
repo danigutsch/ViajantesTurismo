@@ -106,6 +106,10 @@ public sealed class PublicSitemapTests
             "https://localhost:7003/pt/group-bike-tours",
             "https://localhost:7003/en/gallery",
             "https://localhost:7003/pt/gallery",
+            "https://localhost:7003/en/cookies",
+            "https://localhost:7003/pt/cookies",
+            "https://localhost:7003/en/privacy",
+            "https://localhost:7003/pt/privacy",
             "https://localhost:7003/en/group-bike-tours/camino-norte",
             "https://localhost:7003/pt/group-bike-tours/camino-norte",
             "https://localhost:7003/en/group-bike-tours/missing-date",
@@ -141,10 +145,10 @@ public sealed class PublicSitemapTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         catalogApi.TourPageRequestCount.ShouldBe(0);
-        catalogApi.SitemapTourLimits.ShouldBe([24_997]);
+        catalogApi.SitemapTourLimits.ShouldBe([24_995]);
         locations.Length.ShouldBe(50_000);
-        locations[^1].ShouldBe("https://localhost:7003/pt/group-bike-tours/tour-24996");
-        locations.ShouldNotContain("https://localhost:7003/en/group-bike-tours/tour-24997");
+        locations[^1].ShouldBe("https://localhost:7003/pt/group-bike-tours/tour-24994");
+        locations.ShouldNotContain("https://localhost:7003/en/group-bike-tours/tour-24995");
     }
 
     [Fact]

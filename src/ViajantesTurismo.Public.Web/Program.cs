@@ -1,4 +1,3 @@
-using System.Globalization;
 using SharedKernel.AspNetCore;
 using SharedKernel.AspNetCore.Localization;
 using SharedKernel.AspNetCore.Seo;
@@ -49,14 +48,7 @@ app.UseDefaultPublicCaching(PublicWebHttpCache.PublishedContentFreshness);
 app.UsePublicWebSecurityHeaders();
 app.UseHttpMaintenance(maintenanceEnabled, browser: true);
 app.UseCulturePathRedirect(PublicSiteCultures.Supported, excludedPrefixes: PublicSiteCultures.UnlocalizedPrefixes);
-app.UseRequestLocalization(options =>
-{
-    CultureInfo[] cultures = [.. PublicSiteCultures.Supported.Cultures.Select(culture => CultureInfo.GetCultureInfo(culture.Value))];
-    options.DefaultRequestCulture = new(PublicSiteCultures.Supported.Default.Value);
-    options.SupportedCultures = cultures;
-    options.SupportedUICultures = cultures;
-    options.RequestCultureProviders = [new PathCultureRequestCultureProvider(PublicSiteCultures.Supported)];
-});
+app.UsePathRequestLocalization(PublicSiteCultures.LanguageTags);
 app.UseRateLimiter();
 app.MapPublicWebEndpoints();
 

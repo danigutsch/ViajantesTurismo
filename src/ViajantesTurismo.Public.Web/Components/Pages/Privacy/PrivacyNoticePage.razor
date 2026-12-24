@@ -1,0 +1,55 @@
+@page "/en/privacy"
+@page "/pt/privacy"
+@namespace ViajantesTurismo.Public.Web.Components.Pages
+@using SharedKernel.Blazor.Consent
+@using SharedKernel.Privacy
+@inject PrivacyCatalog PrivacyCatalog
+
+<PublicPageHead Title="@Title" AppendBrand="true" Description="@Description" Path="@PrivacyPages.PrivacyNoticePath" />
+
+<Section Heading="@Title" Level="1" Intro="@Description">
+    <p>
+        @(Culture.IsPortuguese
+            ? "Este aviso vale para este site. Os dados do responsável e as condições legais abaixo são os de quem opera o site, e a lista do que tratamos é gerada a partir do que o site realmente usa."
+            : "This notice covers this website. The details of the controller and the legal conditions below are those of the operator of the site, and the list of what we process is generated from what the site really uses.")
+    </p>
+    <PrivacyNotice Texts="@Culture.ConsentTexts" PreferencesHref="@PrivacyPages.PreferencesAddress(Culture)" />
+</Section>
+
+@if (HasOwnStatistics)
+{
+    <Section Heading="@(Culture.IsPortuguese ? "Estatísticas de visitas" : "Visit statistics")" Level="2" HeadingId="privacy-statistics">
+        <p>
+            @(Culture.IsPortuguese
+                ? "O registro de cada visita é apagado ao fim do prazo indicado acima. Os totais diários, que são anônimos e não permitem identificar ninguém, são guardados sem prazo."
+                : "The record of each visit is deleted at the end of the period stated above. Daily totals, which are anonymous and cannot identify anyone, are kept without a time limit.")
+        </p>
+        <p>
+            @(Culture.IsPortuguese
+                ? "Se o seu navegador envia o sinal Global Privacy Control ou Do Not Track, a visita não é registrada."
+                : "If your browser sends the Global Privacy Control or Do Not Track signal, the visit is not recorded.")
+        </p>
+    </Section>
+}
+
+<Section Heading="@(Culture.IsPortuguese ? "Você precisa fornecer dados?" : "Do you have to provide data?")" Level="2">
+    <p>
+        @(Culture.IsPortuguese
+            ? "Para navegar, o site só precisa dos dados técnicos que qualquer navegador envia ao abrir uma página. Quando o site pede consentimento, ele é opcional: se você recusar, o site funciona da mesma forma. Este site não toma decisões automatizadas sobre você."
+            : "To browse, the site needs only the technical data that any browser sends when it opens a page. Where the site asks for consent, it is optional: if you refuse, the site works the same way. This website makes no automated decisions about you.")
+    </p>
+    <p><a href="@Culture.Localize(PrivacyPages.CookiePolicyPath)">@PrivacyPages.CookiePolicyTitle(Culture)</a></p>
+</Section>
+
+@code {
+    [CascadingParameter]
+    private PublicPageCulture Culture { get; set; } = PublicPageCulture.FromPath(PathString.Empty);
+
+    private string Title => PrivacyPages.PrivacyNoticeTitle(Culture);
+
+    private string Description => Culture.IsPortuguese
+        ? "Quais dados pessoais este site trata, para quê, e quais são os seus direitos."
+        : "Which personal data this site processes, what for, and what your rights are.";
+
+    private bool HasOwnStatistics => PrivacyCatalog.Declarations.Any(static declaration => declaration.Processor is { SelfHosted: true });
+}

@@ -13,6 +13,17 @@ internal static partial class ConsentBannerForm
         return WebUtility.HtmlDecode(token.Groups["value"].Value);
     }
 
+    /// <summary>Returns the markup of the banner; fails when the page shows none.</summary>
+    public static string Banner(string page)
+    {
+        var banner = BannerSection().Match(page);
+        banner.Success.ShouldBeTrue("The page shows no consent banner.");
+        return banner.Value;
+    }
+
+    [GeneratedRegex("<section [^>]*role=\"dialog\".*?</section>", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    private static partial Regex BannerSection();
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"(?<value>[^\"]+)\"", RegexOptions.CultureInvariant)]
     private static partial Regex TokenField();
 }

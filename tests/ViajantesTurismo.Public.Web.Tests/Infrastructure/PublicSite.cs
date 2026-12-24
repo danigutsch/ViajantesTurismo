@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SharedKernel.AspNetCore.WebAnalytics;
@@ -59,8 +60,23 @@ internal sealed class PublicSite : IAsyncDisposable
     /// <param name="umami">Answers the page views sent to Umami; without it they go nowhere.</param>
     /// <param name="catalog">The catalog; an empty fake when not supplied.</param>
     public static PublicSite WithEveryTracker(HttpMessageHandler? umami = null, IPublicCatalogApiClient? catalog = null)
+        => WithTrackers(PrivacyTestConfiguration.EveryTracker, umami, catalog);
+
+    /// <summary>Starts the site with Umami as its only feature that needs consent, reached over HTTPS.</summary>
+    /// <param name="umami">Answers the page views sent to Umami; without it they go nowhere.</param>
+    public static PublicSite WithUmamiOnly(HttpMessageHandler? umami = null)
+        => WithTrackers(PrivacyTestConfiguration.UmamiOnly, umami);
+
+    /// <summary>Starts the site with the server-side conversion targets and no browser tag, reached over HTTPS.</summary>
+    public static PublicSite WithConversionsOnly()
+        => WithTrackers(PrivacyTestConfiguration.ConversionsOnly);
+
+    private static PublicSite WithTrackers(
+        IReadOnlyDictionary<string, string?> configuration,
+        HttpMessageHandler? umami = null,
+        IPublicCatalogApiClient? catalog = null)
     {
-        var root = PublicWebTestHost.CreateFactory(catalog, configuration: PrivacyTestConfiguration.EveryTracker);
+        var root = PublicWebTestHost.CreateFactory(catalog, configuration: configuration);
         var site = umami is null
             ? new PublicSite(root)
             : new PublicSite(
@@ -70,6 +86,18 @@ internal sealed class PublicSite : IAsyncDisposable
                 root);
         site.OverHttps();
         return site;
+    }
+
+    /// <summary>Starts the site with a complete operator profile that has Portuguese texts.</summary>
+    public static PublicSite WithOperatorProfile()
+    {
+        var root = PublicWebTestHost.CreateFactory(configuration: PrivacyTestConfiguration.OperatorProfile);
+        // WORKAROUND: the test factory passes host settings as command-line arguments and gives each parent key a blank value, which
+        // the operator profile refuses as an override; application configuration keeps the keys as they are.
+        return new PublicSite(
+            root.WithWebHostBuilder(static builder => builder.ConfigureAppConfiguration(static (_, configuration) =>
+                configuration.AddInMemoryCollection(PrivacyTestConfiguration.PortugueseOperatorProfile))),
+            root);
     }
 
     /// <summary>Starts the site with the given branding saved.</summary>
@@ -112,8 +140,8 @@ internal sealed class PublicSite : IAsyncDisposable
         return await Send(request, cancellationToken);
     }
 
-    /// <summary>Presses a button of the consent banner on <paramref name="path"/> and returns the page the site sends the visitor back to.</summary>
-    /// <param name="path">The page that shows the banner.</param>
+    /// <summary>Decides about consent with the banner or the preferences form on <paramref name="path"/> and returns the page the site sends the visitor back to.</summary>
+    /// <param name="path">The page that shows the form.</param>
     /// <param name="decision"><c>accept</c> or <c>reject</c>.</param>
     public async Task<SitePage> Decide(string path, string decision)
     {
@@ -126,6 +154,18 @@ internal sealed class PublicSite : IAsyncDisposable
                 ["returnUrl"] = path
             })
         };
+        return await Send(request);
+    }
+
+    /// <summary>Presses the button of the language switcher on <paramref name="path"/> that chooses <paramref name="language"/>.</summary>
+    /// <param name="path">The page that shows the switcher.</param>
+    /// <param name="language">The page language of the button, such as <c>pt-BR</c>.</param>
+    /// <param name="fetchSite">The <c>Sec-Fetch-Site</c> value the browser sends.</param>
+    public async Task<SitePage> ChooseLanguage(string path, string language, string fetchSite = "same-origin")
+    {
+        using var shown = await Get(path);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(LanguageButton.Address(shown.Text, language), UriKind.Relative));
+        request.Headers.Add("Sec-Fetch-Site", fetchSite);
         return await Send(request);
     }
 

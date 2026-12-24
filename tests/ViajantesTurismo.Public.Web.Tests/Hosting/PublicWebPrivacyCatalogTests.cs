@@ -1,3 +1,4 @@
+using SharedKernel.Privacy;
 using SharedKernel.Testing.Web;
 
 namespace ViajantesTurismo.Public.Web.Tests.Hosting;
@@ -8,7 +9,7 @@ namespace ViajantesTurismo.Public.Web.Tests.Hosting;
 public sealed class PublicWebPrivacyCatalogTests
 {
     [Fact]
-    public async Task A_site_without_a_configured_tracker_declares_only_the_consent_and_antiforgery_cookies()
+    public async Task A_site_without_a_configured_tracker_declares_only_what_every_visit_needs()
     {
         // Arrange
         await using var site = PublicSite.Start();
@@ -31,5 +32,21 @@ public sealed class PublicWebPrivacyCatalogTests
 
         // Assert
         declared.ShouldBe(ApprovedPrivacyCatalogs.WithEveryTracker);
+    }
+
+    [Fact]
+    public async Task A_site_with_only_umami_declares_that_page_views_need_consent_and_how_long_they_are_kept()
+    {
+        // Arrange
+        await using var site = PublicSite.WithUmamiOnly();
+
+        // Act
+        var pageViews = site.PrivacyCatalog.Declarations.Where(static declaration => declaration.Feature == "Web analytics").ShouldHaveSingleItem();
+
+        // Assert
+        pageViews.RequiresConsent.ShouldBeTrue();
+        pageViews.Category.ShouldBe(ConsentCategory.Analytics);
+        pageViews.Retention.ShouldBe(TimeSpan.FromDays(396));
+        site.PrivacyCatalog.CategoriesRequiringConsent.ShouldBe([ConsentCategory.Analytics]);
     }
 }
