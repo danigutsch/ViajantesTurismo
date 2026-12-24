@@ -175,7 +175,8 @@ their effect through the migration that adds release requests, and until a relea
 
 Staff directory changes are audited in `staff.directory_audit` without names or subjects. Assign the application `Admin`
 role at the identity provider and record role assignments and removals there. The Admin API maps validated claims to
-application permissions in `AdminAuthorization.PermissionsByRole`.
+application permissions in `AdminAuthorization.PermissionsByRole`, or in the map that the deployment
+[configures](../CONFIGURATION.md#role-to-permission-maps).
 
 The controller owns operational decisions. Consult the data protection officer or other appointed adviser
 on applicable authority, independence and conflicting duties. Counsel confirms hold bases, evidence the
