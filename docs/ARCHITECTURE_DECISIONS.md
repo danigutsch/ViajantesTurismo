@@ -62,6 +62,8 @@ feature mechanics in the page for that feature.
 ### Security
 
 - **[ADR-049](adr/20260711-provider-neutral-oidc-bff-authorization.md)** — Provider-Neutral OIDC BFF Authorization
+- **[ADR-050](adr/20261223-public-site-privacy-and-consent.md)** — Privacy and Consent on the Public and Management
+  Sites
 
 ### Features
 

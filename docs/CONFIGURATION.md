@@ -44,6 +44,12 @@ options) are bound by those packages; this list names the sections and the keys 
 | `Documents:DispositionHistory:Signing:Key` | None; required secret outside Development | Base64 of at least 32 random bytes | No | `ViajantesTurismo.Admin.Api` | HMAC-SHA-256 key for disposition history exports. Supply it from the deployment's secret store and keep it apart from the database, its backups and the export files. A restored environment needs the same key to replay an export. |
 | `Documents:DispositionHistory:Signing:VerificationKeys:{n}:KeyId` and `:Key` | None | Same formats as the signing key; identifiers must be distinct | `KeyId` yes, `Key` no | `ViajantesTurismo.Admin.Api` | Earlier keys that only verify exports, so the signing key can be rotated. |
 | `Maintenance:Enabled` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Read at startup. See the [planned maintenance runbook](operations/production-readiness.md#planned-maintenance). |
+| `PublicWeb:Privacy:Controller:LegalName`, `:TaxNumber`, `:PostalAddress` and `:Email` | None; required outside Development | Text; `Email` is an e-mail address | Yes | `ViajantesTurismo.Public.Web` | The company the privacy notice names as controller: legal name, NIPC, postal address and the address that answers privacy requests. Startup fails outside Development when one is missing. |
+| `PublicWeb:Privacy:GoogleTag:MeasurementId` | None; the Google tag is off | Google Analytics measurement id | Yes | `ViajantesTurismo.Public.Web` | Turns on the Google tag in Basic consent mode after Analytics consent. See [Public Web](../src/ViajantesTurismo.Public.Web/README.md#privacy-and-consent). |
+| `PublicWeb:Privacy:MetaPixel:PixelId` | None; the Meta Pixel is off | Meta Pixel id | Yes | `ViajantesTurismo.Public.Web` | Turns on the Meta Pixel after Marketing consent. |
+| `ConnectionStrings:umami` | None; no page view is recorded | `Endpoint=<Umami address>;WebsiteId=<id>` | Yes | `ViajantesTurismo.Public.Web` | Sends server-side page views to a self-hosted Umami after Analytics consent. |
+| `ConnectionStrings:ga4` | None; no conversion is sent | `MeasurementId=<id>;ApiSecret=<secret>` | No | `ViajantesTurismo.Public.Web` | Server-side conversions to Google Analytics. Supply it from the deployment's secret store. |
+| `ConnectionStrings:meta` | None; no conversion is sent | `DatasetId=<id>;AccessToken=<token>` | No | `ViajantesTurismo.Public.Web` | Server-side conversions to Meta. Supply it from the deployment's secret store. |
 | `PublicWeb:Sitemap:CanonicalOrigin` | None in production | Absolute `http` or `https` origin without path, query, fragment, or userinfo | Yes | `ViajantesTurismo.Public.Web` | Emits canonical absolute URLs in public `/sitemap.xml`, `/robots.txt`, and the canonical, `hreflang`, and OpenGraph links of every page. Local AppHost injects its HTTPS endpoint. |
 | `Security:ForwardedHeaders:DirectClientConnections` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Set to `true` only on a service that clients reach directly, with nothing in front of it that forwards requests. Outside Development each service fails startup until this is `true` or a trusted proxy or network is listed. A value that is not a boolean fails startup. See the [security baseline](security/security-baseline.md#client-address-trust). |
 | `Security:ForwardedHeaders:ForwardLimit` | The number of `KnownProxies` entries, else the framework default of 1 | Positive integer | Yes | Admin API, Catalog API, Management Web, Public Web | Number of forwarded hops read from `X-Forwarded-For`. Set it from the hops that append to the header; a network entry does not imply a count. |
@@ -87,6 +93,15 @@ Environment variable form:
 | `Documents:DispositionHistory:Signing:VerificationKeys:0:KeyId` | `Documents__DispositionHistory__Signing__VerificationKeys__0__KeyId` |
 | `Documents:DispositionHistory:Signing:VerificationKeys:0:Key` | `Documents__DispositionHistory__Signing__VerificationKeys__0__Key` |
 | `Maintenance:Enabled` | `Maintenance__Enabled` |
+| `PublicWeb:Privacy:Controller:LegalName` | `PublicWeb__Privacy__Controller__LegalName` |
+| `PublicWeb:Privacy:Controller:TaxNumber` | `PublicWeb__Privacy__Controller__TaxNumber` |
+| `PublicWeb:Privacy:Controller:PostalAddress` | `PublicWeb__Privacy__Controller__PostalAddress` |
+| `PublicWeb:Privacy:Controller:Email` | `PublicWeb__Privacy__Controller__Email` |
+| `PublicWeb:Privacy:GoogleTag:MeasurementId` | `PublicWeb__Privacy__GoogleTag__MeasurementId` |
+| `PublicWeb:Privacy:MetaPixel:PixelId` | `PublicWeb__Privacy__MetaPixel__PixelId` |
+| `ConnectionStrings:umami` | `ConnectionStrings__umami` |
+| `ConnectionStrings:ga4` | `ConnectionStrings__ga4` |
+| `ConnectionStrings:meta` | `ConnectionStrings__meta` |
 | `PublicWeb:Sitemap:CanonicalOrigin` | `PublicWeb__Sitemap__CanonicalOrigin` |
 | `Security:ForwardedHeaders:DirectClientConnections` | `Security__ForwardedHeaders__DirectClientConnections` |
 | `Security:ForwardedHeaders:ForwardLimit` | `Security__ForwardedHeaders__ForwardLimit` |
@@ -286,6 +301,7 @@ runtime settings unless deployment docs explicitly promote them.
 | Public Web sitemap canonical origin | Local AppHost endpoint reference | AppHost injects `PublicWeb__Sitemap__CanonicalOrigin` from the Public Web HTTPS endpoint so local crawler URLs match the active Aspire endpoint. |
 | Management Web sign-in limit | Local AppHost configuration | When `AppHost:ManagementWeb:SignInPermitsPerMinute` is set, AppHost passes it to Management Web as `Security__RateLimiting__SignIn__PermitsPerMinute`. The hosted tests set `600` because every browser of a run signs in from one machine. Unset, Management Web keeps its default. |
 | Disposition history signing key | Local AppHost configuration | In run mode AppHost passes `Documents:DispositionHistory:Signing:KeyId` and `:Key` from its own configuration to the Admin API. When they are not set it generates a key for that run, so an export from one run does not replay in the next. |
+| Local web analytics | Local opt-in tooling | `Aspire:Features:WebAnalytics=true` adds a self-hosted Umami with a PostgreSQL server of its own to a `Full` profile run and gives Public Web `ConnectionStrings__umami`. The containers have the session lifetime and no volume. |
 | Container image SHA-256 values | Local orchestration supply-chain pins | Keep as AppHost constants; not runtime configuration. |
 | AppHost performance smoke variables | Local opt-in tooling | Keep as environment variables for the local performance harness. |
 | Launch profile localhost ports | Developer tooling | Keep in `launchSettings.json`; not production runtime configuration. |
