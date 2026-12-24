@@ -17,6 +17,25 @@
           "PandaBear.SharedKernel.InputNormalization": "0.1.0-alpha.1757.1"
         }
       },
+      "PandaBear.SharedKernel.AspNetCore.Consent": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1757.1, )",
+        "resolved": "0.1.0-alpha.1757.1",
+        "contentHash": "3yWtLnwohgwtV6U8VW1Tk1LY2cMP5R+hv6sQgmEzI7c1muqMu9AfBURmVLsWngTv7spuFWplNN0Bt7HkllmAcg==",
+        "dependencies": {
+          "PandaBear.SharedKernel.Privacy": "0.1.0-alpha.1757.1"
+        }
+      },
+      "PandaBear.SharedKernel.AspNetCore.Conversions": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1757.1, )",
+        "resolved": "0.1.0-alpha.1757.1",
+        "contentHash": "K+OPH8b5XIc6DksOYflDJ5mXulc1eB2MpYSuM0gxHdJMYh8xs47FKqQK9NxEXCRs/fCbcu1tfJI9lQ/WpW5sDQ==",
+        "dependencies": {
+          "PandaBear.SharedKernel.AspNetCore.Consent": "0.1.0-alpha.1757.1",
+          "PandaBear.SharedKernel.Privacy": "0.1.0-alpha.1757.1"
+        }
+      },
       "PandaBear.SharedKernel.AspNetCore.Localization": {
         "type": "Direct",
         "requested": "[0.1.0-alpha.1757.1, )",
@@ -46,11 +65,30 @@
           "PandaBear.SharedKernel.ContentRights": "0.1.0-alpha.1757.1"
         }
       },
+      "PandaBear.SharedKernel.AspNetCore.WebAnalytics": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1757.1, )",
+        "resolved": "0.1.0-alpha.1757.1",
+        "contentHash": "+DYPnZN57eLop2un9siMTl/LhgiT7aNuo2WmZBLAXOptstXWjD/+LmYd7iD6IQf+R5YlRL8K/Hc8dNFiM8EiqA==",
+        "dependencies": {
+          "PandaBear.SharedKernel.Privacy": "0.1.0-alpha.1757.1"
+        }
+      },
       "PandaBear.SharedKernel.Blazor.Analyzers": {
         "type": "Direct",
         "requested": "[0.1.0-alpha.1757.1, )",
         "resolved": "0.1.0-alpha.1757.1",
         "contentHash": "DBY7uEIvwR4TuAiLUNF330nBwGNwQDGeHgSHwH9b+daHYsmsysQAFNc106svTCqkwpyc39pFjPU/ynGsF+qaVA=="
+      },
+      "PandaBear.SharedKernel.Blazor.Consent": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1757.1, )",
+        "resolved": "0.1.0-alpha.1757.1",
+        "contentHash": "tAn9afD9/ZNTtQ1H3syohfGxFE1QPMIZsXU6DaD29Kon1XOpRNxDoVRgXjfMYygoTqGwCCAUjdcqp6ra7Jrh/g==",
+        "dependencies": {
+          "PandaBear.SharedKernel.AspNetCore.Consent": "0.1.0-alpha.1757.1",
+          "PandaBear.SharedKernel.Privacy": "0.1.0-alpha.1757.1"
+        }
       },
       "PandaBear.SharedKernel.Blazor.Site": {
         "type": "Direct",

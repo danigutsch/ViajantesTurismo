@@ -6,6 +6,7 @@ using SharedKernel.HttpCaching.AspNetCore;
 using ViajantesTurismo.Public.Web;
 using ViajantesTurismo.Public.Web.Branding;
 using ViajantesTurismo.Public.Web.Catalog;
+using ViajantesTurismo.Public.Web.Privacy;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults.RateLimiting;
@@ -26,11 +27,13 @@ builder.Services.AddPublicCatalogClient();
 builder.Services.AddPublicBranding();
 builder.Services.AddRazorComponents();
 builder.Services.AddCanonicalOrigin(PublicSiteLinks.CanonicalOriginKey);
+builder.AddPublicWebPrivacy();
 
 var maintenanceEnabled = builder.AddHttpMaintenanceReadiness();
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UsePublicWebPrivacy();
 
 if (!app.Environment.IsDevelopment())
 {

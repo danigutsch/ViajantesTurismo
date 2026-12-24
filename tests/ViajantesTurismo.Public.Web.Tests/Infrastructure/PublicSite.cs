@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using SharedKernel.AspNetCore.WebAnalytics;
+using SharedKernel.Privacy;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Public.Web.Components;
 using ViajantesTurismo.Public.Web.Tests.Branding;
@@ -25,6 +28,9 @@ internal sealed class PublicSite : IAsyncDisposable
     /// <summary>The hosted application, for tests about how it starts.</summary>
     public WebApplicationFactory<App> Factory => _factory;
 
+    /// <summary>What the started site declares that it stores in the browser and sends to processors.</summary>
+    public PrivacyCatalog PrivacyCatalog => _factory.Services.GetRequiredService<PrivacyCatalog>();
+
     /// <summary>The client that talks to the site.</summary>
     public HttpClient Client => _client ??= _factory.CreateClient(_clientOptions);
 
@@ -45,6 +51,23 @@ internal sealed class PublicSite : IAsyncDisposable
     public static PublicSite InMaintenance()
     {
         var site = Start(configuration: new Dictionary<string, string?> { [HttpMaintenanceConfiguration.EnabledKey] = "true" });
+        site.OverHttps();
+        return site;
+    }
+
+    /// <summary>Starts the site with Umami, the Google tag, the Meta Pixel and both conversion targets configured, reached over HTTPS.</summary>
+    /// <param name="umami">Answers the page views sent to Umami; without it they go nowhere.</param>
+    /// <param name="catalog">The catalog; an empty fake when not supplied.</param>
+    public static PublicSite WithEveryTracker(HttpMessageHandler? umami = null, IPublicCatalogApiClient? catalog = null)
+    {
+        var root = PublicWebTestHost.CreateFactory(catalog, configuration: PrivacyTestConfiguration.EveryTracker);
+        var site = umami is null
+            ? new PublicSite(root)
+            : new PublicSite(
+                root.WithWebHostBuilder(builder => builder.ConfigureServices(services => services
+                    .AddHttpClient(UmamiPageViewBuilderExtensions.HttpClientName)
+                    .ConfigurePrimaryHttpMessageHandler(() => umami))),
+                root);
         site.OverHttps();
         return site;
     }
@@ -70,6 +93,12 @@ internal sealed class PublicSite : IAsyncDisposable
         _clientOptions.AllowAutoRedirect = false;
     }
 
+    /// <summary>Makes every request name a browser, as page-view analytics requires.</summary>
+    public void AsABrowser()
+    {
+        Client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (public-web-tests)");
+    }
+
     /// <summary>Makes the client use HTTPS. Call before the first request.</summary>
     public void OverHttps()
     {
@@ -81,6 +110,23 @@ internal sealed class PublicSite : IAsyncDisposable
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
         return await Send(request, cancellationToken);
+    }
+
+    /// <summary>Presses a button of the consent banner on <paramref name="path"/> and returns the page the site sends the visitor back to.</summary>
+    /// <param name="path">The page that shows the banner.</param>
+    /// <param name="decision"><c>accept</c> or <c>reject</c>.</param>
+    public async Task<SitePage> Decide(string path, string decision)
+    {
+        using var asked = await Get(path);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/consent/" + decision, UriKind.Relative))
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ConsentBannerForm.AntiforgeryToken(asked.Text),
+                ["returnUrl"] = path
+            })
+        };
+        return await Send(request);
     }
 
     /// <summary>Requests a relative address while claiming to be <paramref name="host"/>.</summary>

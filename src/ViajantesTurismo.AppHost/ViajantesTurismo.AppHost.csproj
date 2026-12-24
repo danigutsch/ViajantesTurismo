@@ -40,6 +40,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.ClamAv" />
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.SeaweedFs" />
+        <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.Umami" />
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Analyzers" PrivateAssets="all" />
     </ItemGroup>
 

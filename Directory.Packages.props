@@ -149,10 +149,13 @@
     <PackageVersion Include="PandaBear.SharedKernel.AspNetCore.CodeFixes" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.AspNetCore.Authentication" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.AspNetCore.Authentication.Bff" Version="0.1.0-alpha.1757.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.AspNetCore.Consent" Version="0.1.0-alpha.1757.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.AspNetCore.Conversions" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.AspNetCore.RateLimiting" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.AspNetCore.RateLimiting.Redis" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.AspNetCore.Localization" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.AspNetCore.Seo" Version="0.1.0-alpha.1757.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.AspNetCore.WebAnalytics" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Aspire.Analyzers" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Aspire.Hosting" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Aspire.Hosting.ClamAv" Version="0.1.0-alpha.1757.1" />
@@ -160,11 +163,13 @@
     <PackageVersion Include="PandaBear.SharedKernel.Aspire.Hosting.Grafana" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Aspire.Hosting.K6" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Aspire.Hosting.SeaweedFs" Version="0.1.0-alpha.1757.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.Aspire.Hosting.Umami" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.AuditTrail" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.AuditTrail.SourceGenerator" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Branding" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Blazor" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Blazor.Analyzers" Version="0.1.0-alpha.1757.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.Blazor.Consent" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Blazor.Site" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.BuildingBlocks" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.CodeAnalysis" Version="0.1.0-alpha.1757.1" />
@@ -242,6 +247,7 @@
     <PackageVersion Include="PandaBear.SharedKernel.Testing.ObjectStorage" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Testing.Playwright" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Testing.Snapshots" Version="0.1.0-alpha.1757.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.Testing.Web" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Testing.Xunit" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.UploadSanitizing" Version="0.1.0-alpha.1757.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Integrity" Version="0.1.0-alpha.1757.1" />

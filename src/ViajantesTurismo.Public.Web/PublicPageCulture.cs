@@ -1,4 +1,6 @@
+using System.Globalization;
 using SharedKernel.AspNetCore.Localization;
+using SharedKernel.Blazor.Consent;
 using SharedKernel.BuildingBlocks;
 
 namespace ViajantesTurismo.Public.Web;
@@ -13,6 +15,9 @@ internal sealed record PublicPageCulture(ContentCulture UrlCulture, PathString P
 
     /// <summary>Gets whether built-in page text should use Brazilian Portuguese.</summary>
     public bool IsPortuguese => UrlCulture.Equals(PublicSiteCultures.Portuguese);
+
+    /// <summary>Gets the words of the consent banner, the cookie preferences and the cookie policy table in the page's language.</summary>
+    public ConsentTexts ConsentTexts => ConsentTexts.For(CultureInfo.GetCultureInfo(ContentLanguage.Value));
 
     /// <summary>Reads the culture of a request path, or the default culture when the path has none.</summary>
     public static PublicPageCulture FromPath(PathString path)

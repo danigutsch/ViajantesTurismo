@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using Polly.CircuitBreaker;
 using Polly.Timeout;
+using SharedKernel.AspNetCore.Consent;
 using SharedKernel.AspNetCore.Seo;
 using SharedKernel.Branding;
 using SharedKernel.Blazor.Site.Theming;
@@ -14,7 +15,7 @@ using ViajantesTurismo.Public.Web.Components;
 
 namespace ViajantesTurismo.Public.Web;
 
-/// <summary>Maps the Public Web endpoints: error, robots.txt, sitemap, theme stylesheet, brand logo, catalog media and Razor components.</summary>
+/// <summary>Maps the Public Web endpoints: error, robots.txt, sitemap, theme stylesheet, brand logo, catalog media, consent and Razor components.</summary>
 internal static class PublicWebEndpoints
 {
     private const string SitemapPath = "/sitemap.xml";
@@ -60,6 +61,8 @@ internal static class PublicWebEndpoints
         app.MapGet(PublicBrandLogoClient.Route, GetBrandLogo)
             .RequireRateLimiting(PublicWebSecurityBaseline.PublicReadRateLimitPolicy)
             .ExcludeFromDescription();
+
+        app.MapConsent();
 
         app.MapStaticAssets();
 

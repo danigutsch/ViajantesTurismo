@@ -39,6 +39,7 @@ flowchart LR
     managementWebClientSecret[Generated Secret]
     ManagementWeb[Management.Web external HTTP]
     PublicWeb[Public.Web external HTTP]
+    webAnalytics[Umami web analytics - Full profile with Aspire:Features:WebAnalytics]
     AdminIntegrationEventWorker --> adminDatabase
     AdminIntegrationEventWorker --> catalogDatabase
     AdminIntegrationEventWorker --> databaseInitializer
@@ -56,6 +57,7 @@ flowchart LR
     ManagementWeb --> managementWebClientSecret
     ManagementWeb --> securityDatabase
     PublicWeb --> catalogApi
+    PublicWeb --> webAnalytics
     adminApi --> adminDatabase
     adminApi --> clamAv
     adminApi --> databaseInitializer

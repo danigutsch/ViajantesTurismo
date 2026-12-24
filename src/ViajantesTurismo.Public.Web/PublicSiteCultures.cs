@@ -21,12 +21,12 @@ internal static class PublicSiteCultures
     public static SupportedCultures Supported { get; } = SupportedCultures.Create(English, [English, Portuguese]).Value;
 
     /// <summary>
-    /// Path prefixes that are not pages and therefore never carry a culture: the error and health endpoints and the
-    /// catalog media and brand logo proxies. Files (a last segment with a <c>.</c>) are skipped by the culture redirect itself.
+    /// Path prefixes that are not pages and therefore never carry a culture: the error and health endpoints, the
+    /// catalog media and brand logo proxies and the consent endpoints. Files (a last segment with a <c>.</c>) are skipped by the culture redirect itself.
     /// </summary>
     public static IReadOnlyCollection<PathString> UnlocalizedPrefixes => Unlocalized;
 
-    private static readonly PathString[] Unlocalized = [new("/Error"), new("/health"), new("/alive"), new("/catalog"), new("/api")];
+    private static readonly PathString[] Unlocalized = [new("/Error"), new("/health"), new("/alive"), new("/catalog"), new("/api"), new("/consent")];
 
     /// <summary>Maps a URL culture to the content language the Catalog API and the page metadata use.</summary>
     /// <param name="urlCulture">A supported URL culture.</param>

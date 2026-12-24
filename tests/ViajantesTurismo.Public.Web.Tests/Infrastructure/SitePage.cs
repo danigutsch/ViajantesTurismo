@@ -7,6 +7,9 @@ namespace ViajantesTurismo.Public.Web.Tests.Infrastructure;
 /// <param name="text">The body as text.</param>
 internal sealed class SitePage(HttpResponseMessage response, string text) : IDisposable
 {
+    /// <summary>The HTTP answer, for assertions that read it whole.</summary>
+    public HttpResponseMessage Response => response;
+
     /// <summary>The status code.</summary>
     public HttpStatusCode StatusCode => response.StatusCode;
 

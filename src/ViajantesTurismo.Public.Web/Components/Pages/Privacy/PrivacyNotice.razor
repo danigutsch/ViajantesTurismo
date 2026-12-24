@@ -1,0 +1,290 @@
+@page "/en/privacy"
+@page "/pt/privacy"
+@namespace ViajantesTurismo.Public.Web.Components.Pages
+@using Microsoft.Extensions.Options
+@using SharedKernel.Privacy
+@inject PrivacyCatalog PrivacyCatalog
+@inject IOptions<PrivacyController> ControllerOptions
+
+<PublicPageHead Title="@DocumentTitle" Description="@Description" Path="@PrivacyPages.PrivacyNoticePath" />
+
+@if (Culture.IsPortuguese)
+{
+    <Section Heading="@Title" Level="1" Intro="@Description">
+        <p>Este aviso vale apenas para este site. Ele explica quais dados pessoais o site trata, para quê, e quais são os seus direitos.</p>
+    </Section>
+
+    <Section Heading="Quem é responsável pelos seus dados" Level="2">
+        <p>
+            O responsável pelo tratamento dos dados pessoais deste site é @Detail(Controller.LegalName), NIPC
+            @Detail(Controller.TaxNumber), com sede em @Detail(Controller.PostalAddress).
+        </p>
+        <p>Para qualquer pergunta sobre os seus dados, ou para exercer os seus direitos, escreva para @ContactLink.</p>
+    </Section>
+
+    <Section Heading="O que tratamos, para quê e com que fundamento" Level="2">
+        <h3>Mostrar o site e mantê-lo seguro</h3>
+        <p>
+            Para entregar cada página, o servidor recebe os dados técnicos que o seu navegador envia: o endereço IP, o tipo de
+            navegador e de aparelho, a página pedida e a hora do pedido. Usamos esses dados para o site funcionar e para
+            protegê-lo contra abuso. Fundamento: o nosso interesse legítimo em manter um site funcional e seguro. Guardamos
+            esses dados apenas pelo tempo necessário para operar e proteger o site.
+        </p>
+        <h3>Lembrar a sua escolha sobre cookies</h3>
+        <p>
+            Quando você aceita ou recusa cookies, guardamos a sua decisão em um cookie no seu navegador por
+            @ConsentDays dias, para não perguntar de novo a cada página. Esse cookie é estritamente necessário para
+            respeitar a sua escolha.
+        </p>
+        @if (HasOwnStatistics)
+        {
+            <h3 id="privacy-statistics">Estatísticas de visitas</h3>
+            <p>
+                Somente com o seu consentimento, o nosso próprio servidor registra cada página que você abre: o endereço da
+                página, o site de onde você veio, o idioma do navegador, o tipo de navegador e o seu endereço IP encurtado
+                para a rede, de modo que não identifica o seu aparelho. O programa de estatísticas funciona em
+                nossos próprios servidores: nenhum terceiro recebe esses dados e nenhum cookie é gravado para isso. Se o seu
+                navegador envia o sinal Global Privacy Control ou Do Not Track, a visita não é registrada.
+            </p>
+            <p>
+                Fundamento: o seu consentimento. Guardamos os registros de cada visita por 13 meses. Os totais diários, que
+                não permitem identificar ninguém, são guardados sem prazo.
+            </p>
+        }
+        @if (Recipients.Count > 0)
+        {
+            <h3>Medição e publicidade por terceiros</h3>
+            <p>
+                Somente com o seu consentimento, o site carrega ferramentas das empresas indicadas em “Quem recebe os seus
+                dados”. Elas gravam cookies e recebem dados sobre a sua visita, que a
+                <a href="@Culture.Localize(PrivacyPages.CookiePolicyPath)">política de cookies</a> lista um a um, com o prazo de
+                cada cookie. Fundamento: o seu consentimento.
+            </p>
+        }
+    </Section>
+
+    <Section Heading="Quem recebe os seus dados" Level="2">
+        <p>Os prestadores que hospedam e operam o site para nós tratam os dados apenas segundo as nossas instruções.</p>
+        @if (Recipients.Count == 0)
+        {
+            <p>Não enviamos dados de visitantes a outras empresas.</p>
+        }
+        else
+        {
+            <p>Depois do seu consentimento, estas empresas recebem dados:</p>
+            <ul>
+                @foreach (var recipient in Recipients)
+                {
+                    <li @key="recipient.Name">
+                        @recipient.Name (@recipient.Region)@if (recipient.NoticeLink is { } notice)
+                        {
+                            <text>: <a href="@notice" rel="noopener noreferrer">aviso de privacidade da empresa</a></text>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </Section>
+
+    @if (Recipients.Count > 0)
+    {
+        <Section Heading="Transferências para fora da União Europeia" Level="2" HeadingId="privacy-transfers">
+            <p>
+                As empresas acima tratam dados fora da União Europeia, no país ou na região indicados na lista. Os dados só
+                seguem para elas depois do seu consentimento, e as garantias aplicadas a cada transferência estão descritas
+                no aviso de privacidade de cada empresa. Você pode pedir mais informações pelo contato acima.
+            </p>
+        </Section>
+    }
+
+    <Section Heading="Os seus direitos" Level="2">
+        <p>Você pode pedir-nos, a qualquer momento:</p>
+        <ul>
+            <li>acesso aos seus dados pessoais;</li>
+            <li>a correção ou o apagamento dos seus dados;</li>
+            <li>a limitação do tratamento, ou opor-se a ele;</li>
+            <li>a portabilidade dos seus dados.</li>
+        </ul>
+        <p>
+            Para exercer qualquer um desses direitos, escreva para @ContactLink. Você pode retirar o seu consentimento a
+            qualquer momento na <a href="@Culture.Localize(PrivacyPages.CookiePolicyPath)">política de cookies</a>; a retirada
+            não afeta o que foi feito antes dela.
+        </p>
+        <p>
+            Você também pode apresentar uma reclamação à autoridade de controle. Em Portugal é a
+            Comissão Nacional de Proteção de Dados (CNPD), em <a href="https://www.cnpd.pt" rel="noopener noreferrer">www.cnpd.pt</a>.
+        </p>
+    </Section>
+
+    <Section Heading="Você precisa fornecer dados?" Level="2">
+        <p>
+            Não. Para navegar, o site só precisa dos dados técnicos que qualquer navegador envia ao abrir uma página. O
+            consentimento para estatísticas e para ferramentas de terceiros é opcional: se você recusar, o site funciona
+            da mesma forma. Este site não toma decisões automatizadas sobre você.
+        </p>
+    </Section>
+
+    <Section Heading="Alterações a este aviso" Level="2">
+        <p>
+            Atualizamos este aviso quando o site passa a tratar dados de outra forma. Quando a lista de cookies muda, pedimos
+            o seu consentimento novamente.
+        </p>
+    </Section>
+}
+else
+{
+    <Section Heading="@Title" Level="1" Intro="@Description">
+        <p>This notice covers this website only. It explains which personal data the site processes, what for, and what your rights are.</p>
+    </Section>
+
+    <Section Heading="Who is responsible for your data" Level="2">
+        <p>
+            The controller of the personal data processed through this website is @Detail(Controller.LegalName), tax number
+            (NIPC) @Detail(Controller.TaxNumber), with its registered office at @Detail(Controller.PostalAddress).
+        </p>
+        <p>For any question about your data, or to use your rights, write to @ContactLink.</p>
+    </Section>
+
+    <Section Heading="What we process, what for and on what basis" Level="2">
+        <h3>Showing you the site and keeping it secure</h3>
+        <p>
+            To deliver each page, the server receives the technical data your browser sends: the IP address, the type of
+            browser and device, the page requested and the time of the request. We use this data to make the site work and to
+            protect it against abuse. Basis: our legitimate interest in running a working and secure website. We keep this
+            data only for as long as it takes to operate and protect the site.
+        </p>
+        <h3>Remembering your cookie choice</h3>
+        <p>
+            When you accept or refuse cookies, we keep your decision in a cookie in your browser for @ConsentDays days, so
+            that we do not ask again on every page. This cookie is strictly necessary to respect your choice.
+        </p>
+        @if (HasOwnStatistics)
+        {
+            <h3 id="privacy-statistics">Visit statistics</h3>
+            <p>
+                Only with your consent, our own server records each page you open: the address of the page, the site you came
+                from, the language of your browser, the type of browser, and your IP address shortened to its network, so
+                that it does not identify your device. The statistics software runs on our own servers: no third party
+                receives this data and no cookie is set for it. If your browser sends the Global Privacy Control or Do Not
+                Track signal, the visit is not recorded.
+            </p>
+            <p>
+                Basis: your consent. We keep the records of each visit for 13 months. Daily totals, which cannot identify
+                anyone, are kept without a time limit.
+            </p>
+        }
+        @if (Recipients.Count > 0)
+        {
+            <h3>Measurement and advertising by third parties</h3>
+            <p>
+                Only with your consent, the site loads tools of the companies named under “Who receives your data”. They set
+                cookies and receive data about your visit, which the
+                <a href="@Culture.Localize(PrivacyPages.CookiePolicyPath)">cookie policy</a> lists one by one, with the lifetime
+                of each cookie. Basis: your consent.
+            </p>
+        }
+    </Section>
+
+    <Section Heading="Who receives your data" Level="2">
+        <p>The providers that host and operate the site for us process the data only on our instructions.</p>
+        @if (Recipients.Count == 0)
+        {
+            <p>We do not send visitor data to other companies.</p>
+        }
+        else
+        {
+            <p>After your consent, these companies receive data:</p>
+            <ul>
+                @foreach (var recipient in Recipients)
+                {
+                    <li @key="recipient.Name">
+                        @recipient.Name (@recipient.Region)@if (recipient.NoticeLink is { } notice)
+                        {
+                            <text>: <a href="@notice" rel="noopener noreferrer">the company's privacy notice</a></text>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </Section>
+
+    @if (Recipients.Count > 0)
+    {
+        <Section Heading="Transfers outside the European Union" Level="2" HeadingId="privacy-transfers">
+            <p>
+                The companies above process data outside the European Union, in the country or region the list shows. Data
+                goes to them only after your consent, and the safeguards that apply to each transfer are described in each
+                company's privacy notice. You can ask us for more information at the contact above.
+            </p>
+        </Section>
+    }
+
+    <Section Heading="Your rights" Level="2">
+        <p>You can ask us at any time for:</p>
+        <ul>
+            <li>access to your personal data;</li>
+            <li>the correction or the erasure of your data;</li>
+            <li>the restriction of the processing, or to object to it;</li>
+            <li>the portability of your data.</li>
+        </ul>
+        <p>
+            To use any of these rights, write to @ContactLink. You can withdraw your consent at any time on the
+            <a href="@Culture.Localize(PrivacyPages.CookiePolicyPath)">cookie policy</a>; withdrawing does not affect what was
+            done before it.
+        </p>
+        <p>
+            You can also lodge a complaint with the supervisory authority. In Portugal it is the
+            Comissão Nacional de Proteção de Dados (CNPD), at <a href="https://www.cnpd.pt" rel="noopener noreferrer">www.cnpd.pt</a>.
+        </p>
+    </Section>
+
+    <Section Heading="Do you have to provide data?" Level="2">
+        <p>
+            No. To browse, the site needs only the technical data that any browser sends when it opens a page. Consent to
+            statistics and to third-party tools is optional: if you refuse, the site works the same way. This website makes no
+            automated decisions about you.
+        </p>
+    </Section>
+
+    <Section Heading="Changes to this notice" Level="2">
+        <p>
+            We update this notice when the site starts to process data in another way. When the list of cookies changes, we
+            ask for your consent again.
+        </p>
+    </Section>
+}
+
+@code {
+    [CascadingParameter]
+    private PublicPageCulture Culture { get; set; } = PublicPageCulture.FromPath(PathString.Empty);
+
+    private PrivacyController Controller => ControllerOptions.Value;
+
+    private string Title => PrivacyPages.PrivacyNoticeTitle(Culture);
+
+    private string DocumentTitle => $"{Title} - Viajantes Turismo";
+
+    private string Description => Culture.IsPortuguese
+        ? "Quais dados pessoais este site trata, para quê, e quais são os seus direitos."
+        : "Which personal data this site processes, what for, and what your rights are.";
+
+    private static int ConsentDays => PublicWebPrivacy.ConsentLifetime.Days;
+
+    private bool HasOwnStatistics => PrivacyCatalog.Declarations.Any(static declaration => declaration.Processor is { SelfHosted: true });
+
+    private IReadOnlyList<ProcessorDeclaration> Recipients =>
+    [
+        .. PrivacyCatalog.Declarations
+            .Select(static declaration => declaration.Processor)
+            .OfType<ProcessorDeclaration>()
+            .Where(static processor => !processor.SelfHosted)
+            .DistinctBy(static processor => processor.Name)
+    ];
+
+    private RenderFragment ContactLink => Controller.Email is { Length: > 0 } email
+        ? @<a href="mailto:@email">@email</a>
+        : @<text>@Detail(null)</text>;
+
+    private string Detail(string? value) =>
+        !string.IsNullOrWhiteSpace(value) ? value : Culture.IsPortuguese ? "(não configurado)" : "(not configured)";
+}

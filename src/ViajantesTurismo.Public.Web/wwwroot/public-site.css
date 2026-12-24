@@ -1,3 +1,4 @@
 .public-brand { display: inline-flex; align-items: center; gap: var(--site-space-2); color: inherit; text-decoration: none; }
 .public-brand__logo { block-size: 2.5rem; inline-size: auto; }
 .public-brand__mark { display: inline-grid; place-items: center; block-size: 2.5rem; inline-size: 2.5rem; border-radius: var(--site-radius); background: var(--site-color-primary); color: var(--site-color-on-primary); font-size: var(--site-font-size-sm); }
+.public-footer-links { display: flex; flex-wrap: wrap; gap: var(--site-space-2) var(--site-space-4); margin: 0; padding: 0; list-style: none; }

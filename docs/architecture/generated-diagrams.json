@@ -184,7 +184,8 @@
         "cache": "Redis cache",
         "databaseInitializer": "DatabaseInitializer",
         "adminApi": "Admin.Api internal HTTP",
-        "catalogApi": "Catalog.Api internal HTTP"
+        "catalogApi": "Catalog.Api internal HTTP",
+        "webAnalytics": "Umami web analytics - Full profile with Aspire:Features:WebAnalytics"
       }
     },
     {
