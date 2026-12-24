@@ -28,7 +28,7 @@ public sealed class ManagementWebEndpointTests
                 {
                     services.AddAuthentication(AnonymousAuthenticationHandler.SchemeName)
                         .AddScheme<AuthenticationSchemeOptions, AnonymousAuthenticationHandler>(AnonymousAuthenticationHandler.SchemeName, null);
-                    services.AddAuthorization();
+                    services.AddManagementAuthorization();
                     services.AddAntiforgery();
                     services.AddRazorComponents()
                         .AddInteractiveServerComponents();
@@ -290,6 +290,25 @@ public sealed class ManagementWebEndpointTests
         // Assert
         signOutSchemes.ShouldContain(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme);
         signOutSchemes.ShouldContain(Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectDefaults.AuthenticationScheme);
+    }
+
+    [Theory]
+    [InlineData("Admin", HttpStatusCode.Found)]
+    [InlineData("Visitor", HttpStatusCode.Found)]
+    [InlineData("anonymous", HttpStatusCode.Unauthorized)]
+    public async Task Logout_admits_every_signed_in_person_even_without_a_staff_role(string role, HttpStatusCode status)
+    {
+        // Arrange
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        using var site = await ManagementEndpointSite.Start(ct);
+        site.Client.DefaultRequestHeaders.Add("X-Test-Role", role);
+        using var request = await ManagementWebEndpointTestHost.CreateAntiforgeryPost(site.Client, "/logout", ct);
+
+        // Act
+        using var response = await site.Client.SendAsync(request, ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(status);
     }
 
     [Fact]

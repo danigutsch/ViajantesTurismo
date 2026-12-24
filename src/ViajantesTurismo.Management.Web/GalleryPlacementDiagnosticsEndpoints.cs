@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using SharedKernel.AspNetCore.Authentication.Bff;
@@ -16,7 +15,7 @@ internal static class GalleryPlacementDiagnosticsEndpoints
     {
         app.MapGet("/operations/gallery/{catalogTourId:guid}/placements/{sequence:long}/diagnostics", Download)
             .WithName("DownloadGalleryPlacementDiagnostics")
-            .RequireAuthorization(new AuthorizeAttribute { Roles = "Admin" });
+            .RequireAuthorization(ManagementAuthorization.AdminPolicyName);
     }
 
     /// <summary>Gets the download path for the displayed tour and placement sequence.</summary>

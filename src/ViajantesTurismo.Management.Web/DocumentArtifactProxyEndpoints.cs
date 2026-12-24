@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SharedKernel.AspNetCore.Authentication.Bff;
 using Polly.Timeout;
@@ -19,7 +18,7 @@ internal static class DocumentArtifactProxyEndpoints
 
         app.MapGet("/documents/{id:guid}/download", Download)
             .WithName(DownloadEndpointName)
-            .RequireAuthorization(new AuthorizeAttribute { Roles = "Admin" });
+            .RequireAuthorization(ManagementAuthorization.AdminPolicyName);
         return app;
     }
 

@@ -62,8 +62,7 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
             options.KeyPrefix = ManagementAuthenticationDefaults.TicketStoreKeyPrefix;
             options.AbsoluteLifetime = ManagementAuthenticationDefaults.SessionLifetime;
         });
-        services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(ManagementAuthorization.StaffPolicy);
+        services.AddManagementAuthorization();
         services.AddUserTokenManagement(options =>
         {
             options.CacheKeyPrefix = ManagementAuthenticationDefaults.UserTokenStoreKeyPrefix;

@@ -57,6 +57,10 @@ Management Web admits only an authenticated user who holds a staff role: `Admin`
 endpoints narrow access further by role. A signed-in user without a staff role receives `403` and can still post
 the antiforgery-protected sign-out. The layout shows a **Sign out** control on every page.
 
+Every route of Management Web, the Admin API and the Catalog API names a policy or allows anonymous access. A test per host
+lists the routes that do neither. It excludes, with a reason, the OpenAPI document that the APIs map in Development and
+the static file fallback that the framework adds to an unpublished build.
+
 ### Staff roles and two-person controls
 
 Each member of the **Staff** directory has a role: `Admin`, `Operator` or `Reader`. These are the same role names that
