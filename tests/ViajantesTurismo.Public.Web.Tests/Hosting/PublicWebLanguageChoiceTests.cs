@@ -116,7 +116,7 @@ public sealed class PublicWebLanguageChoiceTests
     [Theory]
     [InlineData("?q=\u0001")]
     [InlineData("?q=\u007f")]
-    public async Task A_query_that_is_no_valid_address_does_not_break_the_page_with_the_switch(string query)
+    public async Task A_query_that_is_no_valid_address_makes_the_switch_lead_to_the_home_page(string query)
     {
         // Arrange
         await using var site = PublicSite.Start();
@@ -132,6 +132,9 @@ public sealed class PublicWebLanguageChoiceTests
 
         // Assert
         answer.Response.StatusCode.ShouldBe(StatusCodes.Status200OK);
+        using var reader = new StreamReader(answer.Response.Body);
+        var content = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
+        content.ShouldContain("formaction=\"/language/pt?page=%2F\"", StringComparison.Ordinal);
     }
 
     [Theory]
