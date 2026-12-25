@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SharedKernel.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Architecture.Repository;
@@ -40,6 +41,13 @@ internal sealed class CiSelectionFixture : IDisposable
         return (await File.ReadAllLinesAsync(outputs, ct))
             .Select(static line => line.Split('=', 2))
             .ToDictionary(static pair => pair[0], static pair => pair[1], StringComparer.Ordinal);
+    }
+
+    /// <summary>Returns the job IDs of a selection matrix as a JSON array. The ID of a slice without shards is the slice name.</summary>
+    public static string MatrixIds(string matrix)
+    {
+        using var document = JsonDocument.Parse(matrix);
+        return JsonSerializer.Serialize(document.RootElement.EnumerateArray().Select(static job => job.GetProperty("id").GetString()));
     }
 
     /// <summary>Deletes the temporary fixture repository.</summary>

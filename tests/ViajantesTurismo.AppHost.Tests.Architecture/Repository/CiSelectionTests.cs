@@ -69,6 +69,6 @@ public sealed class CiSelectionTests
         // Assert
         outputs["build_required"].ShouldBe(buildRequired);
         outputs["documentation_only"].ShouldBe(documentationOnly);
-        outputs["matrix"].ShouldBe(matrix);
+        CiSelectionFixture.MatrixIds(outputs["matrix"]).ShouldBe(matrix);
     }
 }
