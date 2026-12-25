@@ -18,7 +18,8 @@ Instructions for files under `.github/`.
   and `dotnet tool restore` restores the local tools. A job that needs no restored tool runs the CI tool that staging built:
   `dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- <command>`.
 - Generic CI jobs belong to SharedKernel's reusable workflows. Keep only triggers, configuration and repository-specific
-  steps here; the steps that must run inside a shared job live in `.github/ci/prepare-slice.sh` and `.github/ci/post-build.sh`.
+  steps here; the steps that must run inside a shared job live in `.github/ci/prepare-slice.sh`, `.github/ci/post-build.sh` and
+  `.github/ci/code-metrics.sh`.
 - Set `persist-credentials: false` on every checkout. Pass values to commands through `env:`, pass pull request text
   only through `--event "$GITHUB_EVENT_PATH"`, and set `GH_TOKEN` only on steps that call the GitHub API.
 - Pin `danigutsch/PandaBear.SharedKernel` scanner action references to the `libraryRevision` in

@@ -43,6 +43,7 @@ public sealed class CiSelectionTests
         "[\"fast-validation-1\",\"fast-validation-2\"]")]
     [InlineData(".github/workflows/ci.yml", "true", "false", "[\"fast-validation-2\"]")]
     [InlineData(".github/ci/post-build.sh", "true", "false", "[\"fast-validation-2\"]")]
+    [InlineData(".github/ci/code-metrics.sh", "true", "false", "[\"fast-validation-2\"]")]
     [InlineData("scripts/check-code-metrics.sh", "true", "false", "[\"fast-validation-2\"]")]
     [InlineData(".config/sharedkernel-repo.json", "true", "false", "[\"fast-validation-2\"]")]
     [InlineData(".config/test-taxonomy.json", "true", "false", "[\"fast-validation-2\"]")]

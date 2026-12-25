@@ -59,6 +59,7 @@ jobs:
       playwright-dependencies: ${{ vars.CI_UBUNTU_RUNNER != 'ubuntu-26.04' }}
       prepare-script: .github/ci/prepare-slice.sh
       post-build-script: .github/ci/post-build.sh
+      metrics-script: .github/ci/code-metrics.sh
       test-timeout-minutes: 30
 
   # The two required aggregates report the called workflow, which fails unless every job that the selection calls for

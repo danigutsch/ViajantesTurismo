@@ -24,7 +24,8 @@ scripts that run inside the shared jobs:
 | Script | Runs in | Does |
 | --- | --- | --- |
 | `.github/ci/prepare-slice.sh` | Each test job, before the slice | Restores the local tools and trusts the HTTPS developer certificate. For `hosted-tests` it stages the pinned WCAG browser engine and keeps the test attempt diagnostics in the evidence directory of the slice. |
-| `.github/ci/post-build.sh` | The build job, after the Release build | Runs `dotnet ci verify-restore-warnings` on the restore log, `dotnet release verify-lock-coverage`, the governed constant check, and the production code metrics. |
+| `.github/ci/post-build.sh` | The build job, after the Release build | Runs `dotnet ci verify-restore-warnings` on the restore log, `dotnet release verify-lock-coverage`, and the governed constant check. |
+| `.github/ci/code-metrics.sh` | The metrics job, after a Release build without analyzers | Scans the production code metrics of every production project, or of the affected ones in a selective run. |
 
 All jobs use the repository `CI_UBUNTU_RUNNER` Actions variable.
 Set that variable to the current repository CI baseline runner.
@@ -89,6 +90,7 @@ The `validate` job calls `ci-reusable.yml` with the outputs of the selection. It
 | --- | --- |
 | `validate / Test (<slice>)` | Runs `.github/ci/prepare-slice.sh`, then `dotnet ci run --slice <slice> --coverage --install-playwright`, and uploads `validation-<slice>-evidence`. One job runs for each slice with a selected test project. |
 | `validate / Build` | Restores the solution in locked mode and builds it in Release, or the affected projects of a selective run. It records symbol evidence for a pull request or a merge group, then runs `.github/ci/post-build.sh`. |
+| `validate / Metrics` | Restores the solution in locked mode, builds it or the affected projects in Release without analyzers, and runs `.github/ci/code-metrics.sh`. It runs beside the build job, which reports the diagnostics. |
 | `validate / Format` | Runs `dotnet ci verify-format` on a selective run and `dotnet format ViajantesTurismo.slnx --verify-no-changes` otherwise. |
 | `validate / Changed-code coverage` | For a pull request or a merge group, runs `dotnet ci coverage verify` on the evidence of the test jobs and the symbols of the build. |
 | `validate / Require every selected job` | Fails unless every job above has the result that the selection calls for. |
