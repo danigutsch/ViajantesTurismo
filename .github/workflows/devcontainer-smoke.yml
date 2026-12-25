@@ -102,11 +102,11 @@ jobs:
 
       - name: Set up the SDK
         if: steps.validation-mode.outputs.mode != 'skip'
-        uses: danigutsch/PandaBear.SharedKernel/.github/actions/setup-dotnet-tool@237d852a167b691282c8e439232312b4063d5be1
+        uses: danigutsch/PandaBear.SharedKernel/.github/actions/setup-dotnet-tool@b64fc6eef77ee626544ab36d0be88e23165c8a80
 
       - name: Stage the pinned SharedKernel candidate
         if: steps.validation-mode.outputs.mode != 'skip'
-        uses: danigutsch/PandaBear.SharedKernel/.github/actions/stage-candidate@237d852a167b691282c8e439232312b4063d5be1
+        uses: danigutsch/PandaBear.SharedKernel/.github/actions/stage-candidate@b64fc6eef77ee626544ab36d0be88e23165c8a80
         with:
           library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
           candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
