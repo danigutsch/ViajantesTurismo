@@ -237,7 +237,8 @@ See `Directory.Build.props` for complete build configuration.
 
 #### Format Verification
 
-CI runs `dotnet format ViajantesTurismo.slnx --no-restore --verify-no-changes` in the `Format` job. Some
+CI checks formatting in the `validate / Format` job: `dotnet format ViajantesTurismo.slnx --no-restore --verify-no-changes`
+on a full run and `dotnet ci verify-format` on the affected projects of a selective run. Some
 style rules, such as IDE0001 and IDE0002, are never enforced by the build, so run the same command before
 pushing. See `docs/ci/quality-gates.md` for the rationale.
 

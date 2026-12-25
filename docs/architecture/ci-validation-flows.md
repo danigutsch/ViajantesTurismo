@@ -20,37 +20,18 @@ This diagram is generated from `.github/workflows/ci.yml` job names and `needs` 
 ```mermaid
 flowchart TB
     trigger[Pull request, push to main, merge queue, nightly schedule, or manual run]
-    detect_changes[Detect Changes]
-    test_slices[test-slices]
+    selection[selection]
+    validate[validate]
     build_and_test[build-and-test]
-    solution_build[Solution Build]
-    format[Format]
     quality_gate[quality-gate]
-    warning_summary[Warning Summary]
     lint[lint]
-    ci_manifest[CI Run Manifest]
-    trigger --> detect_changes
-    detect_changes --> test_slices
-    detect_changes --> build_and_test
-    test_slices --> build_and_test
-    detect_changes --> solution_build
-    detect_changes --> format
-    detect_changes --> quality_gate
-    test_slices --> quality_gate
-    solution_build --> quality_gate
-    format --> quality_gate
-    test_slices --> warning_summary
-    solution_build --> warning_summary
-    lint --> warning_summary
+    trigger --> selection
+    selection --> validate
+    selection --> build_and_test
+    validate --> build_and_test
+    selection --> quality_gate
+    validate --> quality_gate
     trigger --> lint
-    detect_changes --> ci_manifest
-    test_slices --> ci_manifest
-    build_and_test --> ci_manifest
-    solution_build --> ci_manifest
-    format --> ci_manifest
-    quality_gate --> ci_manifest
-    warning_summary --> ci_manifest
-    lint --> ci_manifest
 ```
 <!-- generated:ci-main-jobs:end -->
 

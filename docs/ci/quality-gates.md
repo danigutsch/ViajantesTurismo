@@ -17,12 +17,13 @@ path exception. Refactor the method; never raise the threshold.
 
 ## Production code metrics
 
-The required Solution Build job measures every tracked C# project under `src/` and `scripts/` after locked restore.
+The `validate / Build` job measures every tracked C# project under `src/` and `scripts/` after locked restore on a full
+run, and the affected ones on a selective run.
 It builds the SharedKernel metrics CLI from the immutable source revision in the workflow. That revision is a
 documented third SharedKernel pin, separate from the package pin and the shared-workflow SHA (see
 [Governance](governance.md#dependabot-configuration)); move it deliberately and review the metrics output. The application owns the
 [targets and per-symbol allowances](../../.config/code-metrics/) and [project selection](../../scripts/check-code-metrics.sh).
-The complete per-project reports and failing measurements are in the `code-metrics` artifact for seven days.
+The complete per-project reports and failing measurements are in the `production-code-metrics` artifact.
 
 | Metric | Target | Application policy |
 | --- | ---: | --- |
@@ -47,8 +48,9 @@ bash scripts/check-code-metrics.sh
 
 ## Formatting
 
-The `Format` job in `ci.yml` runs `dotnet format ViajantesTurismo.slnx --no-restore --verify-no-changes` in
-parallel with `Solution Build`, and `Quality Gate` requires it, so it needs no ruleset entry of its own. It is a
+The `validate / Format` job runs `dotnet format ViajantesTurismo.slnx --no-restore --verify-no-changes` on a full run and
+`dotnet ci verify-format` on the affected projects of a selective run, in
+parallel with the build, and `Quality Gate` requires it, so it needs no ruleset entry of its own. It is a
 separate job because Roslyn does not enforce some style rules on build: IDE0001 and IDE0002 are
 `EnforceOnBuild.Never`, so the build passes while `dotnet format` reports them. Running it beside the build
 keeps the build's critical path unchanged at the cost of a second restore. Reproduce locally with the same
@@ -65,10 +67,10 @@ not prove that its child-service code was instrumented. Missing coverage evidenc
 silently discarded. Resolve instrumentation or add appropriate direct tests; do not hide gaps
 with broader exclusions.
 
-The `Quality Gate` CI job downloads selected test-slice artifacts and runs without secrets,
-including on fork pull requests. Failed selection, tests, build, or format fail the aggregate first.
-The separate `Solution Build` job runs a locked restore and Release build of the full solution, which also covers
-benchmarks outside test dependency graphs. Each test project writes its Cobertura report into its own `results/<Project>/`
+The `validate / Changed-code coverage` job downloads the evidence of the selected test jobs and runs without secrets,
+including on fork pull requests; `Quality Gate` reports it with the tests, the build and formatting.
+The build job runs a locked restore of the solution and a Release build: the full solution on a full run, which also covers
+benchmarks outside test dependency graphs, and the affected projects on a selective run. Each test project writes its Cobertura report into its own `results/<Project>/`
 directory. ReportGenerator 5.6.1 merges the reports into HTML for local inspection.
 
 ## Changed-code policy

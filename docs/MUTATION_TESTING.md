@@ -14,11 +14,12 @@ The repository standardizes on:
 
 ## Decision
 
-Mutation testing is **adopted and gates CI** for the configured targets, by owner decision, while the
+Mutation testing is **adopted** for the configured targets, by owner decision, while the
 Stryker.NET MTP runner is still a preview upstream. The `Mutation Testing` workflow
-(`.github/workflows/mutation-testing.yml`) runs `dotnet ci run-mutation-tests` on pull requests that touch a mutated
-project, its unit tests or the mutation configuration, on every push to `main`, weekly, and on manual dispatch. A target
-whose score is below its `thresholds.break` fails the job.
+(`.github/workflows/mutation-testing.yml`) calls SharedKernel's `mutation-reusable.yml`, which runs
+`dotnet ci run-mutation-tests`, weekly and on manual dispatch. A run is too long for a pull request, so the workflow is a
+required check of none: a target whose score is below its `thresholds.break` fails the scheduled run, and that failure is
+the signal. Run one target locally while working on its tests.
 
 What the preview status means in practice:
 

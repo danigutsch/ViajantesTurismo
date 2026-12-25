@@ -26,7 +26,7 @@ public sealed class SharedKernelToolCallerTests
         // Assert
         string[] knownCallers =
         [
-            ".github/actions/setup-ci-prerequisites/action.yml",
+            ".github/ci/post-build.sh",
             ".github/workflows/ci.yml",
             ".github/workflows/dependency-review.yml",
             ".github/workflows/devcontainer-smoke.yml",

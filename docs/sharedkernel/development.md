@@ -259,8 +259,10 @@ referenced by full commit SHA. Each workflow reference uses the `libraryRevision
 | `.github/workflows/actionlint-reusable.yml@<sha>` | `.github/workflows/actionlint.yml` |
 | `.github/workflows/dependency-snapshot-reusable.yml@<sha>` and `source-ref` | `.github/workflows/dependency-review.yml` |
 | `.github/workflows/dependency-review-reusable.yml@<sha>` and `source-ref` | `.github/workflows/dependency-review.yml` |
-| `.github/actions/setup-dotnet-tool@<sha>` | `.github/actions/build-sharedkernel-tool/action.yml` |
-| `revision:` of the action pin check | `.github/workflows/ci.yml` (Lint job) |
+| `.github/workflows/ci-selection-reusable.yml@<sha>`, `.github/workflows/ci-reusable.yml@<sha>` and `source-ref` | `.github/workflows/ci.yml` |
+| `.github/workflows/mutation-reusable.yml@<sha>` and `source-ref` | `.github/workflows/mutation-testing.yml` |
+| `.github/actions/setup-dotnet-tool@<sha>` and `.github/actions/stage-candidate@<sha>` | `.github/workflows/ci.yml` (Lint job), `dependency-review.yml`, `devcontainer-smoke.yml`, `release-prep.yml` |
+| `ref:` of the action pin manifest checkout | `.github/workflows/ci.yml` (Lint job) |
 | `.github/workflows/secret-scan-reusable.yml@<sha>` and `source-ref` | `.github/workflows/secret-scan.yml` |
 | `libraryRevision`, package version and hashes | `.config/sharedkernel-candidate.json` |
 
@@ -276,35 +278,33 @@ together with `Build and Test`, `Lint`, `Quality Gate` and `Secret Scan`.
 
 ## CI and platform evidence
 
-Hosted Linux and Windows jobs stage the candidate through `.github/actions/setup-ci-prerequisites`.
-It runs `.github/actions/build-sharedkernel-tool`, which reads the pinned `libraryRevision`, checks out
-`danigutsch/PandaBear.SharedKernel` at that revision into `.local/sharedkernel-source/<tool>` as a cone
-sparse checkout of `src` and `tools` without persisted credentials, builds the tool
-there with a locked restore, and exports `SHAREDKERNEL_SOURCE`. The setup action then runs
+Hosted jobs stage the candidate through SharedKernel's `stage-candidate` action, after its `setup-dotnet-tool` action
+installs the SDK. The shared CI and mutation workflows call both when `stage-candidate` is `true`; the Lint job and the
+other workflows of this repository reference them by full SHA.
+The action reads the pinned `libraryRevision`, clones
+`danigutsch/PandaBear.SharedKernel` at that revision into `.local/sharedkernel-source/SharedKernel.CI.Tool` as a cone
+sparse checkout of `src` and `tools` without credentials, builds the CI tool
+there with a locked restore, and exports `SHAREDKERNEL_SOURCE`. It then runs
 `stage-candidate --repository danigutsch/PandaBear.SharedKernel`, which downloads the pinned assets
 from GitHub prerelease `v<packageVersion>` without a token. Missing assets, revision mismatches, and
 hash mismatches fail visibly; missing retired releases must not be recreated to unblock checks. The
 secret-scan workflow also pins the shared scanner action to an immutable library revision.
 
-`build-sharedkernel-tool` delegates the SDK, the lock-file NuGet cache and the locked restore and Release build to
-SharedKernel's `.github/actions/setup-dotnet-tool`, referenced by full SHA. It keeps the sparse checkout of the
-pinned `libraryRevision`, the library-root override and `SHAREDKERNEL_SOURCE`; `setup-ci-prerequisites` keeps
-`NUGET_PACKAGES`, candidate staging, `dotnet tool restore` and dev certificate trust. A stale lock file still fails
-the restore.
+The action also sets `NUGET_PACKAGES` and caches the staged feed. Each job of this repository then runs
+`dotnet tool restore`; `.github/ci/prepare-slice.sh` does that for the shared test jobs and trusts the developer certificate.
 
 ## Action pins
 
-Every third-party action in `.github/workflows` and `.github/actions` pins the SHA and trailing version comment of
-SharedKernel's `.github/action-pins.json`. The CI Lint job builds the RepoConfig tool from the shared revision
-(`revision:` and `sparse-extra: .github` inputs of `build-sharedkernel-tool`) and runs `verify-action-pins`
-against that manifest. To bump an action, or to use a new one, change the SharedKernel manifest first, then every
+Every third-party action in `.github/workflows` pins the SHA and trailing version comment of
+SharedKernel's `.github/action-pins.json`. The CI Lint job checks out `.github` of the shared revision and runs
+`dotnet repo verify-action-pins` against that manifest. To bump an action, or to use a new one, change the SharedKernel manifest first, then every
 reference here in the same change.
 
 Optional repository variables `SHAREDKERNEL_LIBRARY_ROOT` and `SHAREDKERNEL_CANDIDATE_FEED` reach the
-setup action as explicit inputs. A library-root override skips the hosted checkout, requires a clean
-Git top level at the pinned revision, builds the tool there, and stages from
-`<library-root>/artifacts/api-compat/packages/<packageVersion>` unless a feed override is also
-provided. A feed-only override stages from that feed with the automatically checked-out tool source.
+`stage-candidate` action as explicit inputs in the jobs of this repository; the shared CI and mutation workflows always
+stage from the release. A library-root override skips the clone, requires a clean
+Git top level at the pinned revision, and builds the tool there. A feed override stages from that directory of
+unchanged pinned packages instead of downloading them.
 
 Linux and Windows must consume the same hashed packages. Record platform tests and NativeAOT results
 separately; an unavailable platform remains pending. Registry publication remains deferred: this

@@ -45,18 +45,16 @@ write-scoped GitHub token permissions.
 `.config/sharedkernel-candidate.json` is code-owned and pins the SharedKernel `libraryRevision`,
 package version, and package SHA-256 hashes.
 
-- `.github/actions/build-sharedkernel-tool` requires a 40-character lowercase hexadecimal
-  `libraryRevision`, checks out only `src` and `tools` from
-  `danigutsch/PandaBear.SharedKernel` at that commit with `persist-credentials: false` and no token,
-  and builds the tool through SharedKernel's `setup-dotnet-tool` in locked restore mode. It accepts only
-  `SharedKernel.CI.Tool` and `SharedKernel.RepoConfig.Tool`. The optional `revision` input replaces
-  `libraryRevision` with another full SHA (the Lint action pin check uses the shared-workflow SHA), and the
-  optional `sparse-extra` input adds one more directory, such as `.github`, to the sparse checkout.
+- SharedKernel's `stage-candidate` action requires a 40-character lowercase hexadecimal
+  `libraryRevision`, clones only `src` and `tools` from
+  `danigutsch/PandaBear.SharedKernel` at that commit without a token,
+  and builds `SharedKernel.CI.Tool` there in locked restore mode. Every workflow references the action, and the
+  reusable workflows, by the same full commit SHA.
 - `dotnet ci stage-candidate` requires the release `candidate.json` identity to equal the pin,
   downloads release assets over HTTPS without a token, and verifies every package hash before it
   enters `.local/sharedkernel-feed`. Package source mapping restores `PandaBear.SharedKernel.*` only
   from that feed.
-- `setup-ci-prerequisites` keeps `.local/sharedkernel-feed` in the Actions cache, keyed by the runner system and the
+- The `stage-candidate` action keeps `.local/sharedkernel-feed` in the Actions cache, keyed by the runner system and the
   hash of the pin, so a job downloads release assets only after the pin changes. A restored feed is untrusted input:
   `stage-candidate` runs after the restore, checks every package against the pinned hash, downloads only what is
   missing and refuses a package that differs. Any pull request can read the caches of its base branch, so nothing

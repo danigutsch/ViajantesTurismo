@@ -100,13 +100,20 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Stage pinned SharedKernel candidate on host
+      - name: Set up the SDK
         if: steps.validation-mode.outputs.mode != 'skip'
-        uses: ./.github/actions/setup-ci-prerequisites
+        uses: danigutsch/PandaBear.SharedKernel/.github/actions/setup-dotnet-tool@237d852a167b691282c8e439232312b4063d5be1
+
+      - name: Stage the pinned SharedKernel candidate
+        if: steps.validation-mode.outputs.mode != 'skip'
+        uses: danigutsch/PandaBear.SharedKernel/.github/actions/stage-candidate@237d852a167b691282c8e439232312b4063d5be1
         with:
-          sharedkernel-library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
-          sharedkernel-candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
-          trust-dev-certificate: "false"
+          library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
+          candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
+
+      - name: Restore .NET local tools
+        if: steps.validation-mode.outputs.mode != 'skip'
+        run: dotnet tool restore
 
       - name: Validate the devcontainer toolchains
         if: steps.validation-mode.outputs.mode == 'smoke'
