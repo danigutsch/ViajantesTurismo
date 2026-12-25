@@ -14,7 +14,12 @@ internal static class RestoreProbe
         var result = await TestProcess.Run("dotnet", workspace.RootPath,
             ["msbuild", "RestoreProbe.csproj", "-getProperty:RestorePackagesPath", "-nologo"],
             TestContext.Current.CancellationToken,
-            new Dictionary<string, string?>(StringComparer.Ordinal) { ["NUGET_PACKAGES"] = nugetPackages });
+            new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["NUGET_PACKAGES"] = nugetPackages,
+                // WHY: with CLI diagnostics on, as in the CI test jobs, the SDK prints a telemetry line before the property value.
+                ["DOTNET_CLI_CONTEXT_VERBOSE"] = "false",
+            });
         result.ExitCode.ShouldBe(0, result.StandardOutput + result.StandardError);
         return result.StandardOutput.Trim();
     }
