@@ -110,8 +110,9 @@ check name instead of stalling on a missing governance result.
 
 `.github/workflows/mutation-testing.yml` calls SharedKernel's `mutation-reusable.yml` with the pinned candidate staged. It
 runs `dotnet ci run-mutation-tests`, the Stryker.NET targets listed in `.config/sharedkernel-ci.json`, weekly and on manual
-dispatch only, and is a required check of none. A target whose mutation score is below its `thresholds.break` fails the job. The job installs the pinned `dotnet-stryker` version from nuget.org at run time and
-uploads the Stryker reports as an artifact. See [Mutation Testing](../MUTATION_TESTING.md) for the targets and floors.
+dispatch only, and is a required check of none. A target whose mutation score is below its `thresholds.break` fails the job.
+The job installs the pinned `dotnet-stryker` version from nuget.org at run time and uploads the Stryker reports as an artifact.
+See [Mutation Testing](../MUTATION_TESTING.md) for the targets and floors.
 
 ## Devcontainer smoke workflow
 

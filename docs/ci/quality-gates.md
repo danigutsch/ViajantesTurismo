@@ -70,8 +70,8 @@ with broader exclusions.
 The `validate / Changed-code coverage` job downloads the evidence of the selected test jobs and runs without secrets,
 including on fork pull requests; `Quality Gate` reports it with the tests, the build and formatting.
 The build job runs a locked restore of the solution and a Release build: the full solution on a full run, which also covers
-benchmarks outside test dependency graphs, and the affected projects on a selective run. Each test project writes its Cobertura report into its own `results/<Project>/`
-directory. ReportGenerator 5.6.1 merges the reports into HTML for local inspection.
+benchmarks outside test dependency graphs, and the affected projects on a selective run. Each test project writes its
+Cobertura report into its own `results/<Project>/` directory. ReportGenerator 5.6.1 merges the reports into HTML for local inspection.
 
 ## Changed-code policy
 
