@@ -19,9 +19,9 @@ jobs:
     name: Mutation Testing
     permissions:
       contents: read
-    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/mutation-reusable.yml@b64fc6eef77ee626544ab36d0be88e23165c8a80
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/mutation-reusable.yml@d0da39d9fe85ac62edfd90fba1f5c5165039826c
     with:
       runner: ${{ vars.CI_UBUNTU_RUNNER }}
       source-repository: danigutsch/PandaBear.SharedKernel
-      source-ref: b64fc6eef77ee626544ab36d0be88e23165c8a80
+      source-ref: d0da39d9fe85ac62edfd90fba1f5c5165039826c
       stage-candidate: true

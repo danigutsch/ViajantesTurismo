@@ -32,22 +32,22 @@ jobs:
     if: ${{ github.event.action != 'labeled' || github.event.label.name == 'ci:rerun' }}
     permissions:
       contents: read
-    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/ci-selection-reusable.yml@b64fc6eef77ee626544ab36d0be88e23165c8a80
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/ci-selection-reusable.yml@d0da39d9fe85ac62edfd90fba1f5c5165039826c
     with:
       runner: ${{ vars.CI_UBUNTU_RUNNER }}
       source-repository: danigutsch/PandaBear.SharedKernel
-      source-ref: b64fc6eef77ee626544ab36d0be88e23165c8a80
+      source-ref: d0da39d9fe85ac62edfd90fba1f5c5165039826c
       stage-candidate: true
 
   validate:
     needs: selection
     permissions:
       contents: read
-    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/ci-reusable.yml@b64fc6eef77ee626544ab36d0be88e23165c8a80
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/ci-reusable.yml@d0da39d9fe85ac62edfd90fba1f5c5165039826c
     with:
       runner: ${{ vars.CI_UBUNTU_RUNNER }}
       source-repository: danigutsch/PandaBear.SharedKernel
-      source-ref: b64fc6eef77ee626544ab36d0be88e23165c8a80
+      source-ref: d0da39d9fe85ac62edfd90fba1f5c5165039826c
       stage-candidate: true
       build-required: ${{ needs.selection.outputs.build_required }}
       full-validation: ${{ needs.selection.outputs.full_validation }}
@@ -167,17 +167,17 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           repository: danigutsch/PandaBear.SharedKernel
-          ref: b64fc6eef77ee626544ab36d0be88e23165c8a80
+          ref: d0da39d9fe85ac62edfd90fba1f5c5165039826c
           path: .local/sharedkernel-actions
           persist-credentials: false
           sparse-checkout: .github
           sparse-checkout-cone-mode: true
 
       - name: Set up the SDK
-        uses: danigutsch/PandaBear.SharedKernel/.github/actions/setup-dotnet-tool@b64fc6eef77ee626544ab36d0be88e23165c8a80
+        uses: danigutsch/PandaBear.SharedKernel/.github/actions/setup-dotnet-tool@d0da39d9fe85ac62edfd90fba1f5c5165039826c
 
       - name: Stage the pinned SharedKernel candidate
-        uses: danigutsch/PandaBear.SharedKernel/.github/actions/stage-candidate@b64fc6eef77ee626544ab36d0be88e23165c8a80
+        uses: danigutsch/PandaBear.SharedKernel/.github/actions/stage-candidate@d0da39d9fe85ac62edfd90fba1f5c5165039826c
         with:
           library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
           candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}

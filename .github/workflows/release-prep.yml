@@ -60,10 +60,10 @@ jobs:
           persist-credentials: false
 
       - name: Set up the SDK
-        uses: danigutsch/PandaBear.SharedKernel/.github/actions/setup-dotnet-tool@b64fc6eef77ee626544ab36d0be88e23165c8a80
+        uses: danigutsch/PandaBear.SharedKernel/.github/actions/setup-dotnet-tool@d0da39d9fe85ac62edfd90fba1f5c5165039826c
 
       - name: Stage the pinned SharedKernel candidate
-        uses: danigutsch/PandaBear.SharedKernel/.github/actions/stage-candidate@b64fc6eef77ee626544ab36d0be88e23165c8a80
+        uses: danigutsch/PandaBear.SharedKernel/.github/actions/stage-candidate@d0da39d9fe85ac62edfd90fba1f5c5165039826c
         with:
           library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
           candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}

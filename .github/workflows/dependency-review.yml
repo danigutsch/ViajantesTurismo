@@ -39,9 +39,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Set up the SDK
-        uses: danigutsch/PandaBear.SharedKernel/.github/actions/setup-dotnet-tool@b64fc6eef77ee626544ab36d0be88e23165c8a80
+        uses: danigutsch/PandaBear.SharedKernel/.github/actions/setup-dotnet-tool@d0da39d9fe85ac62edfd90fba1f5c5165039826c
       - name: Stage the pinned SharedKernel candidate
-        uses: danigutsch/PandaBear.SharedKernel/.github/actions/stage-candidate@b64fc6eef77ee626544ab36d0be88e23165c8a80
+        uses: danigutsch/PandaBear.SharedKernel/.github/actions/stage-candidate@d0da39d9fe85ac62edfd90fba1f5c5165039826c
         with:
           library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
           candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
@@ -85,13 +85,13 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ github.event_name == 'pull_request' && fromJSON('["base", "head"]') || fromJSON('["head"]') }}
-    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/dependency-snapshot-reusable.yml@b64fc6eef77ee626544ab36d0be88e23165c8a80
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/dependency-snapshot-reusable.yml@d0da39d9fe85ac62edfd90fba1f5c5165039826c
     with:
       runner: ${{ vars.CI_UBUNTU_RUNNER }}
       target: ${{ matrix.target }}
       correlator: viajantes-solution-nuget
       source-repository: danigutsch/PandaBear.SharedKernel
-      source-ref: b64fc6eef77ee626544ab36d0be88e23165c8a80
+      source-ref: d0da39d9fe85ac62edfd90fba1f5c5165039826c
 
   dependency-review:
     name: ${{ github.event.action == 'labeled' && github.event.label.name != 'ci:rerun' && 'Ignored label event' || 'Dependency Review' }}
@@ -99,7 +99,7 @@ jobs:
     if: ${{ (github.event.action != 'labeled' || github.event.label.name == 'ci:rerun') && (always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')) }}
     permissions:
       contents: read
-    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/dependency-review-reusable.yml@b64fc6eef77ee626544ab36d0be88e23165c8a80
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/dependency-review-reusable.yml@d0da39d9fe85ac62edfd90fba1f5c5165039826c
     with:
       runner: ${{ vars.CI_UBUNTU_RUNNER }}
       review-required: ${{ needs.plan.outputs.review_required }}
@@ -108,7 +108,7 @@ jobs:
       fail-on-severity: moderate
       verify-license-exceptions: true
       source-repository: danigutsch/PandaBear.SharedKernel
-      source-ref: b64fc6eef77ee626544ab36d0be88e23165c8a80
+      source-ref: d0da39d9fe85ac62edfd90fba1f5c5165039826c
       allow-licenses: >-
         MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, ISC, PostgreSQL, Zlib,
         Unlicense, CC0-1.0
