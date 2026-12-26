@@ -11,5 +11,11 @@ dotnet ci verify-restore-warnings --log TestResults/restore.log --report TestRes
   --exceptions .github/ci-warning-exceptions.json
 dotnet release verify-lock-coverage
 
+# The constant check reads the compiler inputs of every production project, and a selective run built only the
+# affected ones, so the rest of the solution is built here.
+if [[ "${FULL_VALIDATION}" == false ]]; then
+  dotnet build ViajantesTurismo.slnx -c Release --no-restore
+fi
+
 dotnet test --project tests/ViajantesTurismo.AppHost.Tests.Architecture/ViajantesTurismo.AppHost.Tests.Architecture.csproj \
   -c Release --no-build --no-restore -- --filter-class '*GovernedConstantTests' --explicit only

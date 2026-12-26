@@ -96,7 +96,7 @@ updates:
           - version-update:semver-minor
           - version-update:semver-patch
     commit-message:
-      prefix: deps
+      prefix: chore
       include: scope
     labels:
       - dependencies
@@ -126,7 +126,7 @@ updates:
         patterns:
           - "*"
     commit-message:
-      prefix: deps
+      prefix: chore
       include: scope
     labels:
       - dependencies
@@ -144,7 +144,7 @@ updates:
         patterns:
           - "*"
     commit-message:
-      prefix: deps
+      prefix: chore
       include: scope
     labels:
       - dependencies

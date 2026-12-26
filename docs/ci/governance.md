@@ -155,7 +155,8 @@ sources). See `CODEOWNERS` for the current ownership mapping.
 | `nuget` | .NET package dependencies | Monthly at 05:00 UTC | 1 | Minor and patch updates grouped, security updates grouped, longer cooldown enabled |
 | `devcontainers` | Dev Container Features in valid `devcontainer.json` locations | Quarterly at 05:00 UTC | 1 | All feature updates grouped into one PR |
 
-Dependabot PRs use conventional commit prefixes (`ci` for actions, `deps` for packages).
+Dependabot PRs use Conventional Commit types as prefixes (`ci` for actions, `chore` for packages) with the
+dependency scope, such as `chore(deps): bump ...`.
 
 Two update streams move only with a SharedKernel pin bump, so Dependabot ignores them:
 
