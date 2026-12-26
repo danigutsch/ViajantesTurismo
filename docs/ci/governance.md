@@ -138,7 +138,7 @@ evidence, compatibility checks, and stateful recovery.
 The `CODEOWNERS` file at the repository root requires review for all changes to workflow
 files, composite actions, and repository configuration.
 
-Any pull request that modifies `.github/workflows/**`, `.github/actions/**`, or `.config/**`
+Any pull request that modifies `.github/workflows/**`, `.github/ci/**`, or `.config/**`
 (the SharedKernel pin, local tool manifest, and license exceptions) will request review from the
 designated code owners. The same review covers `SECURITY.md`, `CODE_OF_CONDUCT.md`,
 `Directory.Build.props` (build and NuGet audit policy) and `NuGet.Config` (package and audit

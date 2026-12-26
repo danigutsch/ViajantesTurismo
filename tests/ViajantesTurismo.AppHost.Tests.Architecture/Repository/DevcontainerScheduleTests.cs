@@ -93,10 +93,10 @@ public sealed class DevcontainerScheduleTests
 
         // Assert
         steps.ShouldStartWith(DevcontainerSmokeWorkflow.SelectStep, StringComparison.Ordinal);
-        later.Length.ShouldBe(5);
+        later.Length.ShouldBe(7);
         later.Where(static step => !step.Contains("        if: ", StringComparison.Ordinal)).ShouldBeEmpty();
         later.Where(static step => step.Contains("if: steps.validation-mode.outputs.mode != 'skip'", StringComparison.Ordinal))
             .Select(static step => step.Split('\n')[0])
-            .ShouldBe(["Checkout repository", "Stage pinned SharedKernel candidate on host"]);
+            .ShouldBe(["Checkout repository", "Set up the SDK", "Stage the pinned SharedKernel candidate", "Restore .NET local tools"]);
     }
 }

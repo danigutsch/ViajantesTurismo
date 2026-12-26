@@ -41,7 +41,18 @@ public sealed class CiSelectionTests
         "[\"fast-validation-2\",\"hosted-tests\"]")]
     [InlineData("tests/fixtures/media-accessibility/baseline.json", "true", "false",
         "[\"fast-validation-1\",\"fast-validation-2\"]")]
-    [InlineData(".github/workflows/ci.yml", "true", "false",
+    [InlineData(".github/workflows/ci.yml", "true", "false", "[\"fast-validation-2\"]")]
+    [InlineData(".github/ci/post-build.sh", "true", "false", "[\"fast-validation-2\"]")]
+    [InlineData(".github/ci/code-metrics.sh", "true", "false", "[\"fast-validation-2\"]")]
+    [InlineData("scripts/check-code-metrics.sh", "true", "false", "[\"fast-validation-2\"]")]
+    [InlineData(".config/sharedkernel-repo.json", "true", "false", "[\"fast-validation-2\"]")]
+    [InlineData(".config/test-taxonomy.json", "true", "false", "[\"fast-validation-2\"]")]
+    [InlineData(".config/code-metrics/targets.json", "true", "false", "[\"fast-validation-2\"]")]
+    [InlineData(".config/dotnet-tools.json", "true", "false",
+        "[\"fast-validation-1\",\"fast-validation-2\",\"hosted-tests\"]")]
+    [InlineData(".config/sharedkernel-candidate.json", "true", "false",
+        "[\"fast-validation-1\",\"fast-validation-2\",\"hosted-tests\"]")]
+    [InlineData(".config/GovernedLiterals.txt", "true", "false",
         "[\"fast-validation-1\",\"fast-validation-2\",\"hosted-tests\"]")]
     [InlineData("tests/ViajantesTurismo.Catalog.Application.Tests.Unit/Fixture.cs", "true", "false", "[\"fast-validation-1\",\"fast-validation-2\"]")]
     [InlineData("tests/fixtures/hosting/EntryPointHost.cs", "true", "false", "[\"fast-validation-1\",\"fast-validation-2\"]")]
@@ -58,6 +69,6 @@ public sealed class CiSelectionTests
         // Assert
         outputs["build_required"].ShouldBe(buildRequired);
         outputs["documentation_only"].ShouldBe(documentationOnly);
-        outputs["matrix"].ShouldBe(matrix);
+        CiSelectionFixture.MatrixIds(outputs["matrix"]).ShouldBe(matrix);
     }
 }

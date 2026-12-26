@@ -14,7 +14,7 @@ public sealed class ConsumerSetupContractTests
 
         // Act
         var workflow = await file.ReadText();
-        var prerequisites = workflow.IndexOf("uses: ./.github/actions/setup-ci-prerequisites", StringComparison.Ordinal);
+        var prerequisites = workflow.IndexOf("uses: danigutsch/PandaBear.SharedKernel/.github/actions/stage-candidate@", StringComparison.Ordinal);
         var smoke = workflow.IndexOf("if: steps.validation-mode.outputs.mode == 'smoke'\n        run: dotnet repo verify-devcontainer --exec \"$VERIFY_TOOLCHAINS\" --root .", StringComparison.Ordinal);
         var full = workflow.IndexOf("if: steps.validation-mode.outputs.mode == 'full'", StringComparison.Ordinal);
         var fullStep = workflow[full..].Split("\n\n", StringSplitOptions.None)[0];
@@ -125,93 +125,9 @@ public sealed class ConsumerSetupContractTests
         targets.ShouldAllSatisfy(static target => target.GetProperty("preserveEnvironment").EnumerateArray().Select(static name => name.GetString()).ShouldContain("REMOTE_CONTAINERS"));
     }
 
-    [Fact]
-    public async Task Hosted_prerequisites_build_the_ci_tool_and_stage_the_exact_candidate_before_restoring_tools()
-    {
-        // Arrange
-        var file = RepositoryFile.At(".github", "actions", "setup-ci-prerequisites", "action.yml");
-
-        // Act
-        var action = await file.ReadText();
-        var build = action.IndexOf("uses: ./.github/actions/build-sharedkernel-tool", StringComparison.Ordinal);
-        var stage = action.IndexOf("- name: Stage pinned SharedKernel candidate", StringComparison.Ordinal);
-        var restore = action.IndexOf("- name: Restore .NET local tools", StringComparison.Ordinal);
-
-        // Assert
-        build.ShouldBeGreaterThan(-1);
-        stage.ShouldBeGreaterThan(build);
-        restore.ShouldBeGreaterThan(stage);
-        action.ShouldContain("        tool: SharedKernel.CI.Tool\n        library-root: ${{ inputs.sharedkernel-library-root }}\n", StringComparison.Ordinal);
-        action.ShouldContain("stage-candidate --pin .config/sharedkernel-candidate.json --library-root $env:SHAREDKERNEL_SOURCE", StringComparison.Ordinal);
-        action.ShouldContain("--output .local/sharedkernel-feed @source", StringComparison.Ordinal);
-        action.ShouldContain("$source = '--repository', 'danigutsch/PandaBear.SharedKernel'", StringComparison.Ordinal);
-        action.ShouldNotContain("restore-targets", StringComparison.Ordinal);
-        action.ShouldNotContain("- name: Restore .NET dependencies", StringComparison.Ordinal);
-        action.ShouldNotContain("Invoke-WebRequest", StringComparison.Ordinal);
-        action.ShouldNotContain("GH_TOKEN", StringComparison.Ordinal);
-        action.ShouldNotContain("token", StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public async Task Hosted_provisioning_preserves_explicit_local_library_and_feed_overrides()
-    {
-        // Arrange
-        var file = RepositoryFile.At(".github", "actions", "setup-ci-prerequisites", "action.yml");
-
-        // Act
-        var action = await file.ReadText();
-        var feed = action.IndexOf("$source = '--feed', $env:CANDIDATE_FEED", StringComparison.Ordinal);
-        var libraryFeed = action.IndexOf("$source = '--feed', (Join-Path $env:LIBRARY_ROOT \"artifacts/api-compat/packages/$($pin.packageVersion)\")", StringComparison.Ordinal);
-        var repository = action.IndexOf("$source = '--repository'", StringComparison.Ordinal);
-
-        // Assert
-        action.ShouldContain("  sharedkernel-library-root:\n", StringComparison.Ordinal);
-        action.ShouldContain("  sharedkernel-candidate-feed:\n", StringComparison.Ordinal);
-        action.ShouldContain("LIBRARY_ROOT: ${{ inputs.sharedkernel-library-root }}", StringComparison.Ordinal);
-        action.ShouldContain("CANDIDATE_FEED: ${{ inputs.sharedkernel-candidate-feed }}", StringComparison.Ordinal);
-        feed.ShouldBeGreaterThan(-1);
-        libraryFeed.ShouldBeGreaterThan(feed);
-        repository.ShouldBeGreaterThan(libraryFeed);
-        action.ShouldNotContain("${{ vars.", StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Tool_build_action_checks_out_only_the_pinned_sparse_tool_source_without_credentials()
-    {
-        // Arrange
-        var file = RepositoryFile.At(".github", "actions", "build-sharedkernel-tool", "action.yml");
-        var revision = SharedKernelCandidate.Revision();
-
-        // Act
-        var action = await file.ReadText();
-        var runSteps = action.Split("\n", StringSplitOptions.None).Count(static line => line.TrimStart().StartsWith("run: ", StringComparison.Ordinal));
-        var shells = action.Split("\n", StringSplitOptions.None).Count(static line => line.TrimStart().StartsWith("shell: ", StringComparison.Ordinal));
-
-        // Assert
-        action.ShouldContain("if ($env:TOOL -cne 'SharedKernel.CI.Tool' -and $env:TOOL -cne 'SharedKernel.RepoConfig.Tool') {", StringComparison.Ordinal);
-        action.ShouldContain("Get-Content -LiteralPath .config/sharedkernel-candidate.json -Raw", StringComparison.Ordinal);
-        action.ShouldContain("if ($revision -cnotmatch '^[0-9a-f]{40}$') {", StringComparison.Ordinal);
-        action.ShouldContain("      if: ${{ inputs.library-root == '' }}\n      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n", StringComparison.Ordinal);
-        action.ShouldContain("        repository: danigutsch/PandaBear.SharedKernel\n", StringComparison.Ordinal);
-        action.ShouldContain("        ref: ${{ steps.sharedkernel-source.outputs.revision }}\n", StringComparison.Ordinal);
-        action.ShouldContain("        path: .local/sharedkernel-source/${{ inputs.tool }}\n", StringComparison.Ordinal);
-        action.ShouldContain("        persist-credentials: false\n", StringComparison.Ordinal);
-        action.ShouldContain("        sparse-checkout-cone-mode: true\n        sparse-checkout: |\n          src\n          tools\n          ${{ inputs.sparse-extra }}\n\n", StringComparison.Ordinal);
-        action.ShouldContain("git -C $source rev-parse --show-cdup", StringComparison.Ordinal);
-        action.ShouldContain("$head -cne $revision", StringComparison.Ordinal);
-        action.ShouldContain("git -C $source status --porcelain", StringComparison.Ordinal);
-        action.ShouldContain("WORKSPACE: ${{ github.workspace }}", StringComparison.Ordinal);
-        action.ShouldContain("\"SHAREDKERNEL_SOURCE=$source\" >> $env:GITHUB_ENV", StringComparison.Ordinal);
-        revision.ShouldNotBeNull();
-        action.ShouldContain($"uses: danigutsch/PandaBear.SharedKernel/.github/actions/setup-dotnet-tool@{revision}\n", StringComparison.Ordinal);
-        shells.ShouldBe(runSteps);
-        action.ShouldNotContain("token", StringComparison.OrdinalIgnoreCase);
-        action.ShouldNotContain("secrets.", StringComparison.Ordinal);
-        action.ShouldNotContain("${{ vars.", StringComparison.Ordinal);
-    }
-
     [Theory]
     [InlineData("ci.yml")]
+    [InlineData("dependency-review.yml")]
     [InlineData("release-prep.yml")]
     [InlineData("devcontainer-smoke.yml")]
     public async Task Workflow_callers_pass_repository_overrides_through_explicit_action_inputs(string workflowName)
@@ -221,7 +137,7 @@ public sealed class ConsumerSetupContractTests
         var workflow = await file.ReadText();
 
         // Act
-        const string actionPath = "uses: ./.github/actions/setup-ci-prerequisites";
+        const string actionPath = "uses: danigutsch/PandaBear.SharedKernel/.github/actions/stage-candidate@";
         var calls = workflow.Split(actionPath, StringSplitOptions.None)
             .Skip(1)
             .ToArray();
@@ -232,8 +148,8 @@ public sealed class ConsumerSetupContractTests
         {
             var step = call.Split("\n      - ", StringSplitOptions.None)[0];
             step.ShouldContain("        with:\n", StringComparison.Ordinal);
-            step.ShouldContain("          sharedkernel-library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}", StringComparison.Ordinal);
-            step.ShouldContain("          sharedkernel-candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}", StringComparison.Ordinal);
+            step.ShouldContain("          library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}", StringComparison.Ordinal);
+            step.ShouldContain("          candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}", StringComparison.Ordinal);
         }
     }
 }

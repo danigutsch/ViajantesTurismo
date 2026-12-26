@@ -27,15 +27,14 @@ a blocker; an unknown or incomplete analysis is not evidence of success.
 | Coverage | Changed-code coverage below the configured 90% combined executable-line/condition threshold, malformed evidence, or missing required instrumentation | Whole-tree trends are advisory; targeted exclusions require evidence and review | Application/test owners add meaningful coverage; CI maintainers own Quality Gate and evidence validation |
 
 Complexity limits and the analysis gaps of the local build are documented in
-[quality gates](quality-gates.md). Solution Build also enforces production code metrics. Reviewers assess duplication.
+[quality gates](quality-gates.md). The `validate / Build` job also enforces production code metrics. Reviewers assess duplication.
 
 Do not bypass required failures with `continue-on-error`, ignored exit codes, broad catch wrappers,
 or unconditional successful aggregate checks. Optional advisory steps must be explicitly identified
 and must not contain blocker work. Preserve fork safety and documentation-only exclusions;
-"not run" must be distinguishable from "passed" in review evidence. The `Solution Build` job enforces
-high and critical NuGet vulnerability advisories. Build, test slice, restore, and lint steps each write a warning
-report, and the `Warning Summary` job publishes one table of blocking, advisory, and accepted totals per tool with
-`dotnet ci warning-summary`; see the [main workflow](main-workflow.md#warning-summary).
+"not run" must be distinguishable from "passed" in review evidence. The `validate / Build` job enforces
+high and critical NuGet vulnerability advisories with `dotnet ci verify-restore-warnings`; see the
+[main workflow](main-workflow.md#validation).
 
 ## Exceptions and baseline
 

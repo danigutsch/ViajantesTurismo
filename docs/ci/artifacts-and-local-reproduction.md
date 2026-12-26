@@ -5,17 +5,17 @@ local commands used to reproduce common failures.
 
 ## Artifacts
 
-When CI executes a test-slice matrix row, it uploads its own `ci-test-slice-<id>-results` artifact with
+Each test job of the shared validation workflow uploads its own `validation-<id>-evidence` artifact with
 `if: always()` so test outputs, coverage XML, and run evidence survive both passing and failing runs.
-For documentation-only pull requests, the lightweight skip path runs instead and no slice
-artifacts are produced.
+A documentation-only pull request starts no test job and produces no slice artifact.
 
 | Artifact name | Contents | Retention |
 | --- | --- | --- |
-| `ci-selection` | `TestResults/selection/**`: `selection.json` with reasons, slice solution filters, and `build.slnf` | 7 days |
-| `ci-test-slice-<id>-results` | `**/TestResults/**` produced by one test-slice matrix row | 7 days |
-| `solution-build-evidence` | `TestResults/symbol-evidence.json` and the Release PDBs under `src` | 7 days |
-| `quality-evidence` | `TestResults/coverage-gate.json` for pull requests and merge groups | 14 days |
+| `selection-and-reasons` | `TestResults/selection/*`: `selection.json` with reasons and the solution filters | Repository default |
+| `validation-<id>-evidence` | `TestResults/selection/execution-<id>/**` produced by one test job | Repository default |
+| `build-symbol-evidence` | `TestResults/symbol-evidence.json` and the Release PDBs under `src`, for pull requests and merge groups | 7 days |
+| `production-code-metrics` | `TestResults/code-metrics/` of the build job | Repository default |
+| `coverage-gate-evidence` | `TestResults/coverage-gate.json` for pull requests and merge groups | Repository default |
 | `dependency-review-selection` | The Dependency Review plan's `TestResults/selection/**` | Repository default |
 
 Each slice result artifact holds the execution directory `TestResults/selection/execution-<id>/` with

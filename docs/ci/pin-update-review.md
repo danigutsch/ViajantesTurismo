@@ -23,7 +23,6 @@ configuration, and the AppHost/resource extensions.
 | Location | Existing update coverage | Manual review gap and owner |
 | --- | --- | --- |
 | `.github/workflows/*.yml` external `uses:` | Dependabot scans workflow paths. Manifest actions are ignored and updated through the SharedKernel pin process | CI maintainers verify upstream SHA, release diff, permissions, and transitive action behavior; major updates need explicit migration review |
-| `.github/actions/*/action.yml` external `uses:` | `build-sharedkernel-tool` uses `actions/checkout`, SHA-pinned, and SharedKernel's `setup-dotnet-tool` by SHA. The same manifest exclusions apply to these paths | Review composite shell and tool changes as source, and move a composite SHA with the matching workflow SHA |
 | `.config/sharedkernel-candidate.json` and `danigutsch/PandaBear.SharedKernel` action refs | Dependabot ignores SharedKernel actions and `dotnet-sdk`; `SharedKernelConsumerWorkflowTests` requires the scanner action ref to equal `libraryRevision` and all shared workflow refs to use one SHA | Maintainers follow the [SharedKernel pin bump](#sharedkernel-pin-bump) steps |
 | `.devcontainer/devcontainer.json` base image | Tag-plus-digest pin; no Docker ecosystem entry is configured | Development-environment maintainers resolve and verify the base-image digest manually; do not assume feature-update coverage includes the base image |
 | `.devcontainer/devcontainer.json` Features | Dependabot `devcontainers` entry, quarterly; current feature references use digest-only keys | Development-environment maintainers verify whether each digest-only key is actually recognized and updated; treat coverage as unverified until a concrete proposal proves it |
@@ -57,7 +56,9 @@ annotated CodeQL and Markdownlint tags. Every checkout declaration disables pers
 | `dependency-review.yml` snapshot job | `dependency-snapshot-reusable.yml` | Checkout of the dependency input and tool source, followed by SDK setup and artifact upload. |
 | `dependency-review.yml` review job | `dependency-review-reusable.yml` | Conditional checkout and SDK setup for license verification, followed by Dependency Review when requested. |
 | `pr-metadata.yml` | `pr-metadata-reusable.yml` | Checkout of the tool source, followed by SDK setup. |
-| `build-sharedkernel-tool` composite | `setup-dotnet-tool/action.yml` | SDK setup through `actions/setup-dotnet` in the cached or uncached branch, then locked tool restore and Release build. |
+| `ci.yml` selection and validation jobs | `ci-selection-reusable.yml`, `ci-reusable.yml` | Checkouts of the repository and the setup actions, SDK setup, candidate staging, and the artifact uploads and downloads of the run. |
+| `mutation-testing.yml` | `mutation-reusable.yml` | Checkouts of the repository and the tool source, SDK setup, candidate staging, and the report upload. |
+| `ci.yml` Lint job, `dependency-review.yml` plan job, `release-prep.yml`, `devcontainer-smoke.yml` | `setup-dotnet-tool/action.yml`, `stage-candidate/action.yml` | SDK setup through `actions/setup-dotnet`, the candidate feed cache through `actions/cache`, then the locked tool build and candidate staging. |
 | `secret-scan.yml` scan job | `secret-scan-reusable.yml` | Checkout of the tool source, the reviewed Gitleaks binary and the SARIF upload. |
 
 The metadata, snapshot and review workflows resolve `./tool-source/.github/actions/setup-dotnet-tool`

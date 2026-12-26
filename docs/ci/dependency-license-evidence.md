@@ -141,7 +141,7 @@ classification, and dependency edges; malformed, missing, or unresolved graph in
 Snapshot JSON is retained as CI evidence. This describes the committed restore graph, not a claim
 that all build-time dependency inputs have been dynamically evaluated.
 
-Both targets use one generator implementation: `.github/actions/build-sharedkernel-tool` builds
+Both targets use one generator implementation: the shared workflow builds
 `SharedKernel.RepoConfig.Tool` from a cone sparse checkout of the SharedKernel `source-ref` that the
 `dependency-snapshot-reusable.yml` caller passes (the shared-workflow SHA that moves with
 `.config/sharedkernel-candidate.json` in the pin bump), with the SDK of that checkout. Only the

@@ -47,7 +47,7 @@ internal static partial class SharedKernelToolCallerTestsHelpers
     private static readonly string[] TextCallerPatterns =
     [
         ".github/workflows/*.yml",
-        ".github/actions/*/action.yml",
+        ".github/ci/*.sh",
         ".devcontainer/*.sh",
         "scripts/*.sh",
         "scripts/*.ps1",

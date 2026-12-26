@@ -1,12 +1,11 @@
 namespace ViajantesTurismo.AppHost.Tests.Architecture.Conventions;
 
-/// <summary>Reads the SharedKernel references that the repository workflows and composite actions pin.</summary>
+/// <summary>Reads the SharedKernel references that the repository workflows pin.</summary>
 internal static class SharedKernelWorkflowReferences
 {
-    /// <summary>Lists the workflow and composite action files under <c>.github</c>.</summary>
+    /// <summary>Lists the workflow files under <c>.github</c>.</summary>
     internal static string[] WorkflowFiles(string root) =>
-        [.. Directory.EnumerateFiles(Path.Combine(root, ".github", "workflows"), "*.yml")
-            .Concat(Directory.EnumerateFiles(Path.Combine(root, ".github", "actions"), "action.yml", SearchOption.AllDirectories))];
+        [.. Directory.EnumerateFiles(Path.Combine(root, ".github", "workflows"), "*.yml")];
 
     /// <summary>Lists each <c>uses:</c> reference to the SharedKernel repository with its pinned revision.</summary>
     internal static (string Path, string Revision)[] SharedKernelReferences(string root) =>

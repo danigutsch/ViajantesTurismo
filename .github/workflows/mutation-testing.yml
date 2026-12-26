@@ -1,27 +1,14 @@
 name: Mutation Testing
 
+# A mutation run is too long for a pull request and is a required check of none: it runs weekly and on demand. A failed
+# scheduled run is the signal that a score fell below a break threshold.
 on:
-  pull_request:
-    paths:
-      - src/ViajantesTurismo.Catalog.Domain/**
-      - src/ViajantesTurismo.Catalog.Application/**
-      - src/ViajantesTurismo.Admin.Application/**
-      - tests/ViajantesTurismo.Catalog.Application.Tests.Unit/**
-      - tests/ViajantesTurismo.Admin.Application.Tests.Unit/**
-      - .config/sharedkernel-ci.json
-      - .config/sharedkernel-candidate.json
-      - .github/workflows/mutation-testing.yml
-      - Directory.Packages.props
-      - global.json
-  push:
-    branches:
-      - main
   schedule:
     - cron: '0 5 * * 3'
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -30,31 +17,11 @@ permissions:
 jobs:
   mutation-testing:
     name: Mutation Testing
-    runs-on: ${{ vars.CI_UBUNTU_RUNNER }}
-    timeout-minutes: 30
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Set up CI prerequisites
-        uses: ./.github/actions/setup-ci-prerequisites
-        with:
-          sharedkernel-library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
-          sharedkernel-candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
-          trust-dev-certificate: "false"
-
-      # Each configuration fails the job when its mutation score is below its break threshold.
-      - name: Run the mutation targets
-        run: dotnet ci run-mutation-tests
-
-      - name: Upload mutation reports
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mutation-reports
-          path: |
-            **/StrykerOutput/**/reports/**
-          if-no-files-found: ignore
-          retention-days: 14
+    permissions:
+      contents: read
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/mutation-reusable.yml@b386bb4e608ce4a479f6515767e4453fb376d322
+    with:
+      runner: ${{ vars.CI_UBUNTU_RUNNER }}
+      source-repository: danigutsch/PandaBear.SharedKernel
+      source-ref: b386bb4e608ce4a479f6515767e4453fb376d322
+      stage-candidate: true

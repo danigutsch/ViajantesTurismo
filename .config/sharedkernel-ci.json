@@ -3,11 +3,11 @@
   "solution": "ViajantesTurismo.slnx",
   "selection": {
     "fullValidation": [
-      ".config/*",
-      ".github/workflows/*",
-      ".github/actions/*",
-      ".github/dependabot.yml",
-      ".github/actionlint.yaml",
+      ".config/sharedkernel-ci.json",
+      ".config/sharedkernel-candidate.json",
+      ".config/dotnet-tools.json",
+      ".config/GovernedLiterals.txt",
+      ".config/ServiceBoundaries.txt",
       "*.props",
       "*.targets",
       "*.slnx",
@@ -18,7 +18,6 @@
       "global.json",
       "NuGet.Config",
       "opencode.json",
-      "scripts/*",
       "docs/architecture/architecture-metadata.json",
       "docs/architecture/data-ownership.md",
       "setup-dev.ps1",
@@ -73,6 +72,26 @@
     ],
     "requireCoveringTests": true,
     "testPaths": [
+      {
+        "paths": [
+          ".github/*",
+          "scripts/*.sh",
+          "scripts/*.ps1",
+          ".config/code-metrics/*",
+          ".config/consumer-verification-podman-budget.json",
+          ".config/consumer-verification-podman.json",
+          ".config/consumer-verification.json",
+          ".config/hosted-browser-state-exceptions.json",
+          ".config/security-baseline.json",
+          ".config/sharedkernel-k6.json",
+          ".config/sharedkernel-repo.json",
+          ".config/test-taxonomy.json",
+          ".config/unpublished-terminology.txt"
+        ],
+        "tests": [
+          "tests/ViajantesTurismo.AppHost.Tests.Architecture/ViajantesTurismo.AppHost.Tests.Architecture.csproj"
+        ]
+      },
       {
         "paths": [
           "docs/architecture/generated-diagrams.json"

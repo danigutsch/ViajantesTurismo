@@ -32,9 +32,9 @@ provides pages and navigation.
 ## Failed test attempts
 
 The hosted test assembly observes the pinned xUnit runner's messages and forwards them unchanged.
-The CI test step enables the observer through `VT_TEST_ATTEMPT_DIAGNOSTICS_DIR`. If the hosted
-slice fails, GitHub uploads only the JSON files in its dedicated runner-temp directory to
-`ci-hosted-test-attempts-<run-attempt>` with seven-day retention.
+`.github/ci/prepare-slice.sh` enables the observer for the hosted slice through `VT_TEST_ATTEMPT_DIAGNOSTICS_DIR`, which
+names the `test-attempts` directory of the slice's evidence, so the JSON files are part of
+`validation-hosted-tests-evidence`.
 
 Each version 1 JSON file contains a generated attempt ID, suite, version-control commit when
 available, compiled class and method names, UTC start and finish times, result, failure category
@@ -108,9 +108,9 @@ SDK/tools and the suite's existing startup prerequisites. For a manually launche
 with the dashboard's resource state, then inspect structured logs, console logs and traces.
 The test fixture can run its own host. Fixture disposal can remove its dashboard data.
 
-In CI, open the failing slice's summary, download `ci-test-slice-<slice>-results`, inspect
+In CI, open the failing slice's summary, download `validation-<slice>-evidence`, inspect
 `diagnostics.txt` and the phase logs first, then locate the affected test. Use
-`ci-hosted-test-attempts-<run-attempt>` for the individual failure and cleanup records. Keep those
+its `test-attempts` directory for the individual failure and cleanup records. Keep those
 artifacts in the repository's access boundary.
 
 For an approved local Playwright trace, use the already generated `playwright.ps1 show-trace`

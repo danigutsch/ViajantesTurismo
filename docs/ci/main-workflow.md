@@ -7,17 +7,25 @@ Operational details for the primary GitHub Actions workflow in
 
 The CI workflow runs on pull request activity (`opened`, `labeled` for explicit `ci:rerun`, `synchronize`,
 `reopened`, and `ready_for_review`), every push to `main`, on merge queue checks
-(`merge_group`), on a nightly `schedule`, and on `workflow_dispatch`. It defines multiple test slices, a solution
-build, a changed-code coverage gate, a lint job, and the shared change-detection gate.
+(`merge_group`), on a nightly `schedule`, and on `workflow_dispatch`. It calls the SharedKernel
+selection and validation workflows, reports their result in the two required aggregates, and runs the `Lint` job.
 
 The workflow-level concurrency policy cancels stale runs for non-`main` refs but preserves
 in-flight `main` runs. This keeps pull request iteration responsive while ensuring the
 protected branch keeps its post-merge validation history intact.
 
-Selection, slice execution, OpenAPI generation, Playwright installation, symbol evidence,
-changed-code coverage, dependency-review planning, and PR title validation run through `dotnet ci`,
-built from the pinned SharedKernel source and configured by `.config/sharedkernel-ci.json`. GitHub
-Actions owns scheduling, permissions, caching, and artifact transport.
+Selection, slice execution, OpenAPI generation, Playwright installation, the Release build, formatting, symbol
+evidence, and changed-code coverage are jobs of SharedKernel's `ci-selection-reusable.yml` and `ci-reusable.yml`,
+called at the pinned library revision with the candidate staged and configured by `.config/sharedkernel-ci.json`. The
+[SharedKernel reference](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/docs/ci/reusable-workflows.md#validation)
+describes their jobs, inputs and artifacts. This repository owns the triggers, the configuration, the `Lint` job, and two
+scripts that run inside the shared jobs:
+
+| Script | Runs in | Does |
+| --- | --- | --- |
+| `.github/ci/prepare-slice.sh` | Each test job, before the slice | Restores the local tools and trusts the HTTPS developer certificate. For `hosted-tests` it stages the pinned WCAG browser engine and keeps the test attempt diagnostics in the evidence directory of the slice. |
+| `.github/ci/post-build.sh` | The build job, after the Release build | Runs `dotnet ci verify-restore-warnings` on the restore log, `dotnet release verify-lock-coverage`, and the governed constant check. |
+| `.github/ci/code-metrics.sh` | The metrics job, after a Release build without analyzers | Scans the production code metrics of every production project, or of the affected ones in a selective run. |
 
 All jobs use the repository `CI_UBUNTU_RUNNER` Actions variable.
 Set that variable to the current repository CI baseline runner.
@@ -25,71 +33,11 @@ Set that variable to the current repository CI baseline runner.
 > **Note:** When `CI_UBUNTU_RUNNER` points to a preview hosted runner image, queue time
 > and image behavior may be less stable than GA runner images.
 
-### Test slices
+### Selection
 
-| Attribute | Value |
-| --- | --- |
-| Job key | `test-slices` |
-| Job name | Matrix row `display_name` |
-| Runner | Repository CI baseline |
-
-One static matrix owns every Linux test slice. Each row declares its slice `id`, display name, and
-timeout; the `id` values equal the `slices[].name` values of `.config/sharedkernel-ci.json`, and an
-architecture test keeps them equal. Each row runs only when its `<id>_required` selection output is
-`true`. The shared job then performs the same checkout, prerequisite setup, selection download, and
-test execution for every row:
-
-```bash
-dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- \
-  run --slice "$SLICE" --coverage --install-playwright \
-  --playwright-dependencies "$PLAYWRIGHT_DEPENDENCIES" --github-summary "$GITHUB_STEP_SUMMARY"
-```
-
-`run` restores, builds, and tests the slice's selected test projects through one solution filter,
-generates the slice's OpenAPI targets, installs the slice's Playwright browsers, and writes one
-Cobertura report per test project. A failed row prints `dotnet --info` and every row uploads
-`ci-test-slice-<id>-results`.
-
-`strategy.fail-fast: false` keeps independent rows running when another row fails, preserving
-their artifacts and diagnostics. The matrix does not set `max-parallel`, and `run` uses native MTP
-module scheduling with no module-parallelism cap.
-
-The two Fast Validation rows form one logical no-host/no-container lane. The `hosted-tests` row runs
-`ViajantesTurismo.AppHost.Tests`, the one assembly that starts containers, AppHosts and browsers. The
-matrix is an execution mechanism; [Slice membership](#slice-membership) owns the lane-selection policy.
-
-### Build and Test
-
-| Attribute | Value |
-| --- | --- |
-| Job key | `build-and-test` |
-| Job name | `Build and Test` |
-| Runner | Repository CI baseline |
-
-This is the required non-secret aggregate in the `main` branch-protection rule. It waits for the
-test-slice matrix before succeeding. The component rows remain parallel; the aggregate only reports
-their combined result. It uses no analysis secrets and blocks a failing test slice on fork pull requests.
-
-NuGet lock files (`packages.lock.json`) are committed for the projects in this repository, except the
-lock-exempt libraries listed in `.config/sharedkernel-repo.json`, so
-that CI can combine `actions/setup-dotnet` built-in caching with locked-mode restore. This
-keeps the dependency graph reproducible across pull requests and merge commits while giving
-the cache a stable key source.
-
-Documentation-only changes do not start the `test-slices` job, `Solution Build`, or `Format` on
-both pull requests and `main` pushes; selection builds only the CI tool. Required `Build and Test` and
-`Quality Gate` still report successful results from validated selection evidence (`Quality Gate` requires the
-test, build, and format results to be `skipped` in that case). `Lint` validates
-Markdown, links, line endings, and metadata, and secret scanning still runs. Package READMEs, scripts,
-unknown extensions, build inputs, and failed comparisons keep their full validation. Do not use
-trigger-level `paths` or `paths-ignore` filters or commit-message skip annotations for required checks:
-they can leave merge gates pending.
-
-### Detect Changes
-
-The required change classification is `dotnet ci select`, built from the pinned SharedKernel
-source by `.github/actions/build-sharedkernel-tool` before any candidate is staged. It reads
-`.config/sharedkernel-ci.json` and compares a base revision with the checkout:
+The `selection` job calls `ci-selection-reusable.yml`, which runs `dotnet ci resolve-base` and `dotnet ci select` with the
+CI tool built from the pinned SharedKernel revision. `select` reads `.config/sharedkernel-ci.json` and compares a base
+revision with the checkout:
 
 | Event | Base |
 | --- | --- |
@@ -99,19 +47,26 @@ source by `.github/actions/build-sharedkernel-tool` before any candidate is stag
 | `schedule`, `workflow_dispatch` | none, so every test project is selected |
 
 The nightly schedule therefore runs every slice on `main`. `select` classifies each changed path:
-`fullValidation` patterns (workflows, actions, `.config`, build props and targets, the solution,
-SDK and NuGet configuration, `scripts`, and `setup-dev.*`) select every test project; documentation
-patterns (Markdown and images under `docs`, the root `README.md`, `AGENTS.md`, `CONTRIBUTING.md`,
-`SECURITY.md`, `SUPPORT.md`, and `LICENSE.txt`, roadmap items, order, themes, and README,
-`observability/README.md`, repository metadata files such as `CODEOWNERS` and `.gitignore`, the
-test guides under `tests`, `tests/performance`, the documentation conformance and mediator topology
-configurations, and editor settings) select nothing while every tracked build file is inert.
-`testPaths` rules send the roadmap configuration, schemas and reconciliation to
-`ViajantesTurismo.AppHost.Tests.Architecture`, `observability` configuration to the architecture and hosted tests, and
-`tests/fixtures/media-accessibility` to `ViajantesTurismo.Catalog.Application.Tests.Unit`; any other path selects the test projects
-that depend on its owning project through `ProjectReference`. A path without an owning project, an unreadable or
-uncertain project graph, a missing or non-ancestor base,
-and a changed project that no selected test project covers (`requireCoveringTests`) select every test project.
+
+- `fullValidation` patterns select every test project: the CI configuration, the candidate pin, the local tool
+  manifest, the governed literal and service boundary lists that every project compiles with, build props and targets,
+  the solution, SDK and NuGet configuration, and `setup-dev.*`. A `Directory.Packages.props` change that only changes
+  package versions builds every project and runs the test projects whose `packages.lock.json` changed.
+- `documentation` patterns select nothing while every tracked build file is inert: Markdown and images under `docs`, the
+  root `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`, `SUPPORT.md`, and `LICENSE.txt`, roadmap items, order,
+  themes, and README, `observability/README.md`, repository metadata files such as `CODEOWNERS` and `.gitignore`, the test
+  guides under `tests`, `tests/performance`, the documentation conformance and mediator topology configurations, and
+  editor settings.
+- `testPaths` rules send a file to the test projects that read it. `.github`, the shell and PowerShell scripts under
+  `scripts`, and the policy files of `.config` (`sharedkernel-repo.json`, `test-taxonomy.json`, `code-metrics`, and the
+  consumer verification, security baseline, k6, hosted browser state, and terminology files) run
+  `ViajantesTurismo.AppHost.Tests.Architecture`, which holds the workflow and configuration contract tests; `Lint` and
+  the build job check the same files with their verifiers on every build-relevant change. The roadmap configuration,
+  schemas and reconciliation run the same project, `observability` configuration runs it with the hosted tests, and
+  `tests/fixtures/media-accessibility` runs `ViajantesTurismo.Catalog.Application.Tests.Unit`.
+- Any other path selects the test projects that depend on its owning project through `ProjectReference`. A path without
+  an owning project, an unreadable or uncertain project graph, a missing or non-ancestor base, and a changed project that
+  no selected test project covers (`requireCoveringTests`) select every test project.
 
 `alwaysSelected` adds `ViajantesTurismo.AppHost.Tests.Architecture` whenever a change selects any project.
 The `fast-validation-1` slice generates the three OpenAPI targets. The Admin, Branding, and Catalog
@@ -123,26 +78,83 @@ The contract tests compare those documents with stock generation from the same a
 revision and pinned candidate. Both checks must pass for route inventory configuration changes
 that use OpenAPI evidence.
 
-`select` writes `TestResults/selection/selection.json` with the reasons, a solution filter per
-required slice, and `build.slnf`; the job uploads the directory as `ci-selection`, and the test rows
-run the projects it lists. Changed-code coverage is checked against the reports of those selected
-projects.
+`select` writes `TestResults/selection/selection.json` with the reasons and a solution filter per required slice; the
+job uploads the directory as `selection-and-reasons` and the compiled CI tool as a second artifact, and the other jobs
+run from both. Changed-code coverage is checked against the reports of the selected projects.
+
+### Validation
+
+The `validate` job calls `ci-reusable.yml` with the outputs of the selection. Its jobs run in parallel:
+
+| Check | Does |
+| --- | --- |
+| `validate / Test (<slice>)` | Runs `.github/ci/prepare-slice.sh`, then `dotnet ci run --slice <slice> --coverage --install-playwright`, and uploads `validation-<slice>-evidence`. One job runs for each slice with a selected test project. |
+| `validate / Build` | Restores the solution in locked mode and builds it in Release, or the affected projects of a selective run. It records symbol evidence for a pull request or a merge group, then runs `.github/ci/post-build.sh`. |
+| `validate / Metrics` | Restores the solution in locked mode, builds it or the affected projects in Release without analyzers, and runs `.github/ci/code-metrics.sh`. It runs beside the build job, which reports the diagnostics. |
+| `validate / Format` | Runs `dotnet ci verify-format` on a selective run and `dotnet format ViajantesTurismo.slnx --verify-no-changes` otherwise. |
+| `validate / Changed-code coverage` | For a pull request or a merge group, runs `dotnet ci coverage verify` on the evidence of the test jobs and the symbols of the build. |
+| `validate / Require every selected job` | Fails unless every job above has the result that the selection calls for. |
+
+`run` restores, builds, and tests the slice's selected test projects through one solution filter, generates the slice's
+OpenAPI targets, installs the slice's Playwright browsers, and writes one Cobertura report per test project. The test
+jobs do not fail fast and `run` uses native MTP module scheduling with no module-parallelism cap. Each test job has 30
+minutes.
+
+Changed-code coverage enforces `coverage.thresholdPercent` (90%) of the changed executable lines and conditions of
+files that match `coverage.include` and no `coverage.exclude` in `.config/sharedkernel-ci.json`, and uploads
+`TestResults/coverage-gate.json` as `coverage-gate-evidence`. Missing or malformed evidence fails. A changed file that
+no report lists passes only when a recorded portable PDB maps no executable code to it. Pushes, scheduled, and manual
+runs do not enforce a changed-code threshold.
+
+The build job fails on a high or critical NuGet vulnerability advisory (`NU1903`, `NU1904`) in its restore log and
+names each package and version; lower severities and other NuGet warnings stay advisory. Because
+`Directory.Build.props` sets `TreatWarningsAsErrors`, restore itself reports these advisories as errors (see the
+[NuGet audit policy](../FOSS_COMPLIANCE.md#nuget-audit-policy)), and `--locked-mode` still rejects drift. An unexpired
+record in `.github/ci-warning-exceptions.json` changes only how `verify-restore-warnings` classifies a finding. The file
+currently holds no records, and the repository does not use `NuGetAuditSuppress` or `WarningsNotAsErrors` to pass a
+restore with an advisory. The production code metrics scan covers every project under `src` and `scripts` on a full
+run and the affected ones on a selective run.
+
+### Build and Test and Quality Gate
+
+| Attribute | Value |
+| --- | --- |
+| Job keys | `build-and-test`, `quality-gate` |
+| Job names | `Build and Test`, `Quality Gate` |
+| Runner | Repository CI baseline |
+
+These are the required non-secret aggregates in the `main` ruleset. Each succeeds only when the selection and the
+`validate` call succeeded, so both report the tests, the build, formatting, and changed-code coverage. They use no
+analysis secrets and block a failing job on fork pull requests.
+
+NuGet lock files (`packages.lock.json`) are committed for the projects in this repository, except the
+lock-exempt libraries listed in `.config/sharedkernel-repo.json`, so
+that CI can combine `actions/setup-dotnet` built-in caching with locked-mode restore. This
+keeps the dependency graph reproducible across pull requests and merge commits while giving
+the cache a stable key source.
+
+Documentation-only changes start no test, build, or format job on both pull requests and `main` pushes; selection
+builds only the CI tool. `Build and Test` and `Quality Gate` still report success from the validated selection
+evidence. `Lint` validates Markdown, links, line endings, and metadata, and secret scanning still runs. Package READMEs,
+unknown extensions, build inputs, and failed comparisons keep their full validation. Do not use
+trigger-level `paths` or `paths-ignore` filters or commit-message skip annotations for required checks:
+they can leave merge gates pending.
 
 ### Slice membership
 
 `.config/sharedkernel-ci.json` lists every test project of the solution in exactly one slice;
 `select` fails when a solution test project is unlisted or listed twice. A slice runs only its
-selected test projects. Keep the three slices (`fast-validation-1`, `fast-validation-2`, and `hosted-tests`). When a build-relevant
-change selects no project in a slice, that slice reports `<slice>_required=false` and its matrix row reports
-success without restoring or running it. When the change needs no build at all (`build_required` is `false`,
-for example a documentation-only change), the `test-slices` job does not start.
+selected test projects. Keep the three slices (`fast-validation-1`, `fast-validation-2`, and `hosted-tests`). A slice
+without a selected test project has no test job. The two Fast Validation slices form one logical
+no-host/no-container lane; `hosted-tests` runs `ViajantesTurismo.AppHost.Tests`, the one assembly that starts
+containers, AppHosts and browsers.
 
 Fast Validation is split into two fixed execution shards that share setup cost across two runners.
 The `fast-validation-1` slice holds all three HTTP contract projects and generates the Admin,
 Branding, and Catalog OpenAPI artifacts after its build. The `hosted-tests` slice installs the
 Chromium headless shell. On the GitHub-hosted Ubuntu 26.04 image it uses the preinstalled browser
-libraries; Playwright 1.65.2 supports Ubuntu 26.04 natively, so no platform override applies. The
-system-dependency install stays enabled for other runner labels. The [timed hosted job] documented
+libraries (`playwright-dependencies` is `false` for that runner label); Playwright 1.65.2 supports Ubuntu 26.04
+natively, so no platform override applies. The system-dependency install stays enabled for other runner labels. The [timed hosted job] documented
 several minutes downloading extra font packages from the Ubuntu mirror.
 
 [timed hosted job]: https://github.com/danigutsch/ViajantesTurismo/actions/runs/44230316584/job/134553881791
@@ -166,36 +178,9 @@ must review regenerated locks and follow the canonical
 
 > **Note:** The CI setup path works around a known SDK Linux dev-certs issue where
 > `dotnet dev-certs https --trust` can exit with code 4 on Linux CI runners in SDK 10.0.103+
-> builds. The setup action uses `|| true` to tolerate the non-zero exit and then sets
+> builds. `.github/ci/prepare-slice.sh` uses `|| true` to tolerate the non-zero exit and then sets
 > `SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust` via `$GITHUB_ENV` so that .NET HTTP
 > clients in the test run trust the per-user dev certificate.
-
-### Quality Gate
-
-| Attribute | Value |
-| --- | --- |
-| Job key | `quality-gate` |
-| Job name | `Quality Gate` |
-| Runner | Repository CI baseline |
-
-The job requires successful change detection, test slices, solution build, and the `Format` job. For build-relevant
-pull requests and merge groups it builds the pinned CI tool from source, downloads the solution
-build evidence and every `ci-test-slice-*-results` artifact, and runs one check:
-
-```bash
-dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- \
-  coverage verify --report artifacts --base "$BASE_SHA" --symbols TestResults/symbol-evidence.json
-```
-
-`BASE_SHA` is the Detect Changes base. The check enforces `coverage.thresholdPercent` (90%) of the
-changed executable lines and conditions of files that match `coverage.include` and no
-`coverage.exclude` in `.config/sharedkernel-ci.json`, and uploads `TestResults/coverage-gate.json` as
-`quality-evidence`. Missing or malformed evidence fails. Pushes, scheduled, and manual runs do not
-enforce a changed-code threshold. Documentation-only changes use the lightweight success path.
-
-This job requires no analysis secret and runs for fork pull requests.
-See [quality gates](quality-gates.md) for analysis gaps, child-process coverage limitations,
-and the required remote branch-protection transition.
 
 ### Lint
 
@@ -207,23 +192,28 @@ and the required remote branch-protection transition.
 
 **Steps:**
 
-Documentation-only and code changes run the same steps; the job does not wait for Detect Changes.
+Documentation-only and code changes run the same steps; the job does not wait for the selection. It holds the checks
+that only this repository needs.
 
 1. Checkout repository (`actions/checkout`, `persist-credentials: false`).
 2. On pull requests, detect changed Markdown files and lint only that set with `tj-actions/changed-files` and `DavidAnson/markdownlint-cli2-action`.
 3. On non-pull-request runs, lint the full repository Markdown scope with `DavidAnson/markdownlint-cli2-action` using the bundled Node.js runtime.
-4. Stage the pinned candidate and restore local tools with `setup-ci-prerequisites`.
-5. Install shellcheck from the runner's package feed and lint `.devcontainer/*.sh`, `scripts/*.sh`, and `setup-dev.sh` with `.shellcheckrc`.
+4. Set up the SDK and stage the pinned candidate with SharedKernel's `setup-dotnet-tool` and `stage-candidate` actions, restore
+   the local tools, and run `dotnet repo verify-action-pins` against the action pin manifest of the pinned revision.
+5. Install shellcheck from the runner's package feed and lint `.devcontainer/*.sh`, `.github/ci/*.sh`, `scripts/*.sh`, and `setup-dev.sh` with `.shellcheckrc`.
 6. Run `dotnet repo verify-text-encoding`, `verify-line-endings`, `verify-json`, `verify-links`, `verify-references`
    (no issue or pull request references in tracked text files), `verify-gherkin`, `verify-dependabot`,
    `verify-msbuild-overrides` (package versions only in `Directory.Packages.props` and a reason comment on every
    `NoWarn`), and `verify` (roadmap structure, schema, and reciprocal blocker links).
-7. Run `dotnet docs verify` (generated-diagram drift) and `dotnet docs check` (documentation conformance).
+7. Run `dotnet docs verify` (generated-diagram drift), `dotnet docs check` (documentation conformance), and the mediator
+   topology check, which builds `ViajantesTurismo.Admin.Api` with `GenerateMediatorTopology`.
+8. Build the file-based observability scripts under `observability/tests`.
 
 ## Workflow principles
 
 Validation remains consolidated in one primary workflow: select changes, execute independent
-slices, aggregate coverage, and report required checks. Repository-owned SDK analysis and
+slices, aggregate coverage, and report required checks. The generic jobs live in SharedKernel; this repository keeps
+triggers, configuration and its own steps. Repository-owned SDK analysis and
 changed-code coverage need no hosted analysis credentials.
 
 Pull-request validation and post-merge `main` validation serve separate purposes: the latter
@@ -234,30 +224,3 @@ Workflow edits alone do not change branch protection; a maintainer updates requi
 only after the replacement passes.
 
 For missing PR-context checks, see [Governance](governance.md#recovery-for-missing-pr-checks).
-
-## Parallel solution-build evidence
-
-`Solution Build` runs after change detection alongside test slices. It restores and builds the
-complete solution, including projects outside test dependency graphs, runs `dotnet ci coverage
-record-symbols`, and uploads `TestResults/symbol-evidence.json` with the Release PDBs under `src` as
-`solution-build-evidence`. `Quality Gate` verifies those revision-bound symbols inside `coverage verify`;
-it does not rebuild the full solution after tests. A changed file that no report lists passes only when
-a recorded portable PDB maps no executable code to it.
-
-The job saves the locked restore output and runs `dotnet ci verify-restore-warnings` on it before the build.
-A high or critical NuGet vulnerability advisory (`NU1903`, `NU1904`) fails the job and names each package and version;
-lower severities and other NuGet warnings stay advisory. Because `Directory.Build.props` sets `TreatWarningsAsErrors`,
-restore itself reports these advisories as errors (see the [NuGet audit policy](../FOSS_COMPLIANCE.md#nuget-audit-policy)),
-and `--locked-mode` still rejects drift. An unexpired record in `.github/ci-warning-exceptions.json` changes only how
-`verify-restore-warnings` classifies a finding in the saved restore log. The file currently holds no records, and the
-repository does not use `NuGetAuditSuppress` or `WarningsNotAsErrors` to pass a restore with an advisory.
-
-### Warning Summary
-
-Each required job writes a warning report with `dotnet ci warning-report` (or `verify-restore-warnings --report`)
-and uploads it as a `warning-report-*` artifact: `Solution Build` reports restore and build, each test slice reports
-`Tests <slice>`, and `Lint` reports `Lint`. A failed step is one blocking finding; a skipped step writes no report, so
-"not run" never reads as "passed". The `Warning Summary` job downloads the reports and runs
-`dotnet ci warning-summary`, which writes one table of blocking, advisory, and accepted totals per tool to the
-job summary. It runs even when a required job failed, adds no annotations, and is not a merge gate: the blocking
-jobs already fail their own checks.

@@ -108,11 +108,11 @@ check name instead of stalling on a missing governance result.
 
 ## Mutation testing workflow
 
-`.github/workflows/mutation-testing.yml` runs `dotnet ci run-mutation-tests`, the Stryker.NET targets listed in
-`.config/sharedkernel-ci.json`. It runs on pull requests that touch a mutated project, its unit tests or the mutation
-configuration, on every push to `main`, weekly, and on manual dispatch. A target whose mutation score is below its
-`thresholds.break` fails the job. The job installs the pinned `dotnet-stryker` version from nuget.org at run time and
-uploads the Stryker reports as an artifact. See [Mutation Testing](../MUTATION_TESTING.md) for the targets and floors.
+`.github/workflows/mutation-testing.yml` calls SharedKernel's `mutation-reusable.yml` with the pinned candidate staged. It
+runs `dotnet ci run-mutation-tests`, the Stryker.NET targets listed in `.config/sharedkernel-ci.json`, weekly and on manual
+dispatch only, and is a required check of none. A target whose mutation score is below its `thresholds.break` fails the job.
+The job installs the pinned `dotnet-stryker` version from nuget.org at run time and uploads the Stryker reports as an artifact.
+See [Mutation Testing](../MUTATION_TESTING.md) for the targets and floors.
 
 ## Devcontainer smoke workflow
 
@@ -141,7 +141,8 @@ composite actions are covered by the weekly schedule.
      devcontainer. The weekly run decides this from the UTC date of the runner.
    - A schedule the step doesn't know fails the run. Change the `cron` values and the step together.
 2. Checkout repository (`actions/checkout`, `persist-credentials: false`).
-3. Stage the pinned candidate on the host and restore local tools with `setup-ci-prerequisites`.
+3. Set up the SDK and stage the pinned candidate on the host with SharedKernel's `setup-dotnet-tool` and `stage-candidate`
+   actions, then restore local tools.
 4. Run `dotnet repo verify-devcontainer`. It builds the devcontainer, runs lifecycle hooks,
    and runs each `--exec` command inside the container before cleanup:
    - smoke mode: `VERIFY_TOOLCHAINS` checks .NET, Git, and Docker access;
