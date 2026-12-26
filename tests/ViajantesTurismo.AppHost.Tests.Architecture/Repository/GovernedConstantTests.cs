@@ -33,4 +33,21 @@ public sealed class GovernedConstantTests
         // Assert
         errors.ShouldBeEmpty(string.Join(Environment.NewLine, errors));
     }
+
+    [Fact]
+    public void Selective_build_job_builds_the_solution_before_the_constant_check()
+    {
+        // Arrange
+        var script = RepositoryFile.At(".github", "ci", "post-build.sh").Read();
+
+        // Act
+        var selective = script.IndexOf("if [[ \"${FULL_VALIDATION}\" == false ]]; then", StringComparison.Ordinal);
+        var build = script.IndexOf("dotnet build ViajantesTurismo.slnx -c Release --no-restore", StringComparison.Ordinal);
+        var check = script.IndexOf("--filter-class '*GovernedConstantTests' --explicit only", StringComparison.Ordinal);
+
+        // Assert
+        selective.ShouldBeGreaterThan(-1);
+        build.ShouldBeGreaterThan(selective);
+        check.ShouldBeGreaterThan(build);
+    }
 }

@@ -24,7 +24,7 @@ scripts that run inside the shared jobs:
 | Script | Runs in | Does |
 | --- | --- | --- |
 | `.github/ci/prepare-slice.sh` | Each test job, before the slice | Restores the local tools and trusts the HTTPS developer certificate. For `hosted-tests` it stages the pinned WCAG browser engine and keeps the test attempt diagnostics in the evidence directory of the slice. |
-| `.github/ci/post-build.sh` | The build job, after the Release build | Runs `dotnet ci verify-restore-warnings` on the restore log, `dotnet release verify-lock-coverage`, and the governed constant check. |
+| `.github/ci/post-build.sh` | The build job, after the Release build | Runs `dotnet ci verify-restore-warnings` on the restore log, `dotnet release verify-lock-coverage`, and the governed constant check. A selective run builds the rest of the solution first, because the check reads every production project. |
 | `.github/ci/code-metrics.sh` | The metrics job, after a Release build without analyzers | Scans the production code metrics of every production project, or of the affected ones in a selective run. |
 
 All jobs use the repository `CI_UBUNTU_RUNNER` Actions variable.
